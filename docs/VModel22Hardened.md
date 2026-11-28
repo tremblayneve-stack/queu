@@ -96,6 +96,64 @@ TP1/TP2/TP3 et source, lot, risque, spread, paliers atteints, MFE/MAE (R),
 profit (argent et R), raison de sortie (`SL`, `BE`, `TRAIL_SL`, `TP3`,
 `FERMETURE_1625`, `PERTE_JOUR`, `MANUEL`…).
 
+## Mesurer avant d'optimiser (v2.21)
+
+Trois fichiers de plus pour savoir **quelles règles servent vraiment**.
+
+### Trades fictifs — `VMODEL22_shadow.csv`
+
+Chaque premier touch d'un FVG neuf (armé **ou refusé**) est suivi comme un
+trade fictif, avec une règle unique : entrée à la clôture de la bougie de touch,
+1 R = extrême de cette bougie + 3 pts (borné 20..42), sortie à +2,2 R ou −1 R,
+sinon valorisation après 24 bougies M5. La colonne `code` dit pourquoi le touch
+a été refusé (`LOCAL`, `GLOBAL`, `AGE`, `FENETRE`, `ANNONCE`, `CONCURRENT`…)
+ou `OK` s'il a armé. On peut alors comparer les refusés aux armés : un filtre
+dont les refusés font aussi bien que les armés ne sert à rien.
+
+Les lignes `HASARD` sont la **référence** : une bougie M5 sur 6, sens tiré au
+hasard (tirage déterministe, identique dans l'EA et le simulateur), même règle
+de sortie. Un edge réel = des touches qui font mieux que le HASARD aux mêmes
+heures.
+
+### Filtre d'annonces
+
+`InpNewsFilter` bloque armement et entrée de 15 min avant à 30 min après chaque
+annonce d'impact ≥ 3 listée dans `Common\Files\VMODEL22_news.csv` (format et
+exemple : [`VMODEL22_news_exemple.csv`](VMODEL22_news_exemple.csv)). Le FOMC
+tombe à 14:00, en pleine fenêtre d'entrée. Le calendrier MQL5 ne fonctionne pas
+dans le testeur : un fichier sert aux deux.
+
+### Version et empreinte
+
+Chaque ligne des trois CSV se termine par `version;params` : la version de
+l'EA et une empreinte (FNV-1a) de tous les paramètres de décision. Deux lignes
+avec la même empreinte viennent exactement du même réglage. **Après une mise à
+jour, supprimez les anciens CSV** (les colonnes ont changé).
+
+### Option `InpYoungTouchConsumes`
+
+`true` (défaut, lecture stricte de la spécification) : un touch survenant avant
+l'âge minimum de 4 bougies « brûle » le FVG. `false` : ce touch ne compte pas,
+le FVG reste neuf. Voir les résultats de simulation pour l'effet.
+
+## Outils hors MetaTrader
+
+| Outil | Rôle |
+|---|---|
+| `tools/vmodel22_sim.py` | Copie Python de la logique de l'EA. Tourne sur des bougies M1 exportées de MT5 ou synthétiques, écrit les mêmes trois CSV. `compare` mesure la concordance des décisions EA / simulateur. |
+| `tools/vmodel22_analyze.py` | Rapport : edge vs HASARD (apparié par heure), valeur de chaque filtre, variables prédictives (corrélation de rang, permutation, Bonferroni), balayage du seuil Local, découpages, taille d'échantillon nécessaire, trades, entonnoir. IC par bootstrap **par jour**. |
+| `tools/tests/test_vmodel22.py` | 27 tests : heure NY/DST, pivots, BOS/CHoCH, FVG, trades fictifs, gestion, absence de regard vers le futur, cohérence EA/simulateur (valeurs par défaut, colonnes, tirage HASARD, preset), analyseur, contrôles négatif et positif de bout en bout. |
+
+```
+python3 -m pytest tools/tests/test_vmodel22.py -q
+python3 tools/vmodel22_sim.py run --m1 NAS100_M1.csv --point 0.01 --out sim_nas
+python3 tools/vmodel22_analyze.py --shadow VMODEL22_shadow.csv --trades VMODEL22_trades.csv \
+        --decisions VMODEL22_decisions.csv --out rapport.md
+python3 tools/vmodel22_sim.py compare ea/VMODEL22_decisions.csv sim_nas/VMODEL22_decisions.csv
+```
+
+Résultats sur données synthétiques : [VModel22_resultats_simulation.md](VModel22_resultats_simulation.md).
+
 ## Redémarrage
 
 Position (ticket, R initial, palier, BE en attente, MFE/MAE, TP) et compteurs

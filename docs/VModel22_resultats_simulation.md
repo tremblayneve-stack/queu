@@ -1,0 +1,78 @@
+# V MODEL v2.2 — ce que disent les simulations
+
+Ces résultats viennent de **données synthétiques**, pas du NAS100 réel. Ils ne
+disent pas si la stratégie gagne sur le vrai marché. Ils disent :
+
+1. si la chaîne de mesure (EA → journaux → analyse) est fiable ;
+2. comment se comporte la logique de la spécification, indépendamment du marché.
+
+Reproduire : `python3 tools/vmodel22_sim.py run --synthetic --days 365 --seed 3 [--trend 10] [--young-free] --out DIR`
+puis `python3 tools/vmodel22_analyze.py --shadow DIR/VMODEL22_shadow.csv --trades DIR/VMODEL22_trades.csv --decisions DIR/VMODEL22_decisions.csv`.
+
+## Quatre années simulées (365 jours chacune)
+
+| Monde | Touches suivis | Touches − HASARD (R brut, IC 95 %) | Setups armés | Trades | Espérance des trades (IC 95 %) |
+|---|---|---|---|---|---|
+| Marché aléatoire | 5 109 | +0,02 [−0,03 ; +0,08] | 39 | 9 | −0,16 R [−1,00 ; +0,76] |
+| Tendances réalistes (10 pts/h) | 5 096 | +0,05 [−0,00 ; +0,11] | 37 | 3 | −1,00 R |
+| Tendances + `InpYoungTouchConsumes=false` | 3 690 | +0,03 [−0,03 ; +0,08] | 204 | 27 | +0,39 R [−0,30 ; +1,12] |
+| Aléatoire + `InpYoungTouchConsumes=false` | 3 855 | −0,00 [−0,06 ; +0,04] | 174 | 32 | +0,26 R [−0,28 ; +0,84] |
+
+## Constats
+
+**1. Le robot ne trade presque jamais.** 3 à 9 trades par an avec la lecture
+stricte de la spécification. À ce rythme, il faudrait des décennies pour savoir
+si la stratégie a un edge. Les trades réels ne suffiront jamais à l'évaluer : il
+faut les trades fictifs (5 000 par an).
+
+**2. La règle d'âge brûle 61 % des FVG.** Le prix revient souvent dans un FVG
+dans les 4 bougies qui suivent sa création. Ce premier touch est refusé
+(`AGE`) mais il consomme quand même le FVG, qui ne pourra plus jamais armer.
+Avec `InpYoungTouchConsumes = false`, les armements sont multipliés par 5 et
+les trades par 9, sans fabriquer d'edge en marché aléatoire.
+
+**3. Un bon backtest peut être du pur hasard.** Dernière ligne du tableau :
+marché 100 % aléatoire, et pourtant +0,26 R par trade sur 32 trades. L'IC
+[−0,28 ; +0,84] montre que cela ne prouve rien. C'est exactement le piège que
+l'analyse doit éviter.
+
+**4. Il faut comparer au hasard, pas à zéro.** Dans un monde à fortes
+tendances (contrôle positif, 40 pts/h), même des entrées au hasard gagnent
++0,32 R : avec une sortie à +2,2 R contre −1 R, il suffit que les mouvements
+soient amples. Le robot y affiche +0,36 R net, qui semble excellent mais vaut
+à peine mieux que le hasard. La référence HASARD est donc indispensable.
+
+**5. Les trades d'une même journée ne sont pas indépendants.** Sur 12 années
+aléatoires, un bootstrap trade par trade donnait 3 intervalles sur 12 excluant
+0 (attendu : environ 1 sur 20). Avec un bootstrap par jour : 2 sur 20, ce qui
+est compatible avec le hasard. L'analyseur rééchantillonne donc par jour.
+
+**6. Le filtre Local ne contredit pas le setup** (hypothèse testée et
+rejetée). Au moment d'un touch, 22,6 % des cas ont un score Local ≥ 48, contre
+23,5 % pour des bougies au hasard.
+
+**7. Quand des tendances existent, les scores les détectent.** Contrôle
+positif : la corrélation entre le score Local et le résultat atteint ρ = 0,60
+(p < 0,001, Bonferroni), avec des quintiles qui montent régulièrement. Le
+filtre Local y est jugé UTILE. La mécanique des scores fonctionne ; reste à
+savoir si le NAS100 réel a des tendances qu'elle peut exploiter.
+
+**8. La limite de perte journalière ne protège rien.** 2,8 % au risque de
+0,16 % par trade, c'est 17,5 R. Avec 7 trades maximum par jour, la pire journée
+normale est −7 R. La limite ne peut être atteinte qu'en cas de gap ou de
+glissement extrême. Pour qu'elle serve, il faudrait environ 1 % (≈ 6 R).
+
+**9. Le spread coûte environ 0,07 R par trade** (1,5 pt pour un stop de
+20 à 42 pts). Un edge doit dépasser ce seuil pour exister après frais.
+
+## Ce qu'il faut faire maintenant
+
+1. Compiler l'EA, le lancer en testeur sur NAS100.s (ticks réels, 1 an ou plus),
+   mode signaux.
+2. Exporter les bougies M1 de la même période et lancer `vmodel22_sim.py compare`
+   pour vérifier que l'EA et le simulateur prennent les mêmes décisions.
+3. Lancer `vmodel22_analyze.py` sur le `VMODEL22_shadow.csv` produit par l'EA :
+   la ligne « touches − HASARD, apparié par heure » répond à la question de
+   l'edge ; la section 2 dit quels filtres garder.
+4. Décider de `InpYoungTouchConsumes` et de la limite journalière d'après ces
+   mesures, sur une période, puis vérifier sur une autre.

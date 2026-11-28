@@ -31,10 +31,12 @@
 //|  hors bibliotheque standard (Trade.mqh).                         |
 //+------------------------------------------------------------------+
 #property copyright "Queu"
-#property version   "2.20"
+#property version   "2.21"
 #property description "V MODEL v2.2 Hardened - Continuation FVG multi-timeframe, NAS100 M5, session NY"
 
 #include <Trade/Trade.mqh>
+
+#define VM_VERSION "2.21"
 
 //+------------------------------------------------------------------+
 //| Enumerations d'entree                                             |
@@ -131,6 +133,19 @@ input double InpTP3_DefaultRR     = 4.5;       // TP3 par defaut sans liquidite 
 input double InpTP3_Offset        = 1.5;       // TP3 : s'arreter X points avant la liquidite
 input double InpBE_Offset         = 0.5;       // Break-even : offset (points)
 input double InpTrailBuffer       = 3.0;       // Trailing : buffer sous/sur le pivot M5 L3
+
+input group "=== Annonces economiques ==="
+input bool   InpNewsFilter        = true;      // Bloquer armement/entree autour des annonces
+input string InpNewsFile          = "VMODEL22_news.csv"; // Fichier Common\Files (heure NY;impact;libelle)
+input int    InpNewsBeforeMin     = 15;        // Minutes bloquees AVANT l'annonce
+input int    InpNewsAfterMin      = 30;        // Minutes bloquees APRES l'annonce
+input int    InpNewsMinImpact     = 3;         // Impact minimum pris en compte (1 a 3)
+
+input group "=== Trades fictifs (mesure des filtres) ==="
+input bool   InpShadowOn          = true;      // Suivre chaque touch de FVG neuf, arme ou refuse
+input int    InpShadowBars        = 24;        // Horizon de suivi (bougies M5)
+input int    InpShadowRandomEvery = 6;         // Reference HASARD : 1 bougie M5 sur N, sens aleatoire (0 = off)
+input bool   InpYoungTouchConsumes = true;     // Un touch AVANT l'age minimum consomme le FVG (lecture stricte)
 
 input group "=== Affichage et journaux ==="
 input bool   InpShowDashboard     = true;      // Tableau de bord
@@ -259,6 +274,44 @@ struct PosState
    int      finalizeTries;
   };
 
+// Trade fictif : ce qui se serait passe apres un touch de FVG neuf, arme ou refuse.
+// Regle fixe et identique pour tous : entree a la cloture de la bougie de touch,
+// 1 R = extreme de cette bougie + buffer, borne a [SLMin, SLMax] ; issue = +TP1 R
+// ou -1 R, le premier touche (les deux sur la meme bougie = perte, par prudence),
+// sinon valorisation a la cloture apres InpShadowBars bougies.
+struct ShadowRec
+  {
+   datetime touchBar;     // ouverture de la bougie M5 de touch
+   int      dir;
+   int      tf;
+   double   bot, top;
+   int      age;
+   double   sLocal, sSup, sGlobal;
+   double   sTF[NTF];
+   string   stM5, stM15;
+   double   atrM5;
+   double   spread;       // points d'indice
+   string   code;         // OK ou code du refus
+   string   reason;
+   double   entry;
+   double   rDist;        // 1 R en prix
+   double   rawDist;      // distance brute avant bornage
+   int      bars;         // bougies suivies
+   double   mfe, mae;     // en R
+   double   mfe6, mae6, mfe12, mae12;
+   string   result;       // TP1 / SL / TIMEOUT
+   int      barsToResult;
+   double   rFinal;
+  };
+
+// Annonce economique (heure NY)
+struct NewsEvent
+  {
+   datetime ny;
+   int      impact;
+   string   label;
+  };
+
 // Compteurs de la journee de trading (17:00 NY -> 17:00 NY)
 struct DayState
   {
@@ -300,7 +353,10 @@ double   g_realizedCache = 0;
 datetime g_realizedAt    = 0;
 bool     g_realizedDirty = true;
 
-string g_fileTrades, g_fileDecisions, g_fileCtx;
+string g_fileTrades, g_fileDecisions, g_fileCtx, g_fileShadow;
+string g_paramHash = "";
+ShadowRec g_shadow[];
+NewsEvent g_news[];
 
 //+------------------------------------------------------------------+
 //|                                                                  |
@@ -371,9 +427,9 @@ void AppendCSV(string file, string header, string line)
       return;
      }
    if(FileSize(h) == 0)
-      FileWriteString(h, header + "\r\n");
+      FileWriteString(h, header + ";version;params\r\n");
    FileSeek(h, 0, SEEK_END);
-   FileWriteString(h, line + "\r\n");
+   FileWriteString(h, line + ";" + VM_VERSION + ";" + g_paramHash + "\r\n");
    FileClose(h);
   }
 
@@ -384,6 +440,37 @@ string CsvSafe(string s)
    StringReplace(s, "\r", " ");
    StringReplace(s, "\n", " ");
    return s;
+  }
+
+// Empreinte des parametres de decision : deux lignes de journal avec la meme
+// empreinte ont ete produites par exactement le meme reglage.
+string ParamHash()
+  {
+   string k = StringFormat("%.4f|%d|%d|%.4f|%.4f|%.4f|%.4f|%.4f|%.4f|%.4f|%d|%.4f|%d|%.4f|%d|%.4f|",
+                           InpRiskPct, InpMaxTradesDay, InpMaxConsecLoss, InpDailyLossPct, InpMaxSpread,
+                           InpMaxSpreadSLPct, InpContMinLocal, InpContMinGlobal, InpHTFOpposeLimit,
+                           InpLocalOverride, (int)InpM5OpposeLimit, InpSlopeFullATR, InpMomBars, InpMomFullATR,
+                           InpConsolBars, InpConsolATR);
+   k += StringFormat("%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%d|%d|%d|%d|%d|%d|%d|%.4f|%d%d%d|",
+                     InpFvgMinM1, InpFvgMinM5, InpFvgMinM15, InpFvgMinM30, InpFvgMinH1, InpFvgMinH4,
+                     InpFvgMaxAge, InpFvgMinAge, InpArmMinutes, InpConfNeeded, InpBosPivotLen, InpBosMaxAge,
+                     InpIfvgMaxAge, InpPatternMinATR, (int)InpUsePinBar, (int)InpUseEngulfing, (int)InpUseDouble);
+   k += StringFormat("%.2f|%.2f|%.2f|%.3f|%.3f|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%d|%d|%d|%d|%d|%d|%d|%d",
+                     InpSLBuffer, InpSLMin, InpSLMaxAbs, InpTP1_RR, InpTP2_RR, InpTP1_Pct, InpTP2_Pct,
+                     InpTP3_MinRR, InpTP3_DefaultRR, InpTP3_Offset, InpBE_Offset, InpTrailBuffer,
+                     InpEntryStartH * 60 + InpEntryStartM, InpEntryEndH * 60 + InpEntryEndM,
+                     InpForceCloseH * 60 + InpForceCloseM, (int)InpNewsFilter, InpNewsBeforeMin,
+                     InpNewsAfterMin, InpNewsMinImpact, InpShadowBars);
+   k += "|" + IntegerToString((int)InpYoungTouchConsumes);
+   // FNV-1a 32 bits
+   uint h = 2166136261;
+   int n = StringLen(k);
+   for(int i = 0; i < n; i++)
+     {
+      h ^= (uint)StringGetCharacter(k, i);
+      h *= 16777619;
+     }
+   return StringFormat("%08X", h);
   }
 
 //+------------------------------------------------------------------+
@@ -1311,35 +1398,116 @@ int CountOurPositions()
   }
 
 // Protections de capital communes a l'armement et a l'entree
-bool CheckRiskGate(string &why)
+bool CheckRiskGate(string &why, string &code)
   {
    if(g_day.stopped)
      {
       why = "journee bloquee : " + g_day.stopReason;
+      code = "JOUR_BLOQUE";
       return false;
      }
    if(g_day.trades >= InpMaxTradesDay)
      {
       why = StringFormat("max trades du jour atteint (%d/%d)", g_day.trades, InpMaxTradesDay);
+      code = "MAX_TRADES";
       return false;
      }
    if(g_day.consec >= InpMaxConsecLoss)
      {
       why = StringFormat("max pertes consecutives atteint (%d/%d)", g_day.consec, InpMaxConsecLoss);
+      code = "PERTES_CONSEC";
       return false;
      }
    int maxPos = MathMax(1, MathMin(1, InpMaxPositions));
    if(g_pos.active || CountOurPositions() >= maxPos)
      {
       why = "position deja ouverte (max " + IntegerToString(maxPos) + ")";
+      code = "POSITION";
       return false;
      }
    return true;
   }
 
-// Conditions de score 3 a 6 de la specification
-bool CheckScoreGate(int dir, string &why)
+//+------------------------------------------------------------------+
+//| Annonces economiques                                              |
+//| Fichier Common\Files, une ligne par annonce, heure de NEW YORK :  |
+//|   2026.12.09 14:00;3;FOMC                                         |
+//| Impact 1 a 3. Les lignes vides ou commencant par # sont ignorees. |
+//| Le meme fichier sert en direct et en testeur (le calendrier MQL5  |
+//| n'est pas disponible dans le testeur).                            |
+//+------------------------------------------------------------------+
+void LoadNews()
   {
+   ArrayResize(g_news, 0);
+   if(!InpNewsFilter)
+      return;
+   if(!FileIsExist(InpNewsFile, FILE_COMMON))
+     {
+      PrintFormat("[VM22] filtre annonces actif mais fichier Common\\Files\\%s absent : aucune annonce chargee", InpNewsFile);
+      return;
+     }
+   int h = FileOpen(InpNewsFile, FILE_READ | FILE_TXT | FILE_ANSI | FILE_COMMON | FILE_SHARE_READ);
+   if(h == INVALID_HANDLE)
+      return;
+   while(!FileIsEnding(h))
+     {
+      string ln = FileReadString(h);
+      StringTrimLeft(ln);
+      StringTrimRight(ln);
+      if(ln == "" || StringGetCharacter(ln, 0) == '#')
+         continue;
+      string f[];
+      if(StringSplit(ln, ';', f) < 2)
+         continue;
+      datetime t = StringToTime(f[0]);
+      if(t <= 0)
+         continue;
+      int n = ArraySize(g_news);
+      ArrayResize(g_news, n + 1, 64);
+      g_news[n].ny     = t;
+      g_news[n].impact = (int)StringToInteger(f[1]);
+      g_news[n].label  = (ArraySize(f) >= 3) ? f[2] : "";
+     }
+   FileClose(h);
+   PrintFormat("[VM22] %d annonces chargees depuis %s", ArraySize(g_news), InpNewsFile);
+  }
+
+// Annonce d'impact suffisant dans [ny - after, ny + before] ?
+bool NewsBlocked(datetime ny, string &label)
+  {
+   if(!InpNewsFilter)
+      return false;
+   for(int i = 0; i < ArraySize(g_news); i++)
+     {
+      if(g_news[i].impact < InpNewsMinImpact)
+         continue;
+      long d = (long)(g_news[i].ny - ny);
+      if(d <= (long)InpNewsBeforeMin * 60 && d >= -(long)InpNewsAfterMin * 60)
+        {
+         label = g_news[i].label + " " + TimeToString(g_news[i].ny, TIME_DATE | TIME_MINUTES) + " NY";
+         return true;
+        }
+     }
+   return false;
+  }
+
+string NextNews(datetime ny)
+  {
+   string s = "";
+   datetime best = 0;
+   for(int i = 0; i < ArraySize(g_news); i++)
+      if(g_news[i].impact >= InpNewsMinImpact && g_news[i].ny >= ny && (best == 0 || g_news[i].ny < best))
+        {
+         best = g_news[i].ny;
+         s = g_news[i].label + " " + TimeToString(best, TIME_DATE | TIME_MINUTES);
+        }
+   return s;
+  }
+
+// Conditions de score 3 a 6 de la specification
+bool CheckScoreGate(int dir, string &why, string &code)
+  {
+   code = "DONNEES";
    if(!g_scoresValid)
      {
       why = "scores indisponibles (donnees d'un timeframe non pretes)";
@@ -1349,25 +1517,182 @@ bool CheckScoreGate(int dir, string &why)
    if(L < InpContMinLocal)
      {
       why = StringFormat("score Local %s insuffisant (min %.0f en %s)", SG(g_local), InpContMinLocal, DirStr(dir));
+      code = "LOCAL";
       return false;
      }
    if(G < InpContMinGlobal)
      {
       why = StringFormat("score Global %s insuffisant (min %.0f en %s)", SG(g_global), InpContMinGlobal, DirStr(dir));
+      code = "GLOBAL";
       return false;
      }
    if(S <= -InpHTFOpposeLimit && L < InpLocalOverride)
      {
       why = StringFormat("Superieur %s fortement contraire : Local %s doit atteindre %.0f",
                          SG(g_sup), SG(g_local), InpLocalOverride);
+      code = "SUP_CONTRAIRE";
       return false;
      }
    if(m5 <= -InpM5OpposeLimit)
      {
       why = StringFormat("structure M5 fortement contraire (M5 %s)", SG(g_tf[TF_M5].score));
+      code = "M5_CONTRAIRE";
       return false;
      }
+   code = "OK";
    return true;
+  }
+
+//+------------------------------------------------------------------+
+//| Trades fictifs                                                    |
+//+------------------------------------------------------------------+
+string ShadowHeader()
+  {
+   return "touch_ny;sens;fvg_tf;fvg_bas;fvg_haut;fvg_taille_pts;fvg_age;local;superieur;global;"
+          "M1;M5;M15;M30;H1;H4;etat_M5;etat_M15;atr_m5_pts;spread_pts;code;raison;"
+          "entree;r_pts;r_brut_pts;resultat;bougies_resultat;r_final;mfe_r;mae_r;"
+          "mfe6_r;mae6_r;mfe12_r;mae12_r;bougies_suivies";
+  }
+
+void AddShadow(const FVGZone &z, const MqlRates &b, int age, string code, string reason)
+  {
+   if(!InpShadowOn || MQLInfoInteger(MQL_OPTIMIZATION))
+      return;
+   int n = ArraySize(g_shadow);
+   ArrayResize(g_shadow, n + 1, 32);
+   g_shadow[n].touchBar = b.time;
+   g_shadow[n].dir      = z.dir;
+   g_shadow[n].tf       = z.tf;
+   g_shadow[n].bot      = z.bot;
+   g_shadow[n].top      = z.top;
+   g_shadow[n].age      = age;
+   g_shadow[n].sLocal   = g_local;
+   g_shadow[n].sSup     = g_sup;
+   g_shadow[n].sGlobal  = g_global;
+   for(int i = 0; i < NTF; i++)
+      g_shadow[n].sTF[i] = g_tf[i].score;
+   g_shadow[n].stM5     = g_tf[TF_M5].state;
+   g_shadow[n].stM15    = g_tf[TF_M15].state;
+   g_shadow[n].atrM5    = g_tf[TF_M5].atr;
+   g_shadow[n].spread   = SpreadPrice() / InpIndexPoint;
+   g_shadow[n].code     = code;
+   g_shadow[n].reason   = reason;
+   g_shadow[n].entry    = b.close;
+   double raw = (z.dir > 0) ? b.close - (b.low - IP(InpSLBuffer)) : (b.high + IP(InpSLBuffer)) - b.close;
+   g_shadow[n].rawDist  = raw;
+   g_shadow[n].rDist    = Clamp(raw, IP(InpSLMin), IP(InpSLMaxAbs));
+   g_shadow[n].bars     = 0;
+   g_shadow[n].mfe      = 0;
+   g_shadow[n].mae      = 0;
+   g_shadow[n].mfe6     = 0;
+   g_shadow[n].mae6     = 0;
+   g_shadow[n].mfe12    = 0;
+   g_shadow[n].mae12    = 0;
+   g_shadow[n].result   = "";
+   g_shadow[n].barsToResult = 0;
+   g_shadow[n].rFinal   = 0;
+  }
+
+void WriteShadow(int k)
+  {
+   string line = TimeToString(ServerToNY(g_shadow[k].touchBar), TIME_DATE | TIME_MINUTES) + ";" +
+                 DirStr(g_shadow[k].dir) + ";" + g_tfName[g_shadow[k].tf] + ";" +
+                 FP(g_shadow[k].bot) + ";" + FP(g_shadow[k].top) + ";" +
+                 F2((g_shadow[k].top - g_shadow[k].bot) / InpIndexPoint) + ";" + IntegerToString(g_shadow[k].age) + ";" +
+                 F1(g_shadow[k].sLocal) + ";" + F1(g_shadow[k].sSup) + ";" + F1(g_shadow[k].sGlobal);
+   for(int i = 0; i < NTF; i++)
+      line += ";" + F1(g_shadow[k].sTF[i]);
+   line += ";" + g_shadow[k].stM5 + ";" + g_shadow[k].stM15 + ";" +
+           F2(g_shadow[k].atrM5 / InpIndexPoint) + ";" + F2(g_shadow[k].spread) + ";" +
+           g_shadow[k].code + ";" + CsvSafe(g_shadow[k].reason) + ";" +
+           FP(g_shadow[k].entry) + ";" + F2(g_shadow[k].rDist / InpIndexPoint) + ";" +
+           F2(g_shadow[k].rawDist / InpIndexPoint) + ";" + g_shadow[k].result + ";" +
+           IntegerToString(g_shadow[k].barsToResult) + ";" + DoubleToString(g_shadow[k].rFinal, 3) + ";" +
+           DoubleToString(g_shadow[k].mfe, 3) + ";" + DoubleToString(g_shadow[k].mae, 3) + ";" +
+           DoubleToString(g_shadow[k].mfe6, 3) + ";" + DoubleToString(g_shadow[k].mae6, 3) + ";" +
+           DoubleToString(g_shadow[k].mfe12, 3) + ";" + DoubleToString(g_shadow[k].mae12, 3) + ";" +
+           IntegerToString(g_shadow[k].bars);
+   AppendCSV(g_fileShadow, ShadowHeader(), line);
+  }
+
+// Reference HASARD : bougie choisie et sens tires d'un hachage deterministe de l'heure
+// (identique dans tools/vmodel22_sim.py), meme regle de sortie que les touches.
+// C'est l'etalon contre lequel juger le taux de TP1 et l'esperance des touches.
+void AddRandomShadow(const MqlRates &b)
+  {
+   if(!InpShadowOn || InpShadowRandomEvery <= 0 || MQLInfoInteger(MQL_OPTIMIZATION))
+      return;
+   // Melangeur fmix32 (MurmurHash3) : bits bien decorreles d'une bougie a l'autre
+   uint h = (uint)((ulong)(b.time / 300) & 0xFFFFFFFF);
+   h ^= h >> 16;
+   h *= 0x85EBCA6B;
+   h ^= h >> 13;
+   h *= 0xC2B2AE35;
+   h ^= h >> 16;
+   if(h % (uint)InpShadowRandomEvery != 0)
+      return;
+   FVGZone z;
+   z.tf = TF_M5;
+   z.dir = ((h >> 8) & 1) ? 1 : -1;
+   z.top = b.close;
+   z.bot = b.close;
+   z.created = b.time;
+   z.state = FVG_NEW;
+   z.consumed = false;
+   AddShadow(z, b, 0, "HASARD", "reference aleatoire");
+  }
+
+// Avance chaque trade fictif d'une bougie M5 ; ecrit et retire ceux qui sont resolus
+void UpdateShadows(const MqlRates &b)
+  {
+   int n = ArraySize(g_shadow);
+   if(n == 0)
+      return;
+   int w = 0;
+   for(int k = 0; k < n; k++)
+     {
+      if(b.time > g_shadow[k].touchBar && g_shadow[k].result == "")
+        {
+         double R = g_shadow[k].rDist;
+         int d = g_shadow[k].dir;
+         double fav = (d > 0) ? (b.high - g_shadow[k].entry) / R : (g_shadow[k].entry - b.low) / R;
+         double adv = (d > 0) ? (b.low - g_shadow[k].entry) / R : (g_shadow[k].entry - b.high) / R;
+         g_shadow[k].bars++;
+         g_shadow[k].mfe = MathMax(g_shadow[k].mfe, fav);
+         g_shadow[k].mae = MathMin(g_shadow[k].mae, adv);
+         if(g_shadow[k].bars == 6)  { g_shadow[k].mfe6 = g_shadow[k].mfe;  g_shadow[k].mae6 = g_shadow[k].mae; }
+         if(g_shadow[k].bars == 12) { g_shadow[k].mfe12 = g_shadow[k].mfe; g_shadow[k].mae12 = g_shadow[k].mae; }
+         if(adv <= -1.0)
+           {
+            g_shadow[k].result = "SL";
+            g_shadow[k].rFinal = -1.0;
+           }
+         else if(fav >= InpTP1_RR)
+           {
+            g_shadow[k].result = "TP1";
+            g_shadow[k].rFinal = InpTP1_RR;
+           }
+         else if(g_shadow[k].bars >= InpShadowBars)
+           {
+            g_shadow[k].result = "TIMEOUT";
+            g_shadow[k].rFinal = d * (b.close - g_shadow[k].entry) / R;
+           }
+         if(g_shadow[k].result != "")
+           {
+            g_shadow[k].barsToResult = g_shadow[k].bars;
+            // Fenetres 6/12 non atteintes : elles valent l'etat final
+            if(g_shadow[k].bars < 6)  { g_shadow[k].mfe6 = g_shadow[k].mfe;  g_shadow[k].mae6 = g_shadow[k].mae; }
+            if(g_shadow[k].bars < 12) { g_shadow[k].mfe12 = g_shadow[k].mfe; g_shadow[k].mae12 = g_shadow[k].mae; }
+            WriteShadow(k);
+            continue;
+           }
+        }
+      if(w != k)
+         g_shadow[w] = g_shadow[k];
+      w++;
+     }
+   if(w != n)
+      ArrayResize(g_shadow, w, 32);
   }
 
 void DrawArmZone()
@@ -1391,25 +1716,28 @@ void EvaluateArm(FVGZone &z, const MqlRates &b)
   {
    datetime barClose = b.time + PeriodSeconds(PERIOD_M5);
    int age = FvgAgeBars(z, barClose);
-   string why = "";
+   string why = "", code = "OK", nl = "";
    bool ok = true;
    if(z.consumed)
-     { ok = false; why = "FVG deja consomme"; }
+     { ok = false; why = "FVG deja consomme"; code = "CONSOMME"; }
    else if(age < InpFvgMinAge)
-     { ok = false; why = StringFormat("FVG trop recent (%d bougies %s < %d)", age, g_tfName[z.tf], InpFvgMinAge); }
+     { ok = false; why = StringFormat("FVG trop recent (%d bougies %s < %d)", age, g_tfName[z.tf], InpFvgMinAge); code = "AGE"; }
    else if(!InEntryWindow(ServerToNY(b.time)))
-     { ok = false; why = "hors fenetre d'entree NY (bougie de touch " + NYStr(ServerToNY(b.time)) + ")"; }
+     { ok = false; why = "hors fenetre d'entree NY (bougie de touch " + NYStr(ServerToNY(b.time)) + ")"; code = "FENETRE"; }
+   else if(NewsBlocked(ServerToNY(barClose), nl))
+     { ok = false; why = "annonce economique : " + nl; code = "ANNONCE"; }
    else if(g_setup.active)
-     { ok = false; why = "un setup est deja arme"; }
-   else if(!CheckRiskGate(why))
+     { ok = false; why = "un setup est deja arme"; code = "SETUP_ARME"; }
+   else if(!CheckRiskGate(why, code))
       ok = false;
-   else if(!CheckScoreGate(z.dir, why))
+   else if(!CheckScoreGate(z.dir, why, code))
       ok = false;
 
+   AddShadow(z, b, age, ok ? "OK" : code, ok ? "arme" : why);
    if(!ok)
      {
       g_setupReason = "dernier refus : " + why;
-      LogDecision("REFUS_ARM", z.dir, z.tf, z.bot, z.top, age, "", why);
+      LogDecision("REFUS_ARM", z.dir, z.tf, z.bot, z.top, age, "", "[" + code + "] " + why);
       return;
      }
    z.consumed = true;
@@ -1460,7 +1788,14 @@ void ProcessFVGsOnM5(const MqlRates &b)
          g_fvg[j].state = FVG_INVALID;
          continue;
         }
+      int prevState = g_fvg[j].state;
       bool first = ApplyBarToFVG(g_fvg[j], b);
+      // Option : un touch trop jeune ne "brule" pas le FVG, il reste neuf
+      if(first && !InpYoungTouchConsumes && FvgAgeBars(g_fvg[j], barClose) < InpFvgMinAge)
+        {
+         g_fvg[j].state = prevState;
+         continue;
+        }
       if(first && IsArmTF(g_fvg[j].tf))
         {
          ArrayResize(cand, nc + 1);
@@ -1483,9 +1818,10 @@ void ProcessFVGsOnM5(const MqlRates &b)
          int j = cand[c];
          if(j == best)
             continue;
-         LogDecision("REFUS_ARM", g_fvg[j].dir, g_fvg[j].tf, g_fvg[j].bot, g_fvg[j].top,
-                     FvgAgeBars(g_fvg[j], barClose), "",
-                     "FVG concurrent prioritaire touche sur la meme bougie (" + g_tfName[g_fvg[best].tf] + ")");
+         string cw = "FVG concurrent prioritaire touche sur la meme bougie (" + g_tfName[g_fvg[best].tf] + ")";
+         int ca = FvgAgeBars(g_fvg[j], barClose);
+         AddShadow(g_fvg[j], b, ca, "CONCURRENT", cw);
+         LogDecision("REFUS_ARM", g_fvg[j].dir, g_fvg[j].tf, g_fvg[j].bot, g_fvg[j].top, ca, "", "[CONCURRENT] " + cw);
         }
       EvaluateArm(g_fvg[best], b);
      }
@@ -1742,8 +2078,10 @@ void TryEntry()
    string why = "";
    datetime nyNow = ServerToNY(TimeCurrent());
    if(!InEntryWindow(nyNow))         { RefuseEntry("hors fenetre d'entree NY a la confirmation"); return; }
-   if(!CheckRiskGate(why))           { RefuseEntry(why); return; }
-   if(!CheckScoreGate(dir, why))     { RefuseEntry("contexte deteriore : " + why); return; }
+   string code = "", nl = "";
+   if(NewsBlocked(nyNow, nl))        { RefuseEntry("annonce economique : " + nl); return; }
+   if(!CheckRiskGate(why, code))     { RefuseEntry(why); return; }
+   if(!CheckScoreGate(dir, why, code)) { RefuseEntry("contexte deteriore : " + why); return; }
 
    double bid = Bid(), ask = Ask();
    double spread = ask - bid;
@@ -2373,7 +2711,7 @@ void UpdateDashboard()
    int row = 0;
    datetime ny = ServerToNY(TimeCurrent());
 
-   DashText("title", x, y + lh * row++, "V MODEL v2.2 Hardened - Continuation   [" +
+   DashText("title", x, y + lh * row++, "V MODEL v" + VM_VERSION + " Hardened - Continuation   [" +
             (InpTradeEnabled ? "TRADING ACTIF" : "SIGNAUX SEULEMENT") + "]   " + _Symbol,
             InpTradeEnabled ? clrOrange : clrDeepSkyBlue);
    DashText("time", x, y + lh * row++, "NY " + NYStr(ny, true) + "   Session : " + SessionName(ny),
@@ -2446,6 +2784,15 @@ void UpdateDashboard()
                             CountActiveFVG(TF_M5, 0), CountActiveFVG(TF_M15, 0), CountActiveFVG(TF_M30, 0),
                             CountActiveFVG(TF_H1, 0), CountActiveFVG(TF_M1, 0), CountActiveFVG(TF_H4, 0));
    DashText("fvg", x, y + lh * row++, fs, SpreadPrice() > IP(InpMaxSpread) ? clrOrange : clrSilver);
+   if(InpNewsFilter)
+     {
+      string nl = "";
+      bool blk = NewsBlocked(ny, nl);
+      string nn = NextNews(ny);
+      DashText("news", x, y + lh * row++, blk ? "ANNONCE EN COURS : entrees bloquees (" + nl + ")"
+               : "Prochaine annonce : " + (nn == "" ? (ArraySize(g_news) == 0 ? "fichier absent ou vide" : "aucune") : nn + " NY"),
+               blk ? clrOrange : clrSilver);
+     }
 
    DashBackground(cw * 112, lh * row + 10);
    ChartRedraw(0);
@@ -2496,8 +2843,10 @@ bool OnNewM5Bar()
    ComputeAggregates();
 
    MqlRates b = g_rb[TF_M5].r[0];
+   UpdateShadows(b);        // trades fictifs ouverts sur les bougies precedentes
    ProcessSetupOnM5(b);     // setup arme sur une bougie precedente
    ProcessFVGsOnM5(b);      // etats des FVG + armement eventuel
+   AddRandomShadow(b);      // reference HASARD pour l'analyse
 
    if(InpLogEveryBar)
       LogDecision("ETAT", g_setup.active ? g_setup.dir : 0, -1, 0, 0, -1, g_setup.confTags,
@@ -2510,6 +2859,10 @@ int OnInit()
    g_fileTrades    = InpFilePrefix + "_trades.csv";
    g_fileDecisions = InpFilePrefix + "_decisions.csv";
    g_fileCtx       = InpFilePrefix + "_ctx_" + IntegerToString((long)InpMagic) + ".txt";
+   g_fileShadow    = InpFilePrefix + "_shadow.csv";
+   g_paramHash     = ParamHash();
+   ArrayResize(g_shadow, 0, 32);
+   LoadNews();
 
    for(int i = 0; i < NTF; i++)
      {
@@ -2558,11 +2911,11 @@ int OnInit()
    RestorePosition();
 
    datetime ny = ServerToNY(TimeCurrent());
-   PrintFormat("[VM22] V MODEL v2.2 Hardened demarre | %s | magic %I64u | %s | NY %s | DST US %s | risque %.2f%%",
-               _Symbol, InpMagic, InpTradeEnabled ? "TRADING ACTIF" : "SIGNAUX SEULEMENT",
+   PrintFormat("[VM22] V MODEL v%s Hardened demarre | params %s | %s | magic %I64u | %s | NY %s | DST US %s | risque %.2f%%",
+               VM_VERSION, g_paramHash, _Symbol, InpMagic, InpTradeEnabled ? "TRADING ACTIF" : "SIGNAUX SEULEMENT",
                NYStr(ny, true), IsUsDst(ny + 5 * 3600) ? "oui" : "non", InpRiskPct);
    if(LogsOn())
-      PrintFormat("[VM22] journaux : Common\\Files\\%s et %s", g_fileTrades, g_fileDecisions);
+      PrintFormat("[VM22] journaux : Common\\Files\\%s, %s et %s", g_fileTrades, g_fileDecisions, g_fileShadow);
 
    EventSetTimer(1);
    UpdateDashboard();

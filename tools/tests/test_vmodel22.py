@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+"""
+Tests de V MODEL v2.2 : EA (source MQL5), simulateur et analyseur.
+
+    python3 -m pytest tools/tests/test_vmodel22.py -q
+    # ou, sans pytest :
+    python3 tools/tests/test_vmodel22.py
+
+Ce que ces tests garantissent :
+  - heure NY / heure d'ete US exactes aux bascules ;
+  - pivots, BOS/CHoCH, FVG, trades fictifs et gestion de position conformes
+    a la specification sur des bougies construites a la main ;
+  - AUCUN regard vers le futur : tronquer les donnees ne change aucune
+    decision deja prise ;
+  - l'EA et le simulateur ont les memes valeurs par defaut, les memes
+    colonnes de journaux et le meme tirage HASARD ;
+  - l'analyse ne trouve PAS d'edge sur un marche aleatoire, et en trouve un
+    quand il en existe un (controle negatif et controle positif).
+"""
+
+import calendar
+import os
+import re
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOLS = os.path.dirname(HERE)
+ROOT = os.path.dirname(TOOLS)
+sys.path.insert(0, TOOLS)
+
+import vmodel22_sim as vs          # noqa: E402
+import vmodel22_analyze as va      # noqa: E402
+import check_mql5_syntax as chk    # noqa: E402
+
+EA = os.path.join(ROOT, "MQL5", "Experts", "Queu", "VModel22Hardened.mq5")
+
+
+def ts(s):
+    return vs.parse_time(s)
+
+
+def mkbar(t, o, h, l, c):
+    return (t, float(o), float(h), float(l), float(c))
+
+
+# ==========================================================================
+# Heure New York
+# ==========================================================================
+class TestTime(unittest.TestCase):
+    def test_nth_sunday(self):
+        self.assertEqual(vs.nth_sunday(2026, 3, 2), ts("2026.03.08"))
+        self.assertEqual(vs.nth_sunday(2026, 11, 1), ts("2026.11.01"))
+        self.assertEqual(vs.nth_sunday(2027, 3, 2), ts("2027.03.14"))
+        self.assertEqual(vs.nth_sunday(2027, 11, 1), ts("2027.11.07"))
+
+    def test_dst_boundaries(self):
+        self.assertFalse(vs.is_us_dst(ts("2026.03.08 06:59:59")))
+        self.assertTrue(vs.is_us_dst(ts("2026.03.08 07:00:00")))
+        self.assertTrue(vs.is_us_dst(ts("2026.11.01 05:59:59")))
+        self.assertFalse(vs.is_us_dst(ts("2026.11.01 06:00:00")))
+
+    def test_utc_to_ny(self):
+        self.assertEqual(vs.utc_to_ny(ts("2026.01.15 15:00")), ts("2026.01.15 10:00"))
+        self.assertEqual(vs.utc_to_ny(ts("2026.07.15 14:00")), ts("2026.07.15 10:00"))
+
+    def test_manual_mode_matches_aligned_for_pu_prime(self):
+        # Serveur GMT+2 qui suit l'heure d'ete US == serveur = NY + 7 h toute l'annee
+        al = vs.Params(time_mode="aligned")
+        mn = vs.Params(time_mode="manual", manual_gmt_offset=2, manual_us_dst=True)
+        for s in ("2026.01.15 17:00", "2026.07.15 17:00", "2026.03.20 12:00", "2026.11.20 23:00"):
+            self.assertEqual(vs.server_to_ny(ts(s), al), vs.server_to_ny(ts(s), mn), s)
+
+    def test_trading_day_starts_at_17h_ny(self):
+        p = vs.Params()
+        self.assertNotEqual(vs.trading_day_key(ts("2026.01.15 16:59"), p),
+                            vs.trading_day_key(ts("2026.01.15 17:00"), p))
+        self.assertEqual(vs.trading_day_key(ts("2026.01.15 17:00"), p),
+                         vs.trading_day_key(ts("2026.01.16 16:59"), p))
+
+    def test_entry_window(self):
+        p = vs.Params()
+        self.assertTrue(vs.in_entry_window(ts("2026.01.12 10:00"), p))      # lundi
+        self.assertFalse(vs.in_entry_window(ts("2026.01.12 09:59"), p))
+        self.assertTrue(vs.in_entry_window(ts("2026.01.12 14:59"), p))
+        self.assertFalse(vs.in_entry_window(ts("2026.01.12 15:00"), p))
+        self.assertFalse(vs.in_entry_window(ts("2026.01.10 11:00"), p))     # samedi
+        self.assertTrue(vs.in_force_close(ts("2026.01.12 16:25"), p))
+        self.assertFalse(vs.in_force_close(ts("2026.01.12 16:24"), p))
+
+
+# ==========================================================================
+# Structure et FVG
+# ==========================================================================
+class TestStructure(unittest.TestCase):
+    def test_pivots(self):
+        highs = [10, 11, 15, 12, 11, 13, 9]
+        bars = [mkbar(i * 60, h - 1, h, h - 2, h - 1) for i, h in enumerate(highs)]
+        r = vs.Ser(bars)
+        # r(4) = highs[2] = 15 : pivot haut de longueur 2
+        self.assertTrue(vs.is_piv_high(r, 4, 2))
+        self.assertFalse(vs.is_piv_high(r, 3, 2))
+        # pas de pivot sans 2 bougies fermees a droite
+        self.assertFalse(vs.is_piv_high(r, 1, 2))
+
+    def test_bos_then_choch(self):
+        e = vs.TFEngine(vs.M5, vs.Params())
+        closes = [100, 102, 104, 103, 101, 102, 103, 106, 108,      # sommet 104 puis cassure : BOS haussier
+                  107, 105, 104, 106, 105, 103, 100, 98]            # creux 104 casse : CHoCH baissier
+        t = 0
+        for c in closes:
+            e.on_close(mkbar(t, c, c + 0.5, c - 0.5, c))
+            t += 300
+        self.assertEqual(e.trend, -1)
+        self.assertEqual(e.last_break, vs.BRK_CHOCH)
+
+    def test_fvg_states(self):
+        z = [vs.M15, 1, 110.0, 100.0, 0, vs.FVG_NEW, False]          # FVG haussier [100, 110]
+        self.assertFalse(vs.Sim.apply_bar(z, mkbar(0, 115, 116, 111, 114)))
+        self.assertEqual(z[5], vs.FVG_NEW)
+        self.assertTrue(vs.Sim.apply_bar(z, mkbar(0, 114, 114, 108, 112)))   # premier touch
+        self.assertEqual(z[5], vs.FVG_TOUCHED)
+        self.assertFalse(vs.Sim.apply_bar(z, mkbar(0, 112, 112, 104, 108)))  # deja touche
+        self.assertEqual(z[5], vs.FVG_MIT50)
+        vs.Sim.apply_bar(z, mkbar(0, 108, 108, 95, 99))                      # cloture sous le bas
+        self.assertEqual(z[5], vs.FVG_INVALID)
+
+    def test_fvg_detection(self):
+        sim = vs.Sim(vs.Params())
+        e = sim.eng[vs.M15]
+        e.on_close(mkbar(0, 100, 101, 99, 100.5))
+        e.on_close(mkbar(900, 100.5, 120, 100, 119))
+        e.on_close(mkbar(1800, 119, 125, 116, 124))                  # bas 116 - haut 101 = 15 >= 14
+        sim.detect_fvg(vs.M15)
+        self.assertEqual(len(sim.fvg), 1)
+        z = sim.fvg[0]
+        self.assertEqual((z[1], z[2], z[3], z[4]), (1, 116, 101, 2700))
+
+
+# ==========================================================================
+# Trades fictifs et gestion
+# ==========================================================================
+class TestShadowAndManagement(unittest.TestCase):
+    def _sim_with_shadow(self, d=1):
+        sim = vs.Sim(vs.Params())
+        sim.bid, sim.ask = 1000.0, 1001.0
+        z = [vs.M5, d, 1000.0, 990.0, 0, vs.FVG_NEW, False]
+        sim.add_shadow(z, mkbar(0, 1005, 1006, 998, 1000), 5, "OK", "test")   # R = 1000-(998-3) = 5 -> 20
+        return sim
+
+    def test_shadow_tp_first(self):
+        sim = self._sim_with_shadow()
+        self.assertAlmostEqual(sim.shadows[0]["R"], 20.0)
+        sim.update_shadows(mkbar(300, 1000, 1030, 995, 1020))
+        sim.update_shadows(mkbar(600, 1020, 1045, 1015, 1040))       # +45 >= 2.2 x 20
+        self.assertEqual(sim.rows_shadow[0][vs.SHADOW_HEADER.split(";").index("resultat")], "TP1")
+
+    def test_shadow_both_same_bar_is_loss(self):
+        sim = self._sim_with_shadow()
+        sim.update_shadows(mkbar(300, 1000, 1050, 975, 1000))        # TP et SL dans la meme bougie
+        self.assertEqual(sim.rows_shadow[0][vs.SHADOW_HEADER.split(";").index("resultat")], "SL")
+
+    def test_shadow_timeout(self):
+        sim = self._sim_with_shadow()
+        for k in range(24):
+            sim.update_shadows(mkbar(300 * (k + 1), 1000, 1010, 995, 1005))
+        cols = vs.SHADOW_HEADER.split(";")
+        row = sim.rows_shadow[0]
+        self.assertEqual(row[cols.index("resultat")], "TIMEOUT")
+        self.assertAlmostEqual(float(row[cols.index("r_final")]), 0.25)
+
+    def test_partial_breakeven_path(self):
+        p = vs.Params(trade_enabled=True)
+        sim = vs.Sim(p)
+        sim.now = ts("2026.01.12 18:00")                             # 11:00 NY
+        sim.bid, sim.ask = 1000.0, 1000.0                            # spread nul pour un calcul exact
+        sim.check_day()
+        sim.pos = dict(d=1, entry=1000.0, sl=980.0, sl0=980.0, dist=20.0, tp1=1044.0, tp2=1070.0, tp3=1100.0,
+                       tp3src="x", stage=0, frac=1.0, realized=0.0, mfe=0.0, mae=0.0, risk=160.0,
+                       open=sim.now, fvg="x", confs="x", scores=(0, 0, 0), tfs=[0] * 6, spread=0.0,
+                       ticket=1, reason="")
+        sim.manage_price(1045.0, sim.now)                            # 2.25 R : TP1 + BE
+        self.assertEqual(sim.pos["stage"], 1)
+        self.assertAlmostEqual(sim.pos["sl"], 1000.5)
+        sim.manage_price(1000.4, sim.now)                            # retour : sortie au BE
+        self.assertIsNone(sim.pos)
+        cols = vs.TRADE_HEADER.split(";")
+        row = sim.rows_trade[0]
+        self.assertEqual(row[cols.index("sortie")], "BE")
+        self.assertAlmostEqual(float(row[cols.index("profit_r")]), 0.3 * 2.2 + 0.7 * 0.5 / 20.0, places=2)
+
+    def test_sl_never_loosens_on_trailing(self):
+        p = vs.Params(trade_enabled=True)
+        sim = vs.Sim(p)
+        sim.now = ts("2026.01.12 18:00")
+        sim.bid, sim.ask = 1000.0, 1000.0
+        sim.check_day()
+        sim.pos = dict(d=1, entry=1000.0, sl=1060.0, sl0=980.0, dist=20.0, tp1=1044.0, tp2=1070.0, tp3=1500.0,
+                       tp3src="x", stage=2, frac=0.4, realized=1.71, mfe=3.6, mae=0.0, risk=160.0,
+                       open=sim.now, fvg="x", confs="x", scores=(0, 0, 0), tfs=[0] * 6, spread=0.0,
+                       ticket=1, reason="")
+        sim.manage_price(1075.0, sim.now)                            # aucune donnee M5 : SL inchange
+        self.assertEqual(sim.pos["sl"], 1060.0)
+
+
+# ==========================================================================
+# Pas de regard vers le futur
+# ==========================================================================
+class TestNoLookahead(unittest.TestCase):
+    def test_truncation_does_not_change_past_decisions(self):
+        bars = list(vs.synthetic_m1(days=45, seed=5, trend=15.0))
+        cut = len(bars) * 2 // 3
+        full = vs.Sim(vs.Params(trade_enabled=True)).run(bars)
+        part = vs.Sim(vs.Params(trade_enabled=True)).run(bars[:cut])
+        self.assertGreater(len(part.rows_dec), 20, "trop peu de decisions pour que le test ait du sens")
+        last = part.rows_dec[-1][0]
+        prefix = [r for r in full.rows_dec if r[0] <= last]
+        self.assertEqual(prefix, part.rows_dec)
+        # trades fictifs resolus dans la version tronquee : identiques dans la version complete
+        full_sh = {tuple(r) for r in full.rows_shadow}
+        for r in part.rows_shadow:
+            self.assertIn(tuple(r), full_sh)
+
+
+# ==========================================================================
+# Coherence EA <-> simulateur
+# ==========================================================================
+def ea_source():
+    with open(EA, encoding="latin-1") as f:
+        return f.read()
+
+
+def ea_inputs(src):
+    out = {}
+    for m in re.finditer(r"^input\s+\w+\s+(Inp\w+)\s*=\s*([^;]+);", src, re.M):
+        out[m.group(1)] = m.group(2).strip()
+    return out
+
+
+def ea_string_function(src, name):
+    m = re.search(r"string\s+%s\(\)\s*\{(.*?)\n  \}" % name, src, re.S)
+    return "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1)))
+
+
+class TestParity(unittest.TestCase):
+    def test_mql5_structure(self):
+        lines, errs = chk.check(EA)
+        self.assertEqual(errs, [], errs)
+
+    def test_defaults_match(self):
+        inp = ea_inputs(ea_source())
+        p = vs.Params()
+        mapping = {
+            "InpRiskPct": p.risk_pct, "InpMaxTradesDay": p.max_trades_day, "InpMaxConsecLoss": p.max_consec_loss,
+            "InpDailyLossPct": p.daily_loss_pct, "InpMaxSpread": p.max_spread, "InpMaxSpreadSLPct": p.max_spread_sl_pct,
+            "InpContMinLocal": p.cont_min_local, "InpContMinGlobal": p.cont_min_global,
+            "InpLocalStrong": p.local_strong, "InpHTFStrong": p.htf_strong, "InpHTFOpposeLimit": p.htf_oppose,
+            "InpLocalOverride": p.local_override, "InpM5OpposeLimit": p.m5_oppose, "InpATRPeriod": p.atr_period,
+            "InpSlopeBars": p.slope_bars, "InpSlopeFullATR": p.slope_full_atr, "InpMomBars": p.mom_bars,
+            "InpMomFullATR": p.mom_full_atr, "InpConsolBars": p.consol_bars, "InpConsolATR": p.consol_atr,
+            "InpFvgMinM1": p.fvg_min[0], "InpFvgMinM5": p.fvg_min[1], "InpFvgMinM15": p.fvg_min[2],
+            "InpFvgMinM30": p.fvg_min[3], "InpFvgMinH1": p.fvg_min[4], "InpFvgMinH4": p.fvg_min[5],
+            "InpFvgMaxAge": p.fvg_max_age, "InpFvgMinAge": p.fvg_min_age, "InpArmMinutes": p.arm_minutes,
+            "InpConfNeeded": p.conf_needed, "InpBosPivotLen": p.bos_pivot_len, "InpBosMaxAge": p.bos_max_age,
+            "InpIfvgMaxAge": p.ifvg_max_age, "InpIfvgMinSize": p.ifvg_min_size, "InpPatternMinATR": p.pattern_min_atr,
+            "InpSLBuffer": p.sl_buffer, "InpSLMin": p.sl_min, "InpSLMaxAbs": p.sl_max, "InpTP1_RR": p.tp1_rr,
+            "InpTP2_RR": p.tp2_rr, "InpTP1_Pct": p.tp1_pct, "InpTP2_Pct": p.tp2_pct, "InpTP3_MinRR": p.tp3_min_rr,
+            "InpTP3_DefaultRR": p.tp3_default_rr, "InpTP3_Offset": p.tp3_offset, "InpBE_Offset": p.be_offset,
+            "InpTrailBuffer": p.trail_buffer, "InpNewsBeforeMin": p.news_before, "InpNewsAfterMin": p.news_after,
+            "InpNewsMinImpact": p.news_min_impact, "InpShadowBars": p.shadow_bars,
+            "InpShadowRandomEvery": p.shadow_random_every, "InpAlignedShiftH": p.aligned_shift_h,
+            "InpDayStartH": p.day_start_h,
+        }
+        for k, v in mapping.items():
+            self.assertIn(k, inp, k)
+            self.assertAlmostEqual(float(inp[k]), float(v), msg=k)
+        bools = {"InpTradeEnabled": p.trade_enabled, "InpUsePinBar": p.use_pin, "InpUseEngulfing": p.use_engulf,
+                 "InpUseDouble": p.use_double, "InpNewsFilter": p.news_filter,
+                 "InpYoungTouchConsumes": p.young_touch_consumes, "InpRevOn": False}
+        for k, v in bools.items():
+            self.assertEqual(inp[k] == "true", v, k)
+        self.assertEqual(int(inp["InpEntryStartH"]) * 60 + int(inp["InpEntryStartM"]), p.entry_start)
+        self.assertEqual(int(inp["InpEntryEndH"]) * 60 + int(inp["InpEntryEndM"]), p.entry_end)
+        self.assertEqual(int(inp["InpForceCloseH"]) * 60 + int(inp["InpForceCloseM"]), p.force_close)
+        self.assertEqual(inp["InpMagic"], "20261150")
+
+    def test_csv_headers_match(self):
+        src = ea_source()
+        self.assertEqual(ea_string_function(src, "ShadowHeader"), vs.SHADOW_HEADER)
+        self.assertEqual(ea_string_function(src, "DecisionHeader"), vs.DEC_HEADER)
+        self.assertEqual(ea_string_function(src, "TradeHeader"), vs.TRADE_HEADER)
+
+    def test_random_hash(self):
+        # valeurs de reference de fmix32 (MurmurHash3)
+        self.assertEqual(vs.fmix32(0), 0)
+        self.assertEqual(vs.fmix32(1), 0x514E28B7)
+        src = ea_source()
+        for const in ("0x85EBCA6B", "0xC2B2AE35", "h >> 16", "h >> 13"):
+            self.assertIn(const, src)
+
+    def test_preset_matches_inputs(self):
+        inp = ea_inputs(ea_source())
+        with open(os.path.join(ROOT, "MQL5", "Presets", "VModel22_NAS100_M5.set")) as f:
+            for ln in f:
+                ln = ln.strip()
+                if not ln or ln.startswith(";"):
+                    continue
+                k, v = ln.split("=", 1)
+                self.assertIn(k, inp, "parametre du preset absent de l'EA : " + k)
+
+
+# ==========================================================================
+# Analyseur
+# ==========================================================================
+class TestAnalyzer(unittest.TestCase):
+    def test_bootstrap_covers_mean(self):
+        import random
+        rng = random.Random(1)
+        xs = [rng.gauss(0.5, 1.0) for _ in range(400)]
+        lo, hi = va.boot_ci(xs, 1000)
+        self.assertLess(lo, 0.5)
+        self.assertGreater(hi, 0.5)
+        self.assertGreater(lo, 0.3)
+
+    def test_stratified_removes_composition_effect(self):
+        # Meme resultat a heure egale, mais les "touches" sont concentres dans l'heure qui paie
+        a = [dict(h="10", v=1.0)] * 90 + [dict(h="03", v=0.0)] * 10
+        b = [dict(h="10", v=1.0)] * 10 + [dict(h="03", v=0.0)] * 90
+        naive = va.mean([x["v"] for x in a]) - va.mean([x["v"] for x in b])
+        st, lo, hi, cov = va.stratified_diff(a, b, lambda x: x["h"], lambda x: x["v"], 200)
+        self.assertGreater(naive, 0.7)
+        self.assertAlmostEqual(st, 0.0)
+        self.assertEqual(cov, 1.0)
+
+    def test_cluster_ci_wider_than_iid_for_correlated_data(self):
+        # 40 jours, 20 trades par jour qui partagent le meme resultat journalier
+        import random
+        rng = random.Random(4)
+        items = []
+        for d in range(40):
+            v = rng.gauss(0, 1)
+            items += [dict(day="d%d" % d, v=v + rng.gauss(0, 0.1)) for _ in range(20)]
+        lo_i, hi_i = va.boot_ci([x["v"] for x in items], 800)
+        lo_c, hi_c = va.cluster_ci(items, lambda x: x["v"], 800)
+        self.assertGreater(hi_c - lo_c, 2.5 * (hi_i - lo_i))
+
+    def test_n_required(self):
+        xs = [1.0, -1.0] * 50 + [0.2]
+        self.assertGreater(va.n_required(xs), 1000)
+
+
+# ==========================================================================
+# Bout en bout : controle negatif et controle positif
+# ==========================================================================
+def run_world(days, seed, **kw):
+    sim = vs.Sim(vs.Params(trade_enabled=True)).run(vs.synthetic_m1(days=days, seed=seed, **kw))
+    d = tempfile.mkdtemp(prefix="vm22_")
+    sim.write(d)
+    rows = va.read_rows(os.path.join(d, "VMODEL22_shadow.csv"))
+    allx = va.prep_shadow(rows)
+    for x in allx:                      # jours distincts d'un monde a l'autre quand on les regroupe
+        x["day"] = "s%d-%s" % (seed, x["day"])
+    rnd = [x for x in allx if x["code"] == "HASARD"]
+    xs = [x for x in allx if x["code"] != "HASARD"]
+    return sim, xs, rnd
+
+
+class TestEndToEnd(unittest.TestCase):
+    def test_no_edge_on_random_walk(self):
+        # Quatre annees aleatoires independantes, regroupees. Un seul monde ne suffit pas :
+        # par construction, 1 IC a 95 % sur 20 exclut 0 par pur hasard (calibration
+        # mesuree sur 20 mondes : 2/20, moyenne des differences +0.002 R).
+        xs, rnd = [], []
+        for seed in (21, 22, 23, 24):
+            _, a, b = run_world(100, seed)
+            xs += a
+            rnd += b
+        self.assertGreater(len(xs), 2500)
+        self.assertGreater(len(rnd), 8000)
+        st, lo, hi, _ = va.stratified_diff(xs, rnd, lambda x: x["hour"], lambda x: x["gross"], 400, by_day=True)
+        self.assertLess(lo, 0.0, "edge detecte sur un marche aleatoire : faux positif")
+        self.assertGreater(hi, 0.0, "marche aleatoire juge PIRE que le hasard : biais de methode")
+        # apres spread, l'esperance nette doit etre negative ou nulle
+        self.assertLess(va.mean([x["net"] for x in xs]), 0.02)
+        # le HASARD tire autant d'achats que de ventes
+        buys = sum(1 for x in rnd if x["d"] > 0)
+        self.assertLess(abs(buys / len(rnd) - 0.5), 0.03)
+
+    def test_edge_detected_when_trends_exist(self):
+        sim, xs, rnd = run_world(150, seed=22, trend=40.0)
+        st, lo, hi, _ = va.stratified_diff(xs, rnd, lambda x: x["hour"], lambda x: x["gross"], 400, by_day=True)
+        self.assertGreater(lo, 0.0, "edge reel non detecte : manque de puissance ou bug")
+        loc = [(x["local_dir"], x["gross"]) for x in xs]
+        rho, pv = va.spearman_perm([a for a, _ in loc], [b for _, b in loc], 300)
+        self.assertGreater(rho, 0.2)
+        self.assertLess(pv, 0.01)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
