@@ -338,7 +338,8 @@ def prep_shadow(rows, commission_r=0.0):
             local_dir=d * fl(r, "local"), global_dir=d * fl(r, "global"), sup_dir=d * fl(r, "superieur"),
             m5_dir=d * fl(r, "M5"), m15_dir=d * fl(r, "M15"), h1_dir=d * fl(r, "H1"), h4_dir=d * fl(r, "H4"),
             age=fl(r, "fvg_age"), size_atr=(fl(r, "fvg_taille_pts") / atr) if atr and atr > 0 else float("nan"),
-            raw_r=fl(r, "r_brut_pts"), mfe=fl(r, "mfe_r"), mae=fl(r, "mae_r")))
+            raw_r=fl(r, "r_brut_pts"), mfe=fl(r, "mfe_r"), mae=fl(r, "mae_r"),
+            reg_out=fl(r, "reg_hors_pct"), reg_ctr=fl(r, "reg_contre_pct"), reg_with=fl(r, "reg_sens_pct")))
     return out
 
 
@@ -461,14 +462,20 @@ def analyze_shadow(rep, rows, tp1_rr, n_boot, commission_r):
     feats = [("local_dir", "score Local dans le sens du trade"), ("global_dir", "score Global (sens)"),
              ("sup_dir", "score Superieur (sens)"), ("m5_dir", "score M5 (sens)"), ("m15_dir", "score M15 (sens)"),
              ("h1_dir", "score H1 (sens)"), ("h4_dir", "score H4 (sens)"), ("age", "age du FVG (bougies)"),
-             ("size_atr", "taille du FVG / ATR M5"), ("raw_r", "distance de stop brute (pts)")]
+             ("size_atr", "taille du FVG / ATR M5"), ("raw_r", "distance de stop brute (pts)"),
+             ("reg_out", "part du FVG hors canal de regression (%)"),
+             ("reg_ctr", "part hors canal, cote oppose au trade (%)"),
+             ("reg_with", "part hors canal, cote du trade (%)")]
     rows_f = []
     for k, label in feats:
         pairs = [(x[k], x["gross"]) for x in xs if not math.isnan(x[k])]
         if len(pairs) < 20:
             continue
         rho, pv = spearman_perm([a for a, _ in pairs], [b for _, b in pairs])
-        srt = sorted(pairs)
+        # tri sur la variable SEULE : trier les paires departagerait les ex aequo par le
+        # resultat et mettrait toutes les pertes dans Q1 (biais majeur pour les variables
+        # a nombreux ex aequo, ex. 0 % hors canal). Ordre stable = ordre chronologique.
+        srt = sorted(pairs, key=lambda t: t[0])
         qn = len(srt) // 5
         q = [mean([b for _, b in srt[i * qn:(i + 1) * qn if i < 4 else len(srt)]]) for i in range(5)]
         rows_f.append([label, len(pairs), "%+.3f" % rho, "%.3f" % pv, "%.3f" % min(1.0, pv * len(feats))]
@@ -477,6 +484,38 @@ def analyze_shadow(rep, rows, tp1_rr, n_boot, commission_r):
     rep.p("Q1..Q5 : esperance brute (R) par quintile de la variable. Une variable utile montre une progression "
           "reguliere ET une p Bonferroni < 0,05. Avec %d variables testees, une p brute de 0,05 arrive par "
           "hasard environ une fois sur %d." % (len(feats), max(1, round(1 / (0.05 * len(feats)) * len(feats)))))
+
+    # ---- filtre canal de regression
+    regx = [x for x in xs if not math.isnan(x["reg_out"])]
+    if regx:
+        rep.h("3 bis. Filtre canal de la chaine de regressions : FVG hors du canal", 3)
+        rep.p("Chaque touch porte la part de son FVG situee hors du canal de regression a la creation du FVG, "
+              "que le filtre soit actif ou non. On compare les touches qui passeraient le filtre a ceux qui "
+              "ne le passeraient pas, et au HASARD aux memes heures.")
+        rows_r = []
+        for key, label in (("reg_out", "un cote ou l'autre"), ("reg_ctr", "cote oppose au trade (repli profond)"),
+                           ("reg_with", "cote du trade (extension)")):
+            for th in (25, 50, 75):
+                ok = [x for x in regx if x[key] >= th]
+                ko = [x for x in regx if x[key] < th]
+                if len(ok) < 5 or len(ko) < 5:
+                    rows_r.append([label, ">= %d %%" % th, len(ok), len(ko), "n/d", "n/d", "n/d", "n/d"])
+                    continue
+                dlo, dhi = cluster_diff_ci(ok, ko, lambda x: x["gross"], n_boot)
+                if rnd:
+                    hp, hlo, hhi, _ = stratified_diff(ok, rnd, lambda x: x["hour"], lambda x: x["gross"],
+                                                      n_boot, by_day=True)
+                    vs_h = "%s [%s ; %s]" % (fnum(hp, 3), fnum(hlo, 3), fnum(hhi, 3))
+                else:
+                    vs_h = "n/d"
+                verdict = ("AIDE" if dlo > 0 else ("NUIT" if dhi < 0 else "indetermine")) if not math.isnan(dlo) else "n/d"
+                rows_r.append([label, ">= %d %%" % th, len(ok), len(ko), fnum(mean([x["net"] for x in ok]), 3),
+                               "[%s ; %s]" % (fnum(dlo, 3), fnum(dhi, 3)), vs_h, verdict])
+        rep.table(["cote", "seuil", "n passent", "n refuses", "E net passent", "IC passent - refuses (brut)",
+                   "passent - HASARD (brut, apparie)", "verdict"], rows_r)
+        rep.p("Le filtre AIDE si les touches qui le passent font nettement mieux que ceux qu'il refuse "
+              "(IC entierement > 0). Il ne suffit pas qu'il reduise le nombre de trades. Avec 9 lignes "
+              "testees, une ligne favorable sur 9 peut etre due au hasard : la confirmer sur une autre periode.")
 
     # ---- seuil du score Local
     rep.h("4. Balayage du seuil Local (tous touches, toutes autres conditions ignorees)", 3)

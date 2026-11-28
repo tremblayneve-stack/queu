@@ -65,6 +65,27 @@ glissement extrême. Pour qu'elle serve, il faudrait environ 1 % (≈ 6 R).
 **9. Le spread coûte environ 0,07 R par trade** (1,5 pt pour un stop de
 20 à 42 pts). Un edge doit dépasser ce seuil pour exister après frais.
 
+## Filtre canal de régression (v2.22)
+
+Sur les mêmes mondes simulés (365 jours, graine 3) :
+
+| | Marché aléatoire | Tendances 10 pts/h |
+|---|---|---|
+| Touches avec ≥ 50 % du FVG hors canal | 22 % | 23 % |
+| … dont côté du trade (extension) | 18 % | 20 % |
+| … dont côté opposé (repli profond) | 3 % | 4 % |
+| Setups armés par an (sans → avec filtre) | 39 → 18 | 37 → 20 |
+| Trades par an (sans → avec filtre) | 9 → 4 | 3 → 3 |
+| Effet mesuré sur le résultat | aucun (IC contient 0) | aucun (IC contient 0) |
+
+**Lecture.** Un FVG hors du canal est presque toujours un FVG d'*extension* :
+il se forme pendant une impulsion qui sort du canal. Les FVG de repli profond
+sous le canal sont rares (3 à 4 %). Sur données synthétiques, le filtre n'a
+aucun effet sur le résultat. C'est attendu : ces marchés n'ont pas de
+structure qui relierait le canal au résultat. **Seules les vraies données du
+NAS100 diront s'il aide.** En revanche, il divise par deux un nombre de trades
+déjà très faible.
+
 ## Ce qu'il faut faire maintenant
 
 1. Compiler l'EA, le lancer en testeur sur NAS100.s (ticks réels, 1 an ou plus),

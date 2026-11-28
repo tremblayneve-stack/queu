@@ -57,7 +57,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 
-VERSION = "2.21"
+VERSION = "2.22"
 
 M1, M5, M15, M30, H1, H4 = range(6)
 NTF = 6
@@ -139,6 +139,13 @@ class Params:
     shadow_bars: int = 24
     shadow_random_every: int = 6
     young_touch_consumes: bool = True
+    reg_filter: bool = True             # n'armer que si assez du FVG est hors du canal de regression
+    reg_min_out_pct: float = 50.0
+    reg_side: str = "any"               # any | counter | with
+    reg_base_period: int = 20
+    reg_rung: int = 3
+    reg_dev: str = "stderr"             # stderr | pop | pine
+    reg_mult: float = 2.0
     index_point: float = 1.0
     balance: float = 100000.0
     commission_r: float = 0.0           # commission aller-retour exprimee en R
@@ -271,6 +278,61 @@ def fmix32(h):
     h = (h * 0xC2B2AE35) & 0xFFFFFFFF
     h ^= h >> 16
     return h
+
+
+def reg_period(p):
+    n = max(3, p.reg_base_period)
+    for _ in range(max(0, min(3, p.reg_rung))):
+        n *= 2
+    return n
+
+
+def reg_channel(closes, p):
+    """Canal OLS sur les clotures (plus ancienne -> plus recente), comme Regression.mqh.
+    Retourne (bande basse, bande haute) a la bougie la plus recente."""
+    n = len(closes)
+    dn = float(n)
+    mx = (dn - 1.0) / 2.0
+    sxx = dn * (dn * dn - 1.0) / 12.0
+    my = sum(closes) / dn
+    sxy = syy = 0.0
+    for j, y in enumerate(closes):
+        dy = y - my
+        sxy += (j - mx) * dy
+        syy += dy * dy
+    slope = sxy / sxx
+    value = (my - slope * mx) + slope * (dn - 1.0)
+    ssres = max(0.0, syy - slope * sxy)
+    if p.reg_dev == "pop":
+        dev = math.sqrt(ssres / dn)
+    elif p.reg_dev == "pine":
+        dev = math.sqrt(ssres / dn + slope * slope)
+    else:
+        dev = math.sqrt(ssres / (dn - 2.0))
+    return value - p.reg_mult * dev, value + p.reg_mult * dev
+
+
+def outside_parts(bot, top, lo, hi):
+    """Parts de la zone [bot, top] sous lo et au-dessus de hi."""
+    if top <= bot:
+        return -1.0, -1.0
+    below = max(0.0, min(top, lo) - bot) / (top - bot)
+    above = max(0.0, top - max(bot, hi)) / (top - bot)
+    return below, above
+
+
+def reg_outside_for_side(z, p):
+    """z = liste FVG ; z[7] = part sous le canal, z[8] = part au-dessus. -1 si inconnu."""
+    below, above = z[7], z[8]
+    if below < 0 or above < 0:
+        return -1.0
+    counter = below if z[1] > 0 else above
+    with_ = above if z[1] > 0 else below
+    if p.reg_side == "counter":
+        return counter
+    if p.reg_side == "with":
+        return with_
+    return counter + with_
 
 
 def clamp(v, lo, hi):
@@ -433,7 +495,7 @@ DEC_HEADER = ("heure_serveur;heure_ny;evenement;sens;fvg_tf;fvg_bas;fvg_haut;fvg
 SHADOW_HEADER = ("touch_ny;sens;fvg_tf;fvg_bas;fvg_haut;fvg_taille_pts;fvg_age;local;superieur;global;"
                  "M1;M5;M15;M30;H1;H4;etat_M5;etat_M15;atr_m5_pts;spread_pts;code;raison;"
                  "entree;r_pts;r_brut_pts;resultat;bougies_resultat;r_final;mfe_r;mae_r;"
-                 "mfe6_r;mae6_r;mfe12_r;mae12_r;bougies_suivies")
+                 "mfe6_r;mae6_r;mfe12_r;mae12_r;bougies_suivies;reg_hors_pct;reg_contre_pct;reg_sens_pct")
 TRADE_HEADER = ("ouverture_ny;fermeture_ny;sens;zone_fvg;confirmations;local;superieur;global;M1;M5;M15;M30;H1;H4;"
                 "entree;sl;sl_dist_pts;tp1;tp2;tp3;source_tp3;lot;risque;spread;paliers;mfe_r;mae_r;"
                 "profit;profit_r;sortie;ticket")
@@ -557,9 +619,16 @@ class Sim:
         mn = IP(self.p, self.p.fvg_min[i])
         created = c3[T] + TF_SEC[i]
         if c3[L] - c1[H] >= mn:
-            self.fvg.append([i, 1, c3[L], c1[H], created, FVG_NEW, False])
+            z = [i, 1, c3[L], c1[H], created, FVG_NEW, False, -1.0, -1.0]
         elif c1[L] - c3[H] >= mn:
-            self.fvg.append([i, -1, c1[L], c3[H], created, FVG_NEW, False])
+            z = [i, -1, c1[L], c3[H], created, FVG_NEW, False, -1.0, -1.0]
+        else:
+            return
+        per = reg_period(self.p)
+        if len(b) >= per:
+            lo, hi = reg_channel([x[C] for x in b[-per:]], self.p)
+            z[7], z[8] = outside_parts(z[3], z[2], lo, hi)
+        self.fvg.append(z)
 
     @staticmethod
     def apply_bar(z, bar):
@@ -591,6 +660,7 @@ class Sim:
             st5=self.eng[M5].state, st15=self.eng[M15].state, atr=self.eng[M5].cur_atr(),
             spread=self.spread_pts(), code=code, reason=reason, entry=b[C], raw=raw,
             R=clamp(raw, IP(p, p.sl_min), IP(p, p.sl_max)), bars=0, mfe=0.0, mae=0.0,
+            reg_below=z[7] if len(z) > 7 else -1.0, reg_above=z[8] if len(z) > 8 else -1.0,
             mfe6=0.0, mae6=0.0, mfe12=0.0, mae12=0.0, res="", btr=0, rf=0.0))
 
     def update_shadows(self, b):
@@ -633,7 +703,14 @@ class Sim:
         row += [s["st5"], s["st15"], f2(s["atr"] / ip), f2(s["spread"]), s["code"], s["reason"].replace(";", ","),
                 "%.2f" % s["entry"], f2(s["R"] / ip), f2(s["raw"] / ip), s["res"], str(s["btr"]),
                 "%.3f" % s["rf"], "%.3f" % s["mfe"], "%.3f" % s["mae"], "%.3f" % s["mfe6"], "%.3f" % s["mae6"],
-                "%.3f" % s["mfe12"], "%.3f" % s["mae12"], str(s["bars"]), VERSION, self.param_tag]
+                "%.3f" % s["mfe12"], "%.3f" % s["mae12"], str(s["bars"])]
+        if s["reg_below"] < 0:
+            row += ["", "", ""]
+        else:
+            ctr = s["reg_below"] if s["d"] > 0 else s["reg_above"]
+            wth = s["reg_above"] if s["d"] > 0 else s["reg_below"]
+            row += [f1(100.0 * (ctr + wth)), f1(100.0 * ctr), f1(100.0 * wth)]
+        row += [VERSION, self.param_tag]
         self.rows_shadow.append(row)
 
     # ------------------------------------------------------------------ armement
@@ -651,8 +728,14 @@ class Sim:
             code, why = "FENETRE", "hors fenetre d'entree NY"
         else:
             nl = self.news_blocked(self.ny(bar_close))
+            ro = reg_outside_for_side(z, p)
             if nl:
                 code, why = "ANNONCE", "annonce economique : " + nl
+            elif p.reg_filter and ro < 0:
+                code, why = "CANAL", "canal de regression indisponible (historique insuffisant)"
+            elif p.reg_filter and 100.0 * ro < p.reg_min_out_pct:
+                code, why = "CANAL", "seulement %.0f%% du FVG hors du canal de regression (min %.0f%%)" % (
+                    100.0 * ro, p.reg_min_out_pct)
             elif self.setup is not None:
                 code, why = "SETUP_ARME", "un setup est deja arme"
             else:
@@ -1094,7 +1177,7 @@ class Sim:
         if h % n != 0:
             return
         d = 1 if (h >> 8) & 1 else -1
-        self.add_shadow([M5, d, b[C], b[C], b[T], FVG_NEW, False], b, 0, "HASARD", "reference aleatoire")
+        self.add_shadow([M5, d, b[C], b[C], b[T], FVG_NEW, False, -1.0, -1.0], b, 0, "HASARD", "reference aleatoire")
 
     def feed(self, bar):
         """Une bougie M1 (t, o, h, l, c, spread_prix) en heure serveur."""
@@ -1324,6 +1407,9 @@ def main(argv=None):
     r.add_argument("--phi", type=float, default=0.0, help="persistance des rendements minute (0 = hasard pur)")
     r.add_argument("--trend", type=float, default=0.0, help="regimes de tendance : derive en points/heure")
     r.add_argument("--young-free", action="store_true", help="un touch trop jeune ne consomme pas le FVG")
+    r.add_argument("--no-reg", action="store_true", help="desactiver le filtre canal de regression")
+    r.add_argument("--reg-side", choices=("any", "counter", "with"), default="any")
+    r.add_argument("--reg-min", type=float, default=50.0, help="part minimale du FVG hors canal (%%)")
     r.add_argument("--spread", type=float, default=1.5, help="spread en points d'indice (synthetique)")
     r.add_argument("--point", type=float, default=0.01, help="_Point du symbole (export MT5)")
     r.add_argument("--mode", choices=("signals", "trade"), default="trade")
@@ -1337,12 +1423,14 @@ def main(argv=None):
     if a.cmd == "compare":
         compare(a.ea, a.sim)
         return 0
-    p = Params(trade_enabled=(a.mode == "trade"), young_touch_consumes=not a.young_free)
+    p = Params(trade_enabled=(a.mode == "trade"), young_touch_consumes=not a.young_free,
+               reg_filter=not a.no_reg, reg_side=a.reg_side, reg_min_out_pct=a.reg_min)
     bars = (synthetic_m1(a.days, a.seed, a.phi, spread=a.spread, p=p, trend=a.trend) if a.synthetic
             else load_m1(a.m1, a.point))
     t0 = time.time()
     tag = "sim-%s-%s%s" % (a.mode, ("phi%.2f-tr%.0f-s%d" % (a.phi, a.trend, a.seed)) if a.synthetic
-                           else os.path.basename(a.m1), "-young" if a.young_free else "")
+                           else os.path.basename(a.m1), ("-young" if a.young_free else "") +
+                          ("-noreg" if a.no_reg else "-reg%s%.0f" % (a.reg_side, a.reg_min)))
     sim = Sim(p, news=load_news(a.news), param_tag=tag).run(bars)
     sim.write(a.out)
     print("%d decisions, %d trades fictifs, %d trades -> %s (%.1fs)" % (

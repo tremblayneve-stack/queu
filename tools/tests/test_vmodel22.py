@@ -138,6 +138,55 @@ class TestStructure(unittest.TestCase):
         self.assertEqual((z[1], z[2], z[3], z[4]), (1, 116, 101, 2700))
 
 
+class TestRegressionChannel(unittest.TestCase):
+    def test_perfect_line_has_zero_width(self):
+        p = vs.Params(reg_dev="stderr", reg_mult=2.0)
+        lo, hi = vs.reg_channel([100.0 + 2.0 * k for k in range(160)], p)
+        self.assertAlmostEqual(lo, 100.0 + 2.0 * 159, places=6)
+        self.assertAlmostEqual(hi, lo, places=6)
+
+    def test_pine_width_keeps_slope(self):
+        p = vs.Params(reg_dev="pine", reg_mult=1.0)
+        lo, hi = vs.reg_channel([100.0 + 2.0 * k for k in range(40)], p)
+        self.assertAlmostEqual(hi - lo, 2 * 2.0, places=6)          # dev = |pente| sur une droite parfaite
+
+    def test_known_dispersion(self):
+        # residus +1 / -1 alternes autour d'une droite plate : SSres = n
+        ys = [100.0 + (1 if k % 2 else -1) for k in range(80)]
+        p = vs.Params(reg_dev="pop", reg_mult=2.0)
+        lo, hi = vs.reg_channel(ys, p)
+        self.assertAlmostEqual(hi - lo, 4.0, places=2)
+
+    def test_outside_parts(self):
+        self.assertEqual(vs.outside_parts(90, 110, 100, 200), (0.5, 0.0))     # moitie sous la bande basse
+        self.assertEqual(vs.outside_parts(190, 210, 0, 200), (0.0, 0.5))
+        self.assertEqual(vs.outside_parts(120, 130, 100, 200), (0.0, 0.0))
+        self.assertEqual(vs.outside_parts(80, 90, 100, 200), (1.0, 0.0))
+        self.assertEqual(vs.outside_parts(50, 250, 100, 200), (0.25, 0.25))
+
+    def test_side_selection(self):
+        z = [vs.M15, 1, 110.0, 90.0, 0, vs.FVG_NEW, False, 0.6, 0.1]           # haussier, 60 % sous
+        self.assertAlmostEqual(vs.reg_outside_for_side(z, vs.Params(reg_side="any")), 0.7)
+        self.assertAlmostEqual(vs.reg_outside_for_side(z, vs.Params(reg_side="counter")), 0.6)
+        self.assertAlmostEqual(vs.reg_outside_for_side(z, vs.Params(reg_side="with")), 0.1)
+        zb = [vs.M15, -1, 110.0, 90.0, 0, vs.FVG_NEW, False, 0.6, 0.1]         # baissier : sous = sens du trade
+        self.assertAlmostEqual(vs.reg_outside_for_side(zb, vs.Params(reg_side="with")), 0.6)
+
+    def test_filter_refuses_inside_fvg(self):
+        p = vs.Params()
+        sim = vs.Sim(p)
+        sim.day = dict(key=0, start_bal=1e5, trades=0, wins=0, losses=0, consec=0, sum_r=0.0, pnl=0.0,
+                       stopped=False, stop_reason="")
+        sim.scores_valid = True
+        sim.local, sim.glob, sim.sup = 70.0, 50.0, 30.0
+        sim.now = ts("2026.01.12 18:00")
+        z = [vs.M15, 1, 110.0, 100.0, ts("2026.01.12 16:00"), vs.FVG_NEW, False, 0.2, 0.1]
+        sim.eng[vs.M15].opens = [ts("2026.01.12 16:00") + 900 * k for k in range(8)]
+        sim.evaluate_arm(z, mkbar(ts("2026.01.12 18:00"), 112, 112, 108, 111))
+        self.assertIsNone(sim.setup)
+        self.assertIn("[CANAL]", sim.rows_dec[-1][-3])
+
+
 # ==========================================================================
 # Trades fictifs et gestion
 # ==========================================================================
@@ -270,20 +319,26 @@ class TestParity(unittest.TestCase):
             "InpTrailBuffer": p.trail_buffer, "InpNewsBeforeMin": p.news_before, "InpNewsAfterMin": p.news_after,
             "InpNewsMinImpact": p.news_min_impact, "InpShadowBars": p.shadow_bars,
             "InpShadowRandomEvery": p.shadow_random_every, "InpAlignedShiftH": p.aligned_shift_h,
-            "InpDayStartH": p.day_start_h,
+            "InpDayStartH": p.day_start_h, "InpRegMinOutPct": p.reg_min_out_pct,
+            "InpRegBasePeriod": p.reg_base_period, "InpRegRung": p.reg_rung, "InpRegChannelMult": p.reg_mult,
         }
         for k, v in mapping.items():
             self.assertIn(k, inp, k)
             self.assertAlmostEqual(float(inp[k]), float(v), msg=k)
         bools = {"InpTradeEnabled": p.trade_enabled, "InpUsePinBar": p.use_pin, "InpUseEngulfing": p.use_engulf,
                  "InpUseDouble": p.use_double, "InpNewsFilter": p.news_filter,
-                 "InpYoungTouchConsumes": p.young_touch_consumes, "InpRevOn": False}
+                 "InpYoungTouchConsumes": p.young_touch_consumes, "InpRevOn": False,
+                 "InpRegFilterOn": p.reg_filter}
         for k, v in bools.items():
             self.assertEqual(inp[k] == "true", v, k)
         self.assertEqual(int(inp["InpEntryStartH"]) * 60 + int(inp["InpEntryStartM"]), p.entry_start)
         self.assertEqual(int(inp["InpEntryEndH"]) * 60 + int(inp["InpEntryEndM"]), p.entry_end)
         self.assertEqual(int(inp["InpForceCloseH"]) * 60 + int(inp["InpForceCloseM"]), p.force_close)
         self.assertEqual(inp["InpMagic"], "20261150")
+        self.assertEqual(inp["InpRegSide"], "VM_REG_ANY")
+        self.assertEqual(p.reg_side, "any")
+        self.assertEqual(inp["InpRegDevMode"], "VM_DEV_STDERR")
+        self.assertEqual(p.reg_dev, "stderr")
 
     def test_csv_headers_match(self):
         src = ea_source()

@@ -130,6 +130,28 @@ l'EA et une empreinte (FNV-1a) de tous les paramètres de décision. Deux lignes
 avec la même empreinte viennent exactement du même réglage. **Après une mise à
 jour, supprimez les anciens CSV** (les colonnes ont changé).
 
+### Filtre canal de la chaîne de régressions (v2.22)
+
+Combinaison avec le moteur 2 de `QueuBreakoutEA` : un setup ne s'arme que si
+**au moins 50 % du FVG est hors du canal de régression**.
+
+- Canal : régression OLS des clôtures sur l'échelon `InpRegRung` de la chaîne
+  N, 2N, 4N, 8N (défaut : 8N = 160 bougies, N = 20), bandes = droite ±
+  `InpRegChannelMult` × dispersion (défaut 2, erreur-type). Même calcul que
+  `Regression.mqh` ; `InpRegDevMode = VM_DEV_PINE` reproduit l'indicateur
+  TradingView de LonesomeTheBlue.
+- Mesuré sur le **timeframe du FVG**, à sa **création** (bougies fermées
+  jusqu'à la bougie 3) : pas de repaint, la valeur ne bouge plus ensuite.
+- `InpRegSide` : `VM_REG_ANY` (défaut, l'un ou l'autre côté),
+  `VM_REG_COUNTER` (côté opposé au trade : FVG haussier sous la bande basse,
+  repli profond), `VM_REG_WITH` (côté du trade : FVG haussier au-dessus de la
+  bande haute, extension).
+- Refus journalisé avec le code `CANAL`. Les colonnes `reg_hors_pct`,
+  `reg_contre_pct` et `reg_sens_pct` du fichier des trades fictifs sont
+  remplies **même filtre coupé** : la section « 3 bis » du rapport d'analyse
+  dit si le filtre améliore réellement les résultats, pour chaque côté et
+  pour les seuils 25 / 50 / 75 %.
+
 ### Option `InpYoungTouchConsumes`
 
 `true` (défaut, lecture stricte de la spécification) : un touch survenant avant
@@ -142,7 +164,7 @@ le FVG reste neuf. Voir les résultats de simulation pour l'effet.
 |---|---|
 | `tools/vmodel22_sim.py` | Copie Python de la logique de l'EA. Tourne sur des bougies M1 exportées de MT5 ou synthétiques, écrit les mêmes trois CSV. `compare` mesure la concordance des décisions EA / simulateur. |
 | `tools/vmodel22_analyze.py` | Rapport : edge vs HASARD (apparié par heure), valeur de chaque filtre, variables prédictives (corrélation de rang, permutation, Bonferroni), balayage du seuil Local, découpages, taille d'échantillon nécessaire, trades, entonnoir. IC par bootstrap **par jour**. |
-| `tools/tests/test_vmodel22.py` | 27 tests : heure NY/DST, pivots, BOS/CHoCH, FVG, trades fictifs, gestion, absence de regard vers le futur, cohérence EA/simulateur (valeurs par défaut, colonnes, tirage HASARD, preset), analyseur, contrôles négatif et positif de bout en bout. |
+| `tools/tests/test_vmodel22.py` | 33 tests : canal de régression, heure NY/DST, pivots, BOS/CHoCH, FVG, trades fictifs, gestion, absence de regard vers le futur, cohérence EA/simulateur (valeurs par défaut, colonnes, tirage HASARD, preset), analyseur, contrôles négatif et positif de bout en bout. |
 
 ```
 python3 -m pytest tools/tests/test_vmodel22.py -q

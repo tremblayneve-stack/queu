@@ -31,12 +31,12 @@
 //|  hors bibliotheque standard (Trade.mqh).                         |
 //+------------------------------------------------------------------+
 #property copyright "Queu"
-#property version   "2.21"
+#property version   "2.22"
 #property description "V MODEL v2.2 Hardened - Continuation FVG multi-timeframe, NAS100 M5, session NY"
 
 #include <Trade/Trade.mqh>
 
-#define VM_VERSION "2.21"
+#define VM_VERSION "2.22"
 
 //+------------------------------------------------------------------+
 //| Enumerations d'entree                                             |
@@ -46,6 +46,20 @@ enum ENUM_VM_TIMEMODE
    VM_TIME_NY_ALIGNED = 0, // Serveur aligne sur la cloture NY (serveur = NY + N h, ex. PU Prime)
    VM_TIME_AUTO       = 1, // Auto : decalage serveur/GMT mesure en direct + DST US (repli aligne en testeur)
    VM_TIME_MANUAL     = 2  // Manuel : decalage GMT fixe du serveur (+1h l'ete US si coche)
+  };
+
+enum ENUM_VM_REGSIDE
+  {
+   VM_REG_ANY     = 0, // Un cote ou l'autre du canal
+   VM_REG_COUNTER = 1, // Cote oppose au trade (repli profond : FVG haussier SOUS la bande basse)
+   VM_REG_WITH    = 2  // Cote du trade (extension : FVG haussier AU-DESSUS de la bande haute)
+  };
+
+enum ENUM_VM_REGDEV
+  {
+   VM_DEV_STDERR = 0, // Erreur-type sqrt(SSres/(n-2)) - recommande
+   VM_DEV_POP    = 1, // Ecart-type de population sqrt(SSres/n)
+   VM_DEV_PINE   = 2  // Compatible LonesomeTheBlue sqrt(SSres/n + pente^2)
   };
 
 //+------------------------------------------------------------------+
@@ -133,6 +147,15 @@ input double InpTP3_DefaultRR     = 4.5;       // TP3 par defaut sans liquidite 
 input double InpTP3_Offset        = 1.5;       // TP3 : s'arreter X points avant la liquidite
 input double InpBE_Offset         = 0.5;       // Break-even : offset (points)
 input double InpTrailBuffer       = 3.0;       // Trailing : buffer sous/sur le pivot M5 L3
+
+input group "=== Filtre canal de la chaine de regressions ==="
+input bool   InpRegFilterOn       = true;      // N'armer que si assez du FVG est HORS du canal
+input double InpRegMinOutPct      = 50.0;      // Part minimale du FVG hors du canal (%)
+input ENUM_VM_REGSIDE InpRegSide  = VM_REG_ANY;// Quel cote du canal compte
+input int    InpRegBasePeriod     = 20;        // Chaine N, 2N, 4N, 8N : N
+input int    InpRegRung           = 3;         // Echelon du canal (0 = N ... 3 = 8N)
+input ENUM_VM_REGDEV InpRegDevMode = VM_DEV_STDERR; // Mesure de dispersion (PINE = parite TradingView)
+input double InpRegChannelMult    = 2.0;       // Largeur du canal (x dispersion)
 
 input group "=== Annonces economiques ==="
 input bool   InpNewsFilter        = true;      // Bloquer armement/entree autour des annonces
@@ -226,6 +249,8 @@ struct FVGZone
    datetime created;   // heure de CLOTURE de la bougie 3
    int      state;     // FVG_*
    bool     consumed;
+   double   regBelow;  // part du FVG sous la bande basse du canal a sa creation (0..1, -1 = inconnu)
+   double   regAbove;  // part du FVG au-dessus de la bande haute
   };
 
 // Setup arme
@@ -302,6 +327,7 @@ struct ShadowRec
    string   result;       // TP1 / SL / TIMEOUT
    int      barsToResult;
    double   rFinal;
+   double   regBelow, regAbove;
   };
 
 // Annonce economique (heure NY)
@@ -462,6 +488,8 @@ string ParamHash()
                      InpForceCloseH * 60 + InpForceCloseM, (int)InpNewsFilter, InpNewsBeforeMin,
                      InpNewsAfterMin, InpNewsMinImpact, InpShadowBars);
    k += "|" + IntegerToString((int)InpYoungTouchConsumes);
+   k += StringFormat("|%d|%.2f|%d|%d|%d|%d|%.3f", (int)InpRegFilterOn, InpRegMinOutPct, (int)InpRegSide,
+                     InpRegBasePeriod, InpRegRung, (int)InpRegDevMode, InpRegChannelMult);
    // FNV-1a 32 bits
    uint h = 2166136261;
    int n = StringLen(k);
@@ -1069,6 +1097,87 @@ void AddFVG(const FVGZone &z)
    g_fvg[n] = z;
   }
 
+//+------------------------------------------------------------------+
+//| Canal de la chaine de regressions lineaires                       |
+//|                                                                   |
+//| Meme calcul que MQL5/Include/Queu/Regression.mqh (QueuBreakoutEA, |
+//| moteur 2), recopie ici pour garder l'EA autonome : OLS des        |
+//| clotures, abscisse 0 = plus ancienne, droite evaluee sur la       |
+//| bougie la plus recente, bandes = droite +/- mult x dispersion.    |
+//|                                                                   |
+//| Le canal est mesure sur le timeframe du FVG, sur les bougies qui  |
+//| se terminent a la bougie 3 (moment de creation du FVG) : aucun    |
+//| regard vers le futur, et la valeur ne change plus ensuite.        |
+//+------------------------------------------------------------------+
+int RegPeriod()
+  {
+   int p = MathMax(3, InpRegBasePeriod);
+   for(int k = 0; k < MathMax(0, MathMin(3, InpRegRung)); k++)
+      p *= 2;
+   return p;
+  }
+
+// Canal sur 'period' clotures fermees se terminant a l'index serie 'end' du timeframe i
+bool RegChannel(int i, int end, int period, double &lower, double &upper)
+  {
+   int n = g_tf[i].bars;
+   if(period < 3 || end + period - 1 > n - 1)
+      return false;
+   double dn = (double)period;
+   double mx = (dn - 1.0) / 2.0;
+   double sxx = dn * (dn * dn - 1.0) / 12.0;
+   double my = 0;
+   for(int j = 0; j < period; j++)
+      my += g_rb[i].r[end + period - 1 - j].close;     // x = j, du plus ancien au plus recent
+   my /= dn;
+   double sxy = 0, syy = 0;
+   for(int j = 0; j < period; j++)
+     {
+      double dy = g_rb[i].r[end + period - 1 - j].close - my;
+      sxy += ((double)j - mx) * dy;
+      syy += dy * dy;
+     }
+   double slope = sxy / sxx;
+   double value = (my - slope * mx) + slope * (dn - 1.0);
+   double ssres = MathMax(0.0, syy - slope * sxy);
+   double dev;
+   if(InpRegDevMode == VM_DEV_POP)
+      dev = MathSqrt(ssres / dn);
+   else if(InpRegDevMode == VM_DEV_PINE)
+      dev = MathSqrt(ssres / dn + slope * slope);
+   else
+      dev = MathSqrt(ssres / (dn - 2.0));
+   lower = value - InpRegChannelMult * dev;
+   upper = value + InpRegChannelMult * dev;
+   return true;
+  }
+
+// Parts de la zone [bot, top] sous la bande basse et au-dessus de la bande haute
+void RegChannelOutside(int i, int end, double bot, double top, double &below, double &above)
+  {
+   below = -1;
+   above = -1;
+   double lo = 0, hi = 0;
+   if(top <= bot || !RegChannel(i, end, RegPeriod(), lo, hi))
+      return;
+   below = MathMax(0.0, MathMin(top, lo) - bot) / (top - bot);
+   above = MathMax(0.0, top - MathMax(bot, hi)) / (top - bot);
+  }
+
+// Part hors canal qui compte pour ce FVG selon InpRegSide (-1 si inconnue)
+double RegOutsideForSide(const FVGZone &z)
+  {
+   if(z.regBelow < 0 || z.regAbove < 0)
+      return -1;
+   double counter = (z.dir > 0) ? z.regBelow : z.regAbove;
+   double with    = (z.dir > 0) ? z.regAbove : z.regBelow;
+   if(InpRegSide == VM_REG_COUNTER)
+      return counter;
+   if(InpRegSide == VM_REG_WITH)
+      return with;
+   return counter + with;
+  }
+
 // Detecte les FVG formes par les bougies fermees plus recentes que 'prev'.
 // prev == 0 : chargement de l'historique (age max), etats rejoues avec les bougies du meme TF.
 void DetectFVG(int i, datetime prev)
@@ -1090,6 +1199,8 @@ void DetectFVG(int i, datetime prev)
       z.bot = 0;
       z.state = FVG_NEW;
       z.consumed = false;
+      z.regBelow = -1;
+      z.regAbove = -1;
       z.created = g_rb[i].r[k].time + (datetime)ps;
       if(c3l - c1h >= minSz)
         {
@@ -1105,6 +1216,7 @@ void DetectFVG(int i, datetime prev)
         }
       if(z.dir == 0)
          continue;
+      RegChannelOutside(i, k, z.bot, z.top, z.regBelow, z.regAbove);
       // Rejoue les bougies deja fermees apres la creation (pas de FVG "neuf" deja touche)
       for(int j = k - 1; j >= 0 && z.state != FVG_INVALID; j--)
          ApplyBarToFVG(z, g_rb[i].r[j]);
@@ -1551,7 +1663,7 @@ string ShadowHeader()
    return "touch_ny;sens;fvg_tf;fvg_bas;fvg_haut;fvg_taille_pts;fvg_age;local;superieur;global;"
           "M1;M5;M15;M30;H1;H4;etat_M5;etat_M15;atr_m5_pts;spread_pts;code;raison;"
           "entree;r_pts;r_brut_pts;resultat;bougies_resultat;r_final;mfe_r;mae_r;"
-          "mfe6_r;mae6_r;mfe12_r;mae12_r;bougies_suivies";
+          "mfe6_r;mae6_r;mfe12_r;mae12_r;bougies_suivies;reg_hors_pct;reg_contre_pct;reg_sens_pct";
   }
 
 void AddShadow(const FVGZone &z, const MqlRates &b, int age, string code, string reason)
@@ -1591,6 +1703,8 @@ void AddShadow(const FVGZone &z, const MqlRates &b, int age, string code, string
    g_shadow[n].result   = "";
    g_shadow[n].barsToResult = 0;
    g_shadow[n].rFinal   = 0;
+   g_shadow[n].regBelow = z.regBelow;
+   g_shadow[n].regAbove = z.regAbove;
   }
 
 void WriteShadow(int k)
@@ -1612,6 +1726,14 @@ void WriteShadow(int k)
            DoubleToString(g_shadow[k].mfe6, 3) + ";" + DoubleToString(g_shadow[k].mae6, 3) + ";" +
            DoubleToString(g_shadow[k].mfe12, 3) + ";" + DoubleToString(g_shadow[k].mae12, 3) + ";" +
            IntegerToString(g_shadow[k].bars);
+   if(g_shadow[k].regBelow < 0)
+      line += ";;;";
+   else
+     {
+      double ctr = (g_shadow[k].dir > 0) ? g_shadow[k].regBelow : g_shadow[k].regAbove;
+      double wth = (g_shadow[k].dir > 0) ? g_shadow[k].regAbove : g_shadow[k].regBelow;
+      line += ";" + F1(100.0 * (ctr + wth)) + ";" + F1(100.0 * ctr) + ";" + F1(100.0 * wth);
+     }
    AppendCSV(g_fileShadow, ShadowHeader(), line);
   }
 
@@ -1639,6 +1761,8 @@ void AddRandomShadow(const MqlRates &b)
    z.created = b.time;
    z.state = FVG_NEW;
    z.consumed = false;
+   z.regBelow = -1;
+   z.regAbove = -1;
    AddShadow(z, b, 0, "HASARD", "reference aleatoire");
   }
 
@@ -1726,6 +1850,11 @@ void EvaluateArm(FVGZone &z, const MqlRates &b)
      { ok = false; why = "hors fenetre d'entree NY (bougie de touch " + NYStr(ServerToNY(b.time)) + ")"; code = "FENETRE"; }
    else if(NewsBlocked(ServerToNY(barClose), nl))
      { ok = false; why = "annonce economique : " + nl; code = "ANNONCE"; }
+   else if(InpRegFilterOn && RegOutsideForSide(z) < 0)
+     { ok = false; why = "canal de regression indisponible (historique insuffisant)"; code = "CANAL"; }
+   else if(InpRegFilterOn && 100.0 * RegOutsideForSide(z) < InpRegMinOutPct)
+     { ok = false; why = StringFormat("seulement %.0f%% du FVG hors du canal de regression (min %.0f%%)",
+                                       100.0 * RegOutsideForSide(z), InpRegMinOutPct); code = "CANAL"; }
    else if(g_setup.active)
      { ok = false; why = "un setup est deja arme"; code = "SETUP_ARME"; }
    else if(!CheckRiskGate(why, code))
