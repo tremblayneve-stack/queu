@@ -243,6 +243,12 @@ Les 389 trades que le filtre refusait valent **−0,0419 R chacun**, IC [−0,27
 mauvais, mais le signe va dans le sens du filtre, et surtout **le filtre divise
 le drawdown par deux**.
 
+L'outil d'analyse du dépôt va plus loin que moi sur ce point : dans son
+tableau 2, il classe `SPREAD_SL` **UTILE**, avec l'intervalle de confiance de
+l'écart « armés − refusés » à **[+0,02 ; +0,24]**, donc entièrement au-dessus de
+zéro. C'est une comparaison appariée plus fine que la mienne, et elle conclut
+dans le même sens.
+
 **Verdict : le filtre de spread doit rester.** Une réserve d'honnêteté : les
 −16,3 R des trades réintégrés n'expliquent pas tout l'écart de 51,9 R entre B et
 F. Ajouter des trades modifie aussi l'ordre des choses — plafond de 7 trades par
@@ -285,6 +291,24 @@ affichée ont été contrôlées ligne par ligne, et la concordance à 100 % ave
 implémentation Python indépendante du même calcul de régression couvre ce que le
 contrôle visuel aurait vérifié. **Il reste utile que l'utilisateur confirme à
 l'œil que ce canal est bien celui qu'il regarde.**
+
+### Deux lectures des `rapport.md` à ne pas se faire
+
+**L'avertissement du § 1 bis ne s'applique pas ici.** Les rapports signalent que
+les retours ont un score Local moyen de −44,2 et que seuls 0,3 % dépassent 48,
+contre 20,3 % des bougies au hasard, avec la mise en garde « la condition
+d'armement contredit le setup qu'elle est censée filtrer ». Cette mise en garde
+est écrite pour le mode continuation du NAS100. En mode retour au canal, un
+achat s'arme précisément quand le prix vient de **clôturer sous** le canal,
+donc les scores rapides sont au plus bas par construction — et de toute façon
+`InpMRConfNeeded=0`, donc aucune condition de score n'est appliquée. Il n'y a
+pas de contradiction.
+
+**Le coût du spread apparaît à deux valeurs.** Les rapports donnent 0,109 R
+(moyenne), ce document 0,081 R (médiane). Les deux sont justes : la moyenne est
+tirée vers le haut par les retours à faible ATR, où 1 R vaut peu et où le
+spread fixe pèse donc proportionnellement plus. Les espérances nettes, elles,
+concordent exactement.
 
 ### Correction apportée au code
 
