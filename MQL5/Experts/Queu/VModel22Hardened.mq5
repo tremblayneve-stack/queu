@@ -425,6 +425,7 @@ datetime g_mrQualTime[2];         // derniere bougie (cloture) ou la condition F
 int      g_mrQualTf[2];
 double   g_mrQualTop[2], g_mrQualBot[2];
 string   g_mrQualPath[2];
+double   g_mrQualBelow[2], g_mrQualAbove[2]; // parts du FVG qualifiant hors canal (a sa creation)
 string   g_lastEntryCode = "";    // code du dernier essai d'entree (OK ou motif du refus)
 
 //+------------------------------------------------------------------+
@@ -1302,13 +1303,13 @@ void DetectFVG(int i, datetime prev)
       z.regBelow = -1;
       z.regAbove = -1;
       z.created = g_rb[i].r[k].time + (datetime)ps;
-      if(c3l - c1h >= minSz)
+      if(c3l - c1h >= minSz && c3l > c1h)
         {
          z.dir = 1;
          z.bot = c1h;
          z.top = c3l;
         }
-      else if(c1l - c3h >= minSz)
+      else if(c1l - c3h >= minSz && c1l > c3h)
         {
          z.dir = -1;
          z.top = c1l;
@@ -1866,7 +1867,11 @@ void AddRandomShadow(const MqlRates &b)
    z.consumed = false;
    z.regBelow = -1;
    z.regAbove = -1;
-   AddShadow(z, b, 0, "HASARD", "reference aleatoire");
+   // Meme construction du stop que les evenements compares (sinon la regle prudente "TP et SL
+   // dans la meme bougie = perte" penalise davantage le groupe au stop le plus serre) :
+   // mode retour = extreme des N dernieres bougies, continuation = extreme de la bougie.
+   AddShadow(z, b, 0, "HASARD", "reference aleatoire",
+             (InpMode == VM_MODE_REVERT) ? RevertShadowRaw(z.dir, b) : -1);
   }
 
 // Avance chaque trade fictif d'une bougie M5 ; ecrit et retire ceux qui sont resolus
@@ -2005,8 +2010,8 @@ void AddRevertShadow(int side, const MqlRates &b, string code, string reason)
    z.created = b.time;
    z.state = FVG_NEW;
    z.consumed = false;
-   z.regBelow = -1;
-   z.regAbove = -1;
+   z.regBelow = q ? g_mrQualBelow[side] : -1;
+   z.regAbove = q ? g_mrQualAbove[side] : -1;
    AddShadow(z, b, -1, code, reason, RevertShadowRaw(z.dir, b));
   }
 
@@ -2113,6 +2118,8 @@ void ProcessRevertOnM5(const MqlRates &b)
       g_mrQualTop[side]  = g_fvg[j].top;
       g_mrQualBot[side]  = g_fvg[j].bot;
       g_mrQualPath[side] = path;
+      g_mrQualBelow[side] = g_fvg[j].regBelow;
+      g_mrQualAbove[side] = g_fvg[j].regAbove;
       int dir = (side == 0) ? 1 : -1;
       if(g_setup.active)
         {
@@ -3420,6 +3427,8 @@ int OnInit()
       g_mrQualTop[sd] = 0;
       g_mrQualBot[sd] = 0;
       g_mrQualPath[sd] = "";
+      g_mrQualBelow[sd] = -1;
+      g_mrQualAbove[sd] = -1;
      }
    ArrayResize(g_shadow, 0, 32);
    LoadNews();

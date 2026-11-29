@@ -11,6 +11,8 @@ C'est ta première tâche.
 
 ---
 
+Une mission sœur, autonome, existe pour le BTC : `docs/MISSION_CLAUDE_CODE_VMODEL_BTC.md`.
+
 ## 0. Règles non négociables
 
 1. **Jamais de trading réel.** Ne mets jamais `InpTradeEnabled=true` sur un

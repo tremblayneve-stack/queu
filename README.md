@@ -702,6 +702,7 @@ L'outil affiche les deux valeurs exactes à recopier.
 | `QueuReversal_BTCUSD_M1.set` | BTCUSD **M1** | **Retournement.** N=60, risque 0,15 %, week-end exclu, magic 770109 |
 | `QueuMicro_BTCUSD_M1.set` | BTCUSD **M1** | **Micro-scalping.** Proxys de microstructure, log des candidats actif, risque 0,15 %, magic 770110 |
 | `VModel22_NAS100_M5.set` | NAS100.s **M5** | **V MODEL v2.3 Hardened** (EA `VModel22Hardened.mq5`). FVG hors du canal de régression → retour au canal (défaut) ou continuation FVG multi-TF, session NY, signaux seulement par défaut, magic 20261150 — voir [docs/VModel22Hardened.md](docs/VModel22Hardened.md) |
+| `VModelBTC_M5.set` | BTCUSD **M5** | **V MODEL BTC** (EA `VModelBTC.mq5`). Retour au canal de régression M5, tous les FVG, distances en ATR M5, 24/7, magic 20261160 — voir [docs/MISSION_CLAUDE_CODE_VMODEL_BTC.md](docs/MISSION_CLAUDE_CODE_VMODEL_BTC.md) |
 
 Les magic numbers des presets de régression sont distincts : les deux moteurs
 peuvent tourner **en parallèle** sur le même compte sans se marcher dessus.

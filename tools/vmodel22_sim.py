@@ -156,10 +156,29 @@ class Params:
     index_point: float = 1.0
     balance: float = 100000.0
     commission_r: float = 0.0           # commission aller-retour exprimee en R
+    # --- version BTC (VModelBTC.mq5) ---
+    units: str = "pts"                  # pts (points d'indice) | atr (multiples de l'ATR M5 courant)
+    atr_now: float = 0.0                # ATR M5 de la derniere bougie fermee (mis a jour par le simulateur)
+    use_entry_window: bool = True       # False = toutes les heures
+    trade_weekend: bool = False         # True = samedi et dimanche aussi
+    force_close_on: bool = True         # False = pas de fermeture forcee a 16:25 NY
 
 
 def IP(p, pts):
+    """Distance de parametre -> prix : points d'indice (NAS100) ou multiples d'ATR M5 (BTC)."""
+    if p.units == "atr":
+        return pts * p.atr_now
     return pts * p.index_point
+
+
+def btc_params(**kw):
+    """Valeurs par defaut de VModelBTC.mq5 (memes noms que les inputs, distances en ATR M5)."""
+    base = dict(units="atr", sl_buffer=0.15, sl_min=1.0, sl_max=2.5, be_offset=0.025, trail_buffer=0.15,
+                max_spread=0.5, fvg_min=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0), use_entry_window=False,
+                trade_weekend=True, force_close_on=False, reg_tf_sec=300, mode="revert",
+                ifvg_min_size=0.2, tp3_offset=0.075)
+    base.update(kw)
+    return Params(**base)
 
 
 # ==========================================================================
@@ -199,13 +218,17 @@ def ny_minutes(ny):
 
 
 def in_entry_window(ny, p):
-    if mql_dow(ny) in (0, 6):
+    if mql_dow(ny) in (0, 6) and not p.trade_weekend:
         return False
+    if not p.use_entry_window:
+        return True
     m = ny_minutes(ny)
     return p.entry_start <= m < p.entry_end
 
 
 def in_force_close(ny, p):
+    if not p.force_close_on:
+        return False
     m = ny_minutes(ny)
     return p.force_close <= m < p.day_start_h * 60
 
@@ -660,9 +683,9 @@ class Sim:
         c1, c3 = b[-3], b[-1]
         mn = IP(self.p, self.p.fvg_min[i])
         created = c3[T] + TF_SEC[i]
-        if c3[L] - c1[H] >= mn:
+        if c3[L] - c1[H] >= mn and c3[L] > c1[H]:
             z = [i, 1, c3[L], c1[H], created, FVG_NEW, False, -1.0, -1.0]
-        elif c1[L] - c3[H] >= mn:
+        elif c1[L] - c3[H] >= mn and c1[L] > c3[H]:
             z = [i, -1, c1[L], c3[H], created, FVG_NEW, False, -1.0, -1.0]
         else:
             return
@@ -1337,7 +1360,7 @@ class Sim:
                 code, why = "NON_ARME", "condition FVG remplie mais setup non arme (protections a l'armement)"
             d = 1 if side == 0 else -1
             z = [q["tf"] if q else -1, d, q["top"] if q else 0.0, q["bot"] if q else 0.0, b[T], FVG_NEW, False,
-                 -1.0, -1.0]
+                 q["below"] if q else -1.0, q["above"] if q else -1.0]
             self.add_shadow(z, b, -1, code, why, self.revert_shadow_raw(d, b))
 
         # 3. condition FVG et armement
@@ -1350,7 +1373,7 @@ class Sim:
                 continue
             q = self.mr_qual[side]
             new_episode = q is None or q["time"] != bar_close - 300
-            self.mr_qual[side] = dict(time=bar_close, tf=z[0], top=z[2], bot=z[3], path=path)
+            self.mr_qual[side] = dict(time=bar_close, tf=z[0], top=z[2], bot=z[3], path=path, below=z[7], above=z[8])
             d = 1 if side == 0 else -1
             if self.setup is not None:
                 if new_episode and self.setup["d"] != d:
@@ -1379,7 +1402,9 @@ class Sim:
         if h % n != 0:
             return
         d = 1 if (h >> 8) & 1 else -1
-        self.add_shadow([M5, d, b[C], b[C], b[T], FVG_NEW, False, -1.0, -1.0], b, 0, "HASARD", "reference aleatoire")
+        # meme construction du stop que les evenements compares (voir AddRandomShadow de l'EA)
+        raw = self.revert_shadow_raw(d, b) if self.p.mode == "revert" else -1.0
+        self.add_shadow([M5, d, b[C], b[C], b[T], FVG_NEW, False, -1.0, -1.0], b, 0, "HASARD", "reference aleatoire", raw)
 
     def feed(self, bar):
         """Une bougie M1 (t, o, h, l, c, spread_prix) en heure serveur."""
@@ -1403,6 +1428,8 @@ class Sim:
         if self.reg_cur is not None and self.reg_cur[0] != rbk:
             self.reg.on_close(tuple(self.reg_cur))
             self.reg_cur = None
+        if M5 in closed:
+            self.p.atr_now = self.eng[M5].cur_atr()      # unites ATR : meme instant que l'EA (UpdateTF M5)
         for i in closed:
             self.detect_fvg(i)
         # 2. premier tick de la bougie : prix = ouverture
@@ -1485,8 +1512,15 @@ def ny_sigma(m):
     return 2.2
 
 
+def btc_sigma(ny):
+    """Ecart-type par minute (dollars) du BTC synthetique : 24/7, plus agite aux heures US."""
+    m = ny_minutes(ny)
+    s = 60.0 if 570 <= m < 960 else (45.0 if 180 <= m < 570 else 35.0)
+    return s * (0.6 if mql_dow(ny) in (0, 6) else 1.0)
+
+
 def synthetic_m1(days=120, seed=1, phi=0.0, start="2026-01-05", base=21000.0, spread=1.5,
-                 vol_scale=1.0, p=None, trend=0.0, ou=0.0):
+                 vol_scale=1.0, p=None, trend=0.0, ou=0.0, asset="nas"):
     """
     Bougies M1 synthetiques en heure serveur (mode aligne : serveur = NY + 7 h).
     phi = 0  : marche aleatoire pure (martingale) -> AUCUN edge n'est possible.
@@ -1495,7 +1529,12 @@ def synthetic_m1(days=120, seed=1, phi=0.0, start="2026-01-05", base=21000.0, sp
                Un suiveur de tendance qui identifie le regime a un edge ; une entree au hasard non.
     ou       : force de rappel par minute vers une moyenne lente (EMA ~ 1 jour). Le prix qui
                s'ecarte tend a revenir : le mode RETOUR AU CANAL a un edge ; une entree au hasard non.
+    asset    : "nas" (NAS100, horaires CFD) ou "btc" (BTC ~90 000 $, 24/7, vol en dollars ;
+               trend est alors multiplie par 7 pour garder la meme force relative).
     """
+    if asset == "btc":
+        base = 90000.0 if base == 21000.0 else base
+        trend *= 7.0
     p = p or Params()
     rng = random.Random(seed)
     ny0 = parse_time(start)
@@ -1506,10 +1545,10 @@ def synthetic_m1(days=120, seed=1, phi=0.0, start="2026-01-05", base=21000.0, sp
     anchor = base
     for k in range(days * 1440):
         ny = ny0 + k * 60
-        if not ny_market_open(ny):
+        if asset != "btc" and not ny_market_open(ny):
             continue
         srv = ny + p.aligned_shift_h * 3600
-        sig = ny_sigma(ny_minutes(ny)) * vol_scale
+        sig = (btc_sigma(ny) if asset == "btc" else ny_sigma(ny_minutes(ny))) * vol_scale
         if trend > 0:
             if regime_left <= 0:
                 drift = rng.choice((-1.0, 1.0)) * trend / 60.0 * rng.uniform(0.5, 1.5)
@@ -1626,6 +1665,8 @@ def main(argv=None):
     src = r.add_mutually_exclusive_group(required=True)
     src.add_argument("--synthetic", action="store_true", help="bougies M1 synthetiques")
     src.add_argument("--m1", help="fichier de bougies M1 (export MT5 ou CSV)")
+    r.add_argument("--asset", choices=("nas", "btc"), default="nas",
+                   help="nas = VModel22Hardened (points d'indice) ; btc = VModelBTC (ATR, 24/7)")
     r.add_argument("--days", type=int, default=120)
     r.add_argument("--seed", type=int, default=1)
     r.add_argument("--phi", type=float, default=0.0, help="persistance des rendements minute (0 = hasard pur)")
@@ -1636,7 +1677,8 @@ def main(argv=None):
     r.add_argument("--reg-side", choices=("any", "counter", "with"), default="any")
     r.add_argument("--reg-min", type=float, default=50.0, help="part minimale du FVG hors canal (%%)")
     r.add_argument("--reg-tf", type=int, default=5, help="timeframe du canal en minutes (5, 10, 15...)")
-    r.add_argument("--spread", type=float, default=1.5, help="spread en points d'indice (synthetique)")
+    r.add_argument("--spread", type=float, default=None,
+                   help="spread en prix (synthetique ; defaut 1.5 pour nas, 20 pour btc)")
     r.add_argument("--point", type=float, default=0.01, help="_Point du symbole (export MT5)")
     r.add_argument("--mode", choices=("signals", "trade"), default="trade")
     r.add_argument("--strategy", choices=("revert", "cont"), default="revert",
@@ -1651,12 +1693,18 @@ def main(argv=None):
     if a.cmd == "compare":
         compare(a.ea, a.sim)
         return 0
-    p = Params(mode=a.strategy, trade_enabled=(a.mode == "trade"), young_touch_consumes=not a.young_free,
-               reg_filter=not a.no_reg, reg_side=a.reg_side, reg_min_out_pct=a.reg_min, reg_tf_sec=60 * a.reg_tf)
-    bars = (synthetic_m1(a.days, a.seed, a.phi, spread=a.spread, p=p, trend=a.trend, ou=a.ou) if a.synthetic
+    common = dict(trade_enabled=(a.mode == "trade"), reg_min_out_pct=a.reg_min, reg_tf_sec=60 * a.reg_tf)
+    if a.asset == "btc":
+        p = btc_params(**common)
+    else:
+        p = Params(mode=a.strategy, young_touch_consumes=not a.young_free, reg_filter=not a.no_reg,
+                   reg_side=a.reg_side, **common)
+    spread = a.spread if a.spread is not None else (20.0 if a.asset == "btc" else 1.5)
+    bars = (synthetic_m1(a.days, a.seed, a.phi, spread=spread, p=p, trend=a.trend, ou=a.ou, asset=a.asset)
+            if a.synthetic
             else load_m1(a.m1, a.point))
     t0 = time.time()
-    tag = "sim-%s-%s-%s%s" % (a.strategy, a.mode, ("phi%.2f-tr%.0f-ou%.3f-s%d" % (a.phi, a.trend, a.ou, a.seed)) if a.synthetic
+    tag = "sim-%s-%s-%s-%s%s" % (a.asset, a.strategy if a.asset == "nas" else "revert", a.mode, ("phi%.2f-tr%.0f-ou%.3f-s%d" % (a.phi, a.trend, a.ou, a.seed)) if a.synthetic
                            else os.path.basename(a.m1), ("-young" if a.young_free else "") +
                           ("-noreg" if a.no_reg else "-reg%s%.0f" % (a.reg_side, a.reg_min)))
     sim = Sim(p, news=load_news(a.news), param_tag=tag).run(bars)

@@ -599,5 +599,119 @@ class TestEndToEnd(unittest.TestCase):
         self.assertLess(pv, 0.01)
 
 
+# ==========================================================================
+# Version BTC (VModelBTC.mq5 <-> simulateur --asset btc)
+# ==========================================================================
+EA_BTC = os.path.join(ROOT, "MQL5", "Experts", "Queu", "VModelBTC.mq5")
+
+
+def btc_source():
+    with open(EA_BTC, encoding="latin-1") as f:
+        return f.read()
+
+
+def run_btc(days, seed, **kw):
+    p = vs.btc_params(trade_enabled=True)
+    sim = vs.Sim(p).run(vs.synthetic_m1(days=days, seed=seed, asset="btc", spread=20.0, p=p, **kw))
+    d = tempfile.mkdtemp(prefix="vmbtc_")
+    sim.write(d)
+    allx = va.prep_shadow(va.read_rows(os.path.join(d, "VMODEL22_shadow.csv")))
+    for x in allx:
+        x["day"] = "b%d-%s" % (seed, x["day"])
+    return sim, [x for x in allx if x["code"] != "HASARD"], [x for x in allx if x["code"] == "HASARD"]
+
+
+class TestBTC(unittest.TestCase):
+    def test_structure(self):
+        lines, errs = chk.check(EA_BTC)
+        self.assertEqual(errs, [], errs)
+
+    def test_defaults_match_simulator(self):
+        inp = ea_inputs(btc_source())
+        p = vs.btc_params()
+        nums = {"InpSLBuffer": p.sl_buffer, "InpSLMin": p.sl_min, "InpSLMaxAbs": p.sl_max, "InpBE_Offset": p.be_offset,
+                "InpTrailBuffer": p.trail_buffer, "InpMaxSpread": p.max_spread, "InpFvgMinM1": p.fvg_min[0],
+                "InpFvgMinM5": p.fvg_min[1], "InpFvgMinM15": p.fvg_min[2], "InpFvgMinM30": p.fvg_min[3],
+                "InpFvgMinH1": p.fvg_min[4], "InpFvgMinH4": p.fvg_min[5], "InpRegMinOutPct": p.reg_min_out_pct,
+                "InpRegBasePeriod": p.reg_base_period, "InpRegRung": p.reg_rung, "InpRegChannelMult": p.reg_mult,
+                "InpMRArmMinutes": p.mr_arm_minutes, "InpMRConfNeeded": p.mr_conf_needed,
+                "InpMRMinRewardR": p.mr_min_reward_r, "InpMRShadowLookback": p.mr_shadow_lookback,
+                "InpRiskPct": p.risk_pct, "InpMaxTradesDay": p.max_trades_day, "InpMaxConsecLoss": p.max_consec_loss,
+                "InpDailyLossPct": p.daily_loss_pct, "InpMaxSpreadSLPct": p.max_spread_sl_pct,
+                "InpTP1_RR": p.tp1_rr, "InpTP1_Pct": p.tp1_pct, "InpTP2_Pct": p.tp2_pct,
+                "InpShadowBars": p.shadow_bars, "InpShadowRandomEvery": p.shadow_random_every,
+                "InpIfvgMinSize": p.ifvg_min_size, "InpFvgMaxAge": p.fvg_max_age}
+        for k, v in nums.items():
+            self.assertIn(k, inp, k)
+            self.assertAlmostEqual(float(inp[k]), float(v), msg=k)
+        bools = {"InpUseEntryWindow": p.use_entry_window, "InpTradeWeekend": p.trade_weekend,
+                 "InpForceCloseOn": p.force_close_on, "InpTradeEnabled": False, "InpMRAllowPriceOutside": True,
+                 "InpNewsFilter": True}
+        for k, v in bools.items():
+            self.assertEqual(inp[k] == "true", v, k)
+        self.assertEqual(inp["InpRegTF"], "PERIOD_M%d" % (p.reg_tf_sec // 60))
+        self.assertNotIn("InpMode", inp)                                    # mode fige : retour au canal
+        self.assertIn("const ENUM_VM_MODE InpMode        = VM_MODE_REVERT;", btc_source())
+
+    def test_isolated_from_nas_version(self):
+        a, b = ea_inputs(btc_source()), ea_inputs(ea_source())
+        self.assertNotEqual(a["InpMagic"], b["InpMagic"])
+        self.assertNotEqual(a["InpFilePrefix"], b["InpFilePrefix"])
+        self.assertIn('return "VMBTC_" + IntegerToString((long)InpMagic)', btc_source())
+        self.assertIn("return atrMult * g_tf[TF_M5].atr;", btc_source())
+
+    def test_same_csv_columns(self):
+        for fn in ("ShadowHeader", "DecisionHeader", "TradeHeader"):
+            self.assertEqual(ea_string_function(btc_source(), fn), ea_string_function(ea_source(), fn))
+
+    def test_preset_matches_inputs(self):
+        inp = ea_inputs(btc_source())
+        with open(os.path.join(ROOT, "MQL5", "Presets", "VModelBTC_M5.set")) as f:
+            keys = [ln.split("=", 1)[0] for ln in f if ln.strip() and not ln.startswith(";")]
+        self.assertEqual(sorted(keys), sorted(inp))
+
+    def test_atr_units_and_247(self):
+        p = vs.btc_params()
+        p.atr_now = 200.0
+        self.assertAlmostEqual(vs.IP(p, p.sl_min), 200.0)
+        self.assertAlmostEqual(vs.IP(p, p.sl_max), 500.0)
+        self.assertTrue(vs.in_entry_window(ts("2026.01.10 03:00"), p))      # samedi 03:00 NY
+        self.assertFalse(vs.in_force_close(ts("2026.01.12 16:30"), p))
+        nas = vs.Params()
+        self.assertFalse(vs.in_entry_window(ts("2026.01.10 03:00"), nas))
+
+    def test_zero_size_gap_is_not_a_fvg(self):
+        p = vs.btc_params()
+        sim = vs.Sim(p)
+        e = sim.eng[vs.M15]
+        e.on_close(mkbar(0, 100, 101, 99, 100.5))
+        e.on_close(mkbar(900, 100.5, 104, 100.5, 103))
+        e.on_close(mkbar(1800, 103, 106, 101, 105))                          # bas 101 == haut 101 : pas de trou
+        sim.detect_fvg(vs.M15)
+        self.assertEqual(sim.fvg, [])
+        e.on_close(mkbar(2700, 105, 108, 104.5, 107))                        # bas 104.5 > haut 104 : petit FVG
+        sim.detect_fvg(vs.M15)
+        self.assertEqual(len(sim.fvg), 1)
+
+    def test_no_edge_on_random_btc(self):
+        xs, rnd = [], []
+        for seed in (41, 42):
+            _, a, b = run_btc(60, seed)
+            xs += a
+            rnd += b
+        self.assertGreater(len(xs), 300)
+        st, lo, hi, _ = va.stratified_diff(xs, rnd, lambda x: x["hour"], lambda x: x["gross"], 300, by_day=True)
+        self.assertLess(lo, 0.0, "BTC : edge detecte sur un marche aleatoire")
+        self.assertGreater(hi, 0.0)
+
+    def test_edge_detected_on_reverting_btc(self):
+        sim, xs, rnd = run_btc(90, 43, ou=0.005)
+        st, lo, hi, _ = va.stratified_diff(xs, rnd, lambda x: x["hour"], lambda x: x["gross"], 300, by_day=True)
+        self.assertGreater(lo, 0.0, "BTC : edge reel non detecte")
+        # distances en ATR : le stop median des trades doit etre entre 1 et 2,5 ATR (en dollars, des centaines)
+        dists = sorted(float(r[vs.TRADE_HEADER.split(";").index("sl_dist_pts")]) for r in sim.rows_trade)
+        self.assertGreater(dists[len(dists) // 2], 50.0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -26,6 +26,7 @@ Bibliotheque standard uniquement.
 
 import argparse
 import csv
+import datetime as _dt
 import math
 import random
 import statistics
@@ -331,9 +332,15 @@ def prep_shadow(rows, commission_r=0.0):
         gross = fl(r, "r_final")
         cost = fl(r, "spread_pts", 0.0) / rp + commission_r
         hour = r.get("touch_ny", "")[11:13]
+        try:
+            wd = "%d-%s" % (_dt.datetime.strptime(r.get("touch_ny", "")[:10], "%Y.%m.%d").weekday() + 1,
+                            ("lun", "mar", "mer", "jeu", "ven", "sam", "dim")[
+                                _dt.datetime.strptime(r.get("touch_ny", "")[:10], "%Y.%m.%d").weekday()])
+        except ValueError:
+            wd = "?"
         atr = fl(r, "atr_m5_pts")
         out.append(dict(
-            row=r, day=r.get("touch_ny", "")[:10], d=d, gross=gross, net=gross - cost, cost=cost, code=r.get("code", "?"),
+            row=r, day=r.get("touch_ny", "")[:10], weekday=wd, d=d, gross=gross, net=gross - cost, cost=cost, code=r.get("code", "?"),
             tf=r.get("fvg_tf", "?"), hour=hour, res=r.get("resultat"),
             local_dir=d * fl(r, "local"), global_dir=d * fl(r, "global"), sup_dir=d * fl(r, "superieur"),
             m5_dir=d * fl(r, "M5"), m15_dir=d * fl(r, "M15"), h1_dir=d * fl(r, "H1"), h4_dir=d * fl(r, "H4"),
@@ -495,9 +502,9 @@ def analyze_shadow(rep, rows, tp1_rr, n_boot, commission_r):
         rows_r = []
         for key, label in (("reg_out", "un cote ou l'autre"), ("reg_ctr", "cote oppose au trade (repli profond)"),
                            ("reg_with", "cote du trade (extension)")):
-            for th in (25, 50, 75):
-                ok = [x for x in regx if x[key] >= th]
-                ko = [x for x in regx if x[key] < th]
+            for th in (25, 50, 75, 100):
+                ok = [x for x in regx if x[key] >= th - 0.05]       # 100 % = entierement hors canal
+                ko = [x for x in regx if x[key] < th - 0.05]
                 if len(ok) < 5 or len(ko) < 5:
                     rows_r.append([label, ">= %d %%" % th, len(ok), len(ko), "n/d", "n/d", "n/d", "n/d"])
                     continue
@@ -513,9 +520,24 @@ def analyze_shadow(rep, rows, tp1_rr, n_boot, commission_r):
                                "[%s ; %s]" % (fnum(dlo, 3), fnum(dhi, 3)), vs_h, verdict])
         rep.table(["cote", "seuil", "n passent", "n refuses", "E net passent", "IC passent - refuses (brut)",
                    "passent - HASARD (brut, apparie)", "verdict"], rows_r)
+        rep.p("Mode RETOUR AU CANAL : lire la ligne << cote oppose au trade >> (un FVG SOUS le canal pour un "
+              "ACHAT). Le seuil 100 % = FVG entierement hors du canal. Seuls les retours dans le canal precedes "
+              "d'une condition FVG ont une valeur ; les retours SANS_FVG sont exclus de ce tableau.")
         rep.p("Le filtre AIDE si les touches qui le passent font nettement mieux que ceux qu'il refuse "
               "(IC entierement > 0). Il ne suffit pas qu'il reduise le nombre de trades. Avec 9 lignes "
               "testees, une ligne favorable sur 9 peut etre due au hasard : la confirmer sur une autre periode.")
+
+    # ---- mode retour : chemin A (FVG >= X % hors canal) contre chemin B (prix hors canal qui travaille le FVG)
+    pa = [x for x in xs if "chemin A" in x["row"].get("raison", "")]
+    pb = [x for x in xs if "chemin B" in x["row"].get("raison", "")]
+    if pa or pb:
+        rep.h("3 ter. Mode retour : chemin A contre chemin B", 3)
+        rep.table(["chemin", "n", "TP1", "SL", "E brut", "E net", "IC 95 % net"],
+                  [group_line("A : FVG hors canal (>= seuil)", pa, n_boot=n_boot) if pa else ["A", 0] + ["n/d"] * 5,
+                   group_line("B : prix hors canal dans le FVG", pb, n_boot=n_boot) if pb else ["B", 0] + ["n/d"] * 5])
+        if len(pa) >= 5 and len(pb) >= 5:
+            dlo, dhi = cluster_diff_ci(pa, pb, lambda x: x["net"], n_boot)
+            rep.p("Difference A - B (R net) : IC 95 %% [%s ; %s]." % (fnum(dlo, 3), fnum(dhi, 3)))
 
     # ---- seuil du score Local
     rep.h("4. Balayage du seuil Local (tous touches, toutes autres conditions ignorees)", 3)
@@ -533,7 +555,8 @@ def analyze_shadow(rep, rows, tp1_rr, n_boot, commission_r):
 
     # ---- decoupages
     rep.h("5. Decoupages", 3)
-    for key, title in (("tf", "timeframe du FVG"), ("hour", "heure NY du touch"), ("d", "sens")):
+    for key, title in (("tf", "timeframe du FVG"), ("hour", "heure NY du touch"), ("weekday", "jour de la semaine (NY)"),
+                       ("d", "sens")):
         groups = defaultdict(list)
         for x in xs:
             groups[x[key]].append(x)
