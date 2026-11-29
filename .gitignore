@@ -15,3 +15,6 @@ Thumbs.db
 # Python
 __pycache__/
 .pytest_cache/
+
+# Resultats de backtest : gros CSV, non versionnes (mission BTC section 8.2)
+resultats/**/*.csv
