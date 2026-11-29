@@ -208,6 +208,7 @@ input int    InpDashFontSize      = 9;         // Tableau de bord : taille polic
 input bool   InpDrawPlans         = true;      // Dessiner zones armees et plans de trade
 input bool   InpWriteLogs         = true;      // Ecrire les CSV (Common\Files)
 input string InpFilePrefix        = "VMODEL22";// Prefixe des fichiers CSV
+input string InpTestPrefix        = "BT_";     // Marqueur ajoute aux journaux DANS LE TESTEUR (jamais en direct)
 input bool   InpLogEveryBar       = false;     // Journaliser aussi un etat a chaque bougie M5
 input bool   InpVerbose           = true;      // Messages detailles dans le journal Experts
 
@@ -3423,12 +3424,28 @@ bool OnNewM5Bar()
    return true;
   }
 
+// Prefixe effectif des fichiers de sortie. Dans le TESTEUR, un marqueur est
+// ajoute devant : les journaux d'un backtest ne peuvent plus porter le meme nom
+// que ceux du graphique en direct, alors qu'ils vivent dans le MEME dossier
+// commun. Avant ce correctif, une passe lancee avec le preset de production
+// ajoutait 23 mois de lignes de backtest dans les CSV reels de l'utilisateur
+// (constate le 2026.11.29) et ecrasait son fichier de contexte.
+// Le marqueur s'applique TOUJOURS en testeur, quel que soit InpFilePrefix :
+// un garde qui ne couvre que le prefixe par defaut laisse passer le cas ou
+// l'utilisateur met justement le prefixe de production dans un .set de test.
+string PrefixeFichiers()
+  {
+   if(MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_OPTIMIZATION))
+      return InpTestPrefix + InpFilePrefix;
+   return InpFilePrefix;
+  }
+
 int OnInit()
   {
-   g_fileTrades    = InpFilePrefix + "_trades.csv";
-   g_fileDecisions = InpFilePrefix + "_decisions.csv";
-   g_fileCtx       = InpFilePrefix + "_ctx_" + IntegerToString((long)InpMagic) + ".txt";
-   g_fileShadow    = InpFilePrefix + "_shadow.csv";
+   g_fileTrades    = PrefixeFichiers() + "_trades.csv";
+   g_fileDecisions = PrefixeFichiers() + "_decisions.csv";
+   g_fileCtx       = PrefixeFichiers() + "_ctx_" + IntegerToString((long)InpMagic) + ".txt";
+   g_fileShadow    = PrefixeFichiers() + "_shadow.csv";
    g_paramHash     = ParamHash();
    g_regTF         = (InpRegTF == PERIOD_CURRENT) ? (ENUM_TIMEFRAMES)_Period : InpRegTF;
    g_regBars       = 0;

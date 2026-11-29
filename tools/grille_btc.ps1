@@ -62,8 +62,11 @@ foreach ($cm in $CanalMin) {
   foreach ($ft in $FvgTF) {
     $tag    = "C{0}F{1}" -f $cm, $ft
     $prefix = "GR_$tag"
+    # Le testeur prefixe ses journaux avec InpTestPrefix (BT_ par defaut) pour ne
+    # jamais ecraser ceux du graphique en direct : la collecte doit en tenir compte.
+    $lu     = "BT_$prefix"
 
-    Get-ChildItem $Common -Filter "$prefix*" -EA SilentlyContinue | Remove-Item -Force -EA SilentlyContinue
+    Get-ChildItem $Common -Filter "$lu*" -EA SilentlyContinue | Remove-Item -Force -EA SilentlyContinue
     Get-ChildItem (Join-Path $Install 'Tester\logs') -Filter '*.log' -EA SilentlyContinue |
       Remove-Item -Force -EA SilentlyContinue
 
@@ -116,7 +119,7 @@ ShutdownTerminal=1
     Start-Process -FilePath $exe -ArgumentList "/config:$ini",'/portable' -Wait | Out-Null
     $secs = [int]((Get-Date) - $t0).TotalSeconds
 
-    Get-ChildItem $Common -Filter "$prefix*.csv" -EA SilentlyContinue |
+    Get-ChildItem $Common -Filter "$lu*.csv" -EA SilentlyContinue |
       ForEach-Object { Move-Item $_.FullName (Join-Path $Racine $_.Name) -Force }
 
     $o = [ordered]@{ canal = "M$cm"; canal_min = $cm; fvg = $ft
@@ -124,7 +127,7 @@ ShutdownTerminal=1
                      brut = $null; net = $null; hasard_brut = $null; hasard_net = $null
                      ecart_brut = $null; secs = $secs }
 
-    $fs = Join-Path $Racine "${prefix}_shadow.csv"
+    $fs = Join-Path $Racine "${lu}_shadow.csv"
     if (Test-Path $fs) {
       $s = @(Import-Csv $fs -Delimiter ';' -EA SilentlyContinue)
       $ret = @($s | Where-Object { $_.code -ne 'HASARD' -and ([double]$_.r_pts) -gt 0 })
@@ -142,7 +145,7 @@ ShutdownTerminal=1
         $o.ecart_brut = [math]::Round($o.brut - $o.hasard_brut, 4)
       }
     }
-    $fd = Join-Path $Racine "${prefix}_decisions.csv"
+    $fd = Join-Path $Racine "${lu}_decisions.csv"
     if (Test-Path $fd) {
       $d = @(Import-Csv $fd -Delimiter ';' -EA SilentlyContinue)
       $o.armes   = @($d | Where-Object { $_.evenement -eq 'ARM' }).Count

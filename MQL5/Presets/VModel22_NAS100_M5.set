@@ -97,5 +97,6 @@ InpShowDashboard=true
 InpDrawPlans=true
 InpWriteLogs=true
 InpFilePrefix=VMODEL22
+InpTestPrefix=BT_
 InpLogEveryBar=false
 InpVerbose=true

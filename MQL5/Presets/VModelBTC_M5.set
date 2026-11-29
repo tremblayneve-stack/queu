@@ -84,5 +84,6 @@ InpDashFontSize=9
 InpDrawPlans=true
 InpWriteLogs=true
 InpFilePrefix=VMBTC
+InpTestPrefix=BT_
 InpLogEveryBar=false
 InpVerbose=true

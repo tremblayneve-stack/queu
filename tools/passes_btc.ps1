@@ -16,7 +16,7 @@
   lancer avec le filtre coupe. Les 8 dates FOMC 2026 sont fiables si une passe
   de sensibilite est demandee plus tard.
 
-  Les anciens VMBTC_*.csv sont DEPLACES (pas supprimes) avant chaque passe :
+  Les anciens BT_VMBTC_*.csv sont DEPLACES (pas supprimes) avant chaque passe :
   l'EA ecrit en ajout, donc un residu melangerait deux passes.
 #>
 param(
@@ -88,7 +88,7 @@ foreach ($p in $Passes) {
 
   # Deplacer les residus de la passe precedente.
   $vieux = Join-Path $Racine ("_residus_{0}_{1}" -f $horo, $p)
-  $aDeplacer = @(Get-ChildItem $Common -Filter 'VMBTC_*.csv' -EA SilentlyContinue)
+  $aDeplacer = @(Get-ChildItem $Common -Filter 'BT_VMBTC_*.csv' -EA SilentlyContinue)
   if ($aDeplacer.Count) {
     New-Item -ItemType Directory -Force $vieux | Out-Null
     $aDeplacer | ForEach-Object { Move-Item $_.FullName $vieux -Force }
@@ -138,7 +138,7 @@ Visual=0
 
   # Recolte
   $n = 0
-  Get-ChildItem $Common -Filter 'VMBTC_*.csv' -EA SilentlyContinue | ForEach-Object {
+  Get-ChildItem $Common -Filter 'BT_VMBTC_*.csv' -EA SilentlyContinue | ForEach-Object {
     Move-Item $_.FullName (Join-Path $dest $_.Name) -Force; $n++
   }
   $jl = Get-ChildItem (Join-Path $Install 'Tester\logs') -Filter '*.log' -EA SilentlyContinue |
@@ -148,7 +148,7 @@ Visual=0
   if (Test-Path $rep) { Copy-Item $rep $dest -Force }
 
   Write-Output ("  termine en {0}s | {1} CSV recoltes -> {2}" -f $secs, $n, $dest)
-  foreach ($f in @('VMBTC_decisions.csv','VMBTC_shadow.csv','VMBTC_trades.csv')) {
+  foreach ($f in @('BT_VMBTC_decisions.csv','BT_VMBTC_shadow.csv','BT_VMBTC_trades.csv')) {
     $fp = Join-Path $dest $f
     if (Test-Path $fp) {
       $l = (Get-Content $fp -ReadCount 0).Count
