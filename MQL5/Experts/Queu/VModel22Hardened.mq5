@@ -2,16 +2,27 @@
 //|                                            VModel22Hardened.mq5  |
 //|                                                             Queu |
 //|                                                                  |
-//|  V MODEL v2.2 Hardened -- Continuation Focus                     |
+//|  V MODEL v2.3 Hardened                                            |
 //|  Instrument cible : NAS100.s (PU Prime), graphique M5.           |
 //|                                                                  |
-//|  UN SEUL type de trade : la CONTINUATION dans le sens de la      |
-//|  tendance apres un retour dans un Fair Value Gap (FVG) neuf.     |
-//|  Le module Retournement (sweep de liquidite) n'existe pas dans   |
-//|  cette version : InpRevOn est conserve pour compatibilite des    |
-//|  presets mais il est ignore.                                     |
+//|  DEUX MODES (InpMode) :                                          |
 //|                                                                  |
-//|  Chaine de decision (a chaque bougie M5 fermee) :                |
+//|  1. RETOUR AU CANAL (defaut, v2.3) -- peu importe la tendance :  |
+//|     un FVG SOUS le canal de la chaine de regressions lineaires   |
+//|     arme un ACHAT, un FVG AU-DESSUS arme une VENTE. Le FVG       |
+//|     compte s'il est hors du canal a >= 50 % (chemin A), ou si le |
+//|     prix clotue hors du canal en travaillant le FVG (chemin B).  |
+//|     Entree a la cloture de la premiere bougie M5 qui revient     |
+//|     DANS le canal. Objectifs : droite de regression (TP1), bande |
+//|     opposee (TP2), le reste en trailing au-dela.                 |
+//|                                                                  |
+//|  2. CONTINUATION (specification v2.2 d'origine) : retour dans un |
+//|     FVG neuf dans le sens de la tendance multi-timeframe.        |
+//|                                                                  |
+//|  Le module Retournement (sweep de liquidite) de la v2.2 n'existe |
+//|  pas : InpRevOn est conserve pour les presets mais ignore.       |
+//|                                                                  |
+//|  Chaine de decision du mode CONTINUATION (bougie M5 fermee) :    |
 //|    1. Structure + scores sur M1 M5 M15 M30 H1 H4 (sans repaint)  |
 //|    2. Detection / suivi des FVG (M5 M15 M30 H1 arment)           |
 //|    3. Armement strict sur le 1er touch d'un FVG neuf (60 min)    |
@@ -31,12 +42,12 @@
 //|  hors bibliotheque standard (Trade.mqh).                         |
 //+------------------------------------------------------------------+
 #property copyright "Queu"
-#property version   "2.22"
-#property description "V MODEL v2.2 Hardened - Continuation FVG multi-timeframe, NAS100 M5, session NY"
+#property version   "2.30"
+#property description "V MODEL v2.3 Hardened - FVG hors canal de regression -> retour au canal (ou continuation), NAS100 M5"
 
 #include <Trade/Trade.mqh>
 
-#define VM_VERSION "2.22"
+#define VM_VERSION "2.30"
 
 //+------------------------------------------------------------------+
 //| Enumerations d'entree                                             |
@@ -46,6 +57,12 @@ enum ENUM_VM_TIMEMODE
    VM_TIME_NY_ALIGNED = 0, // Serveur aligne sur la cloture NY (serveur = NY + N h, ex. PU Prime)
    VM_TIME_AUTO       = 1, // Auto : decalage serveur/GMT mesure en direct + DST US (repli aligne en testeur)
    VM_TIME_MANUAL     = 2  // Manuel : decalage GMT fixe du serveur (+1h l'ete US si coche)
+  };
+
+enum ENUM_VM_MODE
+  {
+   VM_MODE_REVERT = 0, // Retour au canal : FVG hors canal -> trade vers le canal (peu importe la tendance)
+   VM_MODE_CONT   = 1  // Continuation : FVG dans le sens de la tendance (specification v2.2)
   };
 
 enum ENUM_VM_REGSIDE
@@ -65,6 +82,9 @@ enum ENUM_VM_REGDEV
 //+------------------------------------------------------------------+
 //| Parametres                                                        |
 //+------------------------------------------------------------------+
+input group "=== Mode de trading ==="
+input ENUM_VM_MODE InpMode        = VM_MODE_REVERT; // Logique d'entree
+
 input group "=== General ==="
 input bool   InpTradeEnabled      = false;     // Trading reel (false = SIGNAUX SEULEMENT)
 input ulong  InpMagic             = 20261150;  // Magic number
@@ -148,14 +168,24 @@ input double InpTP3_Offset        = 1.5;       // TP3 : s'arreter X points avant
 input double InpBE_Offset         = 0.5;       // Break-even : offset (points)
 input double InpTrailBuffer       = 3.0;       // Trailing : buffer sous/sur le pivot M5 L3
 
-input group "=== Filtre canal de la chaine de regressions ==="
-input bool   InpRegFilterOn       = true;      // N'armer que si assez du FVG est HORS du canal
+input group "=== Canal de la chaine de regressions ==="
+input ENUM_TIMEFRAMES InpRegTF    = PERIOD_M15;// Timeframe du canal (M1 M5 M15 M30 H1 H4)
 input double InpRegMinOutPct      = 50.0;      // Part minimale du FVG hors du canal (%)
-input ENUM_VM_REGSIDE InpRegSide  = VM_REG_ANY;// Quel cote du canal compte
 input int    InpRegBasePeriod     = 20;        // Chaine N, 2N, 4N, 8N : N
 input int    InpRegRung           = 3;         // Echelon du canal (0 = N ... 3 = 8N)
 input ENUM_VM_REGDEV InpRegDevMode = VM_DEV_STDERR; // Mesure de dispersion (PINE = parite TradingView)
 input double InpRegChannelMult    = 2.0;       // Largeur du canal (x dispersion)
+
+input group "=== Mode RETOUR AU CANAL ==="
+input bool   InpMRAllowPriceOutside = true;    // Chemin B : FVG moins sorti mais prix hors canal qui travaille le FVG
+input int    InpMRArmMinutes      = 120;       // Delai max entre l'armement et le retour dans le canal (min)
+input int    InpMRConfNeeded      = 0;         // Confirmations M5 en plus du retour dans le canal (0 = aucune)
+input double InpMRMinRewardR      = 1.0;       // Refus si la bande opposee est a moins de X R
+input int    InpMRShadowLookback  = 12;        // Trades fictifs : extreme des N dernieres bougies M5 pour 1 R
+
+input group "=== Mode CONTINUATION : filtre canal ==="
+input bool   InpRegFilterOn       = true;      // N'armer que si assez du FVG est HORS du canal
+input ENUM_VM_REGSIDE InpRegSide  = VM_REG_ANY;// Quel cote du canal compte
 
 input group "=== Annonces economiques ==="
 input bool   InpNewsFilter        = true;      // Bloquer armement/entree autour des annonces
@@ -384,6 +414,16 @@ string g_paramHash = "";
 ShadowRec g_shadow[];
 NewsEvent g_news[];
 
+// Mode retour au canal
+int      g_regTfIdx      = 2;     // index du timeframe du canal dans g_tfs
+bool     g_mrPrevValid   = false; // canal connu a la bougie M5 precedente
+double   g_mrPrevClose   = 0, g_mrPrevLo = 0, g_mrPrevHi = 0;
+datetime g_mrQualTime[2];         // derniere bougie (cloture) ou la condition FVG etait remplie, [0]=achat [1]=vente
+int      g_mrQualTf[2];
+double   g_mrQualTop[2], g_mrQualBot[2];
+string   g_mrQualPath[2];
+string   g_lastEntryCode = "";    // code du dernier essai d'entree (OK ou motif du refus)
+
 //+------------------------------------------------------------------+
 //|                                                                  |
 //| SECTION 1 : UTILITAIRES                                          |
@@ -490,6 +530,8 @@ string ParamHash()
    k += "|" + IntegerToString((int)InpYoungTouchConsumes);
    k += StringFormat("|%d|%.2f|%d|%d|%d|%d|%.3f", (int)InpRegFilterOn, InpRegMinOutPct, (int)InpRegSide,
                      InpRegBasePeriod, InpRegRung, (int)InpRegDevMode, InpRegChannelMult);
+   k += StringFormat("|%d|%d|%d|%d|%d|%.3f|%d", (int)InpMode, (int)InpRegTF, (int)InpMRAllowPriceOutside,
+                     InpMRArmMinutes, InpMRConfNeeded, InpMRMinRewardR, InpMRShadowLookback);
    // FNV-1a 32 bits
    uint h = 2166136261;
    int n = StringLen(k);
@@ -1105,9 +1147,11 @@ void AddFVG(const FVGZone &z)
 //| clotures, abscisse 0 = plus ancienne, droite evaluee sur la       |
 //| bougie la plus recente, bandes = droite +/- mult x dispersion.    |
 //|                                                                   |
-//| Le canal est mesure sur le timeframe du FVG, sur les bougies qui  |
-//| se terminent a la bougie 3 (moment de creation du FVG) : aucun    |
-//| regard vers le futur, et la valeur ne change plus ensuite.        |
+//| UN SEUL canal pour tout l'EA, sur InpRegTF. A un instant t, il    |
+//| est ajuste sur les bougies de InpRegTF deja FERMEES a t, et sa    |
+//| droite est prolongee jusqu'a t (fraction de bougie ecoulee).      |
+//| La part d'un FVG hors canal est mesuree a la creation du FVG et   |
+//| ne change plus ensuite : aucun regard vers le futur.              |
 //+------------------------------------------------------------------+
 int RegPeriod()
   {
@@ -1117,11 +1161,19 @@ int RegPeriod()
    return p;
   }
 
-// Canal sur 'period' clotures fermees se terminant a l'index serie 'end' du timeframe i
-bool RegChannel(int i, int end, int period, double &lower, double &upper)
+int TfIndex(ENUM_TIMEFRAMES tf)
+  {
+   for(int i = 0; i < NTF; i++)
+      if(g_tfs[i] == tf)
+         return i;
+   return -1;
+  }
+
+// Ajustement sur 'period' clotures du timeframe i se terminant a l'index serie 'end'
+bool RegFit(int i, int end, int period, double &value, double &slope, double &dev)
   {
    int n = g_tf[i].bars;
-   if(period < 3 || end + period - 1 > n - 1)
+   if(period < 3 || end < 0 || end + period - 1 > n - 1)
       return false;
    double dn = (double)period;
    double mx = (dn - 1.0) / 2.0;
@@ -1137,28 +1189,49 @@ bool RegChannel(int i, int end, int period, double &lower, double &upper)
       sxy += ((double)j - mx) * dy;
       syy += dy * dy;
      }
-   double slope = sxy / sxx;
-   double value = (my - slope * mx) + slope * (dn - 1.0);
+   slope = sxy / sxx;
+   value = (my - slope * mx) + slope * (dn - 1.0);
    double ssres = MathMax(0.0, syy - slope * sxy);
-   double dev;
    if(InpRegDevMode == VM_DEV_POP)
       dev = MathSqrt(ssres / dn);
    else if(InpRegDevMode == VM_DEV_PINE)
       dev = MathSqrt(ssres / dn + slope * slope);
    else
       dev = MathSqrt(ssres / (dn - 2.0));
-   lower = value - InpRegChannelMult * dev;
-   upper = value + InpRegChannelMult * dev;
    return true;
   }
 
-// Parts de la zone [bot, top] sous la bande basse et au-dessus de la bande haute
-void RegChannelOutside(int i, int end, double bot, double top, double &below, double &above)
+// Canal a l'instant t (heure serveur) : bas, droite, haut
+bool RegChannelAt(datetime t, double &lower, double &line, double &upper)
+  {
+   int i = g_regTfIdx;
+   int n = g_tf[i].bars;
+   int sec = PeriodSeconds(g_tfs[i]);
+   int e = -1;
+   for(int k = 0; k < n; k++)
+      if(g_rb[i].r[k].time + sec <= t)
+        {
+         e = k;
+         break;
+        }
+   double value = 0, slope = 0, dev = 0;
+   if(e < 0 || !RegFit(i, e, RegPeriod(), value, slope, dev))
+      return false;
+   // la cloture de la bougie e est a time + sec ; on prolonge la droite jusqu'a t
+   double x = (double)(t - (g_rb[i].r[e].time + sec)) / sec;
+   line  = value + slope * x;
+   lower = line - InpRegChannelMult * dev;
+   upper = line + InpRegChannelMult * dev;
+   return true;
+  }
+
+// Parts de la zone [bot, top] sous la bande basse et au-dessus de la bande haute, a l'instant t
+void RegChannelOutside(datetime t, double bot, double top, double &below, double &above)
   {
    below = -1;
    above = -1;
-   double lo = 0, hi = 0;
-   if(top <= bot || !RegChannel(i, end, RegPeriod(), lo, hi))
+   double lo = 0, line = 0, hi = 0;
+   if(top <= bot || !RegChannelAt(t, lo, line, hi))
       return;
    below = MathMax(0.0, MathMin(top, lo) - bot) / (top - bot);
    above = MathMax(0.0, top - MathMax(bot, hi)) / (top - bot);
@@ -1216,9 +1289,10 @@ void DetectFVG(int i, datetime prev)
         }
       if(z.dir == 0)
          continue;
-      RegChannelOutside(i, k, z.bot, z.top, z.regBelow, z.regAbove);
-      // Rejoue les bougies deja fermees apres la creation (pas de FVG "neuf" deja touche)
-      for(int j = k - 1; j >= 0 && z.state != FVG_INVALID; j--)
+      RegChannelOutside(z.created, z.bot, z.top, z.regBelow, z.regAbove);
+      // Rejoue les bougies deja fermees apres la creation (pas de FVG "neuf" deja touche).
+      // Mode retour au canal : les etats ne servent pas, seul l'age compte.
+      for(int j = k - 1; j >= 0 && z.state != FVG_INVALID && InpMode == VM_MODE_CONT; j--)
          ApplyBarToFVG(z, g_rb[i].r[j]);
       if(z.state == FVG_INVALID)
          continue;
@@ -1666,7 +1740,7 @@ string ShadowHeader()
           "mfe6_r;mae6_r;mfe12_r;mae12_r;bougies_suivies;reg_hors_pct;reg_contre_pct;reg_sens_pct";
   }
 
-void AddShadow(const FVGZone &z, const MqlRates &b, int age, string code, string reason)
+void AddShadow(const FVGZone &z, const MqlRates &b, int age, string code, string reason, double rawOverride = -1)
   {
    if(!InpShadowOn || MQLInfoInteger(MQL_OPTIMIZATION))
       return;
@@ -1691,6 +1765,8 @@ void AddShadow(const FVGZone &z, const MqlRates &b, int age, string code, string
    g_shadow[n].reason   = reason;
    g_shadow[n].entry    = b.close;
    double raw = (z.dir > 0) ? b.close - (b.low - IP(InpSLBuffer)) : (b.high + IP(InpSLBuffer)) - b.close;
+   if(rawOverride > 0)
+      raw = rawOverride;
    g_shadow[n].rawDist  = raw;
    g_shadow[n].rDist    = Clamp(raw, IP(InpSLMin), IP(InpSLMaxAbs));
    g_shadow[n].bars     = 0;
@@ -1710,7 +1786,7 @@ void AddShadow(const FVGZone &z, const MqlRates &b, int age, string code, string
 void WriteShadow(int k)
   {
    string line = TimeToString(ServerToNY(g_shadow[k].touchBar), TIME_DATE | TIME_MINUTES) + ";" +
-                 DirStr(g_shadow[k].dir) + ";" + g_tfName[g_shadow[k].tf] + ";" +
+                 DirStr(g_shadow[k].dir) + ";" + (g_shadow[k].tf >= 0 ? g_tfName[g_shadow[k].tf] : "-") + ";" +
                  FP(g_shadow[k].bot) + ";" + FP(g_shadow[k].top) + ";" +
                  F2((g_shadow[k].top - g_shadow[k].bot) / InpIndexPoint) + ";" + IntegerToString(g_shadow[k].age) + ";" +
                  F1(g_shadow[k].sLocal) + ";" + F1(g_shadow[k].sSup) + ";" + F1(g_shadow[k].sGlobal);
@@ -1819,6 +1895,245 @@ void UpdateShadows(const MqlRates &b)
       ArrayResize(g_shadow, w, 32);
   }
 
+//+------------------------------------------------------------------+
+//| MODE RETOUR AU CANAL                                              |
+//|                                                                   |
+//| A chaque bougie M5 fermee b, avec le canal (bas, droite, haut) a  |
+//| l'heure de cloture :                                              |
+//|  - prix SOUS le canal (cloture < bas) : cote ACHAT ;              |
+//|    prix AU-DESSUS (cloture > haut)    : cote VENTE.               |
+//|  - condition FVG remplie sur ce cote si un FVG actif (M5 M15 M30  |
+//|    H1, haussier ou baissier, non consomme) est :                  |
+//|      chemin A : hors du canal de ce cote a >= InpRegMinOutPct %,  |
+//|                 mesure a sa creation ;                            |
+//|      chemin B : moins sorti, mais la bougie b le travaille        |
+//|                 (chevauche sa zone) alors que le prix est hors    |
+//|                 du canal.                                         |
+//|  - si aucun setup n'est arme et que les protections le permettent,|
+//|    le setup s'arme (le FVG est consomme) pour InpMRArmMinutes.    |
+//|  - entree a la cloture de la premiere bougie qui revient DANS le  |
+//|    canal (achat : cloture precedente < bas, cloture >= bas).      |
+//|  - fenetre horaire et annonces sont verifiees AU MOMENT DE        |
+//|    L'ENTREE (l'armement peut se faire avant 10:00).               |
+//|                                                                   |
+//| Trades fictifs : un par retour dans le canal, avec ou sans FVG    |
+//| (code SANS_FVG), pour mesurer ce que la condition FVG apporte.    |
+//+------------------------------------------------------------------+
+bool FvgOverlapsBar(const FVGZone &z, const MqlRates &b)
+  {
+   return (b.low <= z.top && b.high >= z.bot);
+  }
+
+// Meilleur FVG remplissant la condition du cote s (0 achat, 1 vente). -1 si aucun.
+int FindRevertFVG(int side, const MqlRates &b, string &path)
+  {
+   int best = -1;
+   bool bestA = false;
+   for(int j = 0; j < ArraySize(g_fvg); j++)
+     {
+      if(g_fvg[j].state == FVG_INVALID || g_fvg[j].consumed || !IsArmTF(g_fvg[j].tf) || b.time < g_fvg[j].created)
+         continue;
+      double part = (side == 0) ? g_fvg[j].regBelow : g_fvg[j].regAbove;
+      bool a = (part >= 0 && 100.0 * part >= InpRegMinOutPct);
+      bool bb = InpMRAllowPriceOutside && FvgOverlapsBar(g_fvg[j], b);
+      if(!a && !bb)
+         continue;
+      bool better = false;
+      if(best < 0)
+         better = true;
+      else if(a != bestA)
+         better = a;
+      else if(g_fvg[j].tf != g_fvg[best].tf)
+         better = (g_fvg[j].tf > g_fvg[best].tf);
+      else
+         better = (g_fvg[j].top - g_fvg[j].bot) > (g_fvg[best].top - g_fvg[best].bot);
+      if(better)
+        {
+         best = j;
+         bestA = a;
+        }
+     }
+   path = (best < 0) ? "" : (bestA ? "A" : "B");
+   return best;
+  }
+
+// Distance de stop brute d'un trade fictif de retour : extreme des N dernieres bougies M5
+double RevertShadowRaw(int dir, const MqlRates &b)
+  {
+   int n = MathMin(MathMax(1, InpMRShadowLookback), g_tf[TF_M5].bars);
+   double ext = (dir > 0) ? DBL_MAX : -DBL_MAX;
+   for(int k = 0; k < n; k++)
+      ext = (dir > 0) ? MathMin(ext, g_rb[TF_M5].r[k].low) : MathMax(ext, g_rb[TF_M5].r[k].high);
+   return (dir > 0) ? b.close - (ext - IP(InpSLBuffer)) : (ext + IP(InpSLBuffer)) - b.close;
+  }
+
+void AddRevertShadow(int side, const MqlRates &b, string code, string reason)
+  {
+   FVGZone z;
+   z.dir = (side == 0) ? 1 : -1;
+   bool q = (g_mrQualTime[side] > 0);
+   z.tf  = q ? g_mrQualTf[side] : -1;
+   z.top = q ? g_mrQualTop[side] : 0;
+   z.bot = q ? g_mrQualBot[side] : 0;
+   z.created = b.time;
+   z.state = FVG_NEW;
+   z.consumed = false;
+   z.regBelow = -1;
+   z.regAbove = -1;
+   AddShadow(z, b, -1, code, reason, RevertShadowRaw(z.dir, b));
+  }
+
+void ProcessRevertOnM5(const MqlRates &b)
+  {
+   datetime barClose = b.time + PeriodSeconds(PERIOD_M5);
+   double lo = 0, line = 0, hi = 0;
+   bool ok = RegChannelAt(barClose, lo, line, hi);
+   if(!ok)
+     {
+      g_mrPrevValid = false;
+      return;
+     }
+   bool crossUp   = g_mrPrevValid && g_mrPrevClose < g_mrPrevLo && b.close >= lo;   // retour par le bas : ACHAT
+   bool crossDown = g_mrPrevValid && g_mrPrevClose > g_mrPrevHi && b.close <= hi;   // retour par le haut : VENTE
+   int lookback = InpMRArmMinutes * 60;
+
+   // 1. Suivi du setup arme : expiration, confirmations, entree au retour dans le canal
+   bool armedBuy = false, armedSell = false;
+   if(g_setup.active && b.time > g_setup.armBar)
+     {
+      g_setup.extLow  = MathMin(g_setup.extLow, b.low);
+      g_setup.extHigh = MathMax(g_setup.extHigh, b.high);
+      if(barClose > g_setup.expire)
+         DisarmSetup("EXPIRE", StringFormat("pas de retour dans le canal en %d minutes", InpMRArmMinutes));
+      else
+        {
+         if(InpMRConfNeeded > 0 && g_setup.conf < InpMRConfNeeded)
+           {
+            string tags = CheckConfirmations(g_setup.dir);
+            if(tags != "")
+              {
+               g_setup.conf++;
+               g_setup.confTags += (g_setup.confTags == "" ? "" : " | ") + tags;
+               LogDecision("CONFIRM", g_setup.dir, g_setup.tf, g_setup.bot, g_setup.top, -1, g_setup.confTags,
+                           StringFormat("confirmation %d/%d : %s", g_setup.conf, InpMRConfNeeded, tags));
+              }
+           }
+         bool cross = (g_setup.dir > 0) ? crossUp : crossDown;
+         if(cross)
+           {
+            armedBuy  = (g_setup.dir > 0);
+            armedSell = (g_setup.dir < 0);
+            if(g_setup.conf >= InpMRConfNeeded)
+              {
+               LogDecision("RETOUR_CANAL", g_setup.dir, g_setup.tf, g_setup.bot, g_setup.top, -1, g_setup.confTags,
+                           StringFormat("cloture %s de retour dans le canal [%s ; %s]", FP(b.close), FP(lo), FP(hi)));
+               TryEntry();
+              }
+            else
+              {
+               g_lastEntryCode = "CONFIRMATION";
+               DisarmSetup("ANNUL", StringFormat("retour dans le canal avec %d/%d confirmations", g_setup.conf, InpMRConfNeeded));
+              }
+           }
+        }
+     }
+
+   // 2. Trades fictifs : chaque retour dans le canal, avec ou sans condition FVG
+   for(int side = 0; side < 2; side++)
+     {
+      bool cross = (side == 0) ? crossUp : crossDown;
+      if(!cross)
+         continue;
+      bool armed = (side == 0) ? armedBuy : armedSell;
+      bool qual = (g_mrQualTime[side] > 0 && barClose - g_mrQualTime[side] <= lookback);
+      string code, why;
+      if(armed)
+        {
+         code = (g_lastEntryCode == "") ? "OK" : g_lastEntryCode;
+         why  = "retour dans le canal apres FVG (chemin " + g_mrQualPath[side] + ")";
+        }
+      else if(!qual)
+        {
+         code = "SANS_FVG";
+         why  = "retour dans le canal sans condition FVG";
+        }
+      else if(g_setup.active)
+        {
+         code = "SETUP_ARME";
+         why  = "un autre setup etait arme";
+        }
+      else
+        {
+         code = "NON_ARME";
+         why  = "condition FVG remplie mais setup non arme (protections a l'armement)";
+        }
+      AddRevertShadow(side, b, code, why);
+     }
+
+   // 3. Condition FVG et armement
+   for(int side = 0; side < 2; side++)
+     {
+      bool outside = (side == 0) ? (b.close < lo) : (b.close > hi);
+      if(!outside)
+         continue;
+      string path = "";
+      int j = FindRevertFVG(side, b, path);
+      if(j < 0)
+         continue;
+      bool newEpisode = (g_mrQualTime[side] != barClose - PeriodSeconds(PERIOD_M5));
+      g_mrQualTime[side] = barClose;
+      g_mrQualTf[side]   = g_fvg[j].tf;
+      g_mrQualTop[side]  = g_fvg[j].top;
+      g_mrQualBot[side]  = g_fvg[j].bot;
+      g_mrQualPath[side] = path;
+      int dir = (side == 0) ? 1 : -1;
+      if(g_setup.active)
+        {
+         if(newEpisode && g_setup.dir != dir)
+            LogDecision("REFUS_ARM", dir, g_fvg[j].tf, g_fvg[j].bot, g_fvg[j].top, -1, "",
+                        "[SETUP_ARME] un setup " + DirStr(g_setup.dir) + " est deja arme");
+         continue;
+        }
+      string why = "", code = "";
+      if(!CheckRiskGate(why, code))
+        {
+         if(newEpisode)
+            LogDecision("REFUS_ARM", dir, g_fvg[j].tf, g_fvg[j].bot, g_fvg[j].top, -1, "", "[" + code + "] " + why);
+         continue;
+        }
+      g_fvg[j].consumed  = true;
+      g_setup.active     = true;
+      g_setup.dir        = dir;
+      g_setup.tf         = g_fvg[j].tf;
+      g_setup.top        = g_fvg[j].top;
+      g_setup.bot        = g_fvg[j].bot;
+      g_setup.fvgCreated = g_fvg[j].created;
+      g_setup.armBar     = b.time;
+      g_setup.expire     = barClose + lookback;
+      g_setup.conf       = 0;
+      g_setup.confTags   = "";
+      g_setup.extLow     = b.low;
+      g_setup.extHigh    = b.high;
+      g_setup.armLocal   = g_local;
+      g_setup.armSup     = g_sup;
+      g_setup.armGlobal  = g_global;
+      g_lastEntryCode    = "";
+      double part = (side == 0) ? g_fvg[j].regBelow : g_fvg[j].regAbove;
+      string msg = StringFormat("prix %s du canal [%s ; %s], FVG %s, chemin %s (%.0f%% hors canal) ; attente du retour jusqu'a %s NY",
+                                side == 0 ? "sous" : "au-dessus", FP(lo), FP(hi),
+                                FvgDesc(g_fvg[j].tf, g_fvg[j].dir, g_fvg[j].top, g_fvg[j].bot), path,
+                                100.0 * MathMax(0.0, part), NYStr(ServerToNY(g_setup.expire)));
+      g_setupReason = msg;
+      LogDecision("ARM", dir, g_fvg[j].tf, g_fvg[j].bot, g_fvg[j].top, -1, "", msg);
+      DrawArmZone();
+     }
+
+   g_mrPrevValid = true;
+   g_mrPrevClose = b.close;
+   g_mrPrevLo = lo;
+   g_mrPrevHi = hi;
+  }
+
 void DrawArmZone()
   {
    if(!InpDrawPlans || MQLInfoInteger(MQL_OPTIMIZATION))
@@ -1917,6 +2232,10 @@ void ProcessFVGsOnM5(const MqlRates &b)
          g_fvg[j].state = FVG_INVALID;
          continue;
         }
+      // Mode retour au canal : un FVG reste utilisable jusqu'a son age max (ou sa consommation) ;
+      // la regle d'invalidation de la continuation (cloture au-dela du bord oppose) ne s'applique pas.
+      if(InpMode == VM_MODE_REVERT)
+         continue;
       int prevState = g_fvg[j].state;
       bool first = ApplyBarToFVG(g_fvg[j], b);
       // Option : un touch trop jeune ne "brule" pas le FVG, il reste neuf
@@ -1925,7 +2244,7 @@ void ProcessFVGsOnM5(const MqlRates &b)
          g_fvg[j].state = prevState;
          continue;
         }
-      if(first && IsArmTF(g_fvg[j].tf))
+      if(first && IsArmTF(g_fvg[j].tf) && InpMode == VM_MODE_CONT)
         {
          ArrayResize(cand, nc + 1);
          cand[nc++] = j;
@@ -2184,17 +2503,20 @@ void DrawPlan(int dir, double entry, double sl, double tp1, double tp2, double t
    string id = IntegerToString((long)t0) + "_";
    DrawLevel(id + "E",   t0, t1, entry, clrDodgerBlue, STYLE_SOLID, head + " ENTREE");
    DrawLevel(id + "SL",  t0, t1, sl,    clrRed,        STYLE_SOLID, "SL");
-   DrawLevel(id + "TP1", t0, t1, tp1,   clrLimeGreen,  STYLE_DOT,   "TP1 " + F1(InpTP1_RR) + "R");
-   DrawLevel(id + "TP2", t0, t1, tp2,   clrLimeGreen,  STYLE_DOT,   "TP2 " + F1(InpTP2_RR) + "R");
-   DrawLevel(id + "TP3", t0, t1, tp3,   clrGold,       STYLE_DASH,  "TP3");
+   bool rev = (InpMode == VM_MODE_REVERT);
+   DrawLevel(id + "TP1", t0, t1, tp1,   clrLimeGreen,  STYLE_DOT,   rev ? "TP1 droite" : "TP1 " + F1(InpTP1_RR) + "R");
+   DrawLevel(id + "TP2", t0, t1, tp2,   clrLimeGreen,  STYLE_DOT,   rev ? "TP2 bande opposee" : "TP2 " + F1(InpTP2_RR) + "R");
+   if(tp3 > 0)
+      DrawLevel(id + "TP3", t0, t1, tp3, clrGold,      STYLE_DASH,  "TP3");
    string an = PLAN_PREFIX + id + "arrow";
    ObjectDelete(0, an);
    ObjectCreate(0, an, dir > 0 ? OBJ_ARROW_BUY : OBJ_ARROW_SELL, 0, t0, entry);
    ObjectSetInteger(0, an, OBJPROP_SELECTABLE, false);
   }
 
-void RefuseEntry(string why)
+void RefuseEntry(string why, string code = "REFUS")
   {
+   g_lastEntryCode = code;
    LogDecision("REFUS_ENTREE", g_setup.dir, g_setup.tf, g_setup.bot, g_setup.top, -1, g_setup.confTags, why);
    g_setupReason = "REFUS_ENTREE : " + why;
    g_setup.active = false;
@@ -2206,50 +2528,74 @@ void TryEntry()
    int dir = g_setup.dir;
    string why = "";
    datetime nyNow = ServerToNY(TimeCurrent());
-   if(!InEntryWindow(nyNow))         { RefuseEntry("hors fenetre d'entree NY a la confirmation"); return; }
+   if(!InEntryWindow(nyNow))         { RefuseEntry("hors fenetre d'entree NY au moment de l'entree", "FENETRE"); return; }
    string code = "", nl = "";
-   if(NewsBlocked(nyNow, nl))        { RefuseEntry("annonce economique : " + nl); return; }
-   if(!CheckRiskGate(why, code))     { RefuseEntry(why); return; }
-   if(!CheckScoreGate(dir, why, code)) { RefuseEntry("contexte deteriore : " + why); return; }
+   if(NewsBlocked(nyNow, nl))        { RefuseEntry("annonce economique : " + nl, "ANNONCE"); return; }
+   if(!CheckRiskGate(why, code))     { RefuseEntry(why, code); return; }
+   if(InpMode == VM_MODE_CONT && !CheckScoreGate(dir, why, code))
+     { RefuseEntry("contexte deteriore : " + why, "CONTEXTE"); return; }
 
    double bid = Bid(), ask = Ask();
    double spread = ask - bid;
-   if(bid <= 0 || ask <= 0)          { RefuseEntry("prix indisponible"); return; }
+   if(bid <= 0 || ask <= 0)          { RefuseEntry("prix indisponible", "PRIX"); return; }
    if(spread > IP(InpMaxSpread))
-     { RefuseEntry(StringFormat("spread %.2f > max %.2f", spread / InpIndexPoint, InpMaxSpread)); return; }
+     { RefuseEntry(StringFormat("spread %.2f > max %.2f", spread / InpIndexPoint, InpMaxSpread), "SPREAD"); return; }
 
    double entry = (dir > 0) ? ask : bid;
    double sl = 0, dist = 0;
    string slSrc = "";
-   if(!ComputeSL(dir, entry, bid, ask, sl, dist, slSrc, why)) { RefuseEntry(why); return; }
+   if(!ComputeSL(dir, entry, bid, ask, sl, dist, slSrc, why)) { RefuseEntry(why, "SL_LARGE"); return; }
    if(spread > dist * InpMaxSpreadSLPct / 100.0)
      {
       RefuseEntry(StringFormat("spread %.2f = %.1f%% du SL (max %.1f%%)", spread / InpIndexPoint,
-                               100.0 * spread / dist, InpMaxSpreadSLPct));
+                               100.0 * spread / dist, InpMaxSpreadSLPct), "SPREAD_SL");
       return;
      }
    long stopsLvl = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL);
    if(dist < stopsLvl * _Point)
-     { RefuseEntry("SL plus proche que le stops level du broker"); return; }
+     { RefuseEntry("SL plus proche que le stops level du broker", "STOPS"); return; }
 
    // Take profits
-   double tp1 = (dir > 0) ? entry + InpTP1_RR * dist : entry - InpTP1_RR * dist;
-   double tp2 = (dir > 0) ? entry + InpTP2_RR * dist : entry - InpTP2_RR * dist;
-   double liq = 0, tp3 = 0;
+   double tp1 = 0, tp2 = 0, tp3 = 0;
    string tp3src = "";
-   if(FindLiquidity(dir, entry, dist, bid, ask, liq, tp3src))
-      tp3 = (dir > 0) ? liq - IP(InpTP3_Offset) : liq + IP(InpTP3_Offset) + spread;
+   if(InpMode == VM_MODE_REVERT)
+     {
+      // TP1 = droite de regression, TP2 = bande opposee ; le reste en trailing (aucun TP broker).
+      // Ventes : niveaux decales du spread (ils se declenchent au Ask).
+      double lo = 0, line = 0, hi = 0;
+      if(!RegChannelAt(TimeCurrent(), lo, line, hi)) { RefuseEntry("canal de regression indisponible", "CANAL"); return; }
+      tp1 = (dir > 0) ? line : line + spread;
+      tp2 = (dir > 0) ? hi : lo + spread;
+      double toLine = (dir > 0) ? tp1 - entry : entry - tp1;
+      double toBand = (dir > 0) ? tp2 - entry : entry - tp2;
+      if(toLine <= 0)
+        { RefuseEntry("prix deja au-dela de la droite de regression", "CIBLE"); return; }
+      if(toBand < InpMRMinRewardR * dist)
+        {
+         RefuseEntry(StringFormat("bande opposee a %.2f R seulement (min %.2f R)", toBand / dist, InpMRMinRewardR), "CIBLE");
+         return;
+        }
+      tp3src = "aucun : trailing apres la bande opposee";
+     }
    else
      {
-      tp3 = (dir > 0) ? entry + InpTP3_DefaultRR * dist : entry - InpTP3_DefaultRR * dist + spread;
-      tp3src = "defaut " + F1(InpTP3_DefaultRR) + "R";
+      tp1 = (dir > 0) ? entry + InpTP1_RR * dist : entry - InpTP1_RR * dist;
+      tp2 = (dir > 0) ? entry + InpTP2_RR * dist : entry - InpTP2_RR * dist;
+      double liq = 0;
+      if(FindLiquidity(dir, entry, dist, bid, ask, liq, tp3src))
+         tp3 = (dir > 0) ? liq - IP(InpTP3_Offset) : liq + IP(InpTP3_Offset) + spread;
+      else
+        {
+         tp3 = (dir > 0) ? entry + InpTP3_DefaultRR * dist : entry - InpTP3_DefaultRR * dist + spread;
+         tp3src = "defaut " + F1(InpTP3_DefaultRR) + "R";
+        }
      }
    tp1 = NormPrice(tp1);
    tp2 = NormPrice(tp2);
-   tp3 = NormPrice(tp3);
+   tp3 = (tp3 > 0) ? NormPrice(tp3) : 0;
 
    double lot = 0, riskMoney = 0, realRisk = 0;
-   if(!ComputeLot(dir, entry, sl, lot, riskMoney, realRisk, why)) { RefuseEntry(why); return; }
+   if(!ComputeLot(dir, entry, sl, lot, riskMoney, realRisk, why)) { RefuseEntry(why, "LOT"); return; }
 
    string fvg = FvgDesc(g_setup.tf, dir, g_setup.top, g_setup.bot);
    string plan = StringFormat("%s %.2f lots @ %s | SL %s (%.1f pts, %s) | TP1 %s TP2 %s TP3 %s (%s) | risque %.2f | spread %.2f",
@@ -2260,6 +2606,7 @@ void TryEntry()
      {
       g_day.trades++;
       SaveDay();
+      g_lastEntryCode = "OK";
       LogDecision("SIGNAL", dir, g_setup.tf, g_setup.bot, g_setup.top, -1, g_setup.confTags, "MODE SIGNAUX : " + plan);
       PrintFormat("[VM22] ===== SIGNAL %s ===== %s | FVG %s | confirmations %s",
                   DirStr(dir), plan, fvg, g_setup.confTags);
@@ -2274,7 +2621,7 @@ void TryEntry()
    uint rc = g_trade.ResultRetcode();
    if(!ok || (rc != TRADE_RETCODE_DONE && rc != TRADE_RETCODE_PLACED && rc != TRADE_RETCODE_DONE_PARTIAL))
      {
-      RefuseEntry(StringFormat("ordre rejete par le broker (retcode %u : %s)", rc, g_trade.ResultRetcodeDescription()));
+      RefuseEntry(StringFormat("ordre rejete par le broker (retcode %u : %s)", rc, g_trade.ResultRetcodeDescription()), "BROKER");
       return;
      }
 
@@ -2305,9 +2652,18 @@ void TryEntry()
    g_pos.dir   = dir;
    g_pos.sl0   = sl;
    g_pos.dist  = MathMax(_Point, (dir > 0) ? g_pos.entry - sl : sl - g_pos.entry);
-   g_pos.tp1   = NormPrice((dir > 0) ? g_pos.entry + InpTP1_RR * g_pos.dist : g_pos.entry - InpTP1_RR * g_pos.dist);
-   g_pos.tp2   = NormPrice((dir > 0) ? g_pos.entry + InpTP2_RR * g_pos.dist : g_pos.entry - InpTP2_RR * g_pos.dist);
+   if(InpMode == VM_MODE_CONT)
+     {
+      g_pos.tp1 = NormPrice((dir > 0) ? g_pos.entry + InpTP1_RR * g_pos.dist : g_pos.entry - InpTP1_RR * g_pos.dist);
+      g_pos.tp2 = NormPrice((dir > 0) ? g_pos.entry + InpTP2_RR * g_pos.dist : g_pos.entry - InpTP2_RR * g_pos.dist);
+     }
+   else
+     {
+      g_pos.tp1 = tp1;      // niveaux du canal fixes a l'entree
+      g_pos.tp2 = tp2;
+     }
    g_pos.tp3   = tp3;
+   g_lastEntryCode = "OK";
    g_pos.riskMoney = (realRisk > 0) ? realRisk : riskMoney;
    g_pos.sLocal  = g_local;
    g_pos.sSup    = g_sup;
@@ -2347,6 +2703,14 @@ double CurrentR()
    if(!g_pos.active || g_pos.dist <= 0)
       return 0;
    return (g_pos.dir > 0) ? (Bid() - g_pos.entry) / g_pos.dist : (g_pos.entry - Ask()) / g_pos.dist;
+  }
+
+// Niveau de prix atteint ? (achat : Bid >= niveau, vente : Ask <= niveau)
+bool LevelReached(double level)
+  {
+   if(level <= 0)
+      return false;
+   return (g_pos.dir > 0) ? (Bid() >= level) : (Ask() <= level);
   }
 
 // Modifie le SL seulement s'il se rapproche (et respecte stops/freeze level)
@@ -2623,8 +2987,8 @@ void ManagePosition()
       return;
      }
 
-   // Palier 1 : 2.2 R -> 30 % + break-even
-   if(g_pos.stage == 0 && r >= InpTP1_RR)
+   // Palier 1 (TP1 : 2.2 R ou droite du canal) -> 30 % + break-even
+   if(g_pos.stage == 0 && LevelReached(g_pos.tp1))
      {
       ClosePartialPct(InpTP1_Pct, "TP1");
       g_pos.stage = 1;
@@ -2641,8 +3005,8 @@ void ManagePosition()
          LogDecision("BE", g_pos.dir, -1, 0, 0, -1, "", "SL au break-even " + FP(be));
         }
      }
-   // Palier 2 : 3.5 R -> 30 %
-   if(g_pos.stage == 1 && r >= InpTP2_RR)
+   // Palier 2 (TP2 : 3.5 R ou bande opposee) -> 30 %
+   if(g_pos.stage == 1 && LevelReached(g_pos.tp2))
      {
       ClosePartialPct(InpTP2_Pct, "TP2");
       g_pos.stage = 2;
@@ -2840,7 +3204,8 @@ void UpdateDashboard()
    int row = 0;
    datetime ny = ServerToNY(TimeCurrent());
 
-   DashText("title", x, y + lh * row++, "V MODEL v" + VM_VERSION + " Hardened - Continuation   [" +
+   DashText("title", x, y + lh * row++, "V MODEL v" + VM_VERSION + " Hardened - " +
+            (InpMode == VM_MODE_REVERT ? "Retour au canal" : "Continuation") + "   [" +
             (InpTradeEnabled ? "TRADING ACTIF" : "SIGNAUX SEULEMENT") + "]   " + _Symbol,
             InpTradeEnabled ? clrOrange : clrDeepSkyBlue);
    DashText("time", x, y + lh * row++, "NY " + NYStr(ny, true) + "   Session : " + SessionName(ny),
@@ -2866,14 +3231,29 @@ void UpdateDashboard()
      }
    row += 2;
 
+   // Canal de regression
+   double clo = 0, cli = 0, chi = 0;
+   if(RegChannelAt(TimeCurrent(), clo, cli, chi))
+     {
+      double px = Bid();
+      string where = (px < clo) ? "SOUS le canal" : (px > chi ? "AU-DESSUS du canal" : "dans le canal");
+      DashText("chan", x, y + lh * row++, StringFormat("Canal %s : bas %s  droite %s  haut %s   prix %s",
+               g_tfName[g_regTfIdx], FP(clo), FP(cli), FP(chi), where),
+               (px < clo || px > chi) ? clrGold : clrSilver);
+     }
+   else
+      DashText("chan", x, y + lh * row++, "Canal " + g_tfName[g_regTfIdx] + " : historique insuffisant", clrOrange);
+
    // Setup
    string st;
    color sc = clrSilver;
    if(g_setup.active)
      {
-      st = StringFormat("Setup ARME : OUI  %s %s  conf %d/%d  expire %s NY",
+      st = StringFormat("Setup ARME : OUI  %s %s  conf %d/%d  expire %s NY%s",
                         DirStr(g_setup.dir), FvgDesc(g_setup.tf, g_setup.dir, g_setup.top, g_setup.bot),
-                        g_setup.conf, InpConfNeeded, NYStr(ServerToNY(g_setup.expire)));
+                        g_setup.conf, InpMode == VM_MODE_REVERT ? InpMRConfNeeded : InpConfNeeded,
+                        NYStr(ServerToNY(g_setup.expire)),
+                        InpMode == VM_MODE_REVERT ? "  (attente du retour dans le canal)" : "");
       sc = clrGold;
      }
    else
@@ -2962,6 +3342,7 @@ void ReleaseHandles()
 // Analyse complete a la cloture d'une bougie M5. false si les donnees M5 ne sont pas pretes.
 bool OnNewM5Bar()
   {
+   UpdateTF(g_regTfIdx);    // le canal d'abord : les FVG detectes ensuite y sont mesures
    for(int i = 0; i < NTF; i++)
       UpdateTF(i);
    if(!g_tf[TF_M5].valid)
@@ -2973,8 +3354,16 @@ bool OnNewM5Bar()
 
    MqlRates b = g_rb[TF_M5].r[0];
    UpdateShadows(b);        // trades fictifs ouverts sur les bougies precedentes
-   ProcessSetupOnM5(b);     // setup arme sur une bougie precedente
-   ProcessFVGsOnM5(b);      // etats des FVG + armement eventuel
+   if(InpMode == VM_MODE_CONT)
+     {
+      ProcessSetupOnM5(b);  // setup arme sur une bougie precedente
+      ProcessFVGsOnM5(b);   // etats des FVG + armement eventuel
+     }
+   else
+     {
+      ProcessFVGsOnM5(b);   // etats des FVG seulement
+      ProcessRevertOnM5(b); // retour au canal : entree, trades fictifs, armement
+     }
    AddRandomShadow(b);      // reference HASARD pour l'analyse
 
    if(InpLogEveryBar)
@@ -2990,6 +3379,21 @@ int OnInit()
    g_fileCtx       = InpFilePrefix + "_ctx_" + IntegerToString((long)InpMagic) + ".txt";
    g_fileShadow    = InpFilePrefix + "_shadow.csv";
    g_paramHash     = ParamHash();
+   g_regTfIdx      = TfIndex(InpRegTF == PERIOD_CURRENT ? (ENUM_TIMEFRAMES)_Period : InpRegTF);
+   if(g_regTfIdx < 0)
+     {
+      g_regTfIdx = TF_M15;
+      Print("[VM22] InpRegTF hors de M1/M5/M15/M30/H1/H4 : canal calcule sur M15");
+     }
+   g_mrPrevValid = false;
+   for(int sd = 0; sd < 2; sd++)
+     {
+      g_mrQualTime[sd] = 0;
+      g_mrQualTf[sd] = -1;
+      g_mrQualTop[sd] = 0;
+      g_mrQualBot[sd] = 0;
+      g_mrQualPath[sd] = "";
+     }
    ArrayResize(g_shadow, 0, 32);
    LoadNews();
 

@@ -173,7 +173,7 @@ class TestRegressionChannel(unittest.TestCase):
         self.assertAlmostEqual(vs.reg_outside_for_side(zb, vs.Params(reg_side="with")), 0.6)
 
     def test_filter_refuses_inside_fvg(self):
-        p = vs.Params()
+        p = vs.Params(mode="cont")
         sim = vs.Sim(p)
         sim.day = dict(key=0, start_bal=1e5, trades=0, wins=0, losses=0, consec=0, sum_r=0.0, pnl=0.0,
                        stopped=False, stop_reason="")
@@ -185,6 +185,115 @@ class TestRegressionChannel(unittest.TestCase):
         sim.evaluate_arm(z, mkbar(ts("2026.01.12 18:00"), 112, 112, 108, 111))
         self.assertIsNone(sim.setup)
         self.assertIn("[CANAL]", sim.rows_dec[-1][-3])
+
+
+class TestRevertMode(unittest.TestCase):
+    T0 = None
+
+    def _sim(self, lo=990.0, line=1000.0, hi=1030.0, allow_b=True):
+        p = vs.Params(mode="revert", mr_allow_price_outside=allow_b)
+        sim = vs.Sim(p)
+        sim.channel_at = lambda t: (lo, line, hi)          # canal fixe pour isoler la logique
+        self.T0 = ts("2026.01.12 18:00")                    # lundi 11:00 NY
+        sim.now = self.T0
+        sim.bid = sim.ask = 990.0
+        sim.check_day()
+        return sim
+
+    def _bar(self, sim, k, o, h, l, c):
+        b = mkbar(self.T0 + 300 * k, o, h, l, c)
+        sim.eng[vs.M5].bars.append(b)
+        sim.now = self.T0 + 300 * (k + 1)
+        sim.bid = sim.ask = c
+        sim.process_fvgs(b)
+        sim.process_revert(b)
+        return b
+
+    def _events(self, sim):
+        return [r[2] for r in sim.rows_dec]
+
+    def test_channel_at_extrapolates_line(self):
+        p = vs.Params(reg_tf=vs.M15, reg_base_period=20, reg_rung=0, reg_dev="stderr")
+        sim = vs.Sim(p)
+        e = sim.eng[vs.M15]
+        for k in range(30):
+            e.on_close((900 * k, 0, 0, 0, 100.0 + k))          # droite parfaite : +1 par bougie
+        lo, line, hi = sim.channel_at(900 * 30)              # cloture de la derniere bougie
+        self.assertAlmostEqual(line, 129.0, places=6)
+        lo, line, hi = sim.channel_at(900 * 30 + 450)        # une demi-bougie plus tard
+        self.assertAlmostEqual(line, 129.5, places=6)
+        self.assertIsNone(sim.channel_at(900 * 10))          # pas assez d'historique a cet instant
+
+    def test_path_a_arms_then_enters_on_return(self):
+        sim = self._sim()
+        sim.fvg.append([vs.M15, -1, 989.0, 980.0, self.T0 - 3600, vs.FVG_NEW, False, 0.8, 0.0])  # 80 % sous
+        self._bar(sim, 0, 992, 992, 985, 986)                # cloture 986 < bas 990 : armement ACHAT
+        self.assertEqual(self._events(sim)[-1], "ARM")
+        self.assertEqual(sim.setup["d"], 1)
+        self._bar(sim, 1, 986, 995, 986, 993)                # cloture 993 >= 990 : retour dans le canal
+        ev = self._events(sim)
+        self.assertIn("RETOUR_CANAL", ev)
+        self.assertEqual(ev[-1], "SIGNAL")
+        self.assertIsNone(sim.setup)
+        shadow = sim.shadows[-1]
+        self.assertEqual((shadow["code"], shadow["d"]), ("OK", 1))
+
+    def test_path_b_requires_price_working_fvg(self):
+        for allow in (True, False):
+            sim = self._sim(allow_b=allow)
+            sim.fvg.append([vs.M5, 1, 989.0, 984.0, self.T0 - 3600, vs.FVG_NEW, False, 0.1, 0.0])  # 10 % sous
+            self._bar(sim, 0, 992, 992, 985, 986)            # prix sous le canal, bougie dans le FVG
+            self.assertEqual(sim.setup is not None, allow)
+
+    def test_return_without_fvg_is_logged_as_sans_fvg(self):
+        sim = self._sim()
+        self._bar(sim, 0, 992, 992, 985, 986)
+        self.assertIsNone(sim.setup)
+        self._bar(sim, 1, 986, 995, 986, 993)
+        self.assertEqual(sim.shadows[-1]["code"], "SANS_FVG")
+        self.assertNotIn("SIGNAL", self._events(sim))
+
+    def test_sell_side(self):
+        sim = self._sim(lo=970.0, line=1000.0, hi=1010.0)
+        sim.fvg.append([vs.M30, 1, 1030.0, 1015.0, self.T0 - 7200, vs.FVG_NEW, False, 0.0, 1.0])  # au-dessus
+        self._bar(sim, 0, 1008, 1016, 1008, 1014)            # cloture 1014 > haut 1010
+        self.assertEqual(sim.setup["d"], -1)
+        self._bar(sim, 1, 1014, 1014, 1004, 1005)            # retour sous le haut
+        self.assertEqual(self._events(sim)[-1], "SIGNAL")
+
+    def test_refused_when_opposite_band_too_close(self):
+        sim = self._sim(hi=1005.0)                           # bande haute a 12 pts pour un stop de 20
+        sim.fvg.append([vs.M15, -1, 989.0, 980.0, self.T0 - 3600, vs.FVG_NEW, False, 0.8, 0.0])
+        self._bar(sim, 0, 992, 992, 985, 986)
+        self._bar(sim, 1, 986, 995, 986, 993)
+        self.assertEqual(self._events(sim)[-1], "REFUS_ENTREE")
+        self.assertEqual(sim.shadows[-1]["code"], "CIBLE")
+
+    def test_expiry(self):
+        sim = self._sim()
+        sim.fvg.append([vs.M15, -1, 989.0, 980.0, self.T0 - 3600, vs.FVG_NEW, False, 0.8, 0.0])
+        self._bar(sim, 0, 992, 992, 985, 986)
+        for k in range(1, 26):                               # 2 h sous le canal
+            self._bar(sim, k, 986, 987, 984, 985)
+        self.assertIsNone(sim.setup)
+        self.assertIn("EXPIRE", self._events(sim))
+
+    def test_levels_drive_partials(self):
+        p = vs.Params(mode="revert", trade_enabled=True)
+        sim = vs.Sim(p)
+        sim.now = ts("2026.01.12 18:00")
+        sim.bid = sim.ask = 990.0
+        sim.check_day()
+        sim.pos = dict(d=1, entry=990.0, sl=970.0, sl0=970.0, dist=20.0, tp1=1000.0, tp2=1030.0, tp3=0.0,
+                       tp3src="x", stage=0, frac=1.0, realized=0.0, mfe=0.0, mae=0.0, risk=160.0,
+                       open=sim.now, fvg="x", confs="", scores=(0, 0, 0), tfs=[0] * 6, spread=0.0,
+                       ticket=1, reason="")
+        sim.manage_price(1001.0, sim.now)                    # droite atteinte : 30 % a +0,5 R, BE
+        self.assertEqual(sim.pos["stage"], 1)
+        self.assertAlmostEqual(sim.pos["realized"], 0.3 * 0.5)
+        sim.manage_price(1031.0, sim.now)                    # bande opposee : 30 % a +2 R
+        self.assertEqual(sim.pos["stage"], 2)
+        self.assertAlmostEqual(sim.pos["realized"], 0.3 * 0.5 + 0.3 * 2.0)
 
 
 # ==========================================================================
@@ -258,10 +367,15 @@ class TestShadowAndManagement(unittest.TestCase):
 # ==========================================================================
 class TestNoLookahead(unittest.TestCase):
     def test_truncation_does_not_change_past_decisions(self):
+        for mode in ("cont", "revert"):
+            with self.subTest(mode=mode):
+                self._check(mode)
+
+    def _check(self, mode):
         bars = list(vs.synthetic_m1(days=45, seed=5, trend=15.0))
         cut = len(bars) * 2 // 3
-        full = vs.Sim(vs.Params(trade_enabled=True)).run(bars)
-        part = vs.Sim(vs.Params(trade_enabled=True)).run(bars[:cut])
+        full = vs.Sim(vs.Params(mode=mode, trade_enabled=True)).run(bars)
+        part = vs.Sim(vs.Params(mode=mode, trade_enabled=True)).run(bars[:cut])
         self.assertGreater(len(part.rows_dec), 20, "trop peu de decisions pour que le test ait du sens")
         last = part.rows_dec[-1][0]
         prefix = [r for r in full.rows_dec if r[0] <= last]
@@ -321,6 +435,8 @@ class TestParity(unittest.TestCase):
             "InpShadowRandomEvery": p.shadow_random_every, "InpAlignedShiftH": p.aligned_shift_h,
             "InpDayStartH": p.day_start_h, "InpRegMinOutPct": p.reg_min_out_pct,
             "InpRegBasePeriod": p.reg_base_period, "InpRegRung": p.reg_rung, "InpRegChannelMult": p.reg_mult,
+            "InpMRArmMinutes": p.mr_arm_minutes, "InpMRConfNeeded": p.mr_conf_needed,
+            "InpMRMinRewardR": p.mr_min_reward_r, "InpMRShadowLookback": p.mr_shadow_lookback,
         }
         for k, v in mapping.items():
             self.assertIn(k, inp, k)
@@ -328,7 +444,7 @@ class TestParity(unittest.TestCase):
         bools = {"InpTradeEnabled": p.trade_enabled, "InpUsePinBar": p.use_pin, "InpUseEngulfing": p.use_engulf,
                  "InpUseDouble": p.use_double, "InpNewsFilter": p.news_filter,
                  "InpYoungTouchConsumes": p.young_touch_consumes, "InpRevOn": False,
-                 "InpRegFilterOn": p.reg_filter}
+                 "InpRegFilterOn": p.reg_filter, "InpMRAllowPriceOutside": p.mr_allow_price_outside}
         for k, v in bools.items():
             self.assertEqual(inp[k] == "true", v, k)
         self.assertEqual(int(inp["InpEntryStartH"]) * 60 + int(inp["InpEntryStartM"]), p.entry_start)
@@ -338,6 +454,9 @@ class TestParity(unittest.TestCase):
         self.assertEqual(inp["InpRegSide"], "VM_REG_ANY")
         self.assertEqual(p.reg_side, "any")
         self.assertEqual(inp["InpRegDevMode"], "VM_DEV_STDERR")
+        self.assertEqual(inp["InpMode"], "VM_MODE_REVERT")
+        self.assertEqual(p.mode, "revert")
+        self.assertEqual(inp["InpRegTF"], "PERIOD_" + vs.TF_NAME[p.reg_tf])
         self.assertEqual(p.reg_dev, "stderr")
 
     def test_csv_headers_match(self):
@@ -408,8 +527,8 @@ class TestAnalyzer(unittest.TestCase):
 # ==========================================================================
 # Bout en bout : controle negatif et controle positif
 # ==========================================================================
-def run_world(days, seed, **kw):
-    sim = vs.Sim(vs.Params(trade_enabled=True)).run(vs.synthetic_m1(days=days, seed=seed, **kw))
+def run_world(days, seed, mode="cont", **kw):
+    sim = vs.Sim(vs.Params(mode=mode, trade_enabled=True)).run(vs.synthetic_m1(days=days, seed=seed, **kw))
     d = tempfile.mkdtemp(prefix="vm22_")
     sim.write(d)
     rows = va.read_rows(os.path.join(d, "VMODEL22_shadow.csv"))
@@ -441,6 +560,23 @@ class TestEndToEnd(unittest.TestCase):
         # le HASARD tire autant d'achats que de ventes
         buys = sum(1 for x in rnd if x["d"] > 0)
         self.assertLess(abs(buys / len(rnd) - 0.5), 0.03)
+
+    def test_revert_no_edge_on_random_walk(self):
+        xs, rnd = [], []
+        for seed in (31, 32, 33):
+            _, a, b = run_world(100, seed, mode="revert")
+            xs += a
+            rnd += b
+        self.assertGreater(len(xs), 300)
+        st, lo, hi, _ = va.stratified_diff(xs, rnd, lambda x: x["hour"], lambda x: x["gross"], 400, by_day=True)
+        self.assertLess(lo, 0.0, "retour au canal : edge detecte sur un marche aleatoire")
+        self.assertGreater(hi, 0.0)
+
+    def test_revert_edge_detected_when_price_reverts(self):
+        sim, xs, rnd = run_world(150, seed=34, mode="revert", ou=0.005)
+        st, lo, hi, _ = va.stratified_diff(xs, rnd, lambda x: x["hour"], lambda x: x["gross"], 400, by_day=True)
+        self.assertGreater(lo, 0.0, "retour au canal : edge reel non detecte")
+        self.assertGreater(len(sim.rows_trade), 50, "le mode retour devrait trader regulierement")
 
     def test_edge_detected_when_trends_exist(self):
         sim, xs, rnd = run_world(150, seed=22, trend=40.0)

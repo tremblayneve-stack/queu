@@ -39,24 +39,28 @@ C'est ta première tâche.
 Dépôt GitHub `tremblayneve-stack/queu`, branche
 `claude/vmodel-v22-hardened-mql5-3mev69`, pull request n° 1.
 
-**V MODEL v2.2 Hardened** est un EA MQL5 pour **NAS100.s (PU Prime), graphique
-M5, session de New York**. Il ne prend qu'un type de trade : la **continuation
-de tendance après un retour dans un Fair Value Gap (FVG)**.
+**V MODEL v2.3 Hardened** est un EA MQL5 pour **NAS100.s (PU Prime), graphique
+M5, session de New York**, avec deux modes (`InpMode`).
 
-Chaîne de décision, à chaque bougie M5 fermée :
+**Mode RETOUR AU CANAL (défaut, c'est l'idée de l'utilisateur)** — peu importe
+la tendance :
 
-1. Structure (BOS/CHoCH, HH/HL), EMA 20/50/100/200, pente, momentum,
-   consolidation sur M1, M5, M15, M30, H1, H4 → un score de −100 à +100 par
-   timeframe, puis trois scores agrégés : Local, Supérieur, Global.
-2. Détection des FVG sur M5/M15/M30/H1.
-3. **Armement** au premier touch d'un FVG neuf, si toutes les conditions sont
-   remplies : âge ≥ 4 bougies, Local ≥ 48, Global ≥ 28, garde Supérieur, M5 non
-   contraire, fenêtre 10:00–15:00 NY, aucune annonce économique proche, et
-   **≥ 50 % du FVG hors du canal de la chaîne de régressions linéaires** (v2.22).
-4. 2 confirmations M5 en 60 min maximum (BOS, IFVG, pin bar, engulfing,
-   double creux/sommet).
-5. Entrée : SL de 20 à 42 pts, TP1 2,2R (30 %), TP2 3,5R (30 %), TP3 sur la
-   liquidité, break-even +0,5, trailing, fermeture forcée à 16:25 NY.
+1. Un canal de régression linéaire (clôtures M15, 160 bougies = échelon 8N de
+   la chaîne N/2N/4N/8N du moteur 2 de `QueuBreakoutEA`, bandes ± 2 dispersions).
+2. Prix qui clôture **sous** le canal + FVG (n'importe quel type) qui est
+   **≥ 50 % sous le canal** (chemin A) **ou** que le prix travaille pendant
+   qu'il est hors du canal (chemin B) → **setup ACHAT armé**. Inverse au-dessus
+   du canal → VENTE.
+3. **Entrée** à la clôture de la première bougie M5 qui **revient dans le canal**
+   (dans les 120 min), si fenêtre 10:00–15:00 NY, pas d'annonce, protections OK.
+4. SL sous le plus bas depuis l'armement (20 à 42 pts). TP1 = **droite** du
+   canal (30 %, puis break-even), TP2 = **bande opposée** (30 %), le reste en
+   trailing. Fermeture forcée à 16:25 NY.
+
+**Mode CONTINUATION (spécification v2.2 d'origine)** : scores de tendance sur
+6 timeframes, armement au premier touch d'un FVG neuf dans le sens de la
+tendance, 2 confirmations M5, TP 2,2R / 3,5R / liquidité. Conservé pour
+comparer.
 
 **Mode par défaut : signaux seulement** (`InpTradeEnabled=false`).
 
@@ -68,14 +72,12 @@ L'EA écrit trois CSV dans le dossier **commun** de MT5
 | Fichier | Contenu |
 |---|---|
 | `VMODEL22_decisions.csv` | une ligne par décision (armement, refus avec code, confirmation, entrée, sortie…) |
-| `VMODEL22_shadow.csv` | **trades fictifs** : chaque touch de FVG neuf, armé OU refusé, suivi avec une règle fixe (+2,2R / −1R / 24 bougies), plus des lignes `HASARD` (entrées au hasard, même règle) qui servent de référence |
+| `VMODEL22_shadow.csv` | **trades fictifs**, suivis avec une règle fixe (+2,2R / −1R / 24 bougies). Mode retour : chaque retour du prix dans le canal, avec ou sans FVG (`OK`, `SANS_FVG`, ou motif de refus). Mode continuation : chaque touch de FVG neuf, armé ou refusé. Plus des lignes `HASARD` (entrées au hasard, même règle) comme référence |
 | `VMODEL22_trades.csv` | trades réels (vides en mode signaux) |
 
 Les trades fictifs permettent de mesurer la **valeur de chaque filtre** (les
-touches refusés auraient-ils fait mieux ou moins bien ?) et de comparer la
-stratégie au **hasard** aux mêmes heures. Le robot ne fait que 3 à 9 trades par
-an : ses trades réels ne suffiront jamais à l'évaluer, les trades fictifs (des
-milliers par an) le peuvent.
+cas refusés auraient-ils fait mieux ou moins bien ?) et de comparer la
+stratégie au **hasard** aux mêmes heures.
 
 ### Fichiers
 
@@ -95,9 +97,14 @@ milliers par an) le peuvent.
 
 ### Ce que les simulations ont déjà montré (données synthétiques)
 
-- La chaîne de mesure est fiable : pas d'edge détecté sur un marché aléatoire
-  (contrôle négatif), edge détecté quand des tendances existent (contrôle positif).
-- Le robot trade très peu (3 à 9 trades par an).
+- La chaîne de mesure est fiable, pour les deux modes : pas d'edge détecté sur
+  un marché aléatoire (contrôle négatif), edge détecté quand il en existe un
+  (tendances pour la continuation, retour à la moyenne pour le retour au canal).
+- **Mode retour** : 250 à 360 trades par an ; gagne si le prix revient vers sa
+  moyenne, **perd quand le marché tend** (−0,22 R par trade). La vraie
+  question pour le NAS100 est donc : revient-il plus souvent dans son canal
+  qu'il ne s'en échappe ?
+- **Mode continuation** : très peu de trades (3 à 9 par an).
 - La règle d'âge « brûle » 61 % des FVG ; l'option
   `InpYoungTouchConsumes=false` multiplie les trades par 9.
 - Le filtre canal de régression divise les trades par deux ; son effet sur le
@@ -258,9 +265,10 @@ Range les CSV de chaque passe dans un dossier séparé du dépôt
 
 | Passe | Réglages (copie du preset) | Pourquoi |
 |---|---|---|
-| A. **Signaux, filtres d'origine** | preset tel quel | référence ; le fichier shadow contient aussi la part hors canal de chaque touch |
-| B. **Trading simulé** | `InpTradeEnabled=true` (testeur uniquement) | vrais trades avec gestion (partiels, BE, trailing) |
-| C. **Sans filtre canal, touches jeunes libres** | `InpRegFilterOn=false`, `InpYoungTouchConsumes=false` | plus d'armements, pour mesurer chaque filtre avec plus de données |
+| A. **Retour au canal, signaux** | preset tel quel (`InpMode=0`) | **la passe principale** : idée de l'utilisateur ; le fichier shadow contient chaque retour dans le canal, avec ou sans FVG |
+| B. **Retour au canal, trading simulé** | `InpTradeEnabled=true` (testeur uniquement) | vrais trades avec gestion (TP droite / bande, BE, trailing) |
+| C. **Continuation, pour comparer** | `InpMode=1`, `InpRegFilterOn=false`, `InpYoungTouchConsumes=false` | l'ancienne logique, avec le maximum d'armements |
+| D. (si le temps le permet) **Canal H1** | passe A avec `InpRegTF=16385` (H1) | le canal M15 est un choix par défaut, pas une décision de l'utilisateur : vérifier si un canal plus lent change le verdict |
 
 Pour chaque passe : supprimer les anciens CSV, lancer, déplacer les CSV.
 
@@ -281,7 +289,9 @@ But : prouver que l'EA fait exactement ce que fait la copie Python testée.
 2. Rejouer la passe A dans le simulateur, avec le même fichier d'annonces :
 
    ```powershell
-   python tools/vmodel22_sim.py run --m1 resultats\NAS100_M1.csv --point <valeur> --mode signals --news "%APPDATA%\MetaQuotes\Terminal\Common\Files\VMODEL22_news.csv" --out resultats\sim_A
+   python tools/vmodel22_sim.py run --m1 resultats\NAS100_M1.csv --point <valeur> --mode signals --strategy revert --news "%APPDATA%\MetaQuotes\Terminal\Common\Files\VMODEL22_news.csv" --out resultats\sim_A
+
+   (`--strategy cont` pour comparer avec la passe C.)
    ```
 
 3. Comparer :
@@ -315,13 +325,20 @@ python tools/vmodel22_analyze.py --shadow <dossier>\VMODEL22_shadow.csv --trades
 
 ### Ce qu'il faut lire, dans l'ordre
 
-1. **Section 1, ligne « touches − HASARD, apparié par heure »** : c'est LA
-   réponse à « y a-t-il un edge ? ». Edge réel = IC entièrement au-dessus de 0.
-   Regarde aussi l'espérance **nette** (après spread) : elle doit être
-   positive pour que la stratégie gagne de l'argent.
-2. **Section 2** : verdict de chaque filtre (UTILE / NUISIBLE / indéterminé).
-3. **Section 3 bis** : le filtre canal de régression aide-t-il, et de quel
-   côté (repli profond ou extension) ? Seuils 25, 50, 75 %.
+1. **Section 1, ligne « touches − HASARD, apparié par heure »** (en mode
+   retour, « touches » = retours dans le canal) : c'est LA réponse à « y a-t-il
+   un edge ? ». Edge réel = IC entièrement au-dessus de 0. Regarde aussi
+   l'espérance **nette** (après spread) : elle doit être positive pour que la
+   stratégie gagne de l'argent.
+2. **Section 2** : verdict de chaque filtre. En mode retour, la ligne
+   `SANS_FVG` est la plus importante : si les retours **avec** FVG (`OK`) ne
+   font pas nettement mieux que les retours **sans** FVG, la condition FVG
+   n'apporte rien et un simple retour dans le canal suffirait.
+3. **Section 3** (mode retour) : les scores dans le sens du trade
+   (`local_dir`, `h1_dir`…) prédisent-ils le résultat ? Si les retours contre
+   une forte tendance perdent nettement, un filtre de tendance serait justifié
+   (à valider sur la seconde moitié). **Section 3 bis** (mode continuation) :
+   le filtre canal aide-t-il ?
 4. **Section 3** : quelles variables prédisent le résultat (p Bonferroni < 0,05
    et progression régulière des quintiles).
 5. **Section 6** : nombre de trades nécessaires pour conclure.
@@ -350,9 +367,11 @@ Ne règle **rien** sur toute la période d'un coup :
      être fait et pourquoi ;
    - le résultat de la compilation et les corrections apportées ;
    - le taux de concordance EA ↔ simulateur ;
-   - **la réponse claire** : la stratégie bat-elle le hasard sur NAS100,
+   - **la réponse claire, pour chaque mode** : bat-il le hasard sur NAS100,
      oui / non / on ne peut pas encore le dire, avec les chiffres et IC ;
-   - le verdict pour chaque filtre, dont le canal de régression ;
+   - en mode retour : la condition FVG apporte-t-elle quelque chose
+     (`OK` vs `SANS_FVG`) ? Chemin A ou B ? La tendance compte-t-elle ?
+   - le verdict pour chaque filtre ;
    - des recommandations concrètes, chacune avec son niveau de preuve, et
      validées sur la seconde moitié de la période ;
    - les prochaines étapes.

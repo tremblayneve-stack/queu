@@ -1,4 +1,4 @@
-# V MODEL v2.2 Hardened — Continuation Focus
+# V MODEL v2.3 Hardened — retour au canal (et continuation)
 
 EA autonome : `MQL5/Experts/Queu/VModel22Hardened.mq5`
 Preset : `MQL5/Presets/VModel22_NAS100_M5.set`
@@ -7,6 +7,48 @@ Instrument : **NAS100.s (PU Prime)**, graphique **M5**, magic `20261150`.
 > Mode par défaut : **signaux seulement** (`InpTradeEnabled = false`). Le plan
 > de trade est dessiné sur le graphique, écrit dans le journal Experts et dans
 > `VMODEL22_decisions.csv`. Aucun ordre n'est envoyé.
+
+## Deux modes (`InpMode`)
+
+| Mode | Idée | Défaut |
+|---|---|---|
+| `VM_MODE_REVERT` — **retour au canal** | Peu importe la tendance : un FVG **sous** le canal de la chaîne de régressions arme un **ACHAT**, un FVG **au-dessus** arme une **VENTE**. On mise sur le retour du prix vers le canal, puis au-delà. | **oui** (v2.3) |
+| `VM_MODE_CONT` — continuation | La spécification v2.2 d'origine : retour dans un FVG neuf dans le sens de la tendance multi-timeframe. | non |
+
+### Mode retour au canal, en détail
+
+1. **Le canal** : régression linéaire des clôtures sur `InpRegTF` (défaut M15),
+   échelon 8N de la chaîne N/2N/4N/8N (160 bougies, N = 20), bandes = droite ±
+   2 × dispersion. Un seul canal pour tout l'EA, ajusté sur les bougies déjà
+   fermées et prolongé jusqu'à l'instant présent. Il est affiché dans le
+   tableau de bord (bas, droite, haut, et position du prix).
+2. **Ce qui arme un ACHAT** (inverse pour une VENTE) : une bougie M5 clôture
+   **sous** le canal, et un FVG actif (M5, M15, M30 ou H1, haussier ou
+   baissier, pas déjà utilisé) remplit l'une des deux conditions :
+   - **chemin A** : au moins `InpRegMinOutPct` (50 %) du FVG est sous le canal,
+     mesuré à la création du FVG ;
+   - **chemin B** (`InpMRAllowPriceOutside`) : le FVG est moins sorti, mais la
+     bougie le travaille (chevauche sa zone) alors que le prix est hors du canal.
+3. **Entrée** : à la clôture de la **première bougie M5 qui revient dans le
+   canal**, dans les `InpMRArmMinutes` (120 min). Les confirmations M5 sont
+   optionnelles (`InpMRConfNeeded`, 0 par défaut). La fenêtre 10:00–15:00 NY,
+   les annonces et les protections sont vérifiées au moment de l'entrée.
+   Les scores de tendance ne filtrent pas, mais ils sont journalisés pour
+   mesurer si la tendance compte quand même.
+4. **Stop** : sous le plus bas atteint depuis l'armement (ou pivot M5/M15),
+   + 3 pts, borné 20..42 pts.
+5. **Objectifs** : TP1 = **droite de régression** (30 % fermés, puis SL au
+   break-even + 0,5) ; TP2 = **bande opposée** (30 %) ; le reste en trailing
+   sous les pivots M5 au-delà. Pas de TP broker. Refus si la bande opposée est
+   à moins de `InpMRMinRewardR` (1 R), ou si le prix a déjà dépassé la droite.
+6. Les FVG ne sont pas « invalidés » par une clôture au-delà de leur bord dans
+   ce mode : ils restent utilisables jusqu'à leur âge maximum.
+
+**Trades fictifs du mode retour** : une ligne par retour du prix dans le canal,
+**avec ou sans** FVG. Code `OK` = trade pris ; `SANS_FVG` = retour sans
+condition FVG ; `FENETRE`, `ANNONCE`, `SL_LARGE`, `CIBLE`… = motif du refus.
+Comparer `OK` à `SANS_FVG` dit si la condition FVG apporte quelque chose par
+rapport à un simple retour dans le canal.
 
 ## Installation
 
@@ -130,18 +172,18 @@ l'EA et une empreinte (FNV-1a) de tous les paramètres de décision. Deux lignes
 avec la même empreinte viennent exactement du même réglage. **Après une mise à
 jour, supprimez les anciens CSV** (les colonnes ont changé).
 
-### Filtre canal de la chaîne de régressions (v2.22)
+### Mode continuation : filtre canal (v2.22)
 
-Combinaison avec le moteur 2 de `QueuBreakoutEA` : un setup ne s'arme que si
-**au moins 50 % du FVG est hors du canal de régression**.
+En mode continuation seulement : un setup ne s'arme que si **au moins 50 % du
+FVG est hors du canal de régression** (`InpRegFilterOn`).
 
 - Canal : régression OLS des clôtures sur l'échelon `InpRegRung` de la chaîne
   N, 2N, 4N, 8N (défaut : 8N = 160 bougies, N = 20), bandes = droite ±
   `InpRegChannelMult` × dispersion (défaut 2, erreur-type). Même calcul que
   `Regression.mqh` ; `InpRegDevMode = VM_DEV_PINE` reproduit l'indicateur
   TradingView de LonesomeTheBlue.
-- Mesuré sur le **timeframe du FVG**, à sa **création** (bougies fermées
-  jusqu'à la bougie 3) : pas de repaint, la valeur ne bouge plus ensuite.
+- Mesuré avec le canal unique (`InpRegTF`), à la **création** du FVG : pas de
+  repaint, la valeur ne bouge plus ensuite.
 - `InpRegSide` : `VM_REG_ANY` (défaut, l'un ou l'autre côté),
   `VM_REG_COUNTER` (côté opposé au trade : FVG haussier sous la bande basse,
   repli profond), `VM_REG_WITH` (côté du trade : FVG haussier au-dessus de la
@@ -164,7 +206,7 @@ le FVG reste neuf. Voir les résultats de simulation pour l'effet.
 |---|---|
 | `tools/vmodel22_sim.py` | Copie Python de la logique de l'EA. Tourne sur des bougies M1 exportées de MT5 ou synthétiques, écrit les mêmes trois CSV. `compare` mesure la concordance des décisions EA / simulateur. |
 | `tools/vmodel22_analyze.py` | Rapport : edge vs HASARD (apparié par heure), valeur de chaque filtre, variables prédictives (corrélation de rang, permutation, Bonferroni), balayage du seuil Local, découpages, taille d'échantillon nécessaire, trades, entonnoir. IC par bootstrap **par jour**. |
-| `tools/tests/test_vmodel22.py` | 33 tests : canal de régression, heure NY/DST, pivots, BOS/CHoCH, FVG, trades fictifs, gestion, absence de regard vers le futur, cohérence EA/simulateur (valeurs par défaut, colonnes, tirage HASARD, preset), analyseur, contrôles négatif et positif de bout en bout. |
+| `tools/tests/test_vmodel22.py` | 43 tests : mode retour au canal, canal de régression, heure NY/DST, pivots, BOS/CHoCH, FVG, trades fictifs, gestion, absence de regard vers le futur, cohérence EA/simulateur (valeurs par défaut, colonnes, tirage HASARD, preset), analyseur, contrôles négatif et positif de bout en bout. |
 
 ```
 python3 -m pytest tools/tests/test_vmodel22.py -q

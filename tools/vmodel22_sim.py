@@ -57,7 +57,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 
-VERSION = "2.22"
+VERSION = "2.30"
 
 M1, M5, M15, M30, H1, H4 = range(6)
 NTF = 6
@@ -78,6 +78,7 @@ T, O, H, L, C = 0, 1, 2, 3, 4
 # ==========================================================================
 @dataclass
 class Params:
+    mode: str = "revert"                # revert (retour au canal) | cont (continuation v2.2)
     trade_enabled: bool = False
     time_mode: str = "aligned"          # aligned | manual
     aligned_shift_h: int = 7
@@ -139,7 +140,13 @@ class Params:
     shadow_bars: int = 24
     shadow_random_every: int = 6
     young_touch_consumes: bool = True
-    reg_filter: bool = True             # n'armer que si assez du FVG est hors du canal de regression
+    reg_tf: int = M15                   # timeframe du canal unique
+    mr_allow_price_outside: bool = True # chemin B
+    mr_arm_minutes: int = 120
+    mr_conf_needed: int = 0
+    mr_min_reward_r: float = 1.0
+    mr_shadow_lookback: int = 12
+    reg_filter: bool = True             # mode continuation : n'armer que si assez du FVG est hors du canal
     reg_min_out_pct: float = 50.0
     reg_side: str = "any"               # any | counter | with
     reg_base_period: int = 20
@@ -287,9 +294,8 @@ def reg_period(p):
     return n
 
 
-def reg_channel(closes, p):
-    """Canal OLS sur les clotures (plus ancienne -> plus recente), comme Regression.mqh.
-    Retourne (bande basse, bande haute) a la bougie la plus recente."""
+def reg_fit(closes, p):
+    """OLS des clotures (plus ancienne -> plus recente) : (droite a la plus recente, pente, dispersion)."""
     n = len(closes)
     dn = float(n)
     mx = (dn - 1.0) / 2.0
@@ -309,6 +315,12 @@ def reg_channel(closes, p):
         dev = math.sqrt(ssres / dn + slope * slope)
     else:
         dev = math.sqrt(ssres / (dn - 2.0))
+    return value, slope, dev
+
+
+def reg_channel(closes, p):
+    """Canal OLS a la bougie la plus recente : (bande basse, bande haute)."""
+    value, _, dev = reg_fit(closes, p)
     return value - p.reg_mult * dev, value + p.reg_mult * dev
 
 
@@ -534,6 +546,9 @@ class Sim:
         self.param_tag = param_tag
         self.cur = [None] * NTF           # barre en formation par TF : [bucket, o, h, l, c]
         self.trace_scores = []            # (ny, local, sup, glob) a chaque M5, pour les tests
+        self.mr_prev = None               # (cloture, bas, haut) de la bougie M5 precedente
+        self.mr_qual = [None, None]       # derniere condition FVG remplie, [achat, vente]
+        self.last_entry_code = ""
 
     # ------------------------------------------------------------------ util
     def ny(self, t=None):
@@ -608,6 +623,20 @@ class Sim:
             return "M5_CONTRAIRE", "structure M5 fortement contraire (M5 %+.1f)" % self.eng[M5].score
         return None
 
+    # ------------------------------------------------------------------ canal
+    def channel_at(self, t):
+        """Canal unique (timeframe p.reg_tf) a l'instant t : (bas, droite, haut) ou None.
+        Ajuste sur les bougies FERMEES a t, droite prolongee jusqu'a t (comme RegChannelAt de l'EA)."""
+        e = self.eng[self.p.reg_tf]
+        sec = TF_SEC[self.p.reg_tf]
+        idx = bisect.bisect_right(e.opens, t - sec) - 1      # derniere bougie dont la cloture <= t
+        per = reg_period(self.p)
+        if idx < 0 or idx + 1 < per or len(e.bars) - 1 - idx > BARS_HIST - per:
+            return None
+        value, slope, dev = reg_fit([x[C] for x in e.bars[idx + 1 - per:idx + 1]], self.p)
+        line = value + slope * (t - (e.opens[idx] + sec)) / sec
+        return line - self.p.reg_mult * dev, line, line + self.p.reg_mult * dev
+
     # ------------------------------------------------------------------ FVG
     def detect_fvg(self, i):
         if i not in ARM_TFS:
@@ -624,10 +653,9 @@ class Sim:
             z = [i, -1, c1[L], c3[H], created, FVG_NEW, False, -1.0, -1.0]
         else:
             return
-        per = reg_period(self.p)
-        if len(b) >= per:
-            lo, hi = reg_channel([x[C] for x in b[-per:]], self.p)
-            z[7], z[8] = outside_parts(z[3], z[2], lo, hi)
+        ch = self.channel_at(created)
+        if ch is not None:
+            z[7], z[8] = outside_parts(z[3], z[2], ch[0], ch[2])
         self.fvg.append(z)
 
     @staticmethod
@@ -651,9 +679,11 @@ class Sim:
         return self.eng[z[0]].age_bars(z[4], at)
 
     # ------------------------------------------------------------------ trades fictifs
-    def add_shadow(self, z, b, age, code, reason):
+    def add_shadow(self, z, b, age, code, reason, raw_override=-1.0):
         p = self.p
         raw = (b[C] - (b[L] - IP(p, p.sl_buffer))) if z[1] > 0 else ((b[H] + IP(p, p.sl_buffer)) - b[C])
+        if raw_override > 0:
+            raw = raw_override
         self.shadows.append(dict(
             touch=b[T], d=z[1], tf=z[0], bot=z[3], top=z[2], age=age,
             loc=self.local, sup=self.sup, glob=self.glob, tfs=self.tfs_scores(),
@@ -696,7 +726,7 @@ class Sim:
 
     def write_shadow(self, s):
         ip = self.p.index_point
-        row = [fmt_time(self.ny(s["touch"]), False), dir_str(s["d"]), TF_NAME[s["tf"]],
+        row = [fmt_time(self.ny(s["touch"]), False), dir_str(s["d"]), TF_NAME[s["tf"]] if s["tf"] >= 0 else "-",
                "%.2f" % s["bot"], "%.2f" % s["top"], f2((s["top"] - s["bot"]) / ip), str(s["age"]),
                f1(s["loc"]), f1(s["sup"]), f1(s["glob"])]
         row += [f1(x) for x in s["tfs"]]
@@ -767,12 +797,14 @@ class Sim:
             if self.fvg_age(z, bar_close) > self.p.fvg_max_age:
                 z[5] = FVG_INVALID
                 continue
+            if self.p.mode == "revert":
+                continue              # retour au canal : seul l'age compte (pas d'invalidation)
             prev_state = z[5]
             first = self.apply_bar(z, b)
             if first and not self.p.young_touch_consumes and self.fvg_age(z, bar_close) < self.p.fvg_min_age:
                 z[5] = prev_state
                 continue
-            if first:
+            if first and self.p.mode == "cont":
                 cand.append(z)
         if cand:
             best = cand[0]
@@ -1001,43 +1033,61 @@ class Sim:
         s = self.setup
         d = s["d"]
 
-        def refuse(why):
+        def refuse(why, code="REFUS"):
+            self.last_entry_code = code
             self.log("REFUS_ENTREE", d, s["tf"], s["bot"], s["top"], -1, s["tags"], why)
             self.setup = None
 
         nyn = self.ny()
         if not in_entry_window(nyn, p):
-            return refuse("hors fenetre d'entree NY a la confirmation")
+            return refuse("hors fenetre d'entree NY au moment de l'entree", "FENETRE")
         nl = self.news_blocked(nyn)
         if nl:
-            return refuse("annonce economique : " + nl)
+            return refuse("annonce economique : " + nl, "ANNONCE")
         g = self.risk_gate()
         if g:
-            return refuse(g[1])
-        g = self.score_gate(d)
-        if g:
-            return refuse("contexte deteriore : " + g[1])
+            return refuse(g[1], g[0])
+        if p.mode == "cont":
+            g = self.score_gate(d)
+            if g:
+                return refuse("contexte deteriore : " + g[1], "CONTEXTE")
         spread = self.ask - self.bid
         if spread > IP(p, p.max_spread):
-            return refuse("spread %.2f > max %.2f" % (spread / p.index_point, p.max_spread))
+            return refuse("spread %.2f > max %.2f" % (spread / p.index_point, p.max_spread), "SPREAD")
         entry = self.ask if d > 0 else self.bid
         sl, dist, src, why = self.compute_sl(d, entry)
         if sl is None:
-            return refuse(why)
+            return refuse(why, "SL_LARGE")
         if spread > dist * p.max_spread_sl_pct / 100.0:
-            return refuse("spread = %.1f%% du SL" % (100.0 * spread / dist))
-        tp1 = entry + p.tp1_rr * dist if d > 0 else entry - p.tp1_rr * dist
-        tp2 = entry + p.tp2_rr * dist if d > 0 else entry - p.tp2_rr * dist
-        liq, tp3src = self.find_liquidity(d, entry, dist)
-        if liq is not None:
-            tp3 = liq - IP(p, p.tp3_offset) if d > 0 else liq + IP(p, p.tp3_offset) + spread
+            return refuse("spread = %.1f%% du SL" % (100.0 * spread / dist), "SPREAD_SL")
+        if p.mode == "revert":
+            ch = self.channel_at(self.now)
+            if ch is None:
+                return refuse("canal de regression indisponible", "CANAL")
+            lo_, line, hi_ = ch
+            tp1 = line if d > 0 else line + spread
+            tp2 = hi_ if d > 0 else lo_ + spread
+            to_line = tp1 - entry if d > 0 else entry - tp1
+            to_band = tp2 - entry if d > 0 else entry - tp2
+            if to_line <= 0:
+                return refuse("prix deja au-dela de la droite de regression", "CIBLE")
+            if to_band < p.mr_min_reward_r * dist:
+                return refuse("bande opposee a %.2f R seulement" % (to_band / dist), "CIBLE")
+            tp3, tp3src = 0.0, "aucun : trailing apres la bande opposee"
         else:
-            tp3 = entry + p.tp3_default_rr * dist if d > 0 else entry - p.tp3_default_rr * dist + spread
-            tp3src = "defaut %.1fR" % p.tp3_default_rr
+            tp1 = entry + p.tp1_rr * dist if d > 0 else entry - p.tp1_rr * dist
+            tp2 = entry + p.tp2_rr * dist if d > 0 else entry - p.tp2_rr * dist
+            liq, tp3src = self.find_liquidity(d, entry, dist)
+            if liq is not None:
+                tp3 = liq - IP(p, p.tp3_offset) if d > 0 else liq + IP(p, p.tp3_offset) + spread
+            else:
+                tp3 = entry + p.tp3_default_rr * dist if d > 0 else entry - p.tp3_default_rr * dist + spread
+                tp3src = "defaut %.1fR" % p.tp3_default_rr
         risk_money = self.balance * p.risk_pct / 100.0
         plan = "%s @ %.2f SL %.2f (%.1f pts, %s) TP1 %.2f TP2 %.2f TP3 %.2f (%s)" % (
             dir_str(d), entry, sl, dist / p.index_point, src, tp1, tp2, tp3, tp3src)
         self.day["trades"] += 1
+        self.last_entry_code = "OK"
         if not p.trade_enabled:
             self.log("SIGNAL", d, s["tf"], s["bot"], s["top"], -1, s["tags"], "MODE SIGNAUX : " + plan)
             self.setup = None
@@ -1097,6 +1147,17 @@ class Sim:
         self.log("SORTIE", ps["d"], None, 0, 0, -1, ps["confs"], "%s : %.2f R" % (ps["reason"], r))
         self.pos = None
 
+    def level_reached(self, level, bid, ask):
+        """Achat : Bid >= niveau ; vente : Ask <= niveau (comme LevelReached de l'EA)."""
+        if level <= 0:
+            return False
+        return bid >= level if self.pos["d"] > 0 else ask <= level
+
+    def r_at_level(self, level):
+        """R realise par une sortie exactement au niveau (Bid pour un achat, Ask pour une vente)."""
+        ps = self.pos
+        return (level - ps["entry"]) / ps["dist"] if ps["d"] > 0 else (ps["entry"] - level) / ps["dist"]
+
     def manage_price(self, bid, t):
         """Un point du chemin de prix (Bid) a l'instant t."""
         ps, p = self.pos, self.p
@@ -1110,7 +1171,7 @@ class Sim:
             r_at = (ps["sl"] - ps["entry"]) / ps["dist"] if d > 0 else (ps["entry"] - ps["sl"]) / ps["dist"]
             reason = "SL" if ps["stage"] == 0 else ("BE" if ps["stage"] == 1 else "TRAIL_SL")
             return self.close_all(r_at, reason)
-        if (d > 0 and bid >= ps["tp3"]) or (d < 0 and ask <= ps["tp3"]):
+        if ps["tp3"] > 0 and ((d > 0 and bid >= ps["tp3"]) or (d < 0 and ask <= ps["tp3"])):
             r_at = (ps["tp3"] - ps["entry"]) / ps["dist"] if d > 0 else (ps["entry"] - ps["tp3"]) / ps["dist"]
             return self.close_all(r_at, "TP3")
         r = self.pos_r(bid)
@@ -1118,14 +1179,14 @@ class Sim:
         ps["mae"] = min(ps["mae"], r)
         if in_force_close(server_to_ny(t, p), p):
             return self.close_all(r, "FERMETURE_1625")
-        if ps["stage"] == 0 and r >= p.tp1_rr:
-            self.exit_part(p.tp1_pct / 100.0, p.tp1_rr)
+        if ps["stage"] == 0 and self.level_reached(ps["tp1"], bid, ask):
+            self.exit_part(p.tp1_pct / 100.0, self.r_at_level(ps["tp1"]))
             ps["stage"] = 1
             be = ps["entry"] + IP(p, p.be_offset) if d > 0 else ps["entry"] - IP(p, p.be_offset)
             if (d > 0 and be > ps["sl"]) or (d < 0 and be < ps["sl"]):
                 ps["sl"] = be
-        if ps["stage"] == 1 and r >= p.tp2_rr:
-            self.exit_part(p.tp2_pct / 100.0, p.tp2_rr)
+        if ps["stage"] == 1 and self.level_reached(ps["tp2"], bid, ask):
+            self.exit_part(p.tp2_pct / 100.0, self.r_at_level(ps["tp2"]))
             ps["stage"] = 2
         if ps["stage"] >= 2 and self.eng[M5].valid():
             lv = find_last_pivot(Ser(self.eng[M5].bars), 3, d, bid if d > 0 else ask)
@@ -1164,9 +1225,137 @@ class Sim:
         self.trace_scores.append((self.ny(), self.local, self.sup, self.glob))
         b = e5.bars[-1]
         self.update_shadows(b)
-        self.process_setup(b)
-        self.process_fvgs(b)
+        if self.p.mode == "cont":
+            self.process_setup(b)
+            self.process_fvgs(b)
+        else:
+            self.process_fvgs(b)          # etats des FVG seulement
+            self.process_revert(b)
         self.add_random_shadow(b)
+
+    # ------------------------------------------------------------------ retour au canal
+    def find_revert_fvg(self, side, b):
+        """Meilleur FVG remplissant la condition du cote side (0 achat, 1 vente) : (fvg, chemin) ou (None, '')."""
+        best, best_a = None, False
+        for z in self.fvg:
+            if z[5] == FVG_INVALID or z[6] or z[0] not in ARM_TFS or b[T] < z[4]:
+                continue
+            part = z[7] if side == 0 else z[8]
+            a = part >= 0 and 100.0 * part >= self.p.reg_min_out_pct
+            bb = self.p.mr_allow_price_outside and b[L] <= z[2] and b[H] >= z[3]
+            if not a and not bb:
+                continue
+            if best is None:
+                better = True
+            elif a != best_a:
+                better = a
+            elif z[0] != best[0]:
+                better = z[0] > best[0]
+            else:
+                better = (z[2] - z[3]) > (best[2] - best[3])
+            if better:
+                best, best_a = z, a
+        return best, ("" if best is None else ("A" if best_a else "B"))
+
+    def revert_shadow_raw(self, d, b):
+        bars = self.eng[M5].bars
+        n = min(max(1, self.p.mr_shadow_lookback), len(bars))
+        if d > 0:
+            ext = min(x[L] for x in bars[-n:])
+            return b[C] - (ext - IP(self.p, self.p.sl_buffer))
+        ext = max(x[H] for x in bars[-n:])
+        return (ext + IP(self.p, self.p.sl_buffer)) - b[C]
+
+    def process_revert(self, b):
+        p = self.p
+        bar_close = b[T] + 300
+        ch = self.channel_at(bar_close)
+        if ch is None:
+            self.mr_prev = None
+            return
+        lo, line, hi = ch
+        pv = self.mr_prev
+        cross_up = pv is not None and pv[0] < pv[1] and b[C] >= lo
+        cross_dn = pv is not None and pv[0] > pv[2] and b[C] <= hi
+        lookback = p.mr_arm_minutes * 60
+
+        # 1. setup arme : expiration, confirmations, entree au retour dans le canal
+        armed = [False, False]
+        s = self.setup
+        if s is not None and b[T] > s["arm_bar"]:
+            s["ext_lo"] = min(s["ext_lo"], b[L])
+            s["ext_hi"] = max(s["ext_hi"], b[H])
+            if bar_close > s["expire"]:
+                self.disarm("EXPIRE", "pas de retour dans le canal en %d minutes" % p.mr_arm_minutes)
+            else:
+                if p.mr_conf_needed > 0 and s["conf"] < p.mr_conf_needed:
+                    tags = self.confirmations(s["d"])
+                    if tags:
+                        s["conf"] += 1
+                        s["tags"] += (" | " if s["tags"] else "") + tags
+                        self.log("CONFIRM", s["d"], s["tf"], s["bot"], s["top"], -1, s["tags"],
+                                 "confirmation %d/%d : %s" % (s["conf"], p.mr_conf_needed, tags))
+                cross = cross_up if s["d"] > 0 else cross_dn
+                if cross:
+                    armed[0 if s["d"] > 0 else 1] = True
+                    if s["conf"] >= p.mr_conf_needed:
+                        self.log("RETOUR_CANAL", s["d"], s["tf"], s["bot"], s["top"], -1, s["tags"],
+                                 "cloture %.2f de retour dans le canal [%.2f ; %.2f]" % (b[C], lo, hi))
+                        self.try_entry()
+                    else:
+                        self.last_entry_code = "CONFIRMATION"
+                        self.disarm("ANNUL", "retour dans le canal avec %d/%d confirmations"
+                                    % (s["conf"], p.mr_conf_needed))
+
+        # 2. trades fictifs : chaque retour dans le canal, avec ou sans condition FVG
+        for side in (0, 1):
+            if not (cross_up if side == 0 else cross_dn):
+                continue
+            q = self.mr_qual[side]
+            qual = q is not None and bar_close - q["time"] <= lookback
+            if armed[side]:
+                code = self.last_entry_code or "OK"
+                why = "retour dans le canal apres FVG (chemin %s)" % q["path"]
+            elif not qual:
+                code, why = "SANS_FVG", "retour dans le canal sans condition FVG"
+            elif self.setup is not None:
+                code, why = "SETUP_ARME", "un autre setup etait arme"
+            else:
+                code, why = "NON_ARME", "condition FVG remplie mais setup non arme (protections a l'armement)"
+            d = 1 if side == 0 else -1
+            z = [q["tf"] if q else -1, d, q["top"] if q else 0.0, q["bot"] if q else 0.0, b[T], FVG_NEW, False,
+                 -1.0, -1.0]
+            self.add_shadow(z, b, -1, code, why, self.revert_shadow_raw(d, b))
+
+        # 3. condition FVG et armement
+        for side in (0, 1):
+            outside = b[C] < lo if side == 0 else b[C] > hi
+            if not outside:
+                continue
+            z, path = self.find_revert_fvg(side, b)
+            if z is None:
+                continue
+            q = self.mr_qual[side]
+            new_episode = q is None or q["time"] != bar_close - 300
+            self.mr_qual[side] = dict(time=bar_close, tf=z[0], top=z[2], bot=z[3], path=path)
+            d = 1 if side == 0 else -1
+            if self.setup is not None:
+                if new_episode and self.setup["d"] != d:
+                    self.log("REFUS_ARM", d, z[0], z[3], z[2], -1, "",
+                             "[SETUP_ARME] un setup %s est deja arme" % dir_str(self.setup["d"]))
+                continue
+            g = self.risk_gate()
+            if g:
+                if new_episode:
+                    self.log("REFUS_ARM", d, z[0], z[3], z[2], -1, "", "[%s] %s" % g)
+                continue
+            z[6] = True
+            self.setup = dict(d=d, tf=z[0], top=z[2], bot=z[3], created=z[4], arm_bar=b[T],
+                              expire=bar_close + lookback, conf=0, tags="", ext_lo=b[L], ext_hi=b[H])
+            self.last_entry_code = ""
+            self.log("ARM", d, z[0], z[3], z[2], -1, "", "prix hors canal, FVG chemin %s" % path)
+
+        self.mr_prev = (b[C], lo, hi)
 
     def add_random_shadow(self, b):
         """Reference HASARD : meme hachage deterministe que l'EA."""
@@ -1183,16 +1372,21 @@ class Sim:
         """Une bougie M1 (t, o, h, l, c, spread_prix) en heure serveur."""
         t, o, h, lo, c, spr = bar
         # 1. cloture des bougies de chaque TF dont le seau change
+        # (toutes les clotures d'abord, puis la detection des FVG : le canal est a jour,
+        #  comme dans l'EA qui met a jour le timeframe du canal avant les autres)
         new_m5 = False
+        closed = []
         for i in range(NTF):
             bk = (t // TF_SEC[i]) * TF_SEC[i]
             cur = self.cur[i]
             if cur is not None and cur[0] != bk:
                 self.eng[i].on_close((cur[0], cur[1], cur[2], cur[3], cur[4]))
-                self.detect_fvg(i)
+                closed.append(i)
                 if i == M5:
                     new_m5 = True
                 self.cur[i] = None
+        for i in closed:
+            self.detect_fvg(i)
         # 2. premier tick de la bougie : prix = ouverture
         self.now = t
         self.bid, self.ask = o, o + spr
@@ -1268,13 +1462,15 @@ def ny_sigma(m):
 
 
 def synthetic_m1(days=120, seed=1, phi=0.0, start="2026-01-05", base=21000.0, spread=1.5,
-                 vol_scale=1.0, p=None, trend=0.0):
+                 vol_scale=1.0, p=None, trend=0.0, ou=0.0):
     """
     Bougies M1 synthetiques en heure serveur (mode aligne : serveur = NY + 7 h).
     phi = 0  : marche aleatoire pure (martingale) -> AUCUN edge n'est possible.
     phi > 0  : rendements minute auto-correles (persistance) -> la continuation a un edge.
     trend    : regimes de tendance (derive de +/- trend points par heure, 1 a 5 jours chacun).
                Un suiveur de tendance qui identifie le regime a un edge ; une entree au hasard non.
+    ou       : force de rappel par minute vers une moyenne lente (EMA ~ 1 jour). Le prix qui
+               s'ecarte tend a revenir : le mode RETOUR AU CANAL a un edge ; une entree au hasard non.
     """
     p = p or Params()
     rng = random.Random(seed)
@@ -1283,6 +1479,7 @@ def synthetic_m1(days=120, seed=1, phi=0.0, start="2026-01-05", base=21000.0, sp
     prev_ret = 0.0
     sub = 6
     drift, regime_left = 0.0, 0
+    anchor = base
     for k in range(days * 1440):
         ny = ny0 + k * 60
         if not ny_market_open(ny):
@@ -1296,6 +1493,9 @@ def synthetic_m1(days=120, seed=1, phi=0.0, start="2026-01-05", base=21000.0, sp
             regime_left -= 1
         innov = rng.gauss(0.0, sig)
         ret = phi * prev_ret + innov * math.sqrt(max(0.0, 1.0 - phi * phi)) + drift
+        if ou > 0:
+            ret -= ou * (price - anchor)
+            anchor += (price - anchor) / 1440.0
         prev_ret = ret
         o = price
         hi = lo = o
@@ -1406,6 +1606,7 @@ def main(argv=None):
     r.add_argument("--seed", type=int, default=1)
     r.add_argument("--phi", type=float, default=0.0, help="persistance des rendements minute (0 = hasard pur)")
     r.add_argument("--trend", type=float, default=0.0, help="regimes de tendance : derive en points/heure")
+    r.add_argument("--ou", type=float, default=0.0, help="rappel vers la moyenne (par minute) : marche qui revient")
     r.add_argument("--young-free", action="store_true", help="un touch trop jeune ne consomme pas le FVG")
     r.add_argument("--no-reg", action="store_true", help="desactiver le filtre canal de regression")
     r.add_argument("--reg-side", choices=("any", "counter", "with"), default="any")
@@ -1413,6 +1614,8 @@ def main(argv=None):
     r.add_argument("--spread", type=float, default=1.5, help="spread en points d'indice (synthetique)")
     r.add_argument("--point", type=float, default=0.01, help="_Point du symbole (export MT5)")
     r.add_argument("--mode", choices=("signals", "trade"), default="trade")
+    r.add_argument("--strategy", choices=("revert", "cont"), default="revert",
+                   help="revert = retour au canal (defaut), cont = continuation v2.2")
     r.add_argument("--news", help="fichier d'annonces (heure NY;impact;libelle)")
     r.add_argument("--out", required=True)
     c = sub.add_parser("compare", help="parite decisions EA vs simulateur")
@@ -1423,12 +1626,12 @@ def main(argv=None):
     if a.cmd == "compare":
         compare(a.ea, a.sim)
         return 0
-    p = Params(trade_enabled=(a.mode == "trade"), young_touch_consumes=not a.young_free,
+    p = Params(mode=a.strategy, trade_enabled=(a.mode == "trade"), young_touch_consumes=not a.young_free,
                reg_filter=not a.no_reg, reg_side=a.reg_side, reg_min_out_pct=a.reg_min)
-    bars = (synthetic_m1(a.days, a.seed, a.phi, spread=a.spread, p=p, trend=a.trend) if a.synthetic
+    bars = (synthetic_m1(a.days, a.seed, a.phi, spread=a.spread, p=p, trend=a.trend, ou=a.ou) if a.synthetic
             else load_m1(a.m1, a.point))
     t0 = time.time()
-    tag = "sim-%s-%s%s" % (a.mode, ("phi%.2f-tr%.0f-s%d" % (a.phi, a.trend, a.seed)) if a.synthetic
+    tag = "sim-%s-%s-%s%s" % (a.strategy, a.mode, ("phi%.2f-tr%.0f-ou%.3f-s%d" % (a.phi, a.trend, a.ou, a.seed)) if a.synthetic
                            else os.path.basename(a.m1), ("-young" if a.young_free else "") +
                           ("-noreg" if a.no_reg else "-reg%s%.0f" % (a.reg_side, a.reg_min)))
     sim = Sim(p, news=load_news(a.news), param_tag=tag).run(bars)

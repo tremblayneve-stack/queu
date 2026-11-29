@@ -11,5 +11,5 @@
 
 ## Mission en cours
 
-Compiler, backtester et analyser V MODEL v2.2 sur le poste Windows de l'utilisateur :
+Compiler, backtester et analyser V MODEL v2.3 (mode retour au canal par defaut) sur le poste Windows de l'utilisateur :
 suivre **`docs/MISSION_CLAUDE_CODE_VMODEL22.md`** étape par étape.

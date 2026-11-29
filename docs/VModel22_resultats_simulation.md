@@ -86,6 +86,32 @@ structure qui relierait le canal au résultat. **Seules les vraies données du
 NAS100 diront s'il aide.** En revanche, il divise par deux un nombre de trades
 déjà très faible.
 
+## Mode retour au canal (v2.3, mode par défaut)
+
+365 jours simulés, graine 3. « Retours − HASARD » compare les retours dans le
+canal (tous, armés ou non) à des entrées au hasard aux mêmes heures.
+
+| Monde | Retours − HASARD (R brut, IC 95 %) | Trades / an | Espérance des trades (IC 95 %) |
+|---|---|---|---|
+| Marché aléatoire | −0,04 [−0,13 ; +0,05] | 277 | −0,10 R [−0,29 ; +0,09] |
+| Le prix revient vers sa moyenne (faible) | **+0,16 [+0,06 ; +0,25]** | 323 | +0,10 R [−0,09 ; +0,28] |
+| Le prix revient vers sa moyenne (fort) | **+0,42 [+0,32 ; +0,52]** | 360 | **+0,21 R [+0,04 ; +0,39]** |
+| Tendances (10 pts/h) | −0,11 [−0,21 ; +0,00] | 244 | **−0,22 R [−0,41 ; −0,01]** |
+
+**Lecture.**
+
+- La chaîne de mesure marche aussi pour ce mode : pas d'edge sur le hasard,
+  edge détecté quand le prix revient réellement vers sa moyenne.
+- **Ce mode perd quand le marché tend.** C'est logique, et c'est la question
+  clé pour le NAS100 réel : sur 5 minutes à 2 heures, revient-il plus souvent
+  dans son canal qu'il ne s'en échappe ?
+- **Il trade beaucoup plus** (250 à 360 trades par an contre 3 à 9 en
+  continuation) : un an de données suffit pour conclure.
+- La condition FVG (`OK`) ne fait pas mieux qu'un simple retour dans le canal
+  (`SANS_FVG`) sur ces données synthétiques. C'est attendu, puisqu'elles n'ont
+  pas de structure propre aux FVG. Sur le NAS100 réel, la comparaison
+  `OK` / `SANS_FVG` du rapport tranchera.
+
 ## Ce qu'il faut faire maintenant
 
 1. Compiler l'EA, le lancer en testeur sur NAS100.s (ticks réels, 1 an ou plus),
