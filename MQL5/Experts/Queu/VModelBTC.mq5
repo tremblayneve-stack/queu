@@ -1855,7 +1855,7 @@ void AddRandomShadow(const MqlRates &b)
       return;
    FVGZone z;
    z.tf = TF_M5;
-   z.dir = ((h >> 8) & 1) ? 1 : -1;
+   z.dir = (((h >> 8) & 1) != 0) ? 1 : -1;   // comparaison explicite : MQL5 avertit sur un uint en condition
    z.top = b.close;
    z.bot = b.close;
    z.created = b.time;
