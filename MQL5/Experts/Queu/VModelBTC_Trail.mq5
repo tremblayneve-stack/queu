@@ -3078,10 +3078,15 @@ bool TrailParCloture()
       return false;
    if(!TightenSL(ns, "TRAIL"))
       return false;
+   // Le signe doit suivre le sens du trade : pour une VENTE la progression est
+   // une cloture PLUS BASSE. La premiere version imprimait ">" dans les deux cas,
+   // ce qui donnait des lignes du type "cloture 110299.76 > 110327.24" pour une
+   // vente -- logique correcte, message trompeur. Verifie sur les 6835
+   // evenements TRAIL de la passe du 2026.11.29 : tous conformes au sens.
    LogDecision("TRAIL", g_pos.dir, -1, 0, 0, -1, "",
-               StringFormat("suivi cloture %s : %d bougies -> SL %s (cloture %s > %s)",
+               StringFormat("suivi cloture %s : %d bougies -> SL %s (cloture %s %s %s)",
                             EnumToString(tf), InpTrailBars, FP(NormPrice(ns)),
-                            FP(r[0].close), FP(r[1].close)));
+                            FP(r[0].close), (g_pos.dir > 0 ? ">" : "<"), FP(r[1].close)));
    return true;
   }
 

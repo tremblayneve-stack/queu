@@ -49,12 +49,14 @@ Trois statuts, et un seul veut dire « c'est vrai » :
 | L'EA en direct n'est pas le code du dépôt | **PROUVÉ** | v2.2 Hardened, `#property version "2.20"`, 2 956 lignes, avec heartbeat — contre v2.3, 3 531 lignes, sans heartbeat |
 | La suite de tests passe apres mes modifications | **PROUVÉ** | 61 tests, 2 sous-tests, 17/17 fichiers. Mais seulement apres correction : voir § 4, l'ajout d'`InpTestPrefix` au code avait casse deux tests |
 | Les correctifs compilent | **PROUVÉ** | `VModel22Hardened`, `VModelGold`, `VModelBTC_Trail` : 0 erreur, 0 avertissement. EA en direct : 0 erreur, 0 avertissement |
+| L'EA en direct reprend vie à l'ouverture du marché | **PROUVÉ** | surveillance de 17:45 à 18:01 NY, relevé toutes les 45 s : `scores_valides` passe de non à **oui à 18:00:46**, ATR M5 de 0,00 à **56,49**, spread de **8,00 à 2,40** points. Confirme aussi la logique d'ouverture du watchdog, et que `InpMaxSpread=4,5` refusait bien toute entrée marché fermé |
 | L'EA en direct a redémarré proprement | **PROUVÉ** | journal `20261129.log`, initialisation 17:26:35, TRADING ACTIF, compte 700140399, balance 100 079,81 $ inchangée, APEX revenu, battement toutes les 60 s |
 | Le binaire en direct **contient** le correctif | **NON PROUVÉ** | les `.ex5` sont compressés, `strings` ne trouve rien ni dans l'ancien ni dans le nouveau. Chaîne d'indices seulement : source patchée (4 et 5 appels vérifiés hors commentaires), compilation 0 erreur, binaire neuf 2 156 octets de plus à 17:18:34, terminal démarré à 17:26:31 |
-| L'isolation `BT_` fonctionne de bout en bout | **NON PROUVÉ** | jamais exécutée. À faire : une passe du testeur avec le préfixe de production, et constater qu'elle écrit `BT_VMODEL22_*` sans toucher aux fichiers du direct |
-| Le nouveau `VM22_live.set` est lu comme prévu | **NON PROUVÉ** | vérifié avec **mon** lecteur, pas avec MetaTrader : 87 réglages relus, zéro écart, aucune valeur contenant `;`. À faire : charger ce fichier dans le testeur avec une copie de la v2.2 et comparer les valeurs affichées |
-| `VModelBTC_Trail` fait ce qui est demandé | **NON PROUVÉ** | compilé, jamais exécuté. Vérification prévue par construction : chaque événement `TRAIL` du journal imprime les deux clôtures comparées, donc on peut contrôler ligne par ligne que le stop n'a bougé que sur une clôture en progrès |
-| `VModelBTC` du dépôt compile avec l'isolation | **NON PROUVÉ** | non recompilé **volontairement** : son `.ex5` est utilisé par la grille en cours, le remplacer rendrait les cellules incomparables |
+| L'isolation `BT_` fonctionne de bout en bout | **PROUVÉ** | `tools/preuve_isolation.ps1`, test a double sens : 4 fichiers temoins deposes aux noms exacts du direct restent **intacts** (SHA256 identique) pendant qu'une passe lancee avec le prefixe de PRODUCTION ecrit 164 et 369 lignes sous `BT_VMBTC_*`. Reconduit sur la v2.2 : `BT_VMODEL22_*` crees, `VMODEL22_*` intacts. Verifier seulement l'intactete ne prouverait rien, une passe qui n'ecrit nulle part la laisserait aussi |
+| Le nouveau `VM22_live.set` est lu comme prévu | **PROUVÉ, apres correction d'un defaut que ce test a trouve** | copie de la v2.2 chargee dans le testeur de Demo3 avec ce `.set`. Tous les reglages numeriques exacts (SL 1,20/5,00 ATR, min 20, plafond 250, TP1 1,00 R/50 %, TP2 2,50 R/25 %, risque 0,16 %, scores 48/28). Mais les trois **chaines** etaient corrompues : voir § 4 |
+| `VModelBTC_Trail` fait ce qui est demandé | **PROUVÉ** | passe de 12 mois, ticks reels, meme periode que la passe B. **6 835 evenements TRAIL, 6 835 conformes, 0 contre-exemple** : chaque mouvement du stop correspond a une cloture plus loin que la precedente DANS LE SENS DU TRADE. Verification automatisee sur les deux clotures imprimees dans le journal |
+| La sortie suiveuse change l'esperance | **PROUVÉ QUE NON** | comparaison **appariee** sur 943 entrees identiques, seule la sortie differant : ecart −0,0084 R, IC [−0,105 ; +0,088], t = −0,17. Elle fait mieux sur 612 trades et pire sur 238, mais les 238 sont les gros gagnants coupes trop tot : gagnant moyen +0,915 R contre +1,715 R |
+| `VModelBTC` du dépôt compile avec l'isolation | **PROUVÉ** | recompile apres la fin de la grille : 0 erreur, 0 avertissement |
 
 ---
 
@@ -65,7 +67,7 @@ Trois statuts, et un seul veut dire « c'est vrai » :
 | Le comptage inline de `grille_btc.ps1` est faux | **PROUVÉ** | `brut` et `ecart` identiques sur les 4 paliers d'un même canal (0,0398 et 0,023 pour le canal M1), seuls les armements changent. Le fichier des trades fictifs enregistre tous les retours indépendamment du palier retenu |
 | L'analyse corrigée mesure la bonne population | **PROUVÉ** | restriction au code `OK`, soit les retours armés **et** pris. Le signe lui-même change : −0,0226 au lieu de +0,023 pour canal M1 × FVG M5 |
 | Avec un canal M1, plus le FVG est grossier, plus c'est mauvais | **PARTIEL** | 4 cellules mesurées, série ordonnée : −0,023, −0,041, −0,076, −0,132. Mais 4 cellules sur 28, et le contrôle par permutation n'a pas encore tourné |
-| Les 28 cellules sont interprétables | **NON PROUVÉ** | grille en cours. Et par construction la meilleure de 28 cellules ressort haute même sans signal : le verdict n'aura de sens qu'après le contrôle par permutation de `analyse_grille.py` |
+| Aucun couple canal x palier ne se distingue | **PROUVÉ** | 28 cellules completes. Meilleure reelle : canal M4 x FVG H1, ecart +0,1030 (seul net positif des 28). Sous le hasard, le meilleur ecart de la grille vaut **+0,1542 de mediane** : **187 permutations sur 200 font mieux**, p ≈ 0,94. Le maximum de 28 cellules produit cet ecart tout seul |
 | La période est un hors-échantillon | **FAUX, et c'est dit** | juillet–octobre 2026 recouvre la moitié de validation du test de 12 mois |
 
 ---
@@ -87,6 +89,19 @@ Elles sont listées parce qu'elles disent où la vérification est payante.
 | Minimum de 150 retours appliqué aussi en validation | toutes les relances sur bruit renvoyaient le code de refus, la distribution de référence était vide |
 | `pkill` censé arrêter mes scripts | il ne fonctionne pas sous Git Bash : trois processus ont tourné en parallèle en écrivant dans le même fichier. Les `nan` observés venaient de l'ancien code |
 | Métrique de la grille calculée sur tous les retours | valeurs identiques sur les 4 paliers d'un même canal, ce qui l'a trahie |
+| Fichier `.set` ecrit avec des fins de ligne `
+
+
+` | la passe de verification sur Demo3 : l'EA annoncait `BT_ VMODEL22 _trades.csv`, avec des espaces, et **aucun fichier n'etait cree**. Mesure : 430 CR pour 215 lignes, soit deux par ligne. Cause : lignes jointes avec `
+
+` **puis** ecrites en mode texte, ce qui retraduit chaque `
+` en `
+
+`. MT5 enleve le `
+
+` final et garde le `
+` en trop **dans la valeur** : les nombres survivent parce que la conversion s'arrete au caractere invalide, mais un nom de fichier contenant un `
+` ne peut pas etre ouvert. Un seul defaut expliquait les deux anomalies. Corrige en ecriture **binaire**, puis reprouve : nom propre, fichiers crees, temoins du direct intacts. Le robot en direct n'a jamais lu ce fichier : il a redemarre a 17:26, la version cassee a ete installee a 17:34 |
 | Réglage `InpTestPrefix` ajouté au code sans l'ajouter aux presets | `test_preset_matches_inputs` du dépôt : il exige l'égalité stricte entre les réglages de l'EA et les lignes du preset. Deux tests en échec, **que je n'avais pas relancés** après la modification du préfixe. Corrigé en ajoutant la ligne aux trois presets |
 
 ---
