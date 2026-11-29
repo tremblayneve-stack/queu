@@ -713,5 +713,95 @@ class TestBTC(unittest.TestCase):
         self.assertGreater(dists[len(dists) // 2], 50.0)
 
 
+# ==========================================================================
+# Version or (VModelGold.mq5 <-> simulateur --asset gold)
+# ==========================================================================
+EA_GOLD = os.path.join(ROOT, "MQL5", "Experts", "Queu", "VModelGold.mq5")
+
+
+def gold_source():
+    with open(EA_GOLD, encoding="latin-1") as f:
+        return f.read()
+
+
+def run_gold(days, seed, **kw):
+    p = vs.gold_params(trade_enabled=True)
+    sim = vs.Sim(p).run(vs.synthetic_m1(days=days, seed=seed, asset="gold", spread=0.2, p=p, **kw))
+    d = tempfile.mkdtemp(prefix="vmgold_")
+    sim.write(d)
+    allx = va.prep_shadow(va.read_rows(os.path.join(d, "VMODEL22_shadow.csv")))
+    for x in allx:
+        x["day"] = "g%d-%s" % (seed, x["day"])
+    return sim, [x for x in allx if x["code"] != "HASARD"], [x for x in allx if x["code"] == "HASARD"]
+
+
+class TestGold(unittest.TestCase):
+    def test_structure(self):
+        lines, errs = chk.check(EA_GOLD)
+        self.assertEqual(errs, [], errs)
+
+    def test_same_logic_as_btc_except_asset_settings(self):
+        # Le code de l'or est celui du BTC : seules les lignes propres a l'actif different
+        def body(src):
+            return src[src.index("#property copyright"):].splitlines()     # sans le commentaire d'en-tete
+        g, b = body(gold_source()), body(btc_source())
+        self.assertEqual(len(g), len(b))
+        diff = [(x, y) for x, y in zip(g, b) if x != y]
+        allowed = ("//", "#define VM_VERSION", "#property description", "input ulong  InpMagic",
+                   "input string InpComment", "input bool   InpTradeWeekend", "input bool   InpForceCloseOn",
+                   "input string InpFilePrefix", "string GVN(", "   if(StringFind(_Symbol", "      PrintFormat(\"[VMGOLD] ATTENTION",
+                   "   k += StringFormat(\"|gold|", "const double InpIndexPoint", "const ENUM_VM_MODE")
+        for x, y in diff:
+            ok = x.lstrip().startswith("//") or any(x.startswith(a) for a in allowed) or "[VMGOLD]" in x
+            self.assertTrue(ok, "difference inattendue avec le BTC : %r" % x)
+
+    def test_defaults_match_simulator(self):
+        inp = ea_inputs(gold_source())
+        p = vs.gold_params()
+        for k, v in {"InpSLMin": p.sl_min, "InpSLMaxAbs": p.sl_max, "InpSLBuffer": p.sl_buffer,
+                     "InpFvgMinM5": p.fvg_min[1], "InpMaxSpread": p.max_spread, "InpRegMinOutPct": p.reg_min_out_pct,
+                     "InpForceCloseH": p.force_close // 60, "InpForceCloseM": p.force_close % 60}.items():
+            self.assertAlmostEqual(float(inp[k]), float(v), msg=k)
+        for k, v in {"InpUseEntryWindow": p.use_entry_window, "InpTradeWeekend": p.trade_weekend,
+                     "InpForceCloseOn": p.force_close_on, "InpTradeEnabled": False}.items():
+            self.assertEqual(inp[k] == "true", v, k)
+        self.assertEqual(inp["InpRegTF"], "PERIOD_M%d" % (p.reg_tf_sec // 60))
+
+    def test_isolated_from_other_versions(self):
+        g, b, n = ea_inputs(gold_source()), ea_inputs(btc_source()), ea_inputs(ea_source())
+        self.assertEqual(len({g["InpMagic"], b["InpMagic"], n["InpMagic"]}), 3)
+        self.assertEqual(len({g["InpFilePrefix"], b["InpFilePrefix"], n["InpFilePrefix"]}), 3)
+        self.assertIn('return "VMGOLD_" + IntegerToString((long)InpMagic)', gold_source())
+
+    def test_preset_matches_inputs(self):
+        inp = ea_inputs(gold_source())
+        with open(os.path.join(ROOT, "MQL5", "Presets", "VModelGold_M5.set")) as f:
+            keys = [ln.split("=", 1)[0] for ln in f if ln.strip() and not ln.startswith(";")]
+        self.assertEqual(sorted(keys), sorted(inp))
+
+    def test_sessions(self):
+        p = vs.gold_params()
+        self.assertFalse(vs.in_entry_window(ts("2026.01.10 11:00"), p))      # samedi
+        self.assertTrue(vs.in_entry_window(ts("2026.01.12 03:00"), p))       # lundi 03:00 NY (Londres)
+        self.assertTrue(vs.in_force_close(ts("2026.01.12 16:30"), p))
+
+    def test_no_edge_on_random_gold(self):
+        xs, rnd = [], []
+        for seed in (51, 52):
+            _, a, b = run_gold(90, seed)
+            xs += a
+            rnd += b
+        self.assertGreater(len(xs), 300)
+        st, lo, hi, _ = va.stratified_diff(xs, rnd, lambda x: x["hour"], lambda x: x["gross"], 300, by_day=True)
+        self.assertLess(lo, 0.0, "or : edge detecte sur un marche aleatoire")
+        self.assertGreater(hi, 0.0)
+
+    def test_edge_detected_on_reverting_gold(self):
+        sim, xs, rnd = run_gold(120, 53, ou=0.005)
+        st, lo, hi, _ = va.stratified_diff(xs, rnd, lambda x: x["hour"], lambda x: x["gross"], 300, by_day=True)
+        self.assertGreater(lo, 0.0, "or : edge reel non detecte")
+        self.assertTrue(all(r[vs.TRADE_HEADER.split(";").index("sortie")] != "" for r in sim.rows_trade))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

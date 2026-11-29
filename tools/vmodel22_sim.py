@@ -217,6 +217,13 @@ def ny_minutes(ny):
     return (ny % 86400) // 60
 
 
+def gold_params(**kw):
+    """Valeurs par defaut de VModelGold.mq5 : comme le BTC, mais 5 j / 7 et fermeture forcee a 16:25 NY."""
+    base = dict(trade_weekend=False, force_close_on=True)
+    base.update(kw)
+    return btc_params(**base)
+
+
 def in_entry_window(ny, p):
     if mql_dow(ny) in (0, 6) and not p.trade_weekend:
         return False
@@ -1519,6 +1526,18 @@ def btc_sigma(ny):
     return s * (0.6 if mql_dow(ny) in (0, 6) else 1.0)
 
 
+def gold_sigma(ny):
+    """Ecart-type par minute (dollars) de l'or synthetique (~4 000 $) : Londres et New York plus agites."""
+    m = ny_minutes(ny)
+    if 570 <= m < 690:
+        return 0.70
+    if 690 <= m < 960:
+        return 0.50
+    if 180 <= m < 570:
+        return 0.45
+    return 0.25
+
+
 def synthetic_m1(days=120, seed=1, phi=0.0, start="2026-01-05", base=21000.0, spread=1.5,
                  vol_scale=1.0, p=None, trend=0.0, ou=0.0, asset="nas"):
     """
@@ -1535,6 +1554,9 @@ def synthetic_m1(days=120, seed=1, phi=0.0, start="2026-01-05", base=21000.0, sp
     if asset == "btc":
         base = 90000.0 if base == 21000.0 else base
         trend *= 7.0
+    elif asset == "gold":
+        base = 4000.0 if base == 21000.0 else base
+        trend *= 0.075
     p = p or Params()
     rng = random.Random(seed)
     ny0 = parse_time(start)
@@ -1548,7 +1570,8 @@ def synthetic_m1(days=120, seed=1, phi=0.0, start="2026-01-05", base=21000.0, sp
         if asset != "btc" and not ny_market_open(ny):
             continue
         srv = ny + p.aligned_shift_h * 3600
-        sig = (btc_sigma(ny) if asset == "btc" else ny_sigma(ny_minutes(ny))) * vol_scale
+        sig = (btc_sigma(ny) if asset == "btc" else
+               gold_sigma(ny) if asset == "gold" else ny_sigma(ny_minutes(ny))) * vol_scale
         if trend > 0:
             if regime_left <= 0:
                 drift = rng.choice((-1.0, 1.0)) * trend / 60.0 * rng.uniform(0.5, 1.5)
@@ -1665,8 +1688,9 @@ def main(argv=None):
     src = r.add_mutually_exclusive_group(required=True)
     src.add_argument("--synthetic", action="store_true", help="bougies M1 synthetiques")
     src.add_argument("--m1", help="fichier de bougies M1 (export MT5 ou CSV)")
-    r.add_argument("--asset", choices=("nas", "btc"), default="nas",
-                   help="nas = VModel22Hardened (points d'indice) ; btc = VModelBTC (ATR, 24/7)")
+    r.add_argument("--asset", choices=("nas", "btc", "gold"), default="nas",
+                   help="nas = VModel22Hardened (points d'indice) ; btc = VModelBTC (ATR, 24/7) ; "
+                        "gold = VModelGold (ATR, 5 j / 7, fermeture 16:25 NY)")
     r.add_argument("--days", type=int, default=120)
     r.add_argument("--seed", type=int, default=1)
     r.add_argument("--phi", type=float, default=0.0, help="persistance des rendements minute (0 = hasard pur)")
@@ -1696,10 +1720,12 @@ def main(argv=None):
     common = dict(trade_enabled=(a.mode == "trade"), reg_min_out_pct=a.reg_min, reg_tf_sec=60 * a.reg_tf)
     if a.asset == "btc":
         p = btc_params(**common)
+    elif a.asset == "gold":
+        p = gold_params(**common)
     else:
         p = Params(mode=a.strategy, young_touch_consumes=not a.young_free, reg_filter=not a.no_reg,
                    reg_side=a.reg_side, **common)
-    spread = a.spread if a.spread is not None else (20.0 if a.asset == "btc" else 1.5)
+    spread = a.spread if a.spread is not None else {"btc": 20.0, "gold": 0.2}.get(a.asset, 1.5)
     bars = (synthetic_m1(a.days, a.seed, a.phi, spread=spread, p=p, trend=a.trend, ou=a.ou, asset=a.asset)
             if a.synthetic
             else load_m1(a.m1, a.point))
