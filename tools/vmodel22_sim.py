@@ -57,7 +57,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 
-VERSION = "2.30"
+VERSION = "2.31"
 
 M1, M5, M15, M30, H1, H4 = range(6)
 NTF = 6
@@ -140,7 +140,7 @@ class Params:
     shadow_bars: int = 24
     shadow_random_every: int = 6
     young_touch_consumes: bool = True
-    reg_tf: int = M15                   # timeframe du canal unique
+    reg_tf_sec: int = 300               # timeframe du canal unique, en secondes (300 = M5)
     mr_allow_price_outside: bool = True # chemin B
     mr_arm_minutes: int = 120
     mr_conf_needed: int = 0
@@ -358,6 +358,17 @@ def sign(v):
 # ==========================================================================
 # Moteur d'une unite de temps : EMA, ATR (facon MT5), structure, score
 # ==========================================================================
+class RegBars:
+    """Bougies fermees du timeframe du canal (independant des 6 timeframes des scores)."""
+
+    def __init__(self):
+        self.bars, self.opens = [], []
+
+    def on_close(self, bar):
+        self.bars.append(bar)
+        self.opens.append(bar[T])
+
+
 class TFEngine:
     def __init__(self, i, p):
         self.i, self.p = i, p
@@ -547,6 +558,8 @@ class Sim:
         self.cur = [None] * NTF           # barre en formation par TF : [bucket, o, h, l, c]
         self.trace_scores = []            # (ny, local, sup, glob) a chaque M5, pour les tests
         self.mr_prev = None               # (cloture, bas, haut) de la bougie M5 precedente
+        self.reg = RegBars()              # bougies fermees du timeframe du canal
+        self.reg_cur = None               # bougie du canal en formation
         self.mr_qual = [None, None]       # derniere condition FVG remplie, [achat, vente]
         self.last_entry_code = ""
 
@@ -627,8 +640,8 @@ class Sim:
     def channel_at(self, t):
         """Canal unique (timeframe p.reg_tf) a l'instant t : (bas, droite, haut) ou None.
         Ajuste sur les bougies FERMEES a t, droite prolongee jusqu'a t (comme RegChannelAt de l'EA)."""
-        e = self.eng[self.p.reg_tf]
-        sec = TF_SEC[self.p.reg_tf]
+        e = self.reg
+        sec = self.p.reg_tf_sec
         idx = bisect.bisect_right(e.opens, t - sec) - 1      # derniere bougie dont la cloture <= t
         per = reg_period(self.p)
         if idx < 0 or idx + 1 < per or len(e.bars) - 1 - idx > BARS_HIST - per:
@@ -1385,6 +1398,11 @@ class Sim:
                 if i == M5:
                     new_m5 = True
                 self.cur[i] = None
+        rs = self.p.reg_tf_sec
+        rbk = (t // rs) * rs
+        if self.reg_cur is not None and self.reg_cur[0] != rbk:
+            self.reg.on_close(tuple(self.reg_cur))
+            self.reg_cur = None
         for i in closed:
             self.detect_fvg(i)
         # 2. premier tick de la bougie : prix = ouverture
@@ -1407,6 +1425,12 @@ class Sim:
                 if self.pos is not None and k == 0:
                     self.check_daily_loss(px)
         # 4. agregation dans les bougies en formation
+        if self.reg_cur is None:
+            self.reg_cur = [rbk, o, h, lo, c]
+        else:
+            self.reg_cur[2] = max(self.reg_cur[2], h)
+            self.reg_cur[3] = min(self.reg_cur[3], lo)
+            self.reg_cur[4] = c
         for i in range(NTF):
             bk = (t // TF_SEC[i]) * TF_SEC[i]
             cur = self.cur[i]
@@ -1611,6 +1635,7 @@ def main(argv=None):
     r.add_argument("--no-reg", action="store_true", help="desactiver le filtre canal de regression")
     r.add_argument("--reg-side", choices=("any", "counter", "with"), default="any")
     r.add_argument("--reg-min", type=float, default=50.0, help="part minimale du FVG hors canal (%%)")
+    r.add_argument("--reg-tf", type=int, default=5, help="timeframe du canal en minutes (5, 10, 15...)")
     r.add_argument("--spread", type=float, default=1.5, help="spread en points d'indice (synthetique)")
     r.add_argument("--point", type=float, default=0.01, help="_Point du symbole (export MT5)")
     r.add_argument("--mode", choices=("signals", "trade"), default="trade")
@@ -1627,7 +1652,7 @@ def main(argv=None):
         compare(a.ea, a.sim)
         return 0
     p = Params(mode=a.strategy, trade_enabled=(a.mode == "trade"), young_touch_consumes=not a.young_free,
-               reg_filter=not a.no_reg, reg_side=a.reg_side, reg_min_out_pct=a.reg_min)
+               reg_filter=not a.no_reg, reg_side=a.reg_side, reg_min_out_pct=a.reg_min, reg_tf_sec=60 * a.reg_tf)
     bars = (synthetic_m1(a.days, a.seed, a.phi, spread=a.spread, p=p, trend=a.trend, ou=a.ou) if a.synthetic
             else load_m1(a.m1, a.point))
     t0 = time.time()

@@ -212,10 +212,21 @@ class TestRevertMode(unittest.TestCase):
     def _events(self, sim):
         return [r[2] for r in sim.rows_dec]
 
-    def test_channel_at_extrapolates_line(self):
-        p = vs.Params(reg_tf=vs.M15, reg_base_period=20, reg_rung=0, reg_dev="stderr")
+    def test_channel_tf_independent_of_score_tfs(self):
+        # canal M10 (absent des 6 timeframes des scores) construit a partir des bougies M1
+        p = vs.Params(reg_tf_sec=600)
         sim = vs.Sim(p)
-        e = sim.eng[vs.M15]
+        t0 = ts("2026.01.12 15:00")
+        for k in range(35):
+            sim.feed((t0 + 60 * k, 100.0 + k, 100.5 + k, 99.5 + k, 100.0 + k, 1.0))
+        self.assertEqual([b[vs.T] for b in sim.reg.bars], [t0, t0 + 600, t0 + 1200])
+        self.assertEqual(sim.reg.bars[0][vs.H], 109.5)                  # plus haut des 10 M1
+        self.assertEqual(sim.reg.bars[0][vs.C], 109.0)
+
+    def test_channel_at_extrapolates_line(self):
+        p = vs.Params(reg_tf_sec=900, reg_base_period=20, reg_rung=0, reg_dev="stderr")
+        sim = vs.Sim(p)
+        e = sim.reg
         for k in range(30):
             e.on_close((900 * k, 0, 0, 0, 100.0 + k))          # droite parfaite : +1 par bougie
         lo, line, hi = sim.channel_at(900 * 30)              # cloture de la derniere bougie
@@ -456,7 +467,7 @@ class TestParity(unittest.TestCase):
         self.assertEqual(inp["InpRegDevMode"], "VM_DEV_STDERR")
         self.assertEqual(inp["InpMode"], "VM_MODE_REVERT")
         self.assertEqual(p.mode, "revert")
-        self.assertEqual(inp["InpRegTF"], "PERIOD_" + vs.TF_NAME[p.reg_tf])
+        self.assertEqual(inp["InpRegTF"], "PERIOD_M%d" % (p.reg_tf_sec // 60))
         self.assertEqual(p.reg_dev, "stderr")
 
     def test_csv_headers_match(self):

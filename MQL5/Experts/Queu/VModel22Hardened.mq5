@@ -42,12 +42,12 @@
 //|  hors bibliotheque standard (Trade.mqh).                         |
 //+------------------------------------------------------------------+
 #property copyright "Queu"
-#property version   "2.30"
+#property version   "2.31"
 #property description "V MODEL v2.3 Hardened - FVG hors canal de regression -> retour au canal (ou continuation), NAS100 M5"
 
 #include <Trade/Trade.mqh>
 
-#define VM_VERSION "2.30"
+#define VM_VERSION "2.31"
 
 //+------------------------------------------------------------------+
 //| Enumerations d'entree                                             |
@@ -169,7 +169,7 @@ input double InpBE_Offset         = 0.5;       // Break-even : offset (points)
 input double InpTrailBuffer       = 3.0;       // Trailing : buffer sous/sur le pivot M5 L3
 
 input group "=== Canal de la chaine de regressions ==="
-input ENUM_TIMEFRAMES InpRegTF    = PERIOD_M15;// Timeframe du canal (M1 M5 M15 M30 H1 H4)
+input ENUM_TIMEFRAMES InpRegTF    = PERIOD_M5; // Timeframe du canal (n'importe lequel : M5, M10, M15...)
 input double InpRegMinOutPct      = 50.0;      // Part minimale du FVG hors du canal (%)
 input int    InpRegBasePeriod     = 20;        // Chaine N, 2N, 4N, 8N : N
 input int    InpRegRung           = 3;         // Echelon du canal (0 = N ... 3 = 8N)
@@ -415,7 +415,10 @@ ShadowRec g_shadow[];
 NewsEvent g_news[];
 
 // Mode retour au canal
-int      g_regTfIdx      = 2;     // index du timeframe du canal dans g_tfs
+ENUM_TIMEFRAMES g_regTF  = PERIOD_M5;  // timeframe du canal (independant des 6 timeframes des scores)
+RatesBuf g_regRb;                 // bougies FERMEES du timeframe du canal (serie : r[0] = derniere)
+int      g_regBars       = 0;
+datetime g_regLast       = 0;
 bool     g_mrPrevValid   = false; // canal connu a la bougie M5 precedente
 double   g_mrPrevClose   = 0, g_mrPrevLo = 0, g_mrPrevHi = 0;
 datetime g_mrQualTime[2];         // derniere bougie (cloture) ou la condition FVG etait remplie, [0]=achat [1]=vente
@@ -1147,7 +1150,9 @@ void AddFVG(const FVGZone &z)
 //| clotures, abscisse 0 = plus ancienne, droite evaluee sur la       |
 //| bougie la plus recente, bandes = droite +/- mult x dispersion.    |
 //|                                                                   |
-//| UN SEUL canal pour tout l'EA, sur InpRegTF. A un instant t, il    |
+//| UN SEUL canal pour tout l'EA, sur InpRegTF (tampon de bougies     |
+//| propre, donc M10 ou tout autre timeframe est possible). A un      |
+//| instant t, il                                                     |
 //| est ajuste sur les bougies de InpRegTF deja FERMEES a t, et sa    |
 //| droite est prolongee jusqu'a t (fraction de bougie ecoulee).      |
 //| La part d'un FVG hors canal est mesuree a la creation du FVG et   |
@@ -1169,10 +1174,33 @@ int TfIndex(ENUM_TIMEFRAMES tf)
    return -1;
   }
 
-// Ajustement sur 'period' clotures du timeframe i se terminant a l'index serie 'end'
-bool RegFit(int i, int end, int period, double &value, double &slope, double &dev)
+string TfStr(ENUM_TIMEFRAMES tf)
   {
-   int n = g_tf[i].bars;
+   string s = EnumToString(tf);
+   return (StringFind(s, "PERIOD_") == 0) ? StringSubstr(s, 7) : s;
+  }
+
+// Met a jour les bougies fermees du timeframe du canal (a chaque nouvelle bougie)
+bool UpdateRegTF()
+  {
+   datetime t1 = iTime(_Symbol, g_regTF, 1);
+   if(t1 <= 0)
+      return false;
+   if(g_regBars > 0 && t1 == g_regLast)
+      return true;
+   ArraySetAsSeries(g_regRb.r, true);
+   int n = CopyRates(_Symbol, g_regTF, 1, BARS_HIST, g_regRb.r);
+   if(n <= 0)
+      return false;
+   g_regBars = n;
+   g_regLast = t1;
+   return true;
+  }
+
+// Ajustement sur 'period' clotures du canal se terminant a l'index serie 'end'
+bool RegFit(int end, int period, double &value, double &slope, double &dev)
+  {
+   int n = g_regBars;
    if(period < 3 || end < 0 || end + period - 1 > n - 1)
       return false;
    double dn = (double)period;
@@ -1180,12 +1208,12 @@ bool RegFit(int i, int end, int period, double &value, double &slope, double &de
    double sxx = dn * (dn * dn - 1.0) / 12.0;
    double my = 0;
    for(int j = 0; j < period; j++)
-      my += g_rb[i].r[end + period - 1 - j].close;     // x = j, du plus ancien au plus recent
+      my += g_regRb.r[end + period - 1 - j].close;     // x = j, du plus ancien au plus recent
    my /= dn;
    double sxy = 0, syy = 0;
    for(int j = 0; j < period; j++)
      {
-      double dy = g_rb[i].r[end + period - 1 - j].close - my;
+      double dy = g_regRb.r[end + period - 1 - j].close - my;
       sxy += ((double)j - mx) * dy;
       syy += dy * dy;
      }
@@ -1204,21 +1232,20 @@ bool RegFit(int i, int end, int period, double &value, double &slope, double &de
 // Canal a l'instant t (heure serveur) : bas, droite, haut
 bool RegChannelAt(datetime t, double &lower, double &line, double &upper)
   {
-   int i = g_regTfIdx;
-   int n = g_tf[i].bars;
-   int sec = PeriodSeconds(g_tfs[i]);
+   int n = g_regBars;
+   int sec = PeriodSeconds(g_regTF);
    int e = -1;
    for(int k = 0; k < n; k++)
-      if(g_rb[i].r[k].time + sec <= t)
+      if(g_regRb.r[k].time + sec <= t)
         {
          e = k;
          break;
         }
    double value = 0, slope = 0, dev = 0;
-   if(e < 0 || !RegFit(i, e, RegPeriod(), value, slope, dev))
+   if(e < 0 || !RegFit(e, RegPeriod(), value, slope, dev))
       return false;
    // la cloture de la bougie e est a time + sec ; on prolonge la droite jusqu'a t
-   double x = (double)(t - (g_rb[i].r[e].time + sec)) / sec;
+   double x = (double)(t - (g_regRb.r[e].time + sec)) / sec;
    line  = value + slope * x;
    lower = line - InpRegChannelMult * dev;
    upper = line + InpRegChannelMult * dev;
@@ -3238,11 +3265,11 @@ void UpdateDashboard()
       double px = Bid();
       string where = (px < clo) ? "SOUS le canal" : (px > chi ? "AU-DESSUS du canal" : "dans le canal");
       DashText("chan", x, y + lh * row++, StringFormat("Canal %s : bas %s  droite %s  haut %s   prix %s",
-               g_tfName[g_regTfIdx], FP(clo), FP(cli), FP(chi), where),
+               TfStr(g_regTF), FP(clo), FP(cli), FP(chi), where),
                (px < clo || px > chi) ? clrGold : clrSilver);
      }
    else
-      DashText("chan", x, y + lh * row++, "Canal " + g_tfName[g_regTfIdx] + " : historique insuffisant", clrOrange);
+      DashText("chan", x, y + lh * row++, "Canal " + TfStr(g_regTF) + " : historique insuffisant", clrOrange);
 
    // Setup
    string st;
@@ -3342,7 +3369,7 @@ void ReleaseHandles()
 // Analyse complete a la cloture d'une bougie M5. false si les donnees M5 ne sont pas pretes.
 bool OnNewM5Bar()
   {
-   UpdateTF(g_regTfIdx);    // le canal d'abord : les FVG detectes ensuite y sont mesures
+   UpdateRegTF();           // le canal d'abord : les FVG detectes ensuite y sont mesures
    for(int i = 0; i < NTF; i++)
       UpdateTF(i);
    if(!g_tf[TF_M5].valid)
@@ -3379,12 +3406,12 @@ int OnInit()
    g_fileCtx       = InpFilePrefix + "_ctx_" + IntegerToString((long)InpMagic) + ".txt";
    g_fileShadow    = InpFilePrefix + "_shadow.csv";
    g_paramHash     = ParamHash();
-   g_regTfIdx      = TfIndex(InpRegTF == PERIOD_CURRENT ? (ENUM_TIMEFRAMES)_Period : InpRegTF);
-   if(g_regTfIdx < 0)
-     {
-      g_regTfIdx = TF_M15;
-      Print("[VM22] InpRegTF hors de M1/M5/M15/M30/H1/H4 : canal calcule sur M15");
-     }
+   g_regTF         = (InpRegTF == PERIOD_CURRENT) ? (ENUM_TIMEFRAMES)_Period : InpRegTF;
+   g_regBars       = 0;
+   g_regLast       = 0;
+   ArrayResize(g_regRb.r, 0);
+   PrintFormat("[VM22] canal de regression : %s, %d bougies (%.1f h)", TfStr(g_regTF), RegPeriod(),
+               RegPeriod() * PeriodSeconds(g_regTF) / 3600.0);
    g_mrPrevValid = false;
    for(int sd = 0; sd < 2; sd++)
      {

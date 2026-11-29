@@ -112,6 +112,29 @@ canal (tous, armés ou non) à des entrées au hasard aux mêmes heures.
   pas de structure propre aux FVG. Sur le NAS100 réel, la comparaison
   `OK` / `SANS_FVG` du rapport tranchera.
 
+## Timeframe du canal : M5, M10 ou M15 (v2.31)
+
+365 jours simulés, graine 3, mode retour au canal.
+
+| Monde | Canal | Retours − HASARD (IC 95 %) | Trades / an | Espérance des trades (IC 95 %) | TP1 droite | TP2 bande | Sorties au SL | Gagnants |
+|---|---|---|---|---|---|---|---|---|
+| hasard | M5 | +0,01 [−0,06 ; +0,08] | 518 | +0,00 [−0,13 ; +0,12] | 1,55 R | 3,52 R | 58 % | 40 % |
+| hasard | M10 | −0,07 [−0,15 ; +0,02] | 351 | −0,00 [−0,19 ; +0,20] | 2,76 R | 5,90 R | 68 % | 29 % |
+| hasard | M15 | −0,04 [−0,13 ; +0,05] | 277 | −0,10 [−0,29 ; +0,09] | 2,87 R | 6,11 R | 70 % | 28 % |
+| retour vers la moyenne | M5 | **+0,09 [+0,02 ; +0,17]** | 524 | +0,09 [−0,04 ; +0,23] | 1,50 R | 3,36 R | 55 % | 44 % |
+| retour vers la moyenne | M10 | **+0,13 [+0,06 ; +0,21]** | 362 | +0,13 [−0,04 ; +0,32] | 2,28 R | 4,91 R | 62 % | 37 % |
+| retour vers la moyenne | M15 | **+0,16 [+0,06 ; +0,25]** | 323 | +0,10 [−0,08 ; +0,29] | 2,48 R | 5,28 R | 63 % | 37 % |
+| tendance | M5 | −0,04 [−0,12 ; +0,03] | 479 | +0,07 [−0,07 ; +0,22] | 1,65 R | 3,63 R | 56 % | 43 % |
+| tendance | M10 | −0,06 [−0,15 ; +0,05] | 310 | +0,02 [−0,19 ; +0,23] | 2,64 R | 5,58 R | 68 % | 30 % |
+| tendance | M15 | −0,11 [−0,21 ; +0,00] | 244 | **−0,22 [−0,40 ; −0,02]** | 2,85 R | 6,11 R | 73 % | 24 % |
+
+**Lecture.** Plus le canal est rapide, plus les objectifs se rapprochent du
+stop (droite à 1,5 R en M5 contre 2,9 R en M15), plus il y a de gagnants et
+moins de sorties au stop. Surtout, **le canal M5 ne perd plus en tendance** :
+il s'adapte au lieu de lutter contre elle. En contrepartie, l'avantage mesuré
+quand le prix revient vers sa moyenne est un peu plus faible. **M5 devient le
+défaut** ; le backtest réel tranchera entre M5, M10 et M15.
+
 ## Ce qu'il faut faire maintenant
 
 1. Compiler l'EA, le lancer en testeur sur NAS100.s (ticks réels, 1 an ou plus),

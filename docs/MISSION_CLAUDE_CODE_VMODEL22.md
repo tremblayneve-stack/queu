@@ -45,8 +45,9 @@ M5, session de New York**, avec deux modes (`InpMode`).
 **Mode RETOUR AU CANAL (défaut, c'est l'idée de l'utilisateur)** — peu importe
 la tendance :
 
-1. Un canal de régression linéaire (clôtures M15, 160 bougies = échelon 8N de
-   la chaîne N/2N/4N/8N du moteur 2 de `QueuBreakoutEA`, bandes ± 2 dispersions).
+1. Un canal de régression linéaire (clôtures **M5** par défaut, 160 bougies =
+   échelon 8N de la chaîne N/2N/4N/8N du moteur 2 de `QueuBreakoutEA`, bandes
+   ± 2 dispersions). Le timeframe du canal est libre (`InpRegTF`) : M5, M10, M15…
 2. Prix qui clôture **sous** le canal + FVG (n'importe quel type) qui est
    **≥ 50 % sous le canal** (chemin A) **ou** que le prix travaille pendant
    qu'il est hors du canal (chemin B) → **setup ACHAT armé**. Inverse au-dessus
@@ -101,7 +102,9 @@ stratégie au **hasard** aux mêmes heures.
   un marché aléatoire (contrôle négatif), edge détecté quand il en existe un
   (tendances pour la continuation, retour à la moyenne pour le retour au canal).
 - **Mode retour** : 250 à 360 trades par an ; gagne si le prix revient vers sa
-  moyenne, **perd quand le marché tend** (−0,22 R par trade). La vraie
+  moyenne, **perd quand le marché tend** avec un canal M15 (−0,22 R par trade) ; avec le canal M5
+  (défaut), les objectifs sont plus proches et il ne perd plus en tendance
+  (détails : `docs/VModel22_resultats_simulation.md`). La vraie
   question pour le NAS100 est donc : revient-il plus souvent dans son canal
   qu'il ne s'en échappe ?
 - **Mode continuation** : très peu de trades (3 à 9 par an).
@@ -268,7 +271,8 @@ Range les CSV de chaque passe dans un dossier séparé du dépôt
 | A. **Retour au canal, signaux** | preset tel quel (`InpMode=0`) | **la passe principale** : idée de l'utilisateur ; le fichier shadow contient chaque retour dans le canal, avec ou sans FVG |
 | B. **Retour au canal, trading simulé** | `InpTradeEnabled=true` (testeur uniquement) | vrais trades avec gestion (TP droite / bande, BE, trailing) |
 | C. **Continuation, pour comparer** | `InpMode=1`, `InpRegFilterOn=false`, `InpYoungTouchConsumes=false` | l'ancienne logique, avec le maximum d'armements |
-| D. (si le temps le permet) **Canal H1** | passe A avec `InpRegTF=16385` (H1) | le canal M15 est un choix par défaut, pas une décision de l'utilisateur : vérifier si un canal plus lent change le verdict |
+| D. **Canal M10** | passe A avec `InpRegTF=10` | l'utilisateur hésite entre M5 et M10 : comparer |
+| E. (si le temps le permet) **Canal M15** | passe A avec `InpRegTF=15` | troisième point de comparaison ; en simulation, plus lent = objectifs plus loin et pertes en tendance |
 
 Pour chaque passe : supprimer les anciens CSV, lancer, déplacer les CSV.
 
@@ -291,7 +295,8 @@ But : prouver que l'EA fait exactement ce que fait la copie Python testée.
    ```powershell
    python tools/vmodel22_sim.py run --m1 resultats\NAS100_M1.csv --point <valeur> --mode signals --strategy revert --news "%APPDATA%\MetaQuotes\Terminal\Common\Files\VMODEL22_news.csv" --out resultats\sim_A
 
-   (`--strategy cont` pour comparer avec la passe C.)
+   (`--strategy cont` pour comparer avec la passe C ; `--reg-tf 10` ou
+   `--reg-tf 15` pour les passes D et E.)
    ```
 
 3. Comparer :

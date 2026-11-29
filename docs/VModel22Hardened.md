@@ -17,8 +17,9 @@ Instrument : **NAS100.s (PU Prime)**, graphique **M5**, magic `20261150`.
 
 ### Mode retour au canal, en détail
 
-1. **Le canal** : régression linéaire des clôtures sur `InpRegTF` (défaut M15),
-   échelon 8N de la chaîne N/2N/4N/8N (160 bougies, N = 20), bandes = droite ±
+1. **Le canal** : régression linéaire des clôtures sur `InpRegTF` (défaut
+   **M5** ; M10, M15 ou tout autre timeframe possible), échelon 8N de la chaîne
+   N/2N/4N/8N (160 bougies, N = 20, soit environ 13 h en M5), bandes = droite ±
    2 × dispersion. Un seul canal pour tout l'EA, ajusté sur les bougies déjà
    fermées et prolongé jusqu'à l'instant présent. Il est affiché dans le
    tableau de bord (bas, droite, haut, et position du prix).
@@ -206,7 +207,7 @@ le FVG reste neuf. Voir les résultats de simulation pour l'effet.
 |---|---|
 | `tools/vmodel22_sim.py` | Copie Python de la logique de l'EA. Tourne sur des bougies M1 exportées de MT5 ou synthétiques, écrit les mêmes trois CSV. `compare` mesure la concordance des décisions EA / simulateur. |
 | `tools/vmodel22_analyze.py` | Rapport : edge vs HASARD (apparié par heure), valeur de chaque filtre, variables prédictives (corrélation de rang, permutation, Bonferroni), balayage du seuil Local, découpages, taille d'échantillon nécessaire, trades, entonnoir. IC par bootstrap **par jour**. |
-| `tools/tests/test_vmodel22.py` | 43 tests : mode retour au canal, canal de régression, heure NY/DST, pivots, BOS/CHoCH, FVG, trades fictifs, gestion, absence de regard vers le futur, cohérence EA/simulateur (valeurs par défaut, colonnes, tirage HASARD, preset), analyseur, contrôles négatif et positif de bout en bout. |
+| `tools/tests/test_vmodel22.py` | 44 tests : mode retour au canal, canal de régression, heure NY/DST, pivots, BOS/CHoCH, FVG, trades fictifs, gestion, absence de regard vers le futur, cohérence EA/simulateur (valeurs par défaut, colonnes, tirage HASARD, preset), analyseur, contrôles négatif et positif de bout en bout. |
 
 ```
 python3 -m pytest tools/tests/test_vmodel22.py -q
