@@ -20,6 +20,14 @@ L'intervalle contient zéro : il n'y a pas d'avantage démontré. Ce n'est pas
 « un petit avantage » : c'est **aucun avantage mesurable**, avec assez de
 données pour l'affirmer.
 
+Quatre échelles de canal ont été essayées (M5, M10, M15, M30) et une recherche
+Optuna de 1 500 essais a balayé le seuil hors canal, l'échelle, les heures, le
+week-end, la plage de stop et le plafond de spread. **Aucune ne trouve mieux que
+le hasard.** L'optimisation donne, à deux décimales près, le même résultat sur
+les vraies données que sur des résultats mélangés au hasard : +0,127 R en
+apprentissage contre +0,124 pour le bruit pur, −0,066 R en validation contre
+−0,066. Le problème n'est pas le réglage, c'est l'absence de signal (§ 8 et § 9).
+
 ---
 
 ## 1. Ce qui a été fait, et ce qui n'a pas pu l'être
@@ -29,7 +37,8 @@ données pour l'affirmer.
 | Période | 2025.10.31 → 2026.10.30, soit 12 mois pleins |
 | Symbole | **BTCUSD** chez PU Prime (cote 7 jours sur 7) |
 | Mode de ticks | **Model=4, ticks réels** sur toutes les passes |
-| Passes | A, B, C, D, E et F (F ajoutée à la demande de l'utilisateur) |
+| Passes | A à H — F, G et H ajoutées à la demande de l'utilisateur |
+| Optimisation | Optuna, 1 500 essais, validation hors échantillon et 20 contrôles par permutation — voir § 9 |
 | Compilation | 0 erreur, 0 avertissement sur les 3 EA |
 | Tests Python | 61 tests passés, 16/16 fichiers structurellement corrects |
 | Parité EA ↔ simulateur | **100 %**, mais sur 27 jours seulement — voir § 6 |
@@ -163,15 +172,17 @@ observations, leur espérance (−0,199 R) ne se distingue pas du reste.
 | M5 (passe A) | 3 077 | +0,0004 R | −0,1084 R | +0,0077 R [−0,043 ; +0,058] |
 | M10 (passe D) | 2 119 | +0,0211 R | −0,0721 R | **+0,0459 R [−0,008 ; +0,102]** |
 
-Le canal M10 est systématiquement meilleur, et sa borne basse frôle zéro. Il
-passe même l'épreuve des deux moitiés avec un signe stable : **+0,036 R sur la
-première, +0,053 R sur la seconde.** C'est le seul candidat sérieux de toute la
-mission.
+Le canal M10 est meilleur que M5, sa borne basse frôle zéro, et il passe même
+l'épreuve des deux moitiés avec un signe stable. Sur ce seul tableau, c'était le
+candidat sérieux de la mission.
 
-Mais il échoue là où ça compte : **même en prenant son avantage pour acquis, il
-ne couvre pas le spread.** En brut le M10 rapporte +0,0211 R, soit 5,09 $ par
-trade. Le spread en coûte 17,03 $. Il faudrait un spread **trois fois plus
-faible, sous 5 $,** pour que ce canal soit rentable.
+**Il ne l'est plus. Voir le § 9 : prolonger la série en M15 et M30 détruit
+l'hypothèse.**
+
+Il échoue de toute façon là où ça compte : même en prenant son avantage pour
+acquis, **il ne couvre pas le spread**. En brut le M10 rapporte +0,0211 R, soit
+5,09 $ par trade, quand le spread en coûte 17,03 $. Il faudrait un spread trois
+fois plus faible pour que ce canal soit rentable.
 
 ### 4.5 — Quelles heures, quels jours ? Le week-end, et pas pour la raison attendue.
 
@@ -349,19 +360,138 @@ finit toujours au stop, au break-even ou au trailing.
 
 ---
 
-## 8. Recommandations
+## 8. L'avantage croît-il avec l'échelle du canal ? Non — et ça tue le M10
+
+Le M10 posait une question simple : si l'avantage augmente quand le canal
+s'élargit, c'est une structure ; s'il ne le fait pas, le M10 était le maximum
+d'un échantillon de bruit. Deux passes de plus, **canal M15 et canal M30**, y
+répondent.
+
+**Un piège d'abord, parce qu'il change la lecture.** Quand le canal s'élargit,
+le prix s'en écarte davantage avant de revenir, donc le stop est plus large,
+donc 1 R vaut plus de dollars, donc le spread **fixe** de 17 $ en représente une
+fraction plus petite. Une partie de l'« amélioration » du M10 n'était pas un
+meilleur signal, c'était de la dilution du spread : de M5 à M10, l'écart **net**
+gagne 0,038 R mais l'écart **brut** n'en gagne que 0,023. Presque la moitié de
+l'effet était mécanique. La question de structure se juge donc sur le **brut**.
+
+| Canal | Retours | 1 R | Spread / R | Écart brut (structure) | Écart net (rentabilité) |
+|---|---|---|---|---|---|
+| M5 | 3 077 | 217 $ | 8,1 % | −0,0139 [−0,064 ; +0,034] | +0,0077 [−0,042 ; +0,056] |
+| M10 | 2 119 | 241 $ | 7,4 % | +0,0086 [−0,045 ; +0,063] | +0,0459 [−0,007 ; +0,101] |
+| M15 | 1 828 | 261 $ | 6,8 % | −0,0159 [−0,073 ; +0,045] | +0,0310 [−0,028 ; +0,090] |
+| M30 | 1 423 | 253 $ | 7,0 % | **−0,0759 [−0,136 ; −0,013]** | −0,0280 [−0,091 ; +0,035] |
+
+**La série n'est pas ordonnée : −0,014 → +0,009 → −0,016 → −0,076.** Elle monte
+une fois, puis redescend deux fois, et finit par un écart **significativement
+négatif** en M30, seul intervalle de toute la mission à ne pas contenir zéro —
+du mauvais côté. Le M15 change même de signe entre les deux moitiés (+0,002 puis
+−0,037).
+
+C'est la signature du bruit : un avantage réel qui dépend de l'échelle progresse
+de façon ordonnée. Le +0,009 du M10 était le point haut d'une série qui oscille
+autour de zéro.
+
+**Correction explicite :** je recommandais au § 10 de creuser le M10 et de tester
+M15 et M30. Le test a été fait et il invalide la recommandation. Le M10 n'est pas
+une piste, c'était une bosse.
+
+Réserve de méthode : les quatre comparaisons partagent la même population de
+référence HASARD (17 218 entrées identiques d'une passe à l'autre). Leurs
+intervalles se recouvrent donc par construction et ne constituent pas quatre
+tests indépendants.
+
+---
+
+## 9. Optimisation Optuna : il n'y a rien à optimiser
+
+Demande de l'utilisateur : puisque rien n'est prometteur, faire chercher par
+Optuna le seuil « part du FVG hors canal » et l'échelle du canal.
+
+### Le protocole, parce que c'est lui qui rend le résultat exploitable
+
+L'écart brut mesuré vaut entre −0,076 et +0,009 R selon l'échelle, avec une
+erreur type d'environ 0,025 R. Dans ces conditions, balayer des centaines de
+configurations **trouvera toujours** des optima flatteurs : ce sont les maxima
+d'un échantillon de bruit. Une optimisation nue ne prouverait donc rien. Trois
+garde-fous :
+
+1. **L'optimisation tourne sur les trades fictifs**, pas sur des relances du
+   testeur : chaque retour est déjà mesuré avec sa part hors canal, son ATR, son
+   spread, son heure et son résultat sous une règle fixe. 1 500 essais en
+   quelques minutes au lieu de huit minutes par configuration.
+2. **Sélection sur la première moitié seulement.** La seconde n'est jamais vue
+   par Optuna.
+3. **Contrôle par permutation.** La même recherche, même échantillonneur, même
+   nombre d'essais, est relancée **20 fois** sur des jeux où les *résultats* ont
+   été mélangés au hasard entre les retours. Les caractéristiques gardent leur
+   distribution exacte, mais tout lien avec le résultat est détruit. Ça donne la
+   distribution du « meilleur résultat qu'une recherche de cette taille trouve
+   dans du bruit pur ».
+
+Espace de recherche : échelle du canal (M5/M10/M15/M30), seuil hors canal
+(0 à 100 par pas de 5), plage de stop en ATR, plafond de spread en % de 1 R,
+week-end, fenêtre horaire, unité de temps minimale du FVG.
+
+### Le résultat
+
+La meilleure configuration trouvée : canal M15, seuil 70 %, stop entre 1,9 et
+2,5 ATR, spread sous 11 % de 1 R, sans le week-end, sans fenêtre horaire.
+
+| | Apprentissage | Validation |
+|---|---|---|
+| **Recherche réelle** | **+0,1266 R** (214 retours) | **−0,0657 R** (182 retours) |
+| Bruit pur, médiane sur 20 relances | +0,1239 R | −0,0657 R |
+| Bruit pur, maximum | +0,3092 R | +0,1508 R |
+
+**10 des 20 recherches sur du bruit font aussi bien ou mieux hors échantillon.
+p ≈ 0,52.**
+
+Il faut s'arrêter sur la coïncidence des deux colonnes. La recherche réelle
+trouve +0,1266 R en apprentissage ; le bruit pur trouve +0,1239 R de médiane.
+En validation, la réelle donne −0,0657 R ; le bruit pur, −0,0657 R de médiane.
+**À deux décimales près, l'optimisation sur les vraies données et l'optimisation
+sur des résultats mélangés au hasard donnent le même chiffre.** L'optimisation
+ne mesure pas les données, elle mesure sa propre capacité à trouver des motifs.
+
+Et l'optimum réel ne survit pas : **+0,127 R en apprentissage, −0,066 R en
+validation.** Le signe se retourne. Il fait même moins bien hors échantillon que
+la moyenne de tous les retours M15 sans aucun réglage.
+
+### Ce qu'il faut en conclure
+
+Le problème n'est pas le réglage, c'est l'absence de signal. Aucun
+sous-ensemble des retours dans le canal — par seuil, par échelle, par heure, par
+jour, par plage de stop, par coût de spread — ne se comporte mieux que le hasard
+ne l'explique. Chercher plus longtemps ou dans un espace plus large ne changerait
+pas ça : ça produirait seulement des optima d'apparence plus belle et tout aussi
+creux.
+
+**Un défaut de ma première version du script, signalé pour la bonne lecture des
+journaux :** le minimum de 150 retours était appliqué *aussi* en validation, si
+bien que toutes les relances sur bruit renvoyaient le code de refus et que la
+distribution de référence était vide. Corrigé — le plancher ne vaut plus que
+pendant la sélection. Les chiffres ci-dessus viennent de la version corrigée,
+avec zéro essai en échec.
+
+---
+
+## 10. Recommandations
 
 1. **Ne pas faire tourner cette stratégie sur BTCUSD chez PU Prime.** Pas parce
    que l'idée est fausse, mais parce que le spread fixe de 17 $ est plus grand
    que tout avantage mesuré. C'est une conclusion sur le couple
    stratégie + courtier, pas sur l'intuition de départ.
 
-2. **La piste à creuser est le canal M10, et seulement avec un spread plus
-   faible.** C'est le seul réglage qui montre un signe stable sur deux moitiés
-   indépendantes (+0,036 puis +0,053 R). Il devient rentable sous environ 5 $ de
-   spread. Deux façons de vérifier : chercher un courtier ou un contrat BTC moins
-   cher, ou tester M15 et M30 pour voir si l'avantage continue de croître avec
-   l'échelle — s'il croît, ce n'est pas du bruit.
+2. **Il n'y a pas de piste de réglage.** Une version précédente de ce paragraphe
+   recommandait de creuser le canal M10, seul réglage à montrer un signe stable
+   sur deux moitiés. Le test a été fait : prolonger la série en M15 et M30 donne
+   −0,014 → +0,009 → −0,016 → −0,076, une série non ordonnée qui finit
+   significativement négative (§ 8). Et l'optimisation Optuna, avec validation
+   hors échantillon et contrôle par permutation, ne distingue pas les vraies
+   données de résultats mélangés au hasard (§ 9). **Le problème n'est pas le
+   réglage, c'est l'absence de signal.** Ne pas relancer d'optimisation sur ces
+   mêmes données : elle ne produira que des optima plus beaux et aussi creux.
 
 3. **Couper le week-end** (`InpTradeWeekend=false`). Réduit le coût, ne crée pas
    d'avantage.
@@ -373,29 +503,53 @@ finit toujours au stop, au break-even ou au trailing.
    réglage est sans effet. Si la question du seuil intéresse vraiment
    l'utilisateur, il faut la reposer avec `InpMRAllowPriceOutside=false`.
 
-6. **Ce qu'il reste à faire** : la parité sur 12 mois, qui demande l'historique
+6. **Si l'idée du retour à la moyenne tient à cœur, elle doit être reposée
+   ailleurs, pas réglée ici.** Trois directions, par ordre de coût décroissant
+   pour une chance de succès croissante : un instrument dont le spread ne mange
+   pas l'enjeu (le spread de 17 $ pèse 8 % de 1 R sur le BTC contre 1,5 % sur le
+   NAS100) ; une règle de sortie différente de +2,2 R / −1 R, puisque la mesure
+   actuelle teste le *couple* signal + sortie et qu'un signal faible peut survivre
+   à une sortie mieux adaptée ; ou un signal d'entrée qui ne soit pas le simple
+   franchissement du canal. Dans les trois cas, ce sont de nouvelles mesures, pas
+   des réglages de celle-ci.
+
+7. **Ce qu'il reste à faire** : la parité sur 12 mois, qui demande l'historique
    M1 complet (export par le Centre d'historique de MT5, ou un script MQL5 qui
-   écrit les bougies depuis le testeur) ; la confirmation visuelle du canal par
-   l'utilisateur ; et le test de M15 / M30 pour la piste 2.
+   écrit les bougies depuis le testeur) ; et la confirmation visuelle du canal par
+   l'utilisateur.
 
 ---
 
 ## Annexe — reproduire ces mesures
 
-Les trois outils écrits pour cette mission sont versionnés dans `tools/` :
+Les cinq outils écrits pour cette mission sont versionnés dans `tools/` :
 
 | Outil | Rôle |
 |---|---|
-| `tools/passes_btc.ps1` | lance les passes A à F (un `.set` par passe, garde-fous, récolte des CSV) |
+| `tools/passes_btc.ps1` | lance les passes A à H (un `.set` par passe, garde-fous, récolte des CSV) |
 | `tools/coeur.py` | la question principale : retours contre hasard, appariés par heure, avec IC par bootstrap |
+| `tools/echelle.py` | la série des échelles de canal, et le test « l'avantage est-il ordonné ? » |
+| `tools/optimise.py` | la recherche Optuna, sa validation hors échantillon et ses contrôles par permutation |
 | `tools/export_tranches.py` | export M1 par tranches mensuelles, parce qu'une demande d'un an revient tronquée sans erreur |
 
 ```powershell
-# Les six passes, 12 mois, ticks reels
-& '.\tools\passes_btc.ps1' -Passes 'A','B','C','D','E','F' -Du '2025.11.01' -Au '2026.10.31'
+# Les huit passes, 12 mois, ticks reels
+& '.\tools\passes_btc.ps1' -Passes 'A','B','C','D','E','F','G','H' -Du '2025.11.01' -Au '2026.10.31'
+```
 
+```powershell
 # La question principale, sur une passe
 python tools\coeur.py <dossier de la passe>\VMBTC_shadow.csv "PASSE A"
+```
+
+```powershell
+# La serie des echelles de canal
+python tools\echelle.py M5=<passe A>\VMBTC_shadow.csv M10=<passe D>\VMBTC_shadow.csv M15=<passe G>\VMBTC_shadow.csv M30=<passe H>\VMBTC_shadow.csv
+```
+
+```powershell
+# L'optimisation et ses controles (environ 12 minutes ; journal dans resultats\optuna_journal.txt)
+python tools\optimise.py
 ```
 
 `passes_btc.ps1` prend l'installation MT5 en paramètre (`-Install`, par défaut

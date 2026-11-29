@@ -49,6 +49,15 @@ $Surcharges = @{
   # ainsi reintegres est mesuree nette. Demande explicite de l'utilisateur le
   # 2026.11.29. Aucune regle de risque n'est touchee.
   'F' = @('InpMaxSpreadSLPct=100.0', 'InpTradeEnabled=true')
+  # Passes G et H : l'avantage du canal sur la reference aleatoire a augmente
+  # en passant de M5 (+0.008 R) a M10 (+0.046 R). Deux lectures possibles :
+  # soit une structure qui se renforce avec l'echelle du canal, soit du bruit
+  # qui a bien voulu pointer dans ce sens une fois. La seule facon de trancher
+  # est de prolonger la serie : si l'avantage continue de croitre de facon
+  # ordonnee en M15 puis M30, c'est une structure ; s'il repart dans tous les
+  # sens, c'etait du bruit. Demande de l'utilisateur le 2026.11.29.
+  'G' = @('InpRegTF=15')
+  'H' = @('InpRegTF=30')
 }
 $Libelle = @{
   'A' = 'reference, mode signaux'
@@ -57,6 +66,8 @@ $Libelle = @{
   'D' = 'canal M10'
   'E' = 'chemin A seul'
   'F' = 'filtre spread/SL coupe, trading simule'
+  'G' = 'canal M15'
+  'H' = 'canal M30'
 }
 
 # -- garde-fous : ne jamais lancer a l'aveugle --
