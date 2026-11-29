@@ -753,9 +753,24 @@ void SavePos()
       GVS("p_s" + g_tfName[i], g_pos.sTF[i]);
   }
 
+// Le fichier de contexte vit dans le dossier COMMUN, partage par toutes les
+// instances du terminal : le testeur et le graphique en direct ecrivent donc au
+// MEME endroit des que le prefixe et le magic coincident. Un simple backtest
+// lance avec le preset de production ecrasait, ou supprimait, le contexte de la
+// position ouverte en direct. Le garde ne couvrait que l'optimisation.
+// Mesure du 2026.11.29 : les journaux VMODEL22_trades.csv et
+// VMODEL22_decisions.csv du dossier commun contenaient 23 mois de lignes de
+// backtest melangees aux lignes reelles, et VMODEL22_ctx_20261150.txt avait
+// disparu, supprime par une cellule de la batterie de tests.
+// L'etat partage n'appartient qu'a l'execution en direct.
+bool EtatPartageAutorise()
+  {
+   return !MQLInfoInteger(MQL_OPTIMIZATION) && !MQLInfoInteger(MQL_TESTER);
+  }
+
 void SaveCtx()
   {
-   if(MQLInfoInteger(MQL_OPTIMIZATION))
+   if(!EtatPartageAutorise())
       return;
    int h = FileOpen(g_fileCtx, FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
    if(h == INVALID_HANDLE)
@@ -771,6 +786,8 @@ void LoadCtx()
    g_pos.fvg    = "?";
    g_pos.confs  = "?";
    g_pos.tp3src = "?";
+   if(!EtatPartageAutorise())
+      return;
    if(!FileIsExist(g_fileCtx, FILE_COMMON))
       return;
    int h = FileOpen(g_fileCtx, FILE_READ | FILE_TXT | FILE_ANSI | FILE_COMMON);
@@ -817,7 +834,7 @@ void ResetPos()
 void ClearPosPersist()
   {
    GlobalVariablesDeleteAll(GVN("p_"));
-   if(!MQLInfoInteger(MQL_OPTIMIZATION) && FileIsExist(g_fileCtx, FILE_COMMON))
+   if(EtatPartageAutorise() && FileIsExist(g_fileCtx, FILE_COMMON))
       FileDelete(g_fileCtx, FILE_COMMON);
   }
 
