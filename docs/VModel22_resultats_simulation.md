@@ -135,6 +135,22 @@ il s'adapte au lieu de lutter contre elle. En contrepartie, l'avantage mesuré
 quand le prix revient vers sa moyenne est un peu plus faible. **M5 devient le
 défaut** ; le backtest réel tranchera entre M5, M10 et M15.
 
+## Version or (VModelGold.mq5)
+
+365 jours d'or synthétique (environ 4 000 $, 5 j / 7, fermeture 16:25 NY),
+canal M5, distances en ATR, tous les FVG.
+
+| Monde | Retours − HASARD (R brut, IC 95 %) | Trades / an | Gagnants | Espérance des trades (IC 95 %) |
+|---|---|---|---|---|
+| Marché aléatoire | +0,00 [−0,06 ; +0,08] | 944 | 41 % | −0,00 R [−0,08 ; +0,09] |
+| Le prix revient vers sa moyenne | **+0,09 [+0,04 ; +0,16]** | 999 | 47 % | +0,04 R [−0,03 ; +0,13] |
+| Tendances | +0,00 [−0,06 ; +0,07] | 907 | 38 % | +0,00 R [−0,11 ; +0,09] |
+
+Calibration sur 8 années aléatoires : écart moyen avec le HASARD −0,011 ±
+0,009 R, soit aucun biais. Comme pour le BTC, presque chaque sortie du canal a
+un FVG (15 à 77 retours `SANS_FVG` par an). La mesure de l'avantage marche ;
+seul l'historique réel de l'or dira s'il existe.
+
 ## Ce qu'il faut faire maintenant
 
 1. Compiler l'EA, le lancer en testeur sur NAS100.s (ticks réels, 1 an ou plus),

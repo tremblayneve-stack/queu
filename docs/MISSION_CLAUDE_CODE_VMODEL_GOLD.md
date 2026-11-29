@@ -117,6 +117,10 @@ comparer « au moins 50 % » et « 100 % » sans relancer de test. La passe C
 ### Ce que les simulations ont déjà montré (données synthétiques)
 
 Pour l'or : voir `docs/VModel22_resultats_simulation.md`, section « Version or ».
+En bref, sur l'or synthétique : environ 950 trades par an ; aucun faux avantage
+sur un marché aléatoire (calibration sur 8 années : −0,011 ± 0,009 R) ;
+avantage détecté quand le prix revient vers sa moyenne (+0,09 R) ; pas de perte
+en tendance avec le canal M5.
 Pour mémoire, sur le BTC synthétique :
 
 - La méthode de mesure est fiable sur le BTC : 1 fausse alerte sur 12 périodes
