@@ -803,5 +803,221 @@ class TestGold(unittest.TestCase):
         self.assertTrue(all(r[vs.TRADE_HEADER.split(";").index("sortie")] != "" for r in sim.rows_trade))
 
 
+# ==========================================================================
+# Egalite logique des trois EA V MODEL
+#
+# CLAUDE.md exige que les EA NAS100, BTC et or restent "identiques en logique".
+# Jusqu'ici RIEN ne le verifiait : le report d'une modification d'un fichier
+# vers les deux autres reposait sur la memoire de celui qui editait. Un oubli
+# n'aurait ete vu qu'en comparant des resultats de backtest, c'est-a-dire
+# trop tard. Le seul controle existant comparait l'or au BTC ligne par ligne
+# (TestGold.test_same_logic_as_btc_except_asset_settings) ; la paire NAS100 /
+# BTC n'etait pas couverte, et c'est la paire qui diverge le plus.
+#
+# COMMENT CE TEST S'Y PREND
+#
+# Comparer les fichiers entiers ne marche pas : le NAS100 declare en "input"
+# ce que le BTC fige en "const", les valeurs par defaut different par actif,
+# et les en-tetes decrivent des strategies formulees differemment. Ces
+# differences sont voulues et deja couvertes ailleurs (test_defaults_match*).
+#
+# On compare donc ce qui porte la LOGIQUE : le corps de chaque fonction, et
+# les declarations de structures et d'enumerations. Seule normalisation :
+# l'etiquette des journaux ([VM22] / [VMBTC] / [VMGOLD]), qui n'est qu'un
+# prefixe d'affichage. Les commentaires, eux, comptent : les trois fichiers
+# sont maintenus comme des copies, et un commentaire qui ne suit pas est le
+# premier signe qu'une modification n'a ete reportee qu'a moitie.
+#
+# Les fonctions autorisees a differer sont listees nommement dans
+# DEROGATIONS, avec la raison. La liste est verifiee DANS LES DEUX SENS :
+#   - aucune fonction hors liste ne peut differer ;
+#   - toute fonction de la liste doit reellement differer quelque part.
+# Le second point empeche la liste de pourrir : on ne peut pas y laisser une
+# entree devenue inutile, ni l'elargir "au cas ou".
+# ==========================================================================
+
+EA_TRAIL = os.path.join(ROOT, "MQL5", "Experts", "Queu", "VModelBTC_Trail.mq5")
+
+# Signature de fonction en colonne 0. On exclut les declarations de variables
+# (input / const / extern / static) et les directives.
+RE_SIGNATURE = re.compile(r"^(?:[A-Za-z_]\w*\s+)+[&*]?\s*(\w+)\s*\(")
+RE_ETIQUETTE = re.compile(r"\[VM(?:22|BTC|BTCTRAIL|GOLD)\]")
+RE_BLOC_TYPE = re.compile(r"^(?:struct|enum)\s+(\w+)", re.M)
+
+
+def ea_fonctions(src):
+    """Corps de chaque fonction de niveau 0, etiquette de journal neutralisee.
+
+    Le projet ecrit ses fonctions en style Allman avec deux espaces
+    d'indentation : signature en colonne 0, puis '  {' ... '  }'. Les
+    fonctions courtes tiennent sur la ligne de signature."""
+    lignes = src.splitlines()
+    out, i = {}, 0
+    while i < len(lignes):
+        L = lignes[i]
+        m = RE_SIGNATURE.match(L)
+        if m and not L.startswith(("input", "const", "extern", "static", "#", "//")):
+            nom = m.group(1)
+            if "{" in L and L.rstrip().endswith("}"):
+                out[nom] = [RE_ETIQUETTE.sub("[TAG]", L)]
+                i += 1
+                continue
+            j = i + 1
+            while j < len(lignes) and j <= i + 4 and lignes[j].strip() == "":
+                j += 1
+            if j < len(lignes) and lignes[j].rstrip() == "  {":
+                k = j + 1
+                while k < len(lignes) and lignes[k].rstrip() != "  }":
+                    k += 1
+                if k < len(lignes):
+                    out[nom] = [RE_ETIQUETTE.sub("[TAG]", x) for x in lignes[i:k + 1]]
+                    i = k + 1
+                    continue
+        i += 1
+    return out
+
+
+def ea_types(src):
+    """Corps de chaque struct et enum de niveau 0."""
+    lignes = src.splitlines()
+    out, i = {}, 0
+    while i < len(lignes):
+        m = RE_BLOC_TYPE.match(lignes[i])
+        if m:
+            j = i
+            while j < len(lignes) and not lignes[j].rstrip().endswith("};"):
+                j += 1
+            out[m.group(1)] = lignes[i:j + 1]
+            i = j + 1
+        else:
+            i += 1
+    return out
+
+
+# Les seules fonctions qui ont le DROIT de differer d'un EA a l'autre, et
+# pourquoi. Toute autre divergence est une modification non reportee.
+DEROGATIONS = {
+    "IP": "unite des distances : points d'indice sur NAS100, multiples de l'ATR M5 sur BTC et or",
+    "GVN": "prefixe des variables globales, pour que les trois EA ne se melangent pas en memoire",
+    "ParamHash": "l'empreinte des parametres inclut les reglages propres a l'actif",
+    "OnInit": "controle du symbole attendu et message de demarrage",
+    "InEntryWindow": "fenetre horaire et week-end : BTC 24 h / 7 j, or sessions Londres et New York, NAS100 cash",
+    "InForceCloseZone": "fermeture forcee quotidienne : active sur NAS100 et or, jamais sur BTC",
+    "ComputeSL": "libelle du refus seulement : 'pts' sur NAS100, 'ATR = x $' sur BTC et or",
+    "UpdateDashboard": "affichage seulement : unites et mode fige sur BTC et or",
+}
+
+# Fonctions dont l'identite est le coeur de la garantie : si l'une d'elles
+# divergeait, les trois EA ne prendraient plus les memes decisions. On les
+# nomme explicitement plutot que de se reposer sur "tout le reste", pour que
+# la garantie se lise sans avoir a deduire ce qui n'est pas dans DEROGATIONS.
+FONCTIONS_COEUR = (
+    # decision d'entree et d'armement
+    "TryEntry", "EvaluateArm", "ProcessRevertOnM5", "ProcessSetupOnM5", "FindRevertFVG",
+    "CheckConfirmations", "RefuseEntry",
+    # canal de regression
+    "RegFit", "RegChannelAt", "RegChannelOutside", "RegOutsideForSide", "RegPeriod",
+    # FVG et structure
+    "DetectFVG", "ApplyBarToFVG", "ProcessFVGsOnM5", "ComputeStructure", "IsArmTF",
+    # taille de position, risque, gestion et trades fictifs
+    "ComputeLot", "CheckRiskGate", "CheckDailyLoss", "ManagePosition", "LevelReached",
+    "AddRevertShadow", "RevertShadowRaw", "UpdateShadows", "OnTick", "OnNewM5Bar",
+)
+
+
+class TestEgaliteDesTroisEA(unittest.TestCase):
+    EA_FRERES = (("NAS100", EA), ("BTC", EA_BTC), ("GOLD", EA_GOLD))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.src = {}
+        for nom, chemin in cls.EA_FRERES:
+            with open(chemin, encoding="latin-1") as f:
+                cls.src[nom] = f.read()
+        cls.fn = {n: ea_fonctions(s) for n, s in cls.src.items()}
+        cls.ty = {n: ea_types(s) for n, s in cls.src.items()}
+
+    def paires(self):
+        noms = [n for n, _ in self.EA_FRERES]
+        return [(a, b) for i, a in enumerate(noms) for b in noms[i + 1:]]
+
+    def test_extracteur_voit_bien_le_fichier(self):
+        # Garde-fou indispensable : un extracteur qui ne trouve rien rendrait
+        # tous les tests suivants verts sans rien comparer.
+        for nom, _ in self.EA_FRERES:
+            self.assertGreater(len(self.fn[nom]), 120, nom)
+            self.assertGreater(len(self.ty[nom]), 10, nom)
+            dedans = sum(len(c) for c in self.fn[nom].values())
+            total = len(self.src[nom].splitlines())
+            self.assertGreater(dedans / total, 0.70,
+                               "%s : seulement %d lignes sur %d dans une fonction" % (nom, dedans, total))
+            for cle in FONCTIONS_COEUR:
+                self.assertIn(cle, self.fn[nom], "%s : fonction %s introuvable" % (nom, cle))
+
+    def test_memes_fonctions(self):
+        for a, b in self.paires():
+            self.assertEqual(sorted(self.fn[a]), sorted(self.fn[b]),
+                             "fonctions presentes dans un seul des deux EA (%s / %s)" % (a, b))
+
+    def test_memes_structures_et_enumerations(self):
+        # Aucune derogation ici : les structures portent l'etat de la strategie.
+        for a, b in self.paires():
+            self.assertEqual(sorted(self.ty[a]), sorted(self.ty[b]), "%s / %s" % (a, b))
+            for k in self.ty[a]:
+                self.assertEqual(self.ty[a][k], self.ty[b][k],
+                                 "structure %s differente entre %s et %s" % (k, a, b))
+
+    def test_aucune_divergence_hors_derogations(self):
+        for a, b in self.paires():
+            fautifs = sorted(k for k in self.fn[a]
+                             if k not in DEROGATIONS and self.fn[a][k] != self.fn[b][k])
+            self.assertEqual(fautifs, [], "%s / %s : modification non reportee dans %s" % (a, b, fautifs))
+
+    def test_fonctions_coeur_identiques(self):
+        for cle in FONCTIONS_COEUR:
+            self.assertNotIn(cle, DEROGATIONS, "%s ne peut pas etre une derogation" % cle)
+            for a, b in self.paires():
+                self.assertEqual(self.fn[a][cle], self.fn[b][cle],
+                                 "%s differe entre %s et %s" % (cle, a, b))
+
+    def test_derogations_minimales(self):
+        # Chaque derogation doit servir : sinon elle masque une regle plus
+        # stricte que le code respecte deja.
+        utiles = set()
+        for a, b in self.paires():
+            utiles |= {k for k in self.fn[a] if self.fn[a][k] != self.fn[b][k]}
+        self.assertEqual(sorted(utiles), sorted(DEROGATIONS),
+                         "derogations inutiles : %s" % sorted(set(DEROGATIONS) - utiles))
+
+    def test_detecte_une_vraie_divergence(self):
+        # Controle positif : le test precedent doit ECHOUER si on modifie la
+        # logique d'un seul EA. Sans ce controle, un extracteur casse ou une
+        # comparaison trop permissive passerait inapercue.
+        for cible in ("TryEntry", "ManagePosition", "ComputeLot", "RegFit", "AddRevertShadow"):
+            modifie = dict(self.fn["BTC"])
+            corps = list(modifie[cible])
+            pose = next(i for i, l in enumerate(corps) if l.rstrip() == "  {")
+            corps.insert(pose + 1, "   if(SpreadPrice() > 0) return(false);   // divergence injectee")
+            modifie[cible] = corps
+            fautifs = [k for k in self.fn["NAS100"]
+                       if k not in DEROGATIONS and self.fn["NAS100"][k] != modifie[k]]
+            self.assertIn(cible, fautifs, "une divergence dans %s n'est pas detectee" % cible)
+
+    def test_variante_trail_ne_change_que_la_sortie(self):
+        # VModelBTC_Trail est une variante assumee, pas un quatrieme frere :
+        # elle remplace les objectifs par un stop suiveur. Ce test prouve que
+        # la difference se limite a la sortie -- donc que la comparaison des
+        # resultats avec VModelBTC mesure bien l'effet de la sortie seule.
+        with open(EA_TRAIL, encoding="latin-1") as f:
+            trail = ea_fonctions(f.read())
+        btc = self.fn["BTC"]
+        self.assertEqual(sorted(set(trail) - set(btc)), ["TrailParCloture"])
+        self.assertEqual(sorted(set(btc) - set(trail)), [])
+        differents = sorted(k for k in btc if btc[k] != trail[k])
+        self.assertEqual(differents, ["ManagePosition"],
+                         "la variante trailing touche autre chose que la sortie : %s" % differents)
+        self.assertEqual(btc["TryEntry"], trail["TryEntry"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

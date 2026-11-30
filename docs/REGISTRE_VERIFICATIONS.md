@@ -118,15 +118,45 @@ compilateur ne voit. C'est exactement le genre de garde-fou qui manque ailleurs
 dans ce projet — par exemple rien ne vérifie que les trois EA restent identiques
 en logique, alors que le `CLAUDE.md` l'exige.
 
-## 5. Ce qui reste à prouver, par ordre d'importance
+## 5. L'égalité logique des trois EA
 
-1. **L'isolation `BT_` de bout en bout** — une passe du testeur avec le préfixe de
-   production, et vérifier qu'aucun fichier du direct n'est touché. C'est le
-   correctif qui protège le robot en production.
-2. **Le chargement du nouveau `VM22_live.set` par MetaTrader** — avec une copie
-   de la v2.2 dans Demo3, sans toucher au robot en direct.
-3. **Le comportement de `VModelBTC_Trail`** — l'exécuter, puis contrôler ligne
-   par ligne que chaque mouvement du stop correspond à une clôture en progrès.
-4. **La grille complète et son contrôle par permutation.**
-5. **La recompilation de `VModelBTC` du dépôt**, une fois la grille terminée.
-6. **La parité sur 12 mois**, qui demande l'historique M1 complet.
+`CLAUDE.md` exige que les EA NAS100, BTC et or restent « identiques en logique ».
+Rien ne le vérifiait pour la paire NAS100 / BTC — la plus exposée. Le report
+d'une modification reposait sur ma mémoire, et un oubli ne se serait vu qu'en
+comparant des résultats de backtest, trop tard.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Les trois EA déclarent les **mêmes 135 fonctions**, aucune en plus ni en moins | **PROUVÉ** | `TestEgaliteDesTroisEA::test_memes_fonctions`, sur les 3 paires |
+| Les **12 structures et énumérations** sont identiques au caractère près dans les trois | **PROUVÉ** | `test_memes_structures_et_enumerations`, sans aucune dérogation |
+| Sur 135 fonctions, **127 sont identiques au caractère près** entre NAS100 et BTC, 132 entre BTC et or | **PROUVÉ** | mesuré ; seule l'étiquette de journal (`[VM22]` / `[VMBTC]` / `[VMGOLD]`) est neutralisée |
+| `TryEntry`, 162 lignes — **toute la décision d'entrée** — est identique dans les trois | **PROUVÉ** | `test_fonctions_coeur_identiques` : 27 fonctions nommées (entrée, armement, canal, FVG, risque, gestion, trades fictifs) comparées une à une |
+| Les 8 fonctions qui diffèrent diffèrent **pour une raison d'actif**, pas par oubli | **PROUVÉ** | `DEROGATIONS` les nomme avec le motif : `IP` (unité), `GVN` (préfixe mémoire), `ParamHash`, `OnInit` (symbole attendu), `InEntryWindow`, `InForceCloseZone`, `ComputeSL` et `UpdateDashboard` (libellés d'affichage seulement) |
+| La liste de dérogations ne peut pas **pourrir** | **PROUVÉ** | `test_derogations_minimales` : une entrée qui ne sert plus fait échouer la suite. On ne peut ni élargir la liste « au cas où », ni y laisser un résidu |
+| L'extracteur **voit vraiment** le fichier | **PROUVÉ** | `test_extracteur_voit_bien_le_fichier` : > 120 fonctions, > 10 types, > 70 % des lignes dans une fonction, et les 27 fonctions cœur retrouvées nommément. Sans ce garde-fou, un extracteur cassé rendrait tous les autres tests verts sans rien comparer |
+| Le test **échoue** sur une vraie divergence | **PROUVÉ** | `tools/mutation_egalite_ea.py` : 5 mutations écrites sur le disque, une à la fois, suite relancée à chaque fois. **5 / 5 conformes.** Logique d'entrée modifiée dans le BTC seul → rouge ; fonction ajoutée d'un seul côté → rouge ; champ de structure changé dans l'or → rouge ; **commentaire non reporté → rouge** ; étiquette de journal seule → reste vert. Fichiers restaurés au caractère près, suite de nouveau verte |
+| `VModelBTC_Trail` ne change **que la sortie** | **PROUVÉ** | `test_variante_trail_ne_change_que_la_sortie` : une fonction ajoutée (`TrailParCloture`), une modifiée (`ManagePosition`), et **les 134 autres identiques au caractère près**, `TryEntry` comprise. La comparaison appariée du § 2 mesure donc bien l'effet de la sortie seule |
+
+Ce que ce test ne couvre pas, et pourquoi : les lignes `input` / `const` et
+leurs valeurs par défaut, qui doivent différer par actif et sont déjà couvertes
+par `test_defaults_match_simulator` pour chacun des trois ; et les
+en-têtes de commentaire, qui décrivent la même stratégie en d'autres mots.
+
+Ce que ce test coûte : les commentaires **comptent** dans la comparaison. Une
+correction de typo dans un commentaire partagé doit être reportée dans les trois
+fichiers. C'est volontaire — les trois sont maintenus comme des copies, et un
+commentaire qui ne suit pas est le premier signe d'un report fait à moitié.
+
+---
+
+## 6. Ce qui reste à prouver
+
+1. **La parité EA ↔ simulateur sur 12 mois**, qui demande l'historique M1
+   complet. Le flux de graphiques du courtier ne sert BTCUSD M1 que depuis le
+   21 septembre 2026 ; il faudrait un script MQL5 qui vide les bougies depuis
+   l'intérieur du testeur.
+2. **Le swap réellement mesuré** plutôt qu'estimé : ajouter une colonne swap au
+   journal des trades, ou dépouiller l'historique des deals du testeur.
+3. **Le chargement effectif du `VM22_live.set` corrigé par le robot en direct**,
+   qui n'aura lieu qu'à son prochain redémarrage. Vérifié chargeable sur une
+   copie dans Demo3, pas encore sur l'instance en production.
