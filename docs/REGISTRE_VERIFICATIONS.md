@@ -402,15 +402,61 @@ par l'utilisateur, sur un instrument retenu parmi trois.
 
 ---
 
-## 9. Ce qui reste à prouver
+## 9. Confirmation du signal sur 3,5 ans, et la mise en demo
 
-1. **Le signal de retour à la moyenne du BTC sur une fenêtre plus longue** que
-   cinq mois, et sur un historique qui n'a pas servi à le trouver. C'est la
-   seule piste positive de la mission ; elle mérite d'être confirmée avant toute
-   autre chose.
-2. **Le coût réel chez d'autres courtiers** : le signal ne devient exploitable
-   que si le spread BTC tombe à quelques dollars.
-3. **La parité EA ↔ simulateur sur 12 mois**, qui demande l'historique M1 complet.
-4. **Le swap réellement mesuré** plutôt qu'estimé.
-5. **Le chargement effectif du `VM22_live.set` corrigé par le robot en direct**,
-   au prochain redémarrage.
+### 9.1 Le signal est CONFIRME, et mon chiffre etait gonfle
+
+Meme signal, meme regle, aucun reglage retouche, sur **janvier 2023 - juillet
+2026** : 356 712 bougies M5, **38 684 entrees**, periode qui n'a joue aucun role
+dans la decouverte.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L'avantage brut du signal est **reel** | **CONFIRME** | ecart **+0,0431 R, IC [+0,0242 ; +0,0620], p = 0,00020** sur 38 684 entrees hors echantillon |
+| Il ne vient pas d'une seule periode | **CONFIRME** | **6 des 7 semestres** ont un ecart positif (le hasard en donnerait 3 ou 4). Deux semestres significatifs a eux seuls : 2025-S2 p = 0,0012, 2026-S1 p = 0,0022 |
+| Mon chiffre de +0,1048 R etait **gonfle par la selection** | **CORRECTION** | le signal avait ete choisi parmi 33 cellules sur cinq mois. Hors echantillon il vaut **+0,0431 R**, soit **2,4 fois moins**. C'est l'estimation honnete ; celle de la fenetre de decouverte ne doit plus etre citee |
+| Le signal rapporte de l'argent | **PROUVE QUE NON, et de loin** | niveau net absolu **-0,1798 R, IC [-0,1949 ; -0,1642]** sur 3,5 ans. L'avantage brut (+0,043) est **5,7 fois plus petit** que le cout (0,246 R de moyenne) |
+| Le cout n'est pas une anomalie recente | **PROUVE** | spread en part de 1 R par semestre : 45,6 % (2023-S1), 30,0 %, 11,9 %, 10,3 %, 11,0 %, 13,0 %, **15,1 % (2026-S1)**. Jamais sous 10 % en 3,5 ans |
+| Cible chiffree pour que ce soit exploitable | **ESTIMATION** | il faudrait un cout sous 0,043 R, donc un spread d'environ **3 $ au lieu de 16,9 $**. Valable a avantage brut inchange : un ordre de grandeur, pas une promesse |
+
+### 9.2 L'EA, et sa parite verifiee avant tout usage
+
+`MQL5/Experts/Queu/BtcRetourMoyenne.mq5`, fichier neuf de ~480 lignes (forker
+3 500 lignes pour une regle a deux parametres aurait ete une faute). Compile
+0 erreur 0 avertissement. Refuse de demarrer sur un compte reel
+(`ACCOUNT_TRADE_MODE`), ordres desactives par defaut, magic / prefixe /
+memoire distincts, isolation `BT_` du testeur.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L'EA execute **exactement** la regle mesuree | **PROUVE** | passe de parite, memes dates : **4 836 evenements communs sur 4 865, soit 99,40 %**, et **zero desaccord de sens**. Des 29 manquants, **27 sont dans les 4 derniers jours** (bord de fenetre) ; les 2 restants tombent le 1er novembre 2026, jour de bascule d'heure d'ete |
+| Le dimensionnement du stop de l'EA est le bon | **PROUVE** | 3 856 refus `SPREAD_SL` sur 4 838 declenchements, soit **79,7 %** — le meme taux que le filtre a 12 % cote Python (79 %) |
+| Le stop est au plancher presque toujours | **RAPPEL** | 91 % des entrees. La regle reelle est « stop 1,0 x ATR M5, objectif 2,2 x ATR » |
+
+### 9.3 Mon erreur du jour, et le blocage qu'elle a revele
+
+| Erreur | Ce qui l'a rattrapee |
+|---|---|
+| J'ai lance `C:\MT5_Demo4` en la croyant inoccupee, sur deux indices **tous les deux faux** : aucun processus en cours, et un `accounts.dat` present. Son profil contenait **cinq EA** (CANAL_FIBO sur or et BTC, ORB_Fakeout_Quant sur NAS100, NAS100ft, SP500ft), que le lancement a tous demarres | la lecture du journal, 80 s plus tard. **Aucun degat** : le compte enregistre (700140960) est **invalide**, le terminal n'a jamais pu se connecter, aucun ordre n'est parti, et `AllowLiveTrading` de mon `.ini` n'a rien ecrit dans les fichiers de configuration. Mais c'est de la chance, pas de la methode |
+| Mon premier detecteur d'EA dans les profils annoncait « aucun EA » pour Demo4, dont je venais de voir les cinq | les noms sont en **UTF-16** dans les `.chr`, je les cherchais en ASCII. `tools/profils_ea.py` se **valide maintenant sur un cas positif connu** et sort en erreur s'il ne retrouve pas CANAL_FIBO dans Demo4 |
+
+Ce que le detecteur corrige a revele, et qui est plus important que mon erreur :
+
+| Constat | Statut | Preuve |
+|---|---|---|
+| `C:\MT5_Demo3`, ou j'ai lance **10 demarrages de terminal** aujourd'hui pour les backtests, contient **5 EA** dans son profil actif | **PROUVE** | `ORB_Nuage_v13`, `ORB_Fakeout_Quant_v13`, `CANAL_SCALP_GRID_V2` x2. Ils demarrent a chaque lancement du terminal |
+| Ces EA ont **trade** pendant mes passes | **PROUVE** | **13 ordres reussis** (6 aller-retours a 0,01 lot) sur le compte demo 700140410. Ce sont les EA de l'utilisateur, avec le trading deja autorise sur ce terminal : ils partent a chaque demarrage, de ma main ou de la sienne. Effet financier nul (compte demo, 0,01 lot) |
+| **Aucun compte demo n'a de marge libre** | **PROUVE** | **29 120 ordres refuses `[No money]`** sur 700140410 aujourd'hui. 700140960 (Demo4) est invalide. 700140399 (Demo2) fait tourner la production. C'est un **blocage reel** pour la mise en demo, et c'est exactement ce que l'utilisateur signalait en disant « no money sur le demo » — ma reponse d'alors portait sur le depot virtuel du testeur, correcte pour les backtests, mais a cote de ce qu'il decrivait |
+
+---
+
+## 10. Ce qui reste a prouver
+
+1. **Le glissement reel**, seule inconnue que l'historique ne peut pas donner.
+   Bloque : il faut un compte demo avec de la marge libre.
+2. **Le cout chez d'autres courtiers** : le signal ne devient exploitable que
+   sous ~3 $ de spread BTC.
+3. **La parite EA / simulateur sur 12 mois**, qui demande l'historique M1 complet.
+4. **Le swap reellement mesure** plutot qu'estime.
+5. **Le chargement effectif du `VM22_live.set` corrige par le robot en direct**,
+   au prochain redemarrage.
