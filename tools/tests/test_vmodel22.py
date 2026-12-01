@@ -841,7 +841,7 @@ EA_TRAIL = os.path.join(ROOT, "MQL5", "Experts", "Queu", "VModelBTC_Trail.mq5")
 # Signature de fonction en colonne 0. On exclut les declarations de variables
 # (input / const / extern / static) et les directives.
 RE_SIGNATURE = re.compile(r"^(?:[A-Za-z_]\w*\s+)+[&*]?\s*(\w+)\s*\(")
-RE_ETIQUETTE = re.compile(r"\[VM(?:22|BTC|BTCTRAIL|GOLD)\]")
+RE_ETIQUETTE = re.compile(r"\[VM(?:22TRAIL|22|BTCTRAIL|BTC|GOLD)\]")
 RE_BLOC_TYPE = re.compile(r"^(?:struct|enum)\s+(\w+)", re.M)
 
 
@@ -1002,6 +1002,27 @@ class TestEgaliteDesTroisEA(unittest.TestCase):
             fautifs = [k for k in self.fn["NAS100"]
                        if k not in DEROGATIONS and self.fn["NAS100"][k] != modifie[k]]
             self.assertIn(cible, fautifs, "une divergence dans %s n'est pas detectee" % cible)
+
+    def test_variante_trail_nas100_est_le_meme_patch(self):
+        # Le trailing a d abord ete mesure sur le BTC. Pour que la comparaison
+        # NAS100 / BTC de la SORTIE ait un sens, il faut que ce soit le meme
+        # code de sortie des deux cotes -- pas une reecriture qui se ressemble.
+        def charge(nom):
+            with open(os.path.join(ROOT, "MQL5", "Experts", "Queu", nom), encoding="latin-1") as f:
+                return ea_fonctions(f.read())
+        nas, nast = self.fn["NAS100"], charge("VModel22Trail.mq5")
+        btct = charge("VModelBTC_Trail.mq5")
+        self.assertEqual(sorted(set(nast) - set(nas)), ["TrailParCloture"])
+        self.assertEqual(sorted(set(nas) - set(nast)), [])
+        # GVN change pour que la variante n ecrive pas dans la memoire de la
+        # version de production ; ManagePosition porte la greffe.
+        self.assertEqual(sorted(k for k in nas if nas[k] != nast[k]),
+                         ["GVN", "ManagePosition"])
+        # Le coeur de la demonstration : la sortie est le MEME code sur les deux actifs.
+        self.assertEqual(nast["TrailParCloture"], btct["TrailParCloture"])
+        self.assertEqual(nast["ManagePosition"], btct["ManagePosition"])
+        self.assertEqual(nas["TryEntry"], nast["TryEntry"])
+
 
     def test_variante_trail_ne_change_que_la_sortie(self):
         # VModelBTC_Trail est une variante assumee, pas un quatrieme frere :

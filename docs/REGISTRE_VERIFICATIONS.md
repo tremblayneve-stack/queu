@@ -149,14 +149,89 @@ commentaire qui ne suit pas est le premier signe d'un report fait à moitié.
 
 ---
 
-## 6. Ce qui reste à prouver
+## 6. Le NAS100 : la sortie suiveuse, et l'entrée mise à l'épreuve
 
-1. **La parité EA ↔ simulateur sur 12 mois**, qui demande l'historique M1
-   complet. Le flux de graphiques du courtier ne sert BTCUSD M1 que depuis le
-   21 septembre 2026 ; il faudrait un script MQL5 qui vide les bougies depuis
-   l'intérieur du testeur.
-2. **Le swap réellement mesuré** plutôt qu'estimé : ajouter une colonne swap au
-   journal des trades, ou dépouiller l'historique des deals du testeur.
-3. **Le chargement effectif du `VM22_live.set` corrigé par le robot en direct**,
-   qui n'aura lieu qu'à son prochain redémarrage. Vérifié chargeable sur une
-   copie dans Demo3, pas encore sur l'instance en production.
+Deux passes de 23 mois (2025.01.02 → 2026.11.27), ticks réels, `NAS100.s` M5,
+mode retour au canal, 99 réglages identiques **à l'exception de la sortie**.
+793 s et 771 s. Jamais dans `C:\MT5_Demo2`, où le robot travaille en direct.
+
+### 6.1 Ce qui garantit que la comparaison est propre
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La variante NAS100 est le **même code de sortie** que celle du BTC | **PROUVÉ** | `test_variante_trail_nas100_est_le_meme_patch` : `TrailParCloture` et `ManagePosition` **byte-identiques** à `VModelBTC_Trail`, une fonction ajoutée, `GVN` isolée, et les 133 autres identiques au caractère près, `TryEntry` comprise |
+| Les deux passes ne diffèrent **que** par la sortie | **PROUVÉ** | contrôle automatique des 99 réglages : seuls le préfixe de journaux et les 4 paramètres du trailing diffèrent. Règles de risque inchangées (0,16 %, 7/jour, 4 pertes, 2,8 %, SL 20–42 pts, spread 4,5) |
+| Les fichiers de réglages sont écrits sans le défaut de fins de ligne | **PROUVÉ** | écriture binaire, puis recomptage : 99 CR pour 99 LF, 103 pour 103 |
+| Les deux passes ont vu **le même marché** | **PROUVÉ** | les 26 525 trades fictifs ont un `r_final` **identique sur 100 %** des lignes. Seules les étiquettes (quel FVG, armé ou non) changent, sur 101 lignes — 0,4 % — là où une position était tenue au moment du retour |
+| Le mécanisme du stop suiveur est conforme | **PROUVÉ** | 803 mouvements de stop, 803 conformes, 0 contre-exemple, et cette fois le signe imprimé est correct |
+| L'outil d'analyse est juste | **PROUVÉ** | relancé sur les données BTC du 2026.11.29 il retrouve 6 835 conformes, l'écart apparié −0,0084 R IC [−0,106 ; +0,086], les 612/238/93 duels, le gagnant moyen +1,715 contre +0,915. Deuxième implémentation, mêmes chiffres |
+
+### 6.2 La sortie suiveuse sur NAS100
+
+Appariée sur **658 entrées identiques** :
+
+| | Sortie à objectifs | Stop suiveur |
+|---|---|---|
+| Espérance | −0,2367 R | −0,1758 R |
+| IC 95 % | [−0,365 ; −0,096] | [−0,296 ; −0,037] |
+| Gagnants | 26,9 % à +1,899 R | 23,3 % à +1,824 R |
+| Perdants | −1,023 R | **−0,782 R** |
+| Facteur de profit | 0,687 | 0,710 |
+| Drawdown | 22,1 % | **16,9 %** |
+| Résultat | −2 191 $ | **−1 686 $** |
+| Détention médiane | 0,25 h | 0,15 h |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La sortie suiveuse change l'espérance sur NAS100 | **PROUVÉ QUE NON** | écart apparié **+0,0610 R, IC [−0,036 ; +0,159], t = +1,23**. Zéro est dans l'intervalle. Duels : mieux sur 304, pire sur 130, **égal sur 224** — un tiers des trades sont stoppés avant la moindre clôture en progrès, les deux sorties donnent alors le même résultat |
+| Elle réduit le risque | **PROUVÉ** | drawdown 16,9 % contre 22,1 %, perte moyenne −0,782 R contre −1,023 R, perte totale −1 686 $ contre −2 191 $, sur les mêmes 658 entrées |
+| Le signe de l'écart s'inverse d'un actif à l'autre | **PROUVÉ, SANS PORTÉE** | −0,0084 R sur le BTC, +0,0610 R sur le NAS100. Les deux intervalles contiennent zéro **et se recouvrent largement** : il n'y a pas là deux résultats différents, il y a deux fois le même zéro |
+
+### 6.3 L'entrée, elle, est pire que le hasard
+
+3 968 retours dans le canal contre 22 557 entrées au hasard suivies par la même
+règle fixe, appariés par heure de New York.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Sur NAS100, le retour au canal fait **moins bien que le hasard** | **PROUVÉ** | brut : canal −0,0720 R, hasard +0,0032 R, écart apparié **−0,0637 R, IC [−0,110 ; −0,016]**. Zéro est **hors** de l'intervalle. Net : −0,0603 R, IC [−0,107 ; −0,014] |
+| L'appareil de mesure se tient | **PROUVÉ** | la population au hasard rend **+0,0032 R brut**, soit zéro à la précision de la mesure, comme doit le faire une pièce lancée sous cette règle. Et son net, −0,0692 R, retrouve seul le coût du spread mesuré par ailleurs (6,3 % de 1 R en 2025, 8,5 % en 2026) |
+| Le désavantage tient les deux années | **PARTIEL** | 2025 : −0,0970, IC [−0,159 ; −0,034], significatif. 2026 : −0,0245, IC [−0,094 ; +0,045], **non significatif**. Le désavantage est net en 2025 et s'estompe en 2026, mais une année ne porte que 2 000 retours |
+| Le stop est calibré pour un autre niveau de prix | **PROUVÉ** | le NAS100 passe de 22 500 à 27 590 de moyenne d'entrée, **+22,6 %**, pendant que le stop reste à 28,4 puis 29,2 points : il passe de 0,1264 % à 0,1058 % du prix, soit **16 % plus serré en relatif**. Le spread passe de 1,67 à 2,31 points, donc de 6,3 % à 8,5 % de 1 R. 28,3 % des trades sont au plancher de 20 points |
+| L'aggravation de 2026 au niveau des trades vient de l'exécution, pas de la structure | **PARTIEL** | au niveau des trades, 2026 est bien pire (−0,3341 contre −0,1647) ; au niveau de la structure, 2026 est **moins mauvais** (−0,0245 contre −0,0970). Les deux mesures pointent en sens inverse, ce qui situe l'écart dans le coût et le calibrage du stop plutôt que dans la qualité des occasions. Reste une inférence : non isolée par une passe dédiée |
+
+### 6.4 Ce que ces chiffres disent, et ce qu'ils ne disent pas
+
+Cinq recherches indépendantes — l'échelle du canal, Optuna, la grille 28 cellules,
+la sortie suiveuse sur BTC, la même sur NAS100 — concluent la même chose : **le
+problème n'est ni la sortie, ni les réglages, ni la timeframe. C'est l'entrée.**
+Et sur NAS100 ce n'est plus seulement « pas d'avantage » : c'est un désavantage
+mesurable contre le hasard.
+
+Une piste en découle, et c'est la première de la session qui pointe dans une
+direction utile : si le retour au canal fait **significativement moins bien** que
+le hasard, la logique inverse — la **continuation**, déjà codée dans l'EA sous
+`InpMode=1` — mérite d'être mesurée. C'est un test **pré-spécifié et unique**,
+pas une recherche parmi N configurations : il ne souffre donc pas du défaut qui
+a invalidé la grille et Optuna. Mais il n'est **pas acquis** pour autant : avec
+un objectif et un stop asymétriques (+2,2 R / −1 R) et un coût à payer dans les
+deux sens, « A perd » n'entraîne pas « non-A gagne ». À mesurer, pas à supposer.
+
+**Ces résultats ne disent rien du robot en direct.** Il fait tourner la v2.2
+Hardened d'une autre génération (2 956 lignes, avec surveillance), pas la v2.3
+testée ici. Les deux ne doivent pas être confondues.
+
+---
+
+## 7. Ce qui reste à prouver
+
+1. **La continuation (`InpMode=1`) sur NAS100 et sur BTC**, contre la même
+   référence au hasard. Test pré-spécifié, à faire avant toute autre chose.
+2. **L'effet du calibrage du stop en points fixes** quand le prix monte de 22 %,
+   isolé par une passe dédiée plutôt que déduit de deux mesures de sens opposé.
+3. **La parité EA ↔ simulateur sur 12 mois**, qui demande l'historique M1
+   complet. Le flux du courtier ne sert BTCUSD M1 que depuis le 21 septembre 2026.
+4. **Le swap réellement mesuré** plutôt qu'estimé : une colonne swap au journal
+   des trades, ou le dépouillement de l'historique des deals du testeur.
+5. **Le chargement effectif du `VM22_live.set` corrigé par le robot en direct**,
+   qui n'aura lieu qu'à son prochain redémarrage.
