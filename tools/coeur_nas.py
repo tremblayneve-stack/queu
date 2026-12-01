@@ -2,7 +2,12 @@
 # -*- coding: utf-8 -*-
 """La question principale, posee au NAS100 et decoupee par annee.
 
-    python tools/coeur_nas.py <fichier_shadow.csv>
+    python tools/coeur_nas.py <fichier_shadow.csv> [etiquette]
+
+L'etiquette nomme la population de la strategie ("retours dans le canal" en
+mode retour au canal, "touches de FVG en tendance" en mode continuation). Elle
+ne change AUCUN calcul : elle evite seulement de lire un tableau qui annonce
+des retours au canal alors qu'il contient autre chose.
 
 Meme methode que tools/coeur.py -- dont ce script reprend la logique en la
 vectorisant, parce que le bootstrap en Python pur sur 26 000 lignes prend des
@@ -107,11 +112,12 @@ def main():
         return 2
     pops = charge(sys.argv[1])
     canal, hasard = pops['CANAL'], pops['HASARD']
+    etiq = sys.argv[2] if len(sys.argv) > 2 else 'retours dans le canal'
 
     print('=' * 110)
-    print('LA QUESTION PRINCIPALE SUR LE NAS100 : le retour au canal bat-il le hasard ?')
+    print('LA QUESTION PRINCIPALE : %s -- bat-elle le hasard ?' % etiq)
     print('=' * 110)
-    print('  retours dans le canal : %d | entrees au hasard : %d' % (len(canal), len(hasard)))
+    print('  %s : %d | entrees au hasard : %d' % (etiq, len(canal), len(hasard)))
     if not canal or not hasard:
         print('  population manquante : rien a comparer.')
         return 1
@@ -119,11 +125,11 @@ def main():
     for nom, col in (('BRUT (question de structure)', 1), ('NET, spread retire (question pratique)', 2)):
         print()
         print('  --- %s ---' % nom)
-        for etiq, pop in (('retours dans le canal', canal), ('entrees au hasard', hasard)):
+        for nom2, pop in ((etiq[:24], canal), ('entrees au hasard', hasard)):
             v = [x[col] for x in pop]
             lo, hi = ic(v)
             print('    %-24s %6d  moyenne %+7.4f R  IC [%+.4f ; %+.4f]'
-                  % (etiq, len(v), float(np.mean(v)), lo, hi))
+                  % (nom2, len(v), float(np.mean(v)), lo, hi))
         e, n = ecart_apparie(canal, hasard, col)
         lo, hi = ic_ecart(canal, hasard, col)
         verdict = ('AVANTAGE' if lo > 0 else ('DESAVANTAGE' if hi < 0 else 'AUCUN AVANTAGE MESURABLE'))
@@ -135,7 +141,7 @@ def main():
     print('ANNEE PAR ANNEE -- le marche change, et il faut le voir')
     print('=' * 110)
     annees = sorted({x[3] for x in canal} | {x[3] for x in hasard})
-    print('  %-6s %8s %8s  %-30s  %-30s' % ('annee', 'canal', 'hasard', 'ecart BRUT', 'ecart NET'))
+    print('  %-6s %8s %8s  %-30s  %-30s' % ('annee', 'strategie', 'hasard', 'ecart BRUT', 'ecart NET'))
     for an in annees:
         c = [x for x in canal if x[3] == an]
         h = [x for x in hasard if x[3] == an]

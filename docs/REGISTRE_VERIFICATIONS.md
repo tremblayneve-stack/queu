@@ -223,15 +223,103 @@ testée ici. Les deux ne doivent pas être confondues.
 
 ---
 
-## 7. Ce qui reste à prouver
+## 7. Le 1er décembre : la continuation, l'idée des FVG, les bornes du stop
 
-1. **La continuation (`InpMode=1`) sur NAS100 et sur BTC**, contre la même
-   référence au hasard. Test pré-spécifié, à faire avant toute autre chose.
-2. **L'effet du calibrage du stop en points fixes** quand le prix monte de 22 %,
-   isolé par une passe dédiée plutôt que déduit de deux mesures de sens opposé.
-3. **La parité EA ↔ simulateur sur 12 mois**, qui demande l'historique M1
-   complet. Le flux du courtier ne sert BTCUSD M1 que depuis le 21 septembre 2026.
-4. **Le swap réellement mesuré** plutôt qu'estimé : une colonne swap au journal
-   des trades, ou le dépouillement de l'historique des deals du testeur.
+### 7.1 La continuation n'a aucun avantage
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La continuation bat le hasard | **PROUVÉ QUE NON** | NAS100 : **+0,0106 R, IC [−0,020 ; +0,041]** sur 14 633 touches de FVG. BTC : **+0,0089 R, IC [−0,019 ; +0,037]** sur 27 400. Zéro au centre des deux |
+| Mon hypothèse « information avec le mauvais signe » | **RÉFUTÉE** | le retour au canal fait pire que le hasard sur NAS100, mais la logique de continuation ne fait pas mieux pour autant. Les deux modes ne sont pas le même trade à l'envers : ce sont deux populations différentes. J'avais écrit ce caveat moi-même, et c'est lui qui était juste |
+| La continuation est **traçable** telle qu'elle est réglée | **PROUVÉ QUE NON** | 23 armements et **0 trade** en 23 mois avec le filtre du canal actif ; **1 trade** avec le filtre coupé. Le bloqueur principal n'est pas le filtre mais `InpYoungTouchConsumes=true` combiné à `InpFvgMinAge=4` : un FVG touché avant 4 bougies est brûlé définitivement. Sur BTC : 5 trades, puis 19 |
+| La mesure ne dépend pas de ce blocage | **PROUVÉ** | les trades fictifs enregistrent **toutes** les touches de FVG, armées ou non. 14 633 et 27 400 occasions contre 1 trade exécuté : le test structurel est sans commune mesure plus puissant qu'une passe ne pourrait l'être |
+
+Arrêt volontaire : rendre la continuation traçable demandait un troisième réglage
+hors préréglage. C'est le chemin qui mène au réglage à la main, et la question
+était déjà répondue.
+
+### 7.2 L'idée de l'utilisateur : le FVG dans son propre sens, touché hors du canal
+
+Trois lectures possibles de la phrase, mesurées sans lancer une seule passe —
+les colonnes `sens`, `r_final` et `reg_contre_pct` des trades fictifs du mode
+continuation contiennent exactement ce qu'il faut. Seuil **fixé d'avance à 50 %**
+(défaut de `InpRegMinOutPct`), jamais choisi sur les résultats.
+
+| Lecture | NAS100 | BTC | Statut |
+|---|---|---|---|
+| **1.** FVG haussier touché **sous** le canal (et inverse) | +0,0159, IC [−0,135 ; +0,168], n=346 | −0,0481, IC [−0,165 ; +0,072], n=542 | **AUCUN AVANTAGE, NON EXCLU** |
+| **2.** Hors du canal, d'un côté ou de l'autre | −0,0053, IC [−0,075 ; +0,063], n=2 011 | −0,0289, IC [−0,088 ; +0,032], n=2 445 | **PROUVÉ QUE NON** |
+| **3.** FVG haussier **au-dessus** du canal : cassure | −0,0090, IC [−0,081 ; +0,065], n=1 665 | −0,0234, IC [−0,090 ; +0,045], n=1 903 | **PROUVÉ QUE NON** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La lecture 1, combinée sur les deux actifs | **AUCUN AVANTAGE MIS EN ÉVIDENCE** | pondération inverse-variance : **−0,0238 R, IC [−0,117 ; +0,070]** sur 888 occasions. Hétérogénéité Q = 0,42 pour 1 ddl : les deux actifs sont **compatibles**, donc leurs signes opposés sont du bruit et non un effet qui dépend de l'actif |
+| …mais un avantage modeste reste possible | **HONNÊTEMENT NON TRANCHÉ** | demi-largeur de l'IC combiné **0,0935 R**, soit **deux fois moins précis** que le test qui avait tranché le retour au canal (0,047 pour détecter −0,064). Il faudrait environ quatre fois plus d'occasions : plusieurs instruments, ou beaucoup plus d'historique |
+| La montée de la courbe des seuils sur NAS100 (+0,105 à 100 %) | **PROUVÉ QUE C'EST DU BRUIT** | 200 permutations : le meilleur des 7 seuils vaut **+0,0364 de médiane** sous le hasard, 95ᵉ centile +0,1646, et **34 sur 200 font aussi bien ou mieux, p ≈ 0,174**. Sur BTC toute la courbe est négative, forme exactement opposée |
+| La configuration demandée est rare | **PROUVÉ** | 346 touches sur 14 632, soit **2,4 %**. Un FVG haussier naît d'un écart vers le haut, ce qui le place rarement sous le canal |
+
+### 7.3 Les bornes du stop, déduites du marché
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Les bornes 20–42 points ont **dérivé**, pas le besoin de la structure | **PROUVÉ** | ATR M5 du NAS100 : 15,66 en 2025 → **24,76 en 2026, +58 %**. Stop réclamé par la structure : 26,25 → 40,00 points. **Rapport stop/ATR : 1,68 puis 1,62** — stable. Les bornes valaient 1,28–2,68 × ATR en 2025 et ne valent plus que **0,81–1,70** en 2026 |
+| Le plafond refuse la moitié des occasions de 2026 | **PROUVÉ** | **47,5 %** des occasions de 2026 veulent un stop > 42 points ; 24,3 % en veulent un < 20. Seulement **28,2 %** tombent dans le carcan. Côté trades : **462 refus « SL trop large »** contre 672 trades pris |
+| Les bornes déduites sont 32 et 66 points | **PROUVÉ, PAR RÈGLE** | mêmes multiples d'ATR qu'en 2025, à la volatilité de 2026 : 31,6 et 66,4. Aucune performance regardée. Recoupement indépendant : la version BTC du même EA encode déjà 1,0 et 2,5 × ATR ; la règle donne 1,28 et 2,68 par un chemin tout autre |
+| Elles rendent des occasions | **PROUVÉ** | 2026 : **282 trades à 20–42 contre 397 à 32–66**, soit **+41 %** |
+| La comparaison des R entre les deux passes est valide | **PROUVÉ** | risque par trade **15,14 $ contre 15,13 $**, le lot ayant baissé de 0,51 à 0,37 en proportion du stop élargi de 29,3 à 40,3 points. 1 R vaut donc la même somme des deux côtés |
+| Elles améliorent le résultat | **PARTIEL** | apparié sur 250 entrées communes : −0,4446 → **−0,3496 R**, écart **+0,0950 R, IC [−0,012 ; +0,221]**, t = +1,59. Zéro est dans l'intervalle. En dollars : −1 658 $ → −1 313 $ |
+| Une part de ce gain est **mécanique** | **PROUVÉ** | le spread passe de **7,9 % à 5,8 % de 1 R** parce que 1 R est plus grand en points. Soit **+0,021 R des +0,095** sans qu'aucune structure se soit améliorée |
+| Elles créent un avantage | **PROUVÉ QUE NON** | sur la **même population de 1 894 retours**, l'écart contre le hasard passe de **−0,0245 R [−0,095 ; +0,045]** à **−0,0210 R [−0,087 ; +0,046]**. Il ne bouge pas. Les deux niveaux nets s'améliorent (−0,124 → −0,084 pour la stratégie, −0,092 → −0,064 pour le hasard) **du même montant** : illustration exacte du piège brut/net |
+
+**Conclusion opérationnelle, et c'est un avertissement :** corriger les bornes
+rend des occasions à une entrée qui perd. Sur les passes complètes de 2026, le
+résultat passe de −1 380 $ sur 282 trades à −1 293 $ sur 397 trades : la perte
+par trade baisse, le nombre de trades monte, le total ne bouge presque pas. Cette
+correction n'aura de valeur qu'**après** avoir trouvé un signal qui gagne.
+
+### 7.4 Les objectifs du canal : une prémisse fausse, la mienne comprise
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Les objectifs du canal **suivent** le canal après l'entrée | **PROUVÉ QUE NON** | `g_pos.tp1 = tp1` est écrit une seule fois dans `TryEntry`, et le code le commente lui-même : « niveaux du canal fixes a l'entree ». Aucune réécriture ailleurs, hors réinitialisation |
+| Ils ferment **plus tôt** que des objectifs fixes | **PROUVÉ QUE NON — l'inverse** | TP1 = droite du canal : médiane **2,74 R** contre 2,2 R fixe. TP2 = bande opposée : médiane **5,88 R** contre 3,5 R. Seuls 37,4 % des TP1 sont sous 2,2 R |
+| Le vrai défaut est la **dispersion** | **PROUVÉ** | TP1 va de **1,04 R (q10) à 5,70 R (q90)**, un facteur cinq. Et **9,2 % des trades ont un TP1 sous 1,0 R** : risquer 1 pour viser moins de 1 sur le premier tiers. Dans les faits, seuls 53 trades sur 672 ont dépassé 2,2 R |
+| `RestorePosition` reconstruit les objectifs en R même en mode canal : un défaut | **FAUSSE ALERTE, CORRIGÉE** | cette ligne n'est que dans la branche « position orpheline adoptée », où aucune trace du canal d'origine n'existe par définition. Le chemin normal enregistre `p_tp1`/`p_tp2` et les relit. C'est un repli légitime. J'avais annoncé trop vite |
+
+`VModel22_TPfixe.mq5` est écrit et prouvé (seuls `GVN` et une condition de
+branche dans `TryEntry` diffèrent), mais **non exécuté** : après deux changements
+de sortie sans effet sur l'espérance, et l'entrée mesurée sans avantage, la
+mesure servirait à chiffrer un défaut connu, pas à trouver un avantage.
+
+### 7.5 Le bilan, sans adoucissement
+
+**Aucun avantage exploitable n'a été trouvé.** Sept recherches indépendantes sur
+l'entrée : l'échelle du canal, Optuna, la grille 28 cellules, la sortie suiveuse
+sur deux actifs, la continuation sur deux actifs, les trois lectures de l'idée
+des FVG, et les bornes du stop. Toutes nulles ou négatives. Une seule sort de
+zéro, et dans le mauvais sens : le retour au canal est **pire que le hasard** sur
+NAS100.
+
+Portée de cette conclusion : elle vaut pour **cette famille d'entrées** — canal
+de régression plus FVG — sur **ces deux instruments**, sur **12 à 23 mois**. Elle
+ne dit rien de plus.
+
+Ce qui a de la valeur sans être du rendement : le filtre de spread (prouvé
+utile), la sortie suiveuse comme réducteur de risque (drawdown 22,1 → 16,9 %,
+perte moyenne divisée par deux, pire trade par cinq), deux défauts de production
+corrigés et prouvés, et un appareil de mesure qui tranche une idée en quinze
+minutes — l'idée des FVG a été réglée **sans lancer une seule passe**.
+
+---
+
+## 8. Ce qui reste à prouver
+
+1. **Un signal d'une autre nature.** Continuer à varier autour de cette entrée
+   n'a plus de rendement attendu : chaque variante supplémentaire a moins de
+   chances d'être réelle et plus de chances d'être le maximum d'une recherche.
+2. **La lecture 1 de l'idée des FVG**, si on veut la trancher : il faut environ
+   quatre fois plus d'occasions, donc plusieurs instruments.
+3. **La parité EA ↔ simulateur sur 12 mois**, qui demande l'historique M1 complet.
+4. **Le swap réellement mesuré** plutôt qu'estimé.
 5. **Le chargement effectif du `VM22_live.set` corrigé par le robot en direct**,
-   qui n'aura lieu qu'à son prochain redémarrage.
+   au prochain redémarrage.

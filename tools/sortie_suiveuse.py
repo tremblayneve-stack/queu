@@ -203,14 +203,23 @@ def main():
     if signes:
         print('  %d lignes impriment le mauvais signe de comparaison : defaut d AFFICHAGE' % signes)
         print('    seulement (journal anterieur a la correction du 2026.11.29), la logique est juste.')
-    if ok == 0:
-        print('\n  AUCUN evenement TRAIL : la variante ne s est pas comportee en stop suiveur.')
-        return 1
-    if ko or nl:
+    # Le controle ne s'applique qu'a la variante a stop suiveur par CLOTURE,
+    # reconnaissable a la forme de sa raison. L'EA de production a aussi un
+    # trailing, mais pilote par les pivots M5 : ses lignes TRAIL ne portent pas
+    # de clotures comparees, d'ou "non lus". Ce n'est pas une panne, c'est un
+    # autre mecanisme -- et l'outil sert aussi a comparer deux passes qui ne
+    # different pas du tout par la sortie (les bornes du stop, par exemple).
+    suiveuse = (ok + ko) > 0
+    if not suiveuse:
+        print('  aucune ligne TRAIL de la forme "cloture X > Y" : ces passes n utilisent')
+        print('  pas le stop suiveur par cloture (%d lignes TRAIL du trailing par pivots).' % nl)
+        print('  Le controle du mecanisme est donc sans objet ; on passe a la comparaison.')
+    elif ko:
         print('\n  Le mecanisme n est pas conforme a 100 %. Les chiffres qui suivent ne')
         print('  mesurent pas ce qu on croit : on s arrete ici.')
         return 1
-    print('  -> conforme sur %d mouvements, zero contre-exemple.' % ok)
+    else:
+        print('  -> conforme sur %d mouvements, zero contre-exemple.' % ok)
 
     ref, tr = trades(dossier, pref_ref), trades(dossier, pref_tr)
 

@@ -841,7 +841,10 @@ EA_TRAIL = os.path.join(ROOT, "MQL5", "Experts", "Queu", "VModelBTC_Trail.mq5")
 # Signature de fonction en colonne 0. On exclut les declarations de variables
 # (input / const / extern / static) et les directives.
 RE_SIGNATURE = re.compile(r"^(?:[A-Za-z_]\w*\s+)+[&*]?\s*(\w+)\s*\(")
-RE_ETIQUETTE = re.compile(r"\[VM(?:22TRAIL|22|BTCTRAIL|BTC|GOLD)\]")
+# Les etiquettes legitimes, et elles seules : un actif, suivi au besoin du nom
+# de la variante. Un motif attrape-tout normaliserait aussi une etiquette
+# inventee, ce qui serait une vraie divergence passee sous silence.
+RE_ETIQUETTE = re.compile(r"\[VM(?:22|BTC|GOLD)(?:TRAIL|CONT|TPF)?\]")
 RE_BLOC_TYPE = re.compile(r"^(?:struct|enum)\s+(\w+)", re.M)
 
 
@@ -1002,6 +1005,27 @@ class TestEgaliteDesTroisEA(unittest.TestCase):
             fautifs = [k for k in self.fn["NAS100"]
                        if k not in DEROGATIONS and self.fn["NAS100"][k] != modifie[k]]
             self.assertIn(cible, fautifs, "une divergence dans %s n'est pas detectee" % cible)
+
+    def test_variante_continuation_btc_ne_change_que_le_mode(self):
+        # Sur le BTC, InpMode est une constante du code : la continuation passe
+        # donc par un fichier a part. Ce test prouve que la bascule ne touche
+        # QUE cette declaration -- sinon la passe comparerait deux choses.
+        def charge(nom):
+            with open(os.path.join(ROOT, "MQL5", "Experts", "Queu", nom), encoding="latin-1") as f:
+                return f.read()
+        src = charge("VModelBTC_Cont.mq5")
+        btc, cont = self.fn["BTC"], ea_fonctions(src)
+        self.assertEqual(sorted(set(cont) - set(btc)), [])
+        self.assertEqual(sorted(set(btc) - set(cont)), [])
+        # GVN seule : le prefixe memoire, pour ne pas ecrire dans celui du BTC.
+        self.assertEqual(sorted(k for k in btc if btc[k] != cont[k]), ["GVN"])
+        self.assertIn("const ENUM_VM_MODE InpMode        = VM_MODE_CONT;", src)
+        self.assertNotIn("InpMode", ea_inputs(src))        # toujours pas reglable par .set
+        # Et les journaux comme la memoire restent separes de ceux du BTC.
+        a, b = ea_inputs(src), ea_inputs(charge("VModelBTC.mq5"))
+        self.assertNotEqual(a["InpMagic"], b["InpMagic"])
+        self.assertNotEqual(a["InpFilePrefix"], b["InpFilePrefix"])
+
 
     def test_variante_trail_nas100_est_le_meme_patch(self):
         # Le trailing a d abord ete mesure sur le BTC. Pour que la comparaison
