@@ -450,13 +450,79 @@ Ce que le detecteur corrige a revele, et qui est plus important que mon erreur :
 
 ---
 
-## 10. Ce qui reste a prouver
+## 10. Attaquer le cout : le signal arrive au seuil de rentabilite
 
-1. **Le glissement reel**, seule inconnue que l'historique ne peut pas donner.
-   Bloque : il faut un compte demo avec de la marge libre.
-2. **Le cout chez d'autres courtiers** : le signal ne devient exploitable que
-   sous ~3 $ de spread BTC.
-3. **La parite EA / simulateur sur 12 mois**, qui demande l'historique M1 complet.
-4. **Le swap reellement mesure** plutot qu'estime.
-5. **Le chargement effectif du `VM22_live.set` corrige par le robot en direct**,
-   au prochain redemarrage.
+Le cout est une fraction, spread / 1 R. Le spread en dollars ne depend pas de
+nous ; 1 R, si. Onze configurations essayees sur **janvier 2023 - juillet 2026**.
+
+### 10.1 Un protocole corrige en cours de route, et pourquoi
+
+| Fait | Statut | Preuve |
+|---|---|---|
+| Mon premier decoupage etait **confondu par le cout** | **CORRIGE AVANT DE CONCLURE** | selection 2023-01 a 2024-07, confirmation ensuite. Or le spread valait **45,6 % de 1 R au 1er semestre 2023**, 30,0 % au second, contre 10 a 15 % apres. Selectionner sur la moitie la plus chere et confirmer sur la moins chere confond l effet du parametre avec un changement de regime de cout : toute configuration qui reduit le cout paraitrait meilleure pour une raison etrangere au signal. Repris dans le **regime actuel** (2024-07 a 2026-07) coupe en deux moities comparables ; 2023 rapporte a part |
+| Le changement de protocole est legitime | **ARGUMENTE** | il est motive par une mesure deja en main (le cout par semestre) et decide **avant** d avoir vu les resultats du test |
+
+### 10.2 Le signal confirme une TROISIEME fois, sur une fenetre independante
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L avantage brut tient sur la moitie de confirmation | **CONFIRME** | stop >= 1,0 ATR : ecart **+0,0762, p = 0,0003** sur 11 762 entrees de 2025-07 a 2026-07, fenetre qui n a servi a rien choisir. Plus FORT que sur la moitie de selection (+0,0340) |
+| Il n est pas le fruit d une fenetre | **CONFIRME** | **9 des 11 configurations gardent le meme signe** entre les deux moities (le hasard en donnerait 5). Trois fenetres independantes concordent maintenant |
+
+### 10.3 Elargir le stop divise le cout par douze — et l avantage avec
+
+Population d entrees **identique** (11 762), seule l echelle de 1 R change.
+
+| stop minimum | brut absolu | cout | net | 1 R | spread qui annulerait la perte |
+|---|---|---|---|---|---|
+| >= 1,0 ATR | +0,0883 | 0,1628 | -0,0745 | 104 $ | 9,2 $ |
+| >= 1,5 ATR | +0,0705 | 0,1101 | -0,0396 | 154 $ | 10,8 $ |
+| >= 2,0 ATR | +0,0640 | 0,0828 | -0,0188 | 204 $ | 13,1 $ |
+| >= 3,0 ATR | +0,0423 | 0,0552 | -0,0130 | 306 $ | 12,9 $ |
+| **>= 4,0 ATR** | **+0,0385** | **0,0414** | **-0,0030** | **408 $** | **15,7 $** |
+| >= 6,0 ATR | +0,0218 | 0,0276 | -0,0058 | 612 $ | 13,3 $ |
+| >= 8,0 ATR | +0,0131 | 0,0207 | -0,0077 | 816 $ | 10,7 $ |
+| >= 12,0 ATR | +0,0072 | 0,0138 | -0,0066 | 1 223 $ | 8,8 $ |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Elargir 1 R divise la fraction du spread | **PROUVE** | cout de **0,163 R a 0,014 R**, douze fois moins, exactement comme la mecanique le prevoit |
+| mais l avantage en R baisse avec | **PROUVE** | brut absolu de +0,0883 a +0,0072, douze fois moins aussi. L objectif reste a 2,2 R donc il s eloigne en prix ; sur un marche qui revient a la moyenne un objectif plus lointain est moins souvent atteint. **L avantage est un phenomene de petite echelle** |
+| Il existe une echelle optimale, interieure | **PROUVE** | le seuil de spread culmine a **15,7 $ vers 4 ATR** et redescend des deux cotes : un optimum, pas une tendance |
+| Une configuration gagne de l argent | **PROUVE QUE NON** | la meilleure, stop >= 4 ATR, rend **-0,0030 R, IC [-0,0182 ; +0,0128]** : indistinguable de **zero**. Et 4 et 6 ATR sont le duo de tete sur **les deux** moities, ce qui soutient la zone plutot qu un point |
+
+### 10.4 Correction de deux chiffres que j avais annonces
+
+| Mon affirmation | Statut | Ce que la mesure dit |
+|---|---|---|
+| « L avantage disparait en montant en timeframe : M30 -0,0946 p = 0,774, H1 -0,0880 p = 0,667 » | **NON SOUTENUE** | ces chiffres venaient de **314 a 620 entrees** sur les cinq mois de decouverte. Avec sept fois plus de donnees : M15 +0,0256 puis **+0,0722**, M30 +0,0237 puis +0,0238, H1 -0,0577 puis +0,0618. L avantage **ne disparait pas** a M30 ; il devient trop bruyant pour etre mesure. J avais conclu sans puissance |
+| « Il faudrait un spread de **2 a 5 $** au lieu de 16,9 $ » | **FAUX D UN ORDRE DE GRANDEUR** | ce calcul partait du stop a 1,0 ATR sur l ensemble des 3,5 ans (cout 0,246 R). Au stop de 4 ATR et dans le regime de cout actuel le seuil est **15,7 $** : il manque **7 %**, pas un facteur quatre |
+
+### 10.5 Ce que cela change
+
+Le signal n est plus « reel mais hors de portee ». Il est **au seuil**, a 7 % du
+spread pres, et ce seuil est franchi par un reglage que la mesure designe sans
+ambiguite.
+
+Ce qui manque encore, et qui decide : le **glissement**. Il s ajoute au cout et
+n est pas dans l historique. A 7 % de marge il peut refermer l ecart aussi bien
+que l ouvrir. La mise en demo, academique quand la perte valait -0,18 R, devient
+**decisive**.
+
+La reserve de fond tient : 8 valeurs de plancher essayees, le meilleur net reste
+**indistinguable de zero**, rien n est demontre rentable.
+
+---
+
+## 11. Ce qui reste a prouver
+
+1. **Le glissement reel**, devenu la question decisive. Bloque : il faut un
+   compte demo avec du solde. Installation dediee prete (`C:\MT5_BRM`).
+2. **Le stop a 4 ATR en conditions reelles** : l EA tourne avec
+   `InpSLMin = 1.0`. Si la demo se fait, c est **4,0** qu il faut mettre.
+3. **Le cout chez d autres courtiers** : il manque 7 %, desormais a portee d un
+   compte a spread reduit.
+4. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
+5. **Le swap reellement mesure** plutot qu estime.
+6. **Le chargement du `VM22_live.set` corrige par le robot en direct**, au
+   prochain redemarrage.
