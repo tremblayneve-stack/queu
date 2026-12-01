@@ -514,15 +514,64 @@ La reserve de fond tient : 8 valeurs de plancher essayees, le meilleur net reste
 
 ---
 
-## 11. Ce qui reste a prouver
+## 11. L EA a 4 ATR : parite exacte, et deux defauts de l instrument corriges
 
-1. **Le glissement reel**, devenu la question decisive. Bloque : il faut un
-   compte demo avec du solde. Installation dediee prete (`C:\MT5_BRM`).
-2. **Le stop a 4 ATR en conditions reelles** : l EA tourne avec
-   `InpSLMin = 1.0`. Si la demo se fait, c est **4,0** qu il faut mettre.
-3. **Le cout chez d autres courtiers** : il manque 7 %, desormais a portee d un
-   compte a spread reduit.
-4. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
-5. **Le swap reellement mesure** plutot qu estime.
-6. **Le chargement du `VM22_live.set` corrige par le robot en direct**, au
-   prochain redemarrage.
+Passe du testeur, BTCUSD M5, 2025-07 a 2026-07, stop 4,0 / 10,0 ATR, ordres
+actifs **dans le testeur**. `AllowLiveTrading=0` ajoute a la configuration de
+lancement : les cinq EA de l utilisateur presents dans le profil de Demo3 se
+chargent mais ne peuvent **rien envoyer**. L effet de bord decouvert le matin ne
+peut plus se reproduire par mes passes.
+
+### 11.1 La prediction falsifiable, verifiee
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le stop vaut **exactement** 4,0 x ATR | **PROUVE** | `dist / atr` entre **3,9992 et 4,0009**, mediane 4,0000, et **2 396 trades sur 2 396 (100 %)** a 4,000 +/- 0,002. La structure ne reclamant que 0,33 ATR, le plancher fait le stop partout |
+| La parite du signal tient aussi a 4 ATR | **PROUVE** | **11 762 declenchements** cote EA, exactement le compte cote Python sur la meme fenetre |
+| Le spread ne pese plus que ~4 % de 1 R | **PROUVE** | 4,15 % en mediane, 4,83 % en moyenne, contre 16 a 18 % a 1 ATR. Stop median 431 $ pour un ATR de 107,8 $ |
+
+### 11.2 Deux defauts de mon instrument, trouves en le faisant tourner
+
+| Defaut | Ce que la mesure a montre | Correctif |
+|---|---|---|
+| Le **glissement comptait le spread deux fois** | pour un achat le prix obtenu est l **Ask** alors que le « voulu » est une cloture **Bid** : l ecart brut contient deja le spread, compte par ailleurs dans le cout. Ecart brut **+12,75 $** de mediane pour un spread de **17,94 $** | le journal distingue desormais `ecart_brut`, `glissement` (hors spread) et `glissement_pct`. **Sans ce correctif la demo aurait annonce un glissement defavorable de 2,25 % de 1 R alors qu il est FAVORABLE** — a 7 % de marge, l erreur aurait inverse la conclusion |
+| **36 % des sorties etiquetees « inconnu »** | `DUREE 64,2 %` et `FERMEE_HORS_EA 35,8 %`, **aucune** sortie au stop ni a l objectif : le SL et le TP sont attaches a l ordre, donc c est le serveur qui ferme et l EA constatait seulement la disparition de la position | `MotifServeur()` relit le prix de la derniere operation et le compare au stop et a l objectif, tolerance d un dixieme de stop. Resultat lisible : **DUREE 64,2 %, SL 31,6 %, TP 4,2 %** |
+
+### 11.3 Le resultat de bout en bout, tout compris
+
+| Mesure | Valeur |
+|---|---|
+| Spread | **+4,83 %** de 1 R |
+| Glissement, hors spread | **−2,34 %** de 1 R (**favorable**) |
+| Cout total | **+2,50 %** de 1 R |
+| Net realise sur les trades pris | **−0,0008 R**, soit **+20,30 $** sur 12 mois |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le resultat de bout en bout est **nul**, pas positif | **MESURE** | −0,0008 R sur 2 396 trades, tout compris (spread, glissement, swap, commissions) |
+| Le glissement du testeur est **favorable** | **MESURE, MAIS A NE PAS CROIRE** | −2,34 % de 1 R. C est un artefact de `Model=1` : l entree part a l ouverture de la bougie M1 suivante. **Seule la demo donnera le vrai chiffre**, et c est la question qui reste decisive |
+| La contrainte « une position a la fois » coute **37 % de l avantage** | **MESURE** | l EA prend **2 396 declenchements sur 11 762, soit 20,4 %**. Refus : POSITION 5 051, MAX_JOUR 3 369, CONSEC 910. Le brut du sous-ensemble vaut **+0,0242 R** contre **+0,0385 R** pour la population entiere. La selection par ordre d arrivee n est pas un tirage au hasard, et elle coute |
+| A 4 ATR l objectif est **decoratif** | **PROUVE** | 2,2 R = **8,8 ATR** de distance, atteint sur **4,2 %** des trades ; 64,2 % sortent sur la duree. A cette echelle la regle est en realite « tenir 2 h avec un stop large », et l avantage mesure est une **derive de retour a la moyenne sur 2 heures**, pas un avantage de prise d objectif |
+
+### 11.4 Ce que cela ouvre
+
+Trois leviers, tous chiffres, aucun encore essaye :
+
+1. **Lever la contrainte d une seule position** recupererait les 37 % perdus. A
+   mettre en balance avec le risque de positions simultanees.
+2. **Supprimer l objectif**, qui ne sert que dans 4,2 % des cas, simplifierait la
+   regle a deux parametres au lieu de trois.
+3. **Le glissement reel**, toujours la seule inconnue qui decide.
+
+---
+
+## 12. Ce qui reste a prouver
+
+1. **Le glissement reel.** Bloque : il faut un compte demo avec du solde.
+   `C:\MT5_BRM` est prete, EA a 4 ATR, ordres coupes.
+2. **L effet de plusieurs positions simultanees** : 37 % de l avantage est
+   perdu par la contrainte actuelle.
+3. **Une regle sans objectif**, puisqu il ne sert que 4,2 % du temps.
+4. **Le cout chez d autres courtiers.**
+5. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
+6. **Le chargement du `VM22_live.set` corrige par le robot en direct.**

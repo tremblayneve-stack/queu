@@ -10,22 +10,39 @@
 //|     PLUS HAUT des 20 bougies precedentes -> VENTE ;              |
 //|     si elle casse le PLUS BAS des 20 precedentes -> ACHAT ;      |
 //|   - stop : extreme de la bougie du signal plus un buffer, borne  |
-//|     entre 1,0 et 2,5 fois l ATR M5(14). ATTENTION : 91 % des     |
-//|     entrees mesurees etaient COLLEES au plancher de 1,0 ATR, la  |
-//|     structure ne reclamant que 0,33 ATR de mediane. En pratique  |
-//|     le stop vaut donc 1,0 ATR presque toujours ;                 |
+//|     entre 4,0 et 10,0 fois l ATR M5(14). La structure ne reclame |
+//|     que 0,33 ATR de mediane, donc le PLANCHER fait le stop dans  |
+//|     la quasi-totalite des cas : en pratique stop = 4,0 x ATR ;   |
+//|     ces bornes ne sont pas un choix libre, voir plus bas ;                 |
 //|   - objectif unique : 2,2 R. Aucun partiel, aucun break-even,    |
 //|     aucun trailing -- la mesure n en comportait pas ;            |
 //|   - duree de vie : 24 bougies M5 (2 h), puis sortie au marche.   |
 //|                                                                  |
 //|  CE QUE CET EA EST, ET CE QU IL N EST PAS                        |
 //|                                                                  |
-//|  Il n est PAS une tentative de gain. L avantage BRUT du signal   |
-//|  est etabli (+0,1048 R, permutation p = 0,0002, confirme hors    |
-//|  echantillon a +0,1461), mais son resultat NET est negatif :     |
-//|  -0,1348 R, IC [-0,177 ; -0,093]. Le spread de 16,9 $ prend 18 a |
-//|  24 % de 1 R, qui vaut 93 $. En clair : ce signal bat le hasard  |
-//|  et perd quand meme de l argent.                                 |
+//|  L avantage BRUT du signal est etabli et confirme TROIS fois sur |
+//|  des fenetres independantes : +0,0431 R sur 3,5 ans hors         |
+//|  echantillon (p = 0,0002, 6 semestres sur 7 positifs), puis      |
+//|  +0,0762 R (p = 0,0003) sur une moitie qui n a servi a rien      |
+//|  choisir. Le chiffre de +0,1048 que j avais annonce venait de la |
+//|  fenetre ayant servi a SELECTIONNER le signal parmi 33 : il      |
+//|  etait gonfle, et ne doit plus etre cite.                        |
+//|                                                                  |
+//|  POURQUOI 4,0 ET 10,0 ATR, ET PAS 1,0 ET 2,5                     |
+//|                                                                  |
+//|  Le cout est une fraction, spread / 1 R. Elargir le stop augmente|
+//|  1 R, donc divise cette fraction -- mais dilue l avantage au     |
+//|  meme rythme, l objectif restant a 2,2 R et s eloignant d autant.|
+//|  Mesure sur 11 762 entrees : le cout passe de 0,163 R a 0,014 R  |
+//|  et le brut de +0,0883 a +0,0072. La courbe a pourtant un        |
+//|  OPTIMUM INTERIEUR vers 4 ATR, ou le net vaut -0,0030 R,         |
+//|  IC [-0,0182 ; +0,0128] : indistinguable de zero. A 1,0 ATR il   |
+//|  valait -0,0745. 4,0 est donc le seul reglage qui amene ce       |
+//|  signal au seuil ; 1,0 etait le pire de la liste.                |
+//|                                                                  |
+//|  Il n est PAS pour autant une tentative de gain : rien n est     |
+//|  demontre rentable, le meilleur net reste indistinguable de zero,|
+//|  et il manque environ 7 % du spread pour franchir le seuil.      |
 //|                                                                  |
 //|  Il est un INSTRUMENT DE MESURE. Ce que le backtest ne peut pas  |
 //|  donner et que cet EA mesure : le spread reellement paye tick    |
@@ -54,13 +71,13 @@
 //+------------------------------------------------------------------+
 #property copyright "Claude"
 #property link      ""
-#property version   "1.00"
+#property version   "1.02"
 #property description "BTC retour a la moyenne apres cassure 20 bougies M5 - instrument de mesure, pas de gain"
 #property strict
 
 #include <Trade\Trade.mqh>
 
-#define BRM_VERSION "BRM-1.00"
+#define BRM_VERSION "BRM-1.02"
 
 //--- Entrees
 input group "=== Securite ==="
@@ -72,8 +89,8 @@ input string InpComment        = "BRM";     // Commentaire des ordres
 input group "=== Le signal (valeurs MESUREES, ne pas regler a l aveugle) ==="
 input int    InpLookback       = 20;        // Bougies du plus haut / plus bas
 input double InpSLBuffer       = 0.15;      // Buffer au-dela de l extreme (x ATR)
-input double InpSLMin          = 1.0;       // Stop minimum (x ATR) -- plancher atteint 91 % du temps
-input double InpSLMax          = 2.5;       // Stop maximum (x ATR)
+input double InpSLMin          = 4.0;       // Stop minimum (x ATR) -- le plancher FAIT le stop
+input double InpSLMax          = 10.0;      // Stop maximum (x ATR) -- couple avec le plancher
 input double InpTP_RR          = 2.2;       // Objectif, en R
 input int    InpMaxBars        = 24;        // Duree de vie en bougies M5
 input int    InpAtrPeriode     = 14;        // Periode de l ATR
@@ -176,8 +193,12 @@ string EnteteTrades()
   {
    // "voulu" et "obtenu" sont la raison d etre de cet EA : leur difference est
    // le glissement, que le backtest ne peut pas connaitre.
-   return "ouverture;fermeture;sens;prix_voulu;prix_obtenu;glissement;spread_entree;"
-          "spread_pct_sl;atr;sl;tp;dist;lot;risque;sortie;profit;profit_r;barres;version";
+   // ecart_brut = obtenu - voulu (contient le spread) ; glissement = ecart_brut
+   // moins le spread, c est-a-dire le surcout REEL d execution. glissement_pct
+   // est ce surcout en part de 1 R : c est lui qui s ajoute au cout mesure.
+   return "ouverture;fermeture;sens;prix_voulu;prix_obtenu;ecart_brut;glissement;"
+          "glissement_pct;spread_entree;spread_pct_sl;atr;sl;tp;dist;lot;risque;"
+          "sortie;profit;profit_r;barres;version";
   }
 
 string EnteteRefus()
@@ -370,8 +391,9 @@ int OnInit()
                (InpTradeEnabled ? "ACTIFS" : "desactives (signaux seulement)"),
                (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO ? "DEMO" : "autre"),
                g_fTrades, g_fRefus);
-   Print("[BRM] RAPPEL : resultat NET mesure -0,1348 R, IC [-0,177 ; -0,093]. ",
-         "Cet EA mesure le cout et le glissement reels, il ne cherche pas le gain.");
+   PrintFormat("[BRM] RAPPEL : au stop de %.1f ATR le net mesure vaut -0,0030 R, "
+               "IC [-0,0182 ; +0,0128] -- indistinguable de ZERO, pas positif. "
+               "Cet EA mesure le cout et le glissement reels.", InpSLMin);
    return INIT_SUCCEEDED;
   }
 
@@ -435,7 +457,7 @@ void Ferme(string motif)
       return;
    if(!PositionSelectByTicket(g_pos.ticket))
      {
-      Solde(motif);
+      Solde(MotifServeur());
       return;
      }
    if(!g_trade.PositionClose(g_pos.ticket))
@@ -465,14 +487,22 @@ void Solde(string motif)
         }
      }
    double r = (g_pos.risque > 0) ? profit / g_pos.risque : 0.0;
-   double gliss = (g_pos.sens > 0) ? (g_pos.entree - g_pos.voulu) : (g_pos.voulu - g_pos.entree);
+   // Ecart brut entre le prix voulu et le prix obtenu. Pour un achat il
+   // contient le spread, puisque "voulu" est une cloture BID et "obtenu" un ASK.
+   double ecartBrut = (g_pos.sens > 0) ? (g_pos.entree - g_pos.voulu)
+                                       : (g_pos.voulu - g_pos.entree);
+   // Le GLISSEMENT seul : l ecart brut moins le spread, qui est deja compte
+   // ailleurs dans le cout. C est ce chiffre qui s ajoute au cout, pas l autre.
+   double gliss = ecartBrut - g_pos.spreadEntree;
    double pctSL = (g_pos.dist > 0) ? 100.0 * g_pos.spreadEntree / g_pos.dist : 0.0;
+   double glissPct = (g_pos.dist > 0) ? 100.0 * gliss / g_pos.dist : 0.0;
 
    AjouteCSV(g_fTrades, EnteteTrades(),
              TimeToString(g_pos.barreSignal, TIME_DATE | TIME_MINUTES) + ";" +
              TimeToString(fin, TIME_DATE | TIME_MINUTES) + ";" +
              (g_pos.sens > 0 ? "ACHAT" : "VENTE") + ";" +
-             FP(g_pos.voulu) + ";" + FP(g_pos.entree) + ";" + F2(gliss) + ";" +
+             FP(g_pos.voulu) + ";" + FP(g_pos.entree) + ";" + F2(ecartBrut) + ";" +
+             F2(gliss) + ";" + F2(glissPct) + ";" +
              F2(g_pos.spreadEntree) + ";" + F2(pctSL) + ";" + F2(g_pos.atr) + ";" +
              FP(g_pos.sl) + ";" + FP(g_pos.tp) + ";" + F2(g_pos.dist) + ";" +
              F2(g_pos.risque > 0 ? g_pos.risque : 0) + ";" + F2(g_pos.risque) + ";" +
@@ -484,10 +514,36 @@ void Solde(string motif)
    else
       g_jour.pertes = 0;
 
-   PrintFormat("[BRM] SORTIE %s | %s | profit %.2f (%.3f R) | glissement %.2f | spread %.2f (%.1f %% du SL)",
-               motif, g_pos.sens > 0 ? "ACHAT" : "VENTE", profit, r, gliss, g_pos.spreadEntree, pctSL);
+   PrintFormat("[BRM] SORTIE %s | %s | profit %.2f (%.3f R) | glissement %.2f (%.2f %% de 1 R) | spread %.2f (%.1f %% du SL)",
+               motif, g_pos.sens > 0 ? "ACHAT" : "VENTE", profit, r, gliss, glissPct,
+               g_pos.spreadEntree, pctSL);
    ZeroMemory(g_pos);
    Sauve();
+  }
+
+// Retrouve POURQUOI une position fermee par le serveur l a ete, en comparant le
+// prix de sortie au stop et a l objectif qui etaient attaches a l ordre.
+string MotifServeur()
+  {
+   if(!HistorySelectByPosition(g_pos.ticket))
+      return "FERMEE_INCONNUE";
+   double sortie = 0;
+   int n = HistoryDealsTotal();
+   for(int i = 0; i < n; i++)
+     {
+      ulong d = HistoryDealGetTicket(i);
+      if(d != 0 && HistoryDealGetInteger(d, DEAL_ENTRY) == DEAL_ENTRY_OUT)
+         sortie = HistoryDealGetDouble(d, DEAL_PRICE);
+     }
+   if(sortie <= 0 || g_pos.dist <= 0)
+      return "FERMEE_INCONNUE";
+   // Tolerance d un dixieme de stop : un fill n est jamais exactement au niveau.
+   double tol = 0.10 * g_pos.dist;
+   if(MathAbs(sortie - g_pos.sl) <= tol)
+      return "SL";
+   if(MathAbs(sortie - g_pos.tp) <= tol)
+      return "TP";
+   return "FERMEE_HORS_EA";
   }
 
 void Gere()
@@ -496,7 +552,7 @@ void Gere()
       return;
    if(!PositionSelectByTicket(g_pos.ticket))
      {
-      Solde("FERMEE_HORS_EA");
+      Solde(MotifServeur());
       return;
      }
    // Duree de vie : on compte les bougies M5 FERMEES depuis celle du signal.
