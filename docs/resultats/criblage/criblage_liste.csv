@@ -1,0 +1,28 @@
+ea;relatif;symbole;timeframe;origine;inputs;lignes_code;source
+APEX_Donchian_v1;Crib\APEX_Donchian_v1.mq5;BTCUSD;M1;profil de graphiques;40;732;C:\MT5_Demo2\MQL5\Experts\APEX_Donchian_v1.mq5
+APFG_Aggressive;Crib\APFG_Aggressive.mq5;BTCUSD;M5;nom du fichier;57;840;C:\MT5_Demo7\MQL5\Experts\APFG_Aggressive.mq5
+APFG_BTC;Crib\APFG_BTC.mq5;BTCUSD;M5;nom du fichier;71;994;C:\MT5_Demo4\MQL5\Experts\APFG_BTC.mq5
+APFG_NAS;Crib\APFG_NAS.mq5;NAS100ft.s;M5;profil de graphiques;58;838;C:\MT5_Demo7\MQL5\Experts\APFG_NAS.mq5
+BlackCrows_WhiteSoldiers_RSI;Crib\BlackCrows_WhiteSoldiers_RSI.mq5;XAUUSD.s;M15;TEMOIN (ne doit pas gagner);9;658;C:\MT5_BRM\MQL5\Experts\Free Robots\BlackCrows WhiteSoldiers RSI.mq5
+BtcMaReversion;Crib\BtcMaReversion.mq5;BTCUSD;M5;nom du fichier;34;1054;C:\MT5_work\queu\MQL5\Experts\Queu\BtcMaReversion.mq5
+BtcMeanReversionLR;Crib\BtcMeanReversionLR.mq5;BTCUSD;M5;nom du fichier;22;846;C:\MT5_work\queu\MQL5\Experts\Queu\BtcMeanReversionLR.mq5
+BtcRetourMoyenne;Crib\BtcRetourMoyenne.mq5;BTCUSD;M5;nom du fichier;19;680;C:\MT5_BRM\MQL5\Experts\Queu\BtcRetourMoyenne.mq5
+BullScalp_BTC_v21;Crib\BullScalp_BTC_v21.mq5;BTCUSD;M1;profil de graphiques;38;542;C:\MT5_Demo\MQL5\Experts\BullScalp_BTC_v21.mq5
+BullishBearish_Engulfing_RSI;Crib\BullishBearish_Engulfing_RSI.mq5;XAUUSD.s;M15;TEMOIN (ne doit pas gagner);10;683;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish Engulfing RSI.mq5
+CANAL_FIBO_V2;Crib\CANAL_FIBO_V2.mq5;XAUUSD.s;M5;profil de graphiques;43;875;C:\MT5_Demo7\MQL5\Experts\CANAL_FIBO_V2.mq5
+CANAL_SCALP_GRID_V3;Crib\CANAL_SCALP_GRID_V3.mq5;BTCUSD;M5;profil de graphiques;73;1710;C:\MT5_Demo7\MQL5\Experts\CANAL_SCALP_GRID_V3.mq5
+ConfluenceEA_BTC;Crib\ConfluenceEA_BTC.mq5;BTCUSD;M15;nom du fichier;92;1059;C:\MT5_Demo7\MQL5\Experts\ConfluenceEA_BTC.mq5
+ConfluenceEA_NAS100;Crib\ConfluenceEA_NAS100.mq5;NAS100.s;M15;nom du fichier;73;1136;C:\MT5_Demo7\MQL5\Experts\ConfluenceEA_NAS100.mq5
+DarkCloud_PiercingLine_RSI;Crib\DarkCloud_PiercingLine_RSI.mq5;NAS100.s;M15;TEMOIN (ne doit pas gagner);10;684;C:\MT5_BRM\MQL5\Experts\Free Robots\DarkCloud PiercingLine RSI.mq5
+GRBTC;Crib\GRBTC.mq5;BTCUSD;M5;nom du fichier;25;389;C:\MT5_Demo\MQL5\Experts\GRBTC.mq5
+GRBTC_GoldenRatio_1dollar;Crib\GRBTC_GoldenRatio_1dollar.mq5;BTCUSD;M5;nom du fichier;46;635;C:\MT5_Demo\MQL5\Experts\GRBTC_GoldenRatio_1dollar.mq5
+GRBTC_GoldenRatio_Quant_v2;Crib\GRBTC_GoldenRatio_Quant_v2.mq5;BTCUSD;M5;nom du fichier;44;619;C:\MT5_Demo\MQL5\Experts\GRBTC_GoldenRatio_Quant_v2.mq5
+GoldEmaCrossRsi;Crib\GoldEmaCrossRsi.mq5;XAUUSD.s;M5;nom du fichier;13;647;C:\MT5_work\queu\MQL5\Experts\Queu\GoldEmaCrossRsi.mq5
+HangingMan_Hammer_RSI;Crib\HangingMan_Hammer_RSI.mq5;BTCUSD;M15;TEMOIN (ne doit pas gagner);10;678;C:\MT5_BRM\MQL5\Experts\Free Robots\HangingMan Hammer RSI.mq5
+MTF_LRC_VMC_v6;Crib\MTF_LRC_VMC_v6.mq5;BTCUSD;M15;profil de graphiques;33;790;C:\MT5_Demo10\MQL5\Experts\MTF_LRC_VMC_v6.mq5
+ORB_Fakeout_Quant_v14;Crib\ORB_Fakeout_Quant_v14.mq5;SP500ft.s;M1;profil de graphiques;115;2005;C:\MT5_Demo7\MQL5\Experts\ORB_Fakeout_Quant_v14.mq5
+OpenDriveNY;Crib\OpenDriveNY.mq5;XAUUSD.s;M5;nom du fichier;22;544;C:\MT5_Demo7\MQL5\Experts\OpenDriveNY.mq5
+POVIA_Pro_v5_regime;Crib\POVIA_Pro_v5_regime.mq5;BTCUSD;M5;profil de graphiques;62;708;C:\MT5_Demo\MQL5\Experts\POVIA_Pro_v5_regime.mq5
+VModel22Hardened;Crib\VModel22Hardened.mq5;NAS100.s;M5;nom du fichier;102;3566;C:\MT5_Demo3\MQL5\Experts\Queu\VModel22Hardened.mq5
+VModelBTC;Crib\VModelBTC.mq5;BTCUSD;M5;nom du fichier;87;3561;C:\MT5_Demo3\MQL5\Experts\Queu\VModelBTC.mq5
+VModelGold;Crib\VModelGold.mq5;XAUUSD.s;M5;nom du fichier;87;3562;C:\MT5_Demo3\MQL5\Experts\Queu\VModelGold.mq5

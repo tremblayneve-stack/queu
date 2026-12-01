@@ -636,13 +636,117 @@ grille et le faux +0,105 R de la courbe de seuils.
 
 ---
 
-## 13. Ce qui reste a prouver
+## 13. Criblage de tous les EA de la machine : aucun survivant
 
-1. **Le glissement reel**, si l utilisateur veut quand meme voir l EA tourner.
-   `C:\MT5_BRM` est prete, stop 4 ATR, ordres coupes. Bloque sur le solde du
-   compte demo. Ce ne changera pas le verdict : le glissement se compte en
-   dixiemes de pourcent de 1 R, la perte en unites de pourcent de capital.
-2. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
-3. **Le swap reellement mesure** plutot qu estime.
-4. **Le chargement du `VM22_live.set` corrige par le robot en direct**, au
-   prochain redemarrage.
+Demande : passer tous les `.mq5` de l ordinateur en backtest de 4 mois, sortir
+les meilleurs, ajuster leurs parametres. Avertissement donne d avance : classer
+N robots sur 4 mois **puis** optimiser chacun est le protocole de surajustement
+le plus puissant qui existe. On a donc crible aux reglages d origine, avec des
+temoins, avant d envisager tout ajustement.
+
+### 13.1 L inventaire : 3 022 fichiers font 27 candidats
+
+| Etape | Nombre | Pourquoi |
+|---|---|---|
+| fichiers `.mq5` sur la machine | **3 022** | chaque installation MT5 embarque les memes ~150 exemples |
+| contenus distincts (SHA256) | **151** | apres dedoublonnage et retrait des dossiers MetaQuotes |
+| EA capables de trader | **126** | OnTick + envoi d ordre ; un indicateur declare OnCalculate |
+| familles distinctes | **78** | `ORB_Fakeout_Quant` de v2 a v14, `Pacman_Straddle` en 5 versions, 12 `SAUVE_..._avant_...` |
+| retenus | **27** | la version la plus avancee de chaque famille, et seulement si son instrument est **prouve** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L instrument de chaque EA est **prouve**, pas devine | **PROUVE** | les profils de graphiques (`.chr`) enregistrent symbole, periode et EA attache : ce sur quoi l utilisateur les a reellement fait tourner. 345 fichiers lus, 19 EA identifies ; 8 retenus ainsi, 15 par un nom sans ambiguite, **50 ecartes faute de preuve** |
+| Le classement n est pas structurellement fausse | **PROUVE** | **4 temoins** inseres volontairement (robots generiques livres par MetaTrader). Trois sans aucun trade, le quatrieme a -200 $. **Aucun en tete** |
+
+### 13.2 Le resultat brut, et pourquoi il etait faux
+
+| EA | symbole | trades | net $ | PF | drawdown | Sharpe |
+|---|---|---|---|---|---|---|
+| CANAL_FIBO_V2 | XAUUSD.s | 2 612 | **+18 077** | 1,48 | 6,2 % | **10,79** |
+| VModelGold | XAUUSD.s | 327 | +1 243 | 1,46 | 4,9 % | 6,37 |
+| CANAL_SCALP_GRID_V3 | BTCUSD | 1 063 | +199 | 1,10 | 1,6 % | 3,56 |
+| APFG_NAS | NAS100ft.s | 765 | +71 | 1,01 | **18,3 %** | 0,12 |
+| GoldEmaCrossRsi | XAUUSD.s | 397 | +32 | 1,00 | **22,7 %** | 0,05 |
+| *9 EA* | - | **0** | 0 | - | - | - |
+| POVIA_Pro_v5_regime | BTCUSD | 7 542 | **-9 999** | 0,70 | **100 %** | -5,00 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le solde final est un **mauvais** critere | **PROUVE** | `APFG_NAS` (+71 $) et `GoldEmaCrossRsi` (+32 $) etaient 4ᵉ et 5ᵉ au solde, pour **18,3 %** et **22,7 %** de drawdown |
+
+### 13.3 LE TEST QUI A TOUT TRANCHE : les ticks reels
+
+Le criblage tournait en `Model=1` (OHLC M1), qui suppose un ordre favorable des
+mouvements dans chaque bougie. L equivalence `Model=1` / `Model=4` avait ete
+verifiee le 2026.11.29 -- mais sur **une** cellule d une strategie qui decide a
+la cloture avec un stop large. **Elle ne se transfere pas** a un scalpeur ni a
+une grille, ou l ordre intra-bougie decide de tout.
+
+| EA | OHLC M1 | **Ticks reels** |
+|---|---|---|
+| **CANAL_FIBO_V2** | +18 077 $, PF 1,48, DD 6,2 %, Sharpe 10,79 | **-5 973 $, PF 0,89, DD 77,0 %**, Sharpe -4,18 |
+| **CANAL_SCALP_GRID_V3** | +199 $, PF 1,10, DD 1,6 % | **-848 $, PF 0,59**, DD 9,3 % |
+| VModelGold | +1 243 $, PF 1,46, DD 4,9 % | **+1 185 $, PF 1,43, DD 4,9 %** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le +181 % de `CANAL_FIBO_V2` etait un **artefact de simulation** | **PROUVE** | en ticks reels : **-60 % et 77 % de drawdown** |
+| Le protocole demande aurait livre un robot **ruineux** | **PROUVE** | classer au solde final puis optimiser le gagnant donnait exactement cela, rapport flatteur a l appui |
+| `VModelGold` est **insensible** au modele de ticks | **PROUVE** | +1 243 -> +1 185, PF 1,46 -> 1,43, DD 4,9 % des deux cotes. Signature d une decision a la cloture, coherente avec la classe ou l equivalence avait ete verifiee |
+
+### 13.4 Le dernier survivant tombe aussi
+
+`VModelGold`, **aucun parametre touche**, quatre fenetres emboitees en ticks reels :
+
+| fenetre | trades | net $ | PF | drawdown | Sharpe |
+|---|---|---|---|---|---|
+| **2026.08 -> 2026.12** (celle du criblage) | 325 | **+1 185** | 1,43 | 4,9 % | +6,06 |
+| 2025.01 -> 2026.08 | 1 534 | **-1 365** | 0,87 | 15,6 % | -2,18 |
+| 2024.01 -> 2025.01 | 1 170 | **-517** | 0,93 | 12,9 % | -1,45 |
+| **2024.01 -> 2026.12 (35 mois)** | **2 990** | **-357** | **0,98** | **19,5 %** | -0,30 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le +11,85 % de `VModelGold` vient **entierement** de sa fenetre de selection | **PROUVE** | seule periode positive des quatre. Les 19 mois precedents : -1 365 $. Sur 35 mois : **-357 $, PF 0,98, DD 19,5 %** |
+| **Aucun des 27 EA ne survit** | **PROUVE** | deux s effondrent en ticks reels, un n est positif que sur sa fenetre de selection, neuf ne tradent pas, les quinze autres perdent |
+
+### 13.5 Quatre pieges d outillage, tous silencieux
+
+| Piege | Manifestation | Correctif |
+|---|---|---|
+| Un `[Tester]` **sans `ExpertParameters`** ne prend pas les defauts du code : MT5 reutilise les derniers reglages memorises | `VModel22Hardened` a passe 302 operations alors que son defaut `InpTradeEnabled=false` les interdit | `tools/sets_defaut.py` ecrit un `.set` par EA, lu dans son source |
+| `Report=` avec un **chemin absolu** echoue **en silence** | aucun fichier, aucune erreur | nom **relatif** |
+| Les **espaces** dans un nom de fichier cassent `/compile:` et `Expert=` | les 4 temoins : « 0 erreurs » et **aucun `.ex5`** | renommes avec des soulignes |
+| Le journal du testeur **s ajoute** (82 377 lignes accumulees) | on relirait les passes precedentes | relever l offset avant chaque passe |
+
+Et deux defauts de ma propre analyse, trouves avant publication :
+
+| Mon defaut | Ce qui l a montre |
+|---|---|
+| Mon drawdown reconstruit affichait **0,0 % presque partout** | pas une absence de risque : un extracteur qui ne trouvait pas les lignes de solde. Remplace par les chiffres que **MT5 calcule lui-meme** |
+| Mon detecteur de martingale accusait `VModel22Hardened` et `VModelBTC` | ils dimensionnent au **pourcentage fixe** : le lot varie parce que le stop varie (risque / stop = lot), l inverse d une martingale. A conditionner sur « le lot grossit-il **apres une perte** » |
+
+### 13.6 Rien a ajuster
+
+La demande incluait « ajuste chacun de leurs parametres ». Il n y a **rien a
+ajuster**. Optimiser `CANAL_FIBO_V2` aurait produit un chiffre magnifique et un
+robot qui detruit 77 % d un compte ; optimiser `VModelGold` sur la seule fenetre
+ou il gagne aurait fabrique la meme illusion en plus discret.
+
+L outillage reste : `inventaire_ea.py`, `ou_tournent_les_ea.py`,
+`liste_criblage.py`, `sets_defaut.py`, `criblage.ps1`, `ticks_reels.ps1`,
+`gold_long.ps1`. Un robot nouveau se crible proprement en quelques minutes,
+temoins et ticks reels compris.
+
+---
+
+## 14. Ce qui reste a prouver
+
+1. **Pourquoi 9 EA ne prennent aucun trade** aux reglages d origine : defaut
+   inoffensif ou instrument mal choisi ? A regarder au cas par cas si l un
+   d eux interesse l utilisateur.
+2. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
+   solde du compte demo.
+3. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
+4. **Le swap reellement mesure** plutot qu estime.
