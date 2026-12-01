@@ -312,13 +312,104 @@ minutes — l'idée des FVG a été réglée **sans lancer une seule passe**.
 
 ---
 
-## 8. Ce qui reste à prouver
+## 8. Le 2 décembre : un signal d'une autre nature, enfin trouvé — et inexploitable
 
-1. **Un signal d'une autre nature.** Continuer à varier autour de cette entrée
-   n'a plus de rendement attendu : chaque variante supplémentaire a moins de
-   chances d'être réelle et plus de chances d'être le maximum d'une recherche.
-2. **La lecture 1 de l'idée des FVG**, si on veut la trancher : il faut environ
-   quatre fois plus d'occasions, donc plusieurs instruments.
+Demande : chercher un signal d'une **autre nature**, sur les **cinq derniers
+mois**, sur BTC, NAS100 ou l'or. Protocole à risque assumé et annoncé : chercher
+sur trois instruments ce qui performe bien sur une fenêtre courte, c'est le
+schéma qui a produit le faux +0,103 R de la grille. Tous les contrôles de
+nullité sont donc donnés à côté du classement.
+
+### 8.1 Le banc d'essai
+
+12 signaux sans aucun rapport avec le canal ni les FVG (cassure 20 bougies et
+son inverse, RSI 14 en retour et en suivi, bougie > 2 ATR dans les deux sens,
+compression NR7, séries de 3 clôtures dans les deux sens, croisement EMA 12/26,
+trou d'ouverture, et **un piège : achat à 10:00 NY sans aucune condition**)
+× 3 instruments. Paramètres conventionnels, **fixés d'avance, jamais balayés**.
+
+Règle de sortie identique pour tous et pour la référence au hasard, celle déjà
+validée : stop sous l'extrême de la bougie borné entre 1,0 et 2,5 × ATR M5,
+objectif +2,2 R, sortie après 24 bougies, stop et objectif dans la même bougie
+comptés perdants. Bougies M5 exportées, 36 138 / 52 694 / 36 194.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le haut du classement est occupé par la cellule la plus **bruyante** | **PROUVÉ** | 1ʳᵉ place : le piège « achat à 10:00 NY », +0,1577 R sur **154 entrées**, IC [−0,130 ; +0,449]. Il est premier par sa variance, pas par sa performance |
+| Le classement, en tant que classement, ne vaut rien | **PROUVÉ** | permutation : le meilleur de 33 cellules vaut **+0,1289 de médiane** sous le hasard, 95ᵉ centile +0,3552 ; **110 des 300 permutations font aussi bien ou mieux, p ≈ 0,369** |
+| Les gagnants du classement ne tiennent pas hors échantillon | **PROUVÉ** | or / 10:00 NY : +0,3318 → **−0,2127** ; NAS100 / RSI 14 : +0,1596 → **−0,0514**. Et **18 cellules sur 33** gardent le même signe entre les deux moitiés, contre ~16 attendues par pur hasard |
+| Ma référence au hasard est bien construite | **PROUVÉ** | le piège « achat à 10:00 NY », qui n'a aucune condition de prix, **ne ressort pas significatif** nulle part. Et les populations au hasard rendent +0,0129 / −0,0014 / +0,0022 R brut sur les trois instruments, soit zéro à la précision de la mesure |
+| NAS100 et l'or ne donnent rien | **PROUVÉ** | 12 signaux × 2 instruments : **tous** les intervalles contiennent zéro |
+
+### 8.2 Le signal qui survit : BTC, cassure des 20 bougies jouée à l'envers
+
+Une seule cellule se comporte autrement que le reste du classement.
+
+| Test | Résultat |
+|---|---|
+| Écart brut, fenêtre complète | **+0,1048 R**, IC [+0,0525 ; +0,1590] |
+| Permutation propre à la cellule, 5 000 tirages, mélange heure par heure | **p = 0,00020** |
+| Correction de Holm sur 21 tests indépendants (seuil 0,00238) | **survit** |
+| 1ʳᵉ moitié | +0,0667, p = 0,043 |
+| **2ᵉ moitié, n'ayant joué aucun rôle dans le choix** | **+0,1461, IC [+0,0708 ; +0,2220], p = 0,0002** |
+| Miroir (cassure jouée à l'endroit) | **−0,0681, IC [−0,1199 ; −0,0159]** |
+| 2ᵉ famille indépendante (3 clôtures jouées à contre) | **+0,0597, IC [+0,0152 ; +0,1032]** |
+
+**C'est le premier avantage brut établi de toute la mission.** Deux familles
+indépendantes concordent : le BTC en M5 **revient à la moyenne, il ne suit pas**.
+Les entrées sont équilibrées (2 498 achats, 2 367 ventes), ce n'est donc pas un
+pari directionnel déguisé.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le stop est **structurel** | **PROUVÉ QUE NON** | la structure réclame **0,33 × ATR de médiane**, et **91,0 %** des entrées sont collées au plancher de 1,0 ATR. La règle réelle est donc : « après une clôture au-delà du plus haut des 20 bougies, entrer en sens inverse, **stop 1,0 × ATR M5, objectif 2,2 × ATR M5**, sortie à 24 bougies ». Description à employer, celle du « stop sous le plus bas » serait trompeuse |
+| « cassure » et « cassure inversée » sont deux preuves | **NON — une seule** | mêmes événements joués à l'envers. De même pour la paire des séries. Deux familles indépendantes concordent, pas quatre |
+
+### 8.3 Et il est inexploitable : le coût mange tout
+
+| Configuration | n | NET absolu | IC 95 % du net | Verdict |
+|---|---|---|---|---|
+| M5, sans filtre | 4 865 | −0,1348 | [−0,1773 ; −0,0926] | **PERD** |
+| M5, filtre de spread 12 % | 1 013 | −0,0604 | [−0,1479 ; +0,0276] | zéro dedans |
+| M15, sans filtre | 1 346 | −0,0296 | [−0,1089 ; +0,0502] | zéro dedans |
+| **M15, filtre 12 %** (seule net-positive) | **925** | **+0,0128** | **[−0,0815 ; +0,1081]** | **zéro dedans** |
+| M30, filtre 12 % | 539 | −0,1620 | [−0,2788 ; −0,0432] | **PERD** |
+| H1, filtre 12 % | 309 | −0,1514 | [−0,3067 ; +0,0063] | zéro dedans |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le signal rapporte de l'argent | **PROUVÉ QUE NON** | **aucune** des 8 configurations ne rend un net absolu dont l'IC exclut zéro par le haut. La seule positive, M15 + filtre, vaut **+0,0128 R, IC [−0,082 ; +0,108]** — indistinguable de zéro, et c'est la **meilleure de 8 tests** |
+| Le signal bat le hasard **même en net** | **PROUVÉ** | écart net M5 : **+0,0968, IC [+0,0427 ; +0,1509]**. Mais c'est parce que le hasard paie le même spread (il est à −0,2322). Deux questions à ne jamais confondre : l'**écart** dit « mieux que le hasard », le **net absolu** dit « on gagne » |
+| Le coût qui le tue | **MESURÉ** | 1 R vaut **93,0 $** de médiane (soit 1,0 × ATR M5, puisque le stop est au plancher) ; le spread vaut **16,9 $**, soit **18,2 % de 1 R** en médiane et **24,0 % en moyenne** |
+| L'avantage disparaît en montant en timeframe | **PROUVÉ** | M30 : **−0,0946, p = 0,774**. H1 : −0,0880, p = 0,667. Les deux négatifs. M5 et M15 partagent les mêmes bougies et ne sont donc **pas deux preuves indépendantes** |
+| L'avantage et le coût habitent **les mêmes trades** | **PROUVÉ** | sur M5, le filtre de spread fait tomber le brut de **+0,1052 (p = 0,0002) à +0,0283 (p = 0,166)** en écartant 79 % des entrées. Le stop étant collé à 1,0 ATR, filtrer à 12 % revient à ne garder que les périodes où l'ATR dépasse 141 $ — donc la forte volatilité, où l'avantage est plus faible. **L'avantage est le plus fort là où le spread pèse le plus lourd.** Ce n'est pas de la malchance, c'est structurel |
+
+### 8.4 Ce que cela change, et ce que cela ne change pas
+
+Pour la première fois la réponse n'est plus « aucun signal » mais « **signal
+réel, coût prohibitif** ». C'est une situation différente, et elle désigne une
+cible précise : le spread.
+
+Estimation, et c'est une estimation : à avantage brut inchangé, il faudrait un
+spread BTC de l'ordre de **2 à 5 $ au lieu de 16,9 $** pour que le net devienne
+franchement positif. L'hypothèse « avantage brut inchangé » n'est vérifiée que
+si les mêmes entrées sont prises, donc ce chiffre indique un ordre de grandeur,
+pas une promesse.
+
+Ce que cela ne change pas : rien de tout cela n'est exploitable chez ce courtier
+à ces conditions, et le résultat vient d'une fenêtre de **cinq mois**, choisie
+par l'utilisateur, sur un instrument retenu parmi trois.
+
+---
+
+## 9. Ce qui reste à prouver
+
+1. **Le signal de retour à la moyenne du BTC sur une fenêtre plus longue** que
+   cinq mois, et sur un historique qui n'a pas servi à le trouver. C'est la
+   seule piste positive de la mission ; elle mérite d'être confirmée avant toute
+   autre chose.
+2. **Le coût réel chez d'autres courtiers** : le signal ne devient exploitable
+   que si le spread BTC tombe à quelques dollars.
 3. **La parité EA ↔ simulateur sur 12 mois**, qui demande l'historique M1 complet.
 4. **Le swap réellement mesuré** plutôt qu'estimé.
 5. **Le chargement effectif du `VM22_live.set` corrigé par le robot en direct**,
