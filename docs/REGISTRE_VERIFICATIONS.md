@@ -565,13 +565,84 @@ Trois leviers, tous chiffres, aucun encore essaye :
 
 ---
 
-## 12. Ce qui reste a prouver
+## 12. Les deux derniers leviers : refutes, et le signal n est pas stable
 
-1. **Le glissement reel.** Bloque : il faut un compte demo avec du solde.
-   `C:\MT5_BRM` est prete, EA a 4 ATR, ordres coupes.
-2. **L effet de plusieurs positions simultanees** : 37 % de l avantage est
-   perdu par la contrainte actuelle.
-3. **Une regle sans objectif**, puisqu il ne sert que 4,2 % du temps.
-4. **Le cout chez d autres courtiers.**
-5. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
-6. **Le chargement du `VM22_live.set` corrige par le robot en direct.**
+Simulation de **portefeuille** et non plus d esperance par trade : parcours
+chronologique des signaux, plafond de positions simultanees, risque de 0,16 % de
+l equite **courante**, suivi de la courbe d equite et du drawdown. C est la seule
+facon de juger le levier des positions simultanees, qui ne change pas l esperance
+par trade mais le **nombre** de trades pris.
+
+### 12.1 Levier 1, positions simultanees : refute DANS L AUTRE SENS
+
+Moitie de confirmation (2025-07 a 2026-07), avec objectif, stop 4 ATR :
+
+| plafond | trades | part du signal | esperance | rendement | drawdown | rendement/DD |
+|---|---|---|---|---|---|---|
+| **1** | 3 740 | 31,8 % | **+0,0110** | **+6,43 %** | **5,95 %** | **1,08** |
+| 2 | 6 734 | 57,3 % | +0,0002 | -0,71 % | 11,72 % | -0,06 |
+| 3 | 8 902 | 75,7 % | +0,0005 | -0,89 % | 15,78 % | -0,06 |
+| 5 | 11 121 | 94,6 % | -0,0025 | -6,57 % | 23,74 % | -0,28 |
+| 10 / illimite | 11 762 | 100 % | -0,0030 | -8,03 % | 28,57 % | -0,28 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| « La contrainte d une seule position coute 37 % de l avantage » | **FAUX, ET J AI COMPARE DEUX CHOSES DIFFERENTES** | j avais rapproche le brut absolu du sous-ensemble (+0,0242, obtenu par net + cout) de l **ecart apparie contre le hasard** de la population (+0,0385). Un **ecart differentiel** compare a une **moyenne absolue** : erreur de ma part, et elle a produit une conclusion inversee. La simulation, a metrique unique, montre que plafonner a **1** est le meilleur des six plafonds |
+| Lever le plafond ameliore le resultat | **PROUVE QUE NON** | l esperance tombe de +0,0110 a -0,0030 et le drawdown passe de **5,95 % a 28,57 %**. Les positions simultanees sont sur le meme instrument, souvent dans le meme sens : leurs pertes s additionnent |
+| Mon explication (« le plafond ecarte les grappes, mauvaises en tendance ») | **REFUTEE** | signaux isoles contre signaux en grappe sur deux ans : net **-0,0054** contre **-0,0071**, ecart +0,0017 R, **t = +0,14**. Indistinguables. L avantage du plafond a 1 est donc un effet de **composition sur une seule annee**, pas un filtre reel |
+
+### 12.2 Levier 2, supprimer l objectif : sans effet, et legerement nuisible
+
+| configuration (plafond 1, confirmation) | esperance | rendement | drawdown |
+|---|---|---|---|
+| avec objectif 2,2 R | +0,0110 | +6,43 % | **5,95 %** |
+| sans objectif | +0,0109 | +6,06 % | **7,90 %** |
+
+L objectif n est atteint que dans 4,2 % des cas, et le supprimer ne change
+l esperance que de **0,0001 R** — mais **degrade le drawdown de 5,95 a 7,90 %**.
+Il sert donc, et pas la ou on le croyait.
+
+### 12.3 Le chiffre qui clot l affaire : aucune stabilite
+
+Meilleur reglage de tous ceux essayes — 1 position, avec objectif, stop 4 ATR :
+
+| periode | trades | esperance | rendement | drawdown |
+|---|---|---|---|---|
+| 2023-01 a 2024-07 (ancien regime de cout) | 5 493 | -0,0906 | **-55,15 %** | 57,59 % |
+| 2024-07 a 2025-07 | 3 728 | -0,0219 | **-12,56 %** | 15,75 % |
+| 2025-07 a 2026-07 | 3 740 | +0,0110 | **+6,43 %** | 5,95 % |
+| **Les deux annees bout a bout** | **7 468** | **-0,0054** | **-6,94 %** | **19,58 %** |
+
+**Une annee positive sur trois periodes, et -6,94 % sur les deux annees du regime
+de cout actuel.** Le +6,43 % de la derniere annee est la seule periode favorable
+de 3,5 ans d historique.
+
+### 12.4 Conclusion, et arret volontaire
+
+Ce signal a un **avantage brut reel** : confirme par permutation sur trois
+fenetres independantes, 6 semestres sur 7 positifs, p = 0,0002. Cela n a pas
+change et reste le seul resultat positif de la mission.
+
+**Et il n est pas exploitable.** Pas « a 7 % pres » comme je l ai ecrit a la
+section 10 en ne regardant que l esperance par trade : la simulation de
+portefeuille, qui compte la composition et le drawdown, donne **-6,94 % sur deux
+ans** au meilleur de tous les reglages essayes.
+
+Arret volontaire de cette piste. Les deux leviers annonces ont ete essayes et
+refutes, l un dans le sens inverse de ma prediction. Au-dela, chaque variante
+supplementaire serait une recherche de plus sur un signal deja selectionne par
+une recherche — exactement le mecanisme qui a fabrique le faux +0,103 R de la
+grille et le faux +0,105 R de la courbe de seuils.
+
+---
+
+## 13. Ce qui reste a prouver
+
+1. **Le glissement reel**, si l utilisateur veut quand meme voir l EA tourner.
+   `C:\MT5_BRM` est prete, stop 4 ATR, ordres coupes. Bloque sur le solde du
+   compte demo. Ce ne changera pas le verdict : le glissement se compte en
+   dixiemes de pourcent de 1 R, la perte en unites de pourcent de capital.
+2. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
+3. **Le swap reellement mesure** plutot qu estime.
+4. **Le chargement du `VM22_live.set` corrige par le robot en direct**, au
+   prochain redemarrage.
