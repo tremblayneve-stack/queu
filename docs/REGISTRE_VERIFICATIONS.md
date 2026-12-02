@@ -1253,17 +1253,108 @@ laisse penser que leur signal gagne.
 
 ---
 
-## 18. Ce qui reste a prouver
+## 18. LE SWAP : mesure, et il reprend la moitie de ce que l unite de temps avait fait gagner
+
+Le swap etait le dernier poste de coût jamais regarde, et le registre le
+signalait a chaque fois qu il annoncait l ecroulement du coût avec l unite de
+temps (sections 14.3 et 15.3). Il est maintenant mesure.
+
+Outils : `MQL5/Experts/Crib/DIAG_SWAP.mq5` lit les parametres sur le serveur,
+`tools/swap_en_r.py` les convertit en R. Sorties dans `resultats/swap/`.
+
+### 18.1 Les parametres, lus sur le serveur et non estimes
+
+Les trois instruments utilisent **trois modes de calcul differents**, ce qui
+interdit toute regle de pouce commune.
+
+| symbole | mode | long | court | 1 lot | triple |
+|---|---|---|---|---|---|
+| **BTCUSD** | interet annuel sur le prix courant | **-20 % par an** | **0** | 1 BTC | vendredi |
+| **NAS100.s** | devise du symbole | -5,7591 $/nuit | **+1,1322 recu** | 1 point = 1 $ | vendredi |
+| **XAUUSD.s** | points | -66,43 pts/nuit | **+29,61 recus** | 100 onces, 1 pt = 1 $ | mercredi |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le long BTC coûte **34,97 $ par nuit et par lot** | **PROUVE** | notionnel 1 lot = 62 949 $, 20 % par an, base bancaire de 360 jours : 62 949 x 0,20 / 360 = 34,97 |
+| Le **court** BTC ne paye **rien** | **PROUVE** | `SYMBOL_SWAP_SHORT = 0,0000` lu sur le serveur |
+| Le court sur NAS100.s et XAUUSD.s **recoit** | **PROUVE** | +1,1322 $ et +29,61 points par nuit et par lot |
+
+### 18.2 Le swap en R, et la duree reelle des positions
+
+Entrees au hasard, equilibrees achat/vente : on mesure une propriete de la
+**regle de sortie et de l unite de temps**, pas d un signal. La sortie est
+celle du banc (`TP 2,2R / 24 bougies`), resolue sur les bougies M5
+sous-jacentes.
+
+| actif | UT | duree moyenne | nuits | swap R long | swap R court | swap R moyen | spread R |
+|---|---|---|---|---|---|---|---|
+| **BTC** | M5 | 0,5 h | 0,03 | -0,0115 | 0 | -0,0056 | 0,2306 |
+| | M15 | 1,9 h | 0,14 | -0,0246 | 0 | -0,0123 | 0,1144 |
+| | M30 | 3,7 h | 0,22 | -0,0277 | 0 | -0,0141 | 0,0757 |
+| | H1 | 7,4 h | 0,37 | -0,0323 | 0 | -0,0162 | 0,0493 |
+| | **H4** | **25,1 h** | **1,11** | **-0,0454** | 0 | -0,0233 | **0,0218** |
+| **NAS100** | M5 | 0,9 h | 0,07 | -0,0151 | +0,0030 | -0,0060 | 0,0875 |
+| | **H4** | 27,7 h | 1,12 | **-0,0275** | +0,0054 | -0,0103 | **0,0108** |
+| **GOLD** | M5 | 0,7 h | 0,04 | -0,0088 | +0,0039 | -0,0026 | 0,0733 |
+| | **H4** | 29,7 h | 1,51 | **-0,0269** | **+0,0120** | -0,0070 | **0,0092** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le swap **monte** quand l unite de temps monte, alors que le spread descend | **PROUVE** | BTC long : 0,0115 R en M5 contre **0,0454 R en H4**, soit x 3,9 ; le spread fait l inverse, 0,2306 -> 0,0218, soit / 10,6 |
+| En **H4**, le swap d un long BTC **depasse** le spread | **PROUVE** | 0,0454 contre 0,0218 : **2,1 fois plus**. Le poste de coût dominant change de nature en H4 |
+| Une sortie « 24 bougies » **ne dure pas** 24 bougies | **PROUVE** | en H4 l horizon vaut 96 heures mais la duree moyenne mesuree est de **25 a 30 heures** et le nombre de nuits traversees de **1,1 a 1,5**, pas 4. Le stop ou l objectif tombe bien avant la fin de l horizon |
+
+### 18.3 CE QUE CELA CORRIGE DANS LE REGISTRE
+
+| Ce qui etait ecrit | Ce qui est vrai |
+|---|---|
+| section 14.3 : « le coût en R tombe de 0,209 (M5) a 0,019 (H4), soit x 0,09 » | **vrai pour le spread seul**. Tous coûts compris, BTC passe de **0,2421 a 0,0672 pour un long** (x 0,28) et de 0,2362 a 0,0451 pour un livre equilibre (x 0,19) |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L ecroulement du coût avec l unite de temps **existe toujours** | **PROUVE** | il reste un facteur **5,2** sur un livre equilibre et **3,6** sur des longs seuls, entre M5 et H4 |
+| Mais il est **deux fois plus faible** qu annonce | **PROUVE** | 10,6 fois annonce sur le spread seul, 5,2 fois reellement, parce que le swap travaille en sens inverse |
+| Les nets en H1 et H4 des sections 14 et 15 etaient **surestimes** | **PROUVE** | de 0,016 a 0,023 R par trade pour un livre equilibre. Cela n a rien change au verdict, qui etait deja negatif, mais il faut le dire : le banc Python n a jamais facture le swap, alors que le testeur MT5 le facture |
+
+### 18.4 Un fait nouveau et exploitable : le court sur l or en H4 a un coût NEGATIF
+
+| actif / sens / UT | spread R | swap R | **coût total R** |
+|---|---|---|---|
+| XAUUSD.s **court**, H4 | -0,0092 | **+0,0120** | **+0,0028 (recu)** |
+| XAUUSD.s court, H1 | -0,0188 | +0,0075 | -0,0113 |
+| NAS100.s court, H4 | -0,0108 | +0,0054 | -0,0054 |
+| BTCUSD court, H4 | -0,0218 | 0 | -0,0218 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Vendre l or en H4 a un coût de transaction **negatif** | **PROUVE** | le swap recu (+29,61 points par nuit et par lot, sur 1,51 nuit en moyenne) depasse le spread paye (38 points). C est le seul cas du parc |
+| Cela **ne cree aucun avantage** | **PROUVE** | +0,0028 R par trade, soit un quarantieme du plancher de bruit du banc (+/- 0,05 R, section 15.4). Ce n est pas un avantage : c est l absence de barriere |
+
+A retenir comme contrainte, pas comme signal : si une idee de vente sur l or en
+H4 apparait un jour, elle n aura pas a payer son droit d entree. Et deux
+reserves : le courtier change ses swaps quand il veut, et ces valeurs sont
+celles du compte **demo**.
+
+### 18.5 Ce qu il faut faire de ces chiffres
+
+1. Le banc Python doit facturer le swap des qu il travaille au-dessus de M30,
+   avec le **sens** du trade : l asymetrie est totale sur BTC (long -0,0454 R
+   en H4, court 0).
+2. Ne plus citer le facteur 10,6 de la section 14.3 comme « le coût s ecroule »
+   sans preciser « spread seul ». Le chiffre tous coûts compris est **5,2**.
+3. Une strategie H4 **acheteuse sur BTC** part avec 0,067 R de frais par trade.
+   La meme strategie **vendeuse** part avec 0,022 R. L ecart, 0,045 R, est
+   comparable au plancher de bruit du banc : le sens du trade n est pas neutre
+   en H4, il l est en M5.
+
+---
+
+## 19. Ce qui reste a prouver
 
 1. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
    solde du compte demo.
 2. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
-3. **Le swap reellement mesure** plutot qu estime -- il compte beaucoup plus en
-   H1 et H4, ou les positions passent la nuit.
-4. Si une nouvelle idee est testee, elle doit l etre sur **2023-2025** et
-   confirmee sur **2026**, dans cet ordre, et non l inverse. Les deux fenetres
-   du depot sont maintenant connues : toute selection faite en les regardant
-   demande des donnees d un autre instrument ou d une autre periode.
-5. Facultatif : corriger les trois bugs de 17.3 (une ligne chacun) pour rendre
-   ces EA mesurables. A ne faire que si on veut leur verdict, pas en esperant
-   un gain.
+3. Si une nouvelle idee est testee, elle doit l etre sur **2023-2025** et
+   confirmee sur **2026**, dans cet ordre, et non l inverse.
+4. Facturer le swap dans le banc Python au-dessus de M30, avec le sens du
+   trade (voir 18.5).
