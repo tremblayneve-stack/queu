@@ -1120,16 +1120,150 @@ gain.
 
 ---
 
-## 17. Ce qui reste a prouver
+## 17. Les cinq EA jamais mesures : le plafond ouvert, le verdict tombe
 
-1. **Recribler les cinq EA jamais mesures** avec leur plafond de spread porte
-   au spread reel du flux, et rien d autre.
-2. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
+La section 16 laissait cinq EA avec le statut « non teste » : leur plafond de
+spread les refusait avant toute evaluation de signal. Ce statut est maintenant
+leve. Un seul reglage change par EA, et la preuve que c est bien un seul.
+
+Outil : `tools/recrible_plafond_spread.py`. Resultats : `resultats/recrible/`.
+
+### 17.1 Un seul reglage change, et on le prouve
+
+L outil regenere les reglages d ORIGINE depuis le source de chaque EA, change
+la ligne du plafond, puis **compare les deux fichiers ligne a ligne** et refuse
+de continuer si plus d une ligne a bouge ou si la valeur d origine n etait pas
+celle attendue.
+
+| EA | parametre | avant | apres |
+|---|---|---|---|
+| `APFG_Aggressive` | `InpMaxSpreadPts` | 30 | 2 000 |
+| `ConfluenceEA_BTC` | `InpMaxSpreadPts` | 200 | 2 000 |
+| `BtcMeanReversionLR` | `InpMaxSpreadPoints` | 300 | **0** (« 0 = filtre off », dit le source) |
+| `ConfluenceEA_NAS100` | `InpMaxSpreadPts` | 60 | 400 |
+| `APEX_Donchian_v1` | `InpMaxSpreadATR` | 0,15 | 2,0 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| « J ai seulement releve le plafond » est un fait, pas une affirmation | **PROUVE** | l outil affiche la difference et **exige exactement une ligne modifiee** par EA, sinon il n ecrit rien et ne lance rien |
+
+A dire honnetement : le spread de ce flux est quasi constant (1 694 pts sur BTC,
+5e centile = 95e centile ; 230 pts sur NAS100.s). Il n existe donc aucune valeur
+de plafond qui laisse passer le spread normal tout en filtrant quoi que ce soit.
+Relever le plafond revient a **retirer le filtre** pour cette fenetre. C est la
+seule facon de voir ce que le signal fait, mais en live un elargissement brutal
+du spread passerait desormais sans frein.
+
+### 17.2 Deux EA tradent enfin -- et perdent
+
+| EA | trades | net $ | PF | taux de reussite | drawdown equity | Sharpe |
+|---|---|---|---|---|---|---|
+| `APFG_Aggressive` | 639 | **-1 765** | 0,97 | 59,0 % | **70,7 %** | -0,26 |
+| `BtcMeanReversionLR` | 627 | **-2 032** | 0,87 | 31,6 % | 26,6 % | **-5,00** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| `APFG_Aggressive` est **ruineux**, pas seulement perdant | **PROUVE** | 70,71 % de drawdown en equity sur un compte de 10 000 $, et une plus grosse perte de **-1 318,95 $** sur un seul trade. C est une grille : le taux de reussite de 59 % n y change rien |
+| `BtcMeanReversionLR` perd **regulierement** | **PROUVE** | Sharpe **-5,00**, 31,6 % de trades gagnants, PF 0,87 sur 627 trades. Pas un accident de fenetre |
+
+### 17.3 Les trois autres ne tradent toujours pas -- et c est un BUG a chaque fois
+
+Aucun reglage ne les sauvera : les trois ont un defaut de code qui rend le
+trade impossible.
+
+#### `APEX_Donchian_v1` : la cassure est impossible par construction
+
+Compteurs instrumentes avec le plafond ouvert (175 166 barres M1) : le spread ne
+refuse plus que **6 251** barres au lieu de 149 029, et la porte suivante en
+refuse **147 888** -- soit **100 %** de celles qui lui parviennent.
+
+La raison est arithmetique. Le canal est lu par
+`CopyHigh(_Symbol, PERIOD_CURRENT, 1, 40, h)`, donc sur les barres **1 a 40**,
+barre 1 **incluse**. Puis la cassure est testee par `close1 > up + 0,40 x ATR`.
+Or `up` est le maximum des hauts des barres 1 a 40, donc :
+
+    up >= high[1] >= close[1] = close1
+
+`close1 > up + marge` demande donc `close1 > close1 + quelque chose de positif`.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| `APEX_Donchian_v1` ne peut **jamais** prendre un trade, quel que soit le reglage ou l instrument | **PROUVE** | l inegalite ci-dessus est vraie par construction, et le compteur le confirme : **147 888 refus sur 147 888** barres parvenues a cette porte. Le correctif est de lire le canal a partir de la barre **2** (`CopyHigh(..., 2, 40, h)`), pour que la barre jugee ne fasse pas partie du canal qu elle doit casser |
+
+#### `ConfluenceEA_BTC` : le ratio de liquidite vaut toujours 0,00
+
+Avec le plafond ouvert, la porte du spread se taît et deux autres prennent le
+relais : **9 244** « liquidite faible (0,00 < 0,60) » et **2 440** « plage
+morte », soit **11 684** = toutes les barres.
+
+`LiquidityRatio()` divise le volume de la barre d indice **0** par la moyenne
+des barres **1 a 20**. L EA n agit qu a l ouverture d une nouvelle barre : la
+barre 0 vient de naitre, son volume est nul.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le filtre de liquidite ne peut **jamais** passer | **PROUVE** | le journal imprime la valeur mesuree : **0,00** a chacun des 9 244 refus. Ce n est pas un seuil trop severe, c est un numerateur toujours nul. Le correctif est `vol[1]` au lieu de `vol[0]` -- exactement le « fix du bug v1 » que l auteur de `BullScalp_BTC_v21` a deja applique chez lui |
+
+#### `ConfluenceEA_NAS100` : un handle partage, detruit en cours de route
+
+`RefreshData()` charge 18 tampons d indicateurs. Compteurs : **17 d entre eux
+n echouent jamais**, et `hEmaMid_E` echoue **7 724** fois. `RefreshData` ne
+reussit que **141** fois sur 7 865 barres.
+
+Instrumentation de l echec : `BarsCalculated(hEmaMid_E) = -1` et
+`GetLastError() = 4807` (handle d indicateur invalide), alors que le handle
+n est pas `INVALID_HANDLE` et que `OnInit` l avait valide.
+
+La cause, prouvee avec son horodatage :
+
+    2026.08.04 13:00  DIAGK IsSqueeze : hEmaK=11  hEmaMid_E=11  identiques=OUI
+                      (Keltner=20, EmaMid=20) -> IndicatorRelease va DETRUIRE hEmaMid_E
+    2026.08.04 13:15  DIAGH echec Mid | mid=11 | BarsCalculated mid=-1 | erreur=4807
+
+`IsSqueeze()` cree un indicateur temporaire
+`iMA(_Symbol, InpTF_Entry, InpKeltnerPeriod=20, 0, MODE_EMA, PRICE_CLOSE)`.
+C est **mot pour mot** la meme demande que `hEmaMid_E` (`InpEmaMid = 20`), et
+MQL5 rend **le meme handle** pour deux demandes identiques : 11 dans les deux
+cas. La fonction termine par `IndicatorRelease(hEmaK)` et detruit donc
+`hEmaMid_E`.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L EA se suicide au premier appel de `IsSqueeze()` et reste mort | **PROUVE** | handles identiques (11 = 11) imprimes a 13:00 le 2026-08-04, premier echec a **13:15**, soit la barre suivante ; puis 7 724 echecs consecutifs et plus un seul succes. Il a vecu **141** barres sur 7 865 |
+| Ce defaut frapperait aussi **en reel** | **PROUVE** | il ne depend ni du testeur ni du modele de ticks : c est la semantique de `IndicatorRelease` sur un handle partage |
+
+Lecon generale : ne jamais appeler `IndicatorRelease` sur un handle cree
+localement sans verifier qu aucun handle de longue duree ne partage les memes
+parametres. Le plus sûr est de creer les indicateurs temporaires une seule fois
+dans `OnInit`.
+
+### 17.4 Conclusion du criblage, maintenant complete
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le statut « non teste » est **leve** pour les cinq | **PROUVE** | deux ont trade et perdu, trois ont un bug qui interdit le trade |
+| **Aucun des 27 EA ne survit** -- et plus aucun n echappe a la mesure | **PROUVE** | 18 ont trade et perdu (sections 13.3 et 13.4), 2 viennent de trader et de perdre, 3 sont casses, 1 est eteint expres, 2 temoins ne pouvaient pas trader (section 16.3), 1 tombe sur une intersection vide (section 16.4) |
+| Relever un plafond ne cree aucun avantage | **PROUVE** | 639 et 627 trades de plus, **-1 765 $** et **-2 032 $**. La lecon des bornes de stop perimees (section 12) se verifie une fois de plus : ca fait trader plus un signal qui perd |
+
+Trois bugs trouves ne sont pas une mauvaise nouvelle : ce sont trois EA dont le
+verdict etait inconnu et qui sont desormais classes, et trois defauts precis,
+chacun corrigeable en une ligne. Mais corriger la ligne ne rendra pas l EA
+rentable : ca rendra seulement son verdict **mesurable**. Rien dans ce depot ne
+laisse penser que leur signal gagne.
+
+---
+
+## 18. Ce qui reste a prouver
+
+1. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
    solde du compte demo.
-3. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
-4. **Le swap reellement mesure** plutot qu estime -- il compte beaucoup plus en
+2. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
+3. **Le swap reellement mesure** plutot qu estime -- il compte beaucoup plus en
    H1 et H4, ou les positions passent la nuit.
-5. Si une nouvelle idee est testee, elle doit l etre sur **2023-2025** et
+4. Si une nouvelle idee est testee, elle doit l etre sur **2023-2025** et
    confirmee sur **2026**, dans cet ordre, et non l inverse. Les deux fenetres
    du depot sont maintenant connues : toute selection faite en les regardant
    demande des donnees d un autre instrument ou d une autre periode.
+5. Facultatif : corriger les trois bugs de 17.3 (une ligne chacun) pour rendre
+   ces EA mesurables. A ne faire que si on veut leur verdict, pas en esperant
+   un gain.
