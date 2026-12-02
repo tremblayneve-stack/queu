@@ -657,7 +657,7 @@ temoins, avant d envisager tout ajustement.
 | Affirmation | Statut | Preuve |
 |---|---|---|
 | L instrument de chaque EA est **prouve**, pas devine | **PROUVE** | les profils de graphiques (`.chr`) enregistrent symbole, periode et EA attache : ce sur quoi l utilisateur les a reellement fait tourner. 345 fichiers lus, 19 EA identifies ; 8 retenus ainsi, 15 par un nom sans ambiguite, **50 ecartes faute de preuve** |
-| Le classement n est pas structurellement fausse | **PROUVE** | **4 temoins** inseres volontairement (robots generiques livres par MetaTrader). Trois sans aucun trade, le quatrieme a -200 $. **Aucun en tete** |
+| Le classement n est pas structurellement fausse | **PROUVE** | **4 temoins** inseres volontairement (robots generiques livres par MetaTrader). **Aucun en tete**. CORRIGE EN 16.3 : seuls **deux** ont reellement trade (25 et 23 trades) ; les deux autres ne POUVAIENT pas trader, donc le controle ne reposait que sur deux temoins |
 
 ### 13.2 Le resultat brut, et pourquoi il etait faux
 
@@ -1006,9 +1006,124 @@ Ce qui reste acquis et n est pas touche par cet echec :
 
 ---
 
-## 16. Ce qui reste a prouver
+## 16. Pourquoi 9 EA sur 27 n ont pris aucun trade
 
-1. **Pourquoi 9 EA ne prennent aucun trade** aux reglages d origine.
+Question ouverte depuis la section 13. Elle est maintenant fermee : chacun des
+neuf a une cause **mesuree**, et aucune n est « le signal ne s est pas
+presente ». Quatre mecanismes differents, dont deux qui invalident en partie
+le criblage lui-meme.
+
+Preuves : les journaux de passe (`resultats/criblage/*.log.txt`), une
+reproduction en Python (`tools/` + donnees M5) et deux copies instrumentees
+(`tools/diag_ea_muets.py`, resultats dans `resultats/diag/`).
+
+### 16.1 Cinq EA sur neuf : le filtre de spread refuse TOUTES les barres
+
+Le spread BTCUSD du flux vaut **1 694 points** et celui de NAS100.s **230
+points** (mesures, section 14.1). Les plafonds compiles dans ces EA ont ete
+choisis pour un autre courtier ou une autre echelle de cotation.
+
+| EA | spread reel | plafond | facteur | preuve |
+|---|---|---|---|---|
+| `APFG_Aggressive` | 1 694 pts | **30** | **x 56,5** | `SpreadOK()` ligne 412 compare `SYMBOL_SPREAD` a `InpMaxSpreadPts=30` ; appelee ligne 406, avant toute evaluation de signal |
+| `ConfluenceEA_BTC` | 1 694 pts | **200** | **x 8,5** | **11 684** lignes « Refuse (filtre): spread 1694>max » pour **11 684** barres generees |
+| `BtcMeanReversionLR` | 1 694 pts | **300** | **x 5,6** | **35 045** lignes « [GARDE] Spread 1694 pts > 300 » pour **35 045** barres generees |
+| `ConfluenceEA_NAS100` | 230 pts | **60** | **x 3,8** | **7 865** refus pour **7 865** barres generees |
+| `APEX_Donchian_v1` | 0,18 x ATR | **0,15 x ATR** | 85,1 % des barres | compteur instrumente : **149 029** refus sur **175 166** barres |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Trois de ces EA n ont pas evalue **une seule** condition d entree | **PROUVE** | le nombre de refus **egale exactement** le nombre de barres generees par le testeur (11 684, 35 045, 7 865). La porte du spread est en tete de chaine : aucun signal n a jamais ete calcule |
+| `APEX_Donchian_v1` est **aussi** bloque en aval | **PROUVE** | les 5 110 barres qui franchissent le spread sont ensuite **toutes** refusees par la marge de cassure. Somme des compteurs = 175 166 = toutes les barres. Ouvrir le spread seul ne suffirait pas |
+
+Ironie a noter : `APEX_Donchian_v1` porte en commentaire, ligne 299, « le spread
+BTCUSD mesure vaut 1710 points ; un filtre pose a 200 par defaut refusait
+100 % des barres, en silence ». Le piege etait connu, et le plafond relatif
+cense le resoudre (0,15 x ATR) referme la porte sur 85 % des barres.
+
+### 16.2 Un EA est eteint **exprès**, et il le dit
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| `OpenDriveNY` n est pas en panne : il est desactive par un interrupteur | **PROUVE** | `input bool InpActiverXAUUSD = false;` avec en commentaire « marge mesuree 0,30x : NE COUVRE PAS LES FRAIS ». Son journal l annonce : « [INIT] Ce symbole est DESACTIVE par les inputs : aucun ordre ne sera envoye. » |
+
+Ce n est donc pas un defaut a corriger : c est une mesure anterieure qui a
+conclu, et qui a laisse l interrupteur en position basse avec sa raison ecrite
+a cote. `tools/sets_defaut.py` force les interrupteurs de trading a `true`,
+mais pas celui-la, dont le nom ne suit pas le motif.
+
+### 16.3 Deux EA ne POUVAIENT pas trader -- et c etaient des temoins
+
+| EA | mecanisme | Statut | Preuve |
+|---|---|---|---|
+| `BlackCrows_WhiteSoldiers_RSI` | **contradiction interne du signal** | **PROUVE** | reproduction exacte en Python sur XAUUSD.s M15 : **62** « 3 corbeaux noirs » et **55** « 3 soldats blancs » detectes, **0 confirme**. Le robot exige RSI(37) **> 60** pour vendre apres trois grandes bougies **noires**, et RSI **< 40** pour acheter apres trois grandes bougies **blanches** : la confirmation demande l inverse de ce que le motif vient de produire |
+| `DarkCloud_PiercingLine_RSI` | **ordres refuses par le courtier** | **PROUVE** | il n est PAS muet : **54 909** ordres envoyes, **54 909** refus « [Invalid stops] ». `InpSL=200` points alors que le spread de NAS100.s vaut **230** points. Son journal pese **85 Mo** |
+
+La reproduction Python a examine **7 883** barres M15, soit exactement les
+**7 883** barres que le testeur declare avoir generees : la parite du nombre de
+barres garantit qu on a lu la meme fenetre que MT5.
+
+**Consequence sur le criblage lui-meme.** La section 13.1 annonce « 4 temoins
+inseres volontairement, aucun en tete ». En realite **deux des quatre ne
+pouvaient physiquement pas trader** : un par contradiction interne, l autre
+parce que chacun de ses ordres etait rejete. Un temoin qui ne peut pas trader
+ne teste rien. Le controle reposait donc sur **deux** temoins
+(`HangingMan_Hammer_RSI`, 25 trades, et `BullishBearish_Engulfing_RSI`, 23
+trades a -199,93 $), pas quatre.
+
+| Correction du registre | Ce qui etait ecrit | Ce qui est vrai |
+|---|---|---|
+| section 13.1 | « Trois sans aucun trade, le quatrieme a -200 $ » | **deux** sans aucun trade ; les deux autres ont trade (25 et 23 trades) |
+
+### 16.4 Un EA tombe sur l intersection vide de six filtres raisonnables
+
+`BullScalp_BTC_v21` n a ni bug ni seuil aberrant : son plafond de spread
+(3 000 pts) laisse passer les 1 694 pts reels. Compteurs instrumentes, 175 166
+barres M1 :
+
+| porte | barres refusees |
+|---|---|
+| spread > 3 000 pts | 0 |
+| coupe-circuit / trades max | 0 |
+| marche pas « bull » sur H1 (cloture > EMA200 **et** ADX >= 20) | **118 063** |
+| pas de structure bull en M1 (prix > EMA50 et EMA9 > EMA21) | 31 712 |
+| pas de pullback sur l EMA21 dans les 5 dernieres barres | 12 957 |
+| pas de barre de reprise | 6 529 |
+| RSI(14) < 45 ou en baisse | 92 |
+| MACD mou | 2 023 |
+| **volume de la barre fermee <= 1,2 x sa moyenne** | **3 790** |
+| **signal complet** | **0** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Aucune porte n est fautive : c est leur **conjonction** qui est vide | **PROUVE** | la somme des compteurs vaut **175 166**, soit toutes les barres. Six conditions chacune plausible, zero intersection sur 4 mois. La derniere, le volume, elimine a elle seule les 3 790 survivants |
+
+Verification croisee de l outillage : le filtre « bull » H1 a ete recalcule
+independamment en Python depuis les bougies M5 agregees -- **27,9 %** de barres
+H1 ouvertes, contre **32,6 %** (175 166 - 118 063) compte par le testeur. Deux
+chemins de calcul differents, 5 points d ecart : l instrumentation mesure bien
+ce qu elle annonce.
+
+### 16.5 Ce que cela change pour la conclusion du criblage
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| « Aucun des 27 EA ne survit » reste vrai **pour les 18 qui ont trade** | **PROUVE** | section 13.3 et 13.4, inchangees |
+| Mais **cinq EA n ont jamais ete mesures** | **PROUVE** | ils ont ete refuses par un plafond de spread avant d evaluer leur premiere condition. Leur verdict est « non teste », pas « perdant » |
+
+Les cinq sont mesurables : il suffit de porter chaque plafond au spread reel du
+flux (1 694 pts sur BTC, 230 sur NAS100.s) **sans toucher a aucun autre
+parametre**, et de recribler. Rappel du registre : relever un plafond fait
+**trader plus** un signal, il ne cree aucun avantage -- cf. les bornes de stop
+perimees de la section 12. Le resultat attendu est donc un verdict, pas un
+gain.
+
+---
+
+## 17. Ce qui reste a prouver
+
+1. **Recribler les cinq EA jamais mesures** avec leur plafond de spread porte
+   au spread reel du flux, et rien d autre.
 2. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
    solde du compte demo.
 3. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
