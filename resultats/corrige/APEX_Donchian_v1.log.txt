@@ -1,0 +1,59 @@
+EXTRAIT (15779 lignes au complet)
+
+--- 30 premieres ---
+Cloud servers switched off
+"Crib\APEX_Donchian_v1.ex5" X64
+BTCUSD: history data begins from 2022.11.17 00:00
+BTCUSD: history data begins from 2022.11.17 00:00
+agent process started on 127.0.0.1:3000
+connecting to 127.0.0.1:3000
+connected
+authorized (agent build 6230)
+BTCUSD,M1 (PUPrime-Demo): testing of Experts\Crib\APEX_Donchian_v1.ex5 from 2026.08.01 00:00 to 2026.12.01 00:00
+common synchronization completed
+quality of analyzed history is 100%
+MetaTester 5 started on 127.0.0.1:3000
+cloud network mode is off
+initialization finished
+login (build 6230)
+34312 bytes of account info loaded
+1478 bytes of tester parameters loaded
+25284 bytes of input parameters loaded
+6599 bytes of symbols list loaded (1301 symbols)
+expert file added: Experts\Crib\APEX_Donchian_v1.ex5. 60889 bytes loaded
+8418 Mb available, 104 blocks set for ticks generating
+initial deposit 10000.00 USD, leverage 1:100
+successfully initialized
+70 Kb of total initialization data received
+11th Gen Intel Core i5-1135G7 @ 2.40GHz, 16103 MB
+BTCUSD: symbol to be synchronized
+BTCUSD: symbol synchronized, 3880 bytes of symbol info received
+BTCUSD: load 27 bytes of history data to synchronize in 0:00:00.000
+BTCUSD: history synchronized from 2024.01.02 to 2026.12.01
+BTCUSD,M1: history cache allocated for 937123 bars and contains 811637 bars from 2025.01.01 00:00 to 2026.07.31 23:59
+
+--- messages regroupes, 12 plus frequents ---
+    3857 x CTrade::OrderSend: modify position #N BTCUSD (sl: N tp: N) [done]
+    3057 x position modified [#N buy N BTCUSD N sl: N]
+     898 x deal #N sell N BTCUSD at N done (based on order #N)
+     898 x deal performed [#N sell N BTCUSD at N]
+     898 x order performed sell N at N [#N sell N BTCUSD at N]
+     846 x deal #N buy N BTCUSD at N done (based on order #N)
+     846 x deal performed [#N buy N BTCUSD at N]
+     846 x order performed buy N at N [#N buy N BTCUSD at N]
+     800 x position modified [#N sell N BTCUSD N sl: N]
+     576 x market buy N BTCUSD sl: N (N / N / N)
+     576 x CTrade::OrderSend: market buy N BTCUSD sl: N [done at N]
+     532 x stop loss triggered #N buy N BTCUSD N sl: N [#N sell N BTCUSD at N]
+
+--- 10 dernieres ---
+2026.10.10 23:27:40   deal #1745 buy 0.45 BTCUSD at 83077.31 done (based on order #1745)
+2026.10.10 23:27:40   deal performed [#1745 buy 0.45 BTCUSD at 83077.31]
+2026.10.10 23:27:40   order performed buy 0.45 at 83077.31 [#1745 buy 0.45 BTCUSD at 83077.31]
+2026.10.10 23:28:00   [APEX] ARRET : drawdown global 20.08% atteint.
+final balance 8059.55 USD
+BTCUSD,M1: 700657 ticks, 175166 bars generated. Test passed in 0:00:01.019 (including ticks preprocessing 0:00:00.031).
+195 Mb memory used including 57 Mb of history data, 64 Mb of tick data
+log file "C:\MT5_Demo3\Tester\Agent-127.0.0.1-3000\logs\20261202.log" written
+automatic testing finished
+connection closed

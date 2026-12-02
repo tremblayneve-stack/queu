@@ -33,7 +33,8 @@ param(
   [string]$Du       = '2026.08.01',
   [string]$Au       = '2026.12.01',
   [int]   $Depot    = 10000,
-  [string]$Seulement = ''
+  [string]$Seulement = '',
+  [int]   $Model    = 1          # 1 = OHLC M1 (rapide), 4 = ticks reels (la verite)
 )
 
 $exe = Join-Path $Install 'terminal64.exe'
@@ -45,7 +46,8 @@ New-Item -ItemType Directory -Force $Sortie | Out-Null
 $rows = @(Import-Csv $Liste -Delimiter ';')   # @() : un seul element n est pas un tableau en PS 5.1
 if ($Seulement) { $rows = $rows | Where-Object { $_.ea -eq $Seulement } }
 
-Write-Output "CRIBLAGE : $($rows.Count) EA, du $Du au $Au, reglages d origine"
+$nomModele = if ($Model -eq 4) { 'ticks reels' } else { 'OHLC M1' }
+Write-Output "CRIBLAGE : $($rows.Count) EA, du $Du au $Au, reglages d origine, $nomModele"
 Write-Output ('=' * 110)
 
 $i = 0
@@ -73,7 +75,7 @@ Expert=$($r.relatif -replace '\.mq5$','')
 ExpertParameters=CRIB_$nom.set
 Symbol=$($r.symbole)
 Period=$($r.timeframe)
-Model=1
+Model=$Model
 Optimization=0
 ForwardMode=0
 FromDate=$Du

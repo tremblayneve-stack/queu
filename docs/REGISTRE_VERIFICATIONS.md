@@ -1349,12 +1349,100 @@ celles du compte **demo**.
 
 ---
 
-## 19. Ce qui reste a prouver
+## 19. Les trois bugs corriges : deux perdent, et un survit a ses epreuves
 
-1. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
+Les trois defauts prouves en 17.3 sont corriges. Outil :
+`tools/corrige_trois_bugs.py`, qui sauvegarde chaque original horodate, applique
+le plus petit correctif possible, et **refuse d ecrire** si un motif de code ne
+se retrouve pas exactement le nombre de fois attendu. Aucun parametre, aucun
+seuil, aucune logique de signal n a ete touche.
+
+| EA | correctif | remplacements |
+|---|---|---|
+| `APEX_Donchian_v1` | le canal est lu a partir de la barre **2**, pour ne plus contenir la barre jugee | 1 |
+| `ConfluenceEA_BTC` | numerateur `vol[1]` et moyenne sur `vol[2..21]` : une barre **close** comparee a des barres closes | 4 |
+| `ConfluenceEA_NAS100` | le handle Keltner devient **permanent**, cree une fois dans `OnInit`, libere une fois dans `OnDeinit` | 5 |
+
+Defaut trouve pendant le correctif : `ConfluenceEA_BTC` portait le **meme bug
+deux fois**, dans `LiquidityRatio()` et dans `RelativeVolumeOk()`. Corriger la
+premiere seule aurait laisse l EA muet et fait croire a un correctif rate.
+
+### 19.1 Les trois tradent desormais
+
+Plafond de spread ouvert (section 17.1) **et** bug corrige, 2026.08 au 2026.12 :
+
+| EA | trades | net $ | PF | Sharpe | drawdown equity |
+|---|---|---|---|---|---|
+| `APEX_Donchian_v1` | 926 | **-1 940** | 0,74 | **-5,00** | 20,1 % |
+| `ConfluenceEA_BTC` | 179 | **+3,58** | **1,00** | 0,03 | 6,1 % |
+| `ConfluenceEA_NAS100` | 104 | **+319** | 1,32 | 8,01 | 3,7 % |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Les correctifs **fonctionnent** | **PROUVE** | 926, 179 et 104 trades la ou il y en avait **zero** |
+| `APEX_Donchian_v1` perd | **PROUVE** | -1 940 $, PF 0,74, Sharpe -5,00 sur 926 trades |
+| `ConfluenceEA_BTC` est **exactement du bruit** | **PROUVE** | PF **1,00**, net +3,58 $ sur 179 trades. Pas un perdant : un zero |
+
+### 19.2 `ConfluenceEA_NAS100` : la premiere chose de ce depot qui survit a ses epreuves
+
+Le registre a un protocole, ecrit apres la chute de `VModelGold` (section 13.4) :
+un net positif sur sa fenetre ne vaut rien avant les **ticks reels** et une
+**fenetre qui n a pas servi**. Les deux ont ete passees. **Aucun parametre n a
+jamais ete optimise** : ce sont les defauts compiles dans le source.
+
+| fenetre | modele | trades | net $ | PF | Sharpe | drawdown | gagnants |
+|---|---|---|---|---|---|---|---|
+| 2026.08 -> 2026.12 | OHLC M1 | 104 | +319 | 1,32 | 8,01 | 3,73 % | 79,8 % |
+| 2026.08 -> 2026.12 | **ticks reels** | 104 | **+318** | 1,32 | 8,13 | 3,76 % | 79,8 % |
+| **2025.01 -> 2026.08** (19 mois, jamais vus) | **ticks reels** | **698** | **+1 480** | 1,20 | 5,34 | 8,90 % | 84,2 % |
+| 2025.01 -> 2026.12 (23 mois, tout) | **ticks reels** | **803** | **+1 845** | 1,22 | 5,70 | 8,90 % | 83,7 % |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Ce n est **pas** un artefact de modele de ticks | **PROUVE** | +319 en OHLC M1 contre **+318** en ticks reels, PF 1,32 des deux cotes. C est la signature d une decision a la cloture, et c est exactement ce test qui avait fait tomber `CANAL_FIBO_V2` de +18 077 a -5 973 |
+| Ce n est **pas** un effet de sa fenetre | **PROUVE** | les **19 mois precedents**, qui n ont joue aucun role dans le fait que je l aie regarde, donnent **+1 480 $** sur 698 trades. C est l inverse de `VModelGold`, positif seulement sur sa fenetre de selection |
+| Ce n est **pas** un biais directionnel | **PROUVE** | **313 ventes gagnantes a 86,9 %** contre 490 achats a 81,6 %. Les ventes gagnent **plus** souvent que les achats, sur un indice qui a monte |
+| Le swap est **inclus** | **PROUVE** | le testeur MT5 facture le swap, contrairement au banc Python (section 18.3) |
+
+### 19.3 CE QUI N EST PAS PROUVE, et c est la chose importante
+
+| Affirmation | Statut | Pourquoi |
+|---|---|---|
+| `ConfluenceEA_NAS100` a un **avantage** | **NON PROUVE** | **aucun temoin n a ete lance.** Son profil est 83,7 % de gagnants a +15,39 $ en moyenne contre 16,3 % de perdants a **-64,86 $** : un rapport de 1 a 4,2. Ce profil peut naitre d une sortie serree sur un marche qui tend, sans aucune information. Le test qui tranche est une population d entrees **au hasard** avec les memes sorties, sur les memes donnees. Tant qu il n est pas lance, ce resultat est une promesse, pas un avantage |
+| La marge est confortable | **REFUTEE** | le point mort est a **80,8 %** de reussite (15,39 / 64,86 = 1 contre 4,214, donc 4,214 / 5,214). Le taux mesure est de 83,7 %. **La marge tient a 2,9 points de pourcentage de taux de reussite.** Trois points de degradation et l esperance devient negative |
+
+Et deux limites de portee, a repeter chaque fois que ce chiffre sera cite :
+
+1. **23 mois sont TOUT l historique disponible** de NAS100.s sur ce flux. Il n y
+   a plus de fenetre libre pour ce symbole : la prochaine confirmation doit
+   venir d un **autre instrument** ou du temps qui passe.
+2. Un EA sur 27, et je l ai regarde **parce qu il etait le positif** des trois
+   corriges. L argument qui sauve ce raisonnement est que les 19 mois
+   anterieurs n ont joue aucun role dans ce choix -- mais il ne couvre pas le
+   choix du symbole.
+
+### 19.4 Ce qui a ete propage, et ce qui ne l a pas ete
+
+| Fichier | Action | Pourquoi |
+|---|---|---|
+| `C:\MT5_Demo3\...\Crib\*.mq5` | corriges et compiles | bac a sable du criblage |
+| `C:\MT5_Demo7\MQL5\Experts\ConfluenceEA_{BTC,NAS100}.mq5` | **corriges**, sauvegardes horodatees, **non recompiles** | ce sont les originaux de l utilisateur ; recompiler est sa decision |
+| `C:\MT5_Demo2\...\APEX_Donchian_v1.mq5` | **non touche** | Demo2 **tourne** avec le robot de l utilisateur, et cet EA perd 1 940 $ une fois corrige : aucune raison d ecrire dans une installation active |
+
+---
+
+## 20. Ce qui reste a prouver
+
+1. **LE TEMOIN de `ConfluenceEA_NAS100`** : entrees au hasard, memes sorties,
+   memes donnees. C est le seul test qui dira si les 83,7 % de reussite
+   contiennent de l information ou seulement une sortie serree sur un marche
+   qui tend. A faire avant toute autre chose le concernant.
+2. Le meme EA sur un **autre instrument**, puisque NAS100.s n a plus de fenetre
+   libre.
+3. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
    solde du compte demo.
-2. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
-3. Si une nouvelle idee est testee, elle doit l etre sur **2023-2025** et
-   confirmee sur **2026**, dans cet ordre, et non l inverse.
-4. Facturer le swap dans le banc Python au-dessus de M30, avec le sens du
-   trade (voir 18.5).
+4. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
+5. Facturer le **swap** dans le banc Python au-dessus de M30, avec le sens du
+   trade (section 18.5).
+6. Toute nouvelle idee se selectionne sur **2023-2025** et se confirme sur
+   **2026**, dans cet ordre.
