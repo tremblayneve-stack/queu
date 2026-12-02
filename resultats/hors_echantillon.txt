@@ -1,0 +1,89 @@
+==============================================================================================================================
+HORS ECHANTILLON -- cellule decidee d avance, fenetre qui n a pas servi a la choisir
+==============================================================================================================================
+  signal RSI 14 en suivi | sortie TP 2,2R / 24b | appariement (heure NY, sens)
+  test pre-enregistre : ecart apparie en M30 contre 2000 permutations.
+
+  ETANCHEITE DE LA TRONCATURE
+    fichier anterieur       : 356712 bougies, 2023-01-02 00:00:00+00:00 -> 2026-07-02 00:00:00+00:00
+    apres troncature        : 356423 bougies, 2023-01-02 00:00:00+00:00 -> 2026-06-30 23:55:00+00:00
+    derniere bougie gardee  : 2026-06-30 23:55:00+00:00   (mur : 2026-07-01 00:00:00+00:00)
+    bougies ecartees        : 289
+    => aucun indicateur, aucune agregation, aucun chemin de denouement
+       ne peut voir une bougie de la fenetre de selection.
+
+==============================================================================================================================
+TABLEAU 1 : l echelle sur 2023-01-02 -> 2026-06-30  (BTC, hors echantillon)
+==============================================================================================================================
+
+  RSI 14 en suivi
+    UT          n   % longs          ecart apparie     coût R         NET
+    M5      24854    52.6 %   -0.0027 +/- 0.0247     0.1530     -0.1622
+    M15      9455    53.8 %   +0.0920 +/- 0.0271     0.0748     -0.0235 *
+    M30      5530    54.6 %   +0.0307 +/- 0.0301     0.0546     -0.0005
+    H1       3166    56.2 %   +0.0621 +/- 0.0362     0.0401     +0.0764
+    H4        936    65.4 %   +0.2197 +/- 0.0561     0.0223     +0.2517 *
+
+  TEMOIN bruit pur   (TEMOIN -- doit rester plat)
+    UT          n   % longs          ecart apparie     coût R         NET
+    M5      71274    50.0 %   +0.0386 +/- 0.0236     0.2443     -0.2169
+    M15     23758    50.0 %   +0.0340 +/- 0.0245     0.1203     -0.1205
+    M30     11875    49.9 %   -0.0281 +/- 0.0260     0.0790     -0.0802
+    H1       5933    50.2 %   -0.0572 +/- 0.0312     0.0515     -0.0561
+    H4       1490    50.3 %   -0.0025 +/- 0.0444     0.0227     +0.0238
+
+==============================================================================================================================
+LE TEST PRE-ENREGISTRE : RSI 14 en suivi, M30, hors echantillon
+==============================================================================================================================
+  ecart apparie reel        : +0.0307 +/- 0.0301  sur 5530 entrees
+  sous permutation          : median +0.0004 | 95e centile +0.0500
+  p (unilateral, 2000 perm.)  : 0.1524
+  NET (apres spread reel)   : -0.0005   (coût 0.0546 R)
+
+  Un seul test, decide avant de voir les donnees : ce p n a pas besoin
+  d etre corrige pour un nombre de cellules examinees.
+
+==============================================================================================================================
+TABLEAU 2 : BTC SEUL de part et d autre  (le groupage a 3 instruments
+            n est pas reproductible : l historique anterieur est BTC seul)
+==============================================================================================================================
+    UT    en echantillon (2026-07..12) hors echantillon (2023..2026-06)
+    M5     -0.0075 +/- 0.0464 (n 3409) -0.0027 +/- 0.0247 (n 24854)
+    M15    +0.0715 +/- 0.0527 (n 1308)  +0.0920 +/- 0.0271 (n 9455)
+    M30     +0.0861 +/- 0.0616 (n 679)  +0.0307 +/- 0.0301 (n 5530)
+    H1      +0.1156 +/- 0.0800 (n 361)  +0.0621 +/- 0.0362 (n 3166)
+    H4       +0.3810 +/- 0.1576 (n 82)   +0.2197 +/- 0.0561 (n 936)
+
+    Les chiffres « en echantillon » du rapport precedent groupaient trois
+    instruments ; ceux-ci sont BTC seul, donc plus bruyants. La comparaison
+    qui compte est colonne contre colonne, pas contre le groupage.
+
+==============================================================================================================================
+TABLEAU 3 : annee par annee, hors echantillon
+            (un avantage reel doit se retrouver plus d une fois)
+==============================================================================================================================
+
+  M15
+    annee        n          ecart apparie         NET
+    2023      2651   +0.1793 +/- 0.0540     +0.0669 *
+    2024      2621   +0.0958 +/- 0.0521     +0.0085
+    2025      2855   +0.0256 +/- 0.0510     -0.1060
+    2026      1328   +0.0155 +/- 0.0768     -0.0898
+
+  M30
+    annee        n          ecart apparie         NET
+    2023      1592   +0.0664 +/- 0.0584     +0.0927
+    2024      1565   +0.0332 +/- 0.0561     +0.0333
+    2025      1578   -0.1002 +/- 0.0557     -0.1403
+    2026       795   +0.0709 +/- 0.0795     +0.0240
+
+  H1
+    annee        n          ecart apparie         NET
+    2023       937   +0.1735 +/- 0.0685     +0.1543 *
+    2024       922   +0.0582 +/- 0.0731     +0.1260
+    2025       846   -0.1765 +/- 0.0821     -0.1297
+    2026       461   +0.1822 +/- 0.1135     +0.1969
+
+  * = ecart apparie a plus de 2 ecarts-types de zero. Sur les sous-periodes
+    ce n est qu une indication : elles sont nombreuses et non corrigees.
+  Seul le test pre-enregistre en M30 porte un p utilisable.
