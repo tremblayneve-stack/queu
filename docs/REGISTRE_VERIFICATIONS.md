@@ -741,12 +741,149 @@ temoins et ticks reels compris.
 
 ---
 
-## 14. Ce qui reste a prouver
+## 15. Autres unites de temps, autres sorties : le coût s ecroule, et un candidat apparait
 
-1. **Pourquoi 9 EA ne prennent aucun trade** aux reglages d origine : defaut
-   inoffensif ou instrument mal choisi ? A regarder au cas par cas si l un
-   d eux interesse l utilisateur.
-2. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
+Demande : essayer d autres unites de temps avec d autres methodes de sortie,
+sur la meme fenetre (2026-07-01 au 2026-12-02). L utilisateur apporte aussi une
+mesure : le spread PU Prime sur BTC vaut 17 $.
+
+### 15.1 Le spread annonce est exactement celui des donnees
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le spread BTC du flux vaut 16,94 $, constant | **PROUVE** | sur 52 694 bougies : median = moyenne = 5e centile = 95e centile = 1694 points. Le flux ne fait pas varier le spread. Les 17 $ annonces par l utilisateur sont donc bien la valeur deja utilisee dans tous les calculs precedents |
+
+### 15.2 Les deux fondations, verifiees AVANT de regarder un resultat
+
+Le nouvel outil fait deux choses que rien ne couvrait : il agrege le M5 vers
+des unites superieures, et il resout le denouement sur les bougies M5
+**sous-jacentes** au lieu de la bougie agregee -- sans quoi, sur une bougie H1,
+« le stop ou l objectif d abord ? » est indecidable et l hypothese prudente
+fabrique un faux resultat negatif.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le resolveur est exact | **PROUVE** | `tools/parite_banc_tf.py` : la cellule M5 / TP 2,2R / 24 bougies reproduit le banc M5 deja valide sur **39 populations** (13 signaux x 3 instruments), ecart maximal **5,3 x 10^-13** |
+| L agregateur est exact | **PROUVE** | `tools/verif_agregation.py` : **15 series x 7 proprietes**, aucune faute. Dont `fin5` verifie **dans les deux sens** -- un cran d erreur la aurait fait lire au chemin une bougie deja vue par le signal, donc du futur dans le passe, et aurait fabrique un faux positif sur TOUS les TF superieurs |
+
+A M5 le multiple vaut 1 et l agregation est court-circuitee : la parite ne
+teste donc PAS l agregateur. C est pour cela qu il a son propre fichier.
+
+### 15.3 LE RESULTAT CENTRAL : le coût en R s ecroule avec l unite de temps
+
+Le coût en R vaut `spread / distance du stop`. Le spread est fixe, la distance
+est proportionnelle a l ATR de l unite de temps.
+
+| actif | M5 | M15 | M30 | H1 | H4 |
+|---|---|---|---|---|---|
+| **BTC** coût moyen en R | **0,2090** | 0,1028 | 0,0672 | 0,0432 | **0,0187** |
+| rapport / M5 | 1,00 x | 0,49 x | 0,32 x | 0,21 x | **0,09 x** |
+| NAS100 | 0,0778 | 0,0426 | 0,0291 | 0,0201 | 0,0104 |
+| GOLD | 0,0661 | 0,0358 | 0,0246 | 0,0169 | 0,0086 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le coût en R tombe **plus vite** que racine(TF) | **PROUVE** | racine(3) predit 0,58 et on mesure 0,49 ; racine(48) predit 0,14 et on mesure 0,09. L ATR grandit plus vite que la racine du temps : les mouvements sont persistants, pas browniens |
+| Les 17 $ coûtaient **0,209 R par trade** en M5 | **PROUVE** | c est la grandeur qui annulait le signal de retour a la moyenne BTC (ecart brut +0,043 R). En M30 ce coût vaut 0,067 R |
+
+C est le seul levier connu qui reduise le coût sans changer de courtier.
+
+### 15.4 La grille de 1 328 cellules : le maximum ne sort pas du bruit
+
+13 signaux x 3 instruments x 5 unites de temps x 8 sorties, dont **2 temoins**.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le haut du classement est **inexploitable tel quel** | **PROUVE** | l achat a 10:00 NY **sans aucune condition** se classe **20e sur 1 328** (ecart +0,3186) et le bruit pur **35e**. Les deux temoins dans les 3 % de tete |
+| Le meilleur ecart **ne sort pas** du bruit | **PROUVE** | maximum reel +1,0446 ; sous permutation, 95e centile du maximum **+1,0477**. p approche **0,065** |
+| La coupure en deux moities ne garde **rien** | **PROUVE** | **655** cellules sur 1 312 gardent leur signe, contre **656** attendues par hasard. Exactement la valeur du hasard |
+| « 14 cellules sur 20 ont un net dont l IC exclut zero » **ne prouve rien** | **PROUVE** | ces IC ne sont pas corriges pour avoir ete choisis parmi 1 328. Le temoin 10:00 NY figure **dans cette liste** (16e, net +0,3386) |
+
+### 15.5 Mon hypothese du biais directionnel : REFUTEE par la mesure
+
+`RSI 14 en suivi` achete au-dessus de 70 et vend sous 30 : j ai suppose qu il
+etait long dans les hausses, court dans les baisses, et qu il ramassait la
+tendance de la fenetre sans contenir d information. La reference au hasard est
+equilibree 50/50 et l appariement par heure ne corrige QUE l heure.
+
+| Mon affirmation | Statut | Ce qui l a refutee |
+|---|---|---|
+| « Le motif est du biais directionnel » | **REFUTEE** | le signal est **equilibre** : 50,9 % / 48,5 % / 47,8 % / 48,5 % / 52,7 % de longs selon le TF. L appariement par **(heure, sens)** ne retire que **2,8 %** de l ecart (+0,1209 -> +0,1175) |
+
+L appariement par direction fonctionne, lui : il retire **53 %** de l ecart du
+temoin 10:00 NY (100 % long par construction) et laisse le bruit pur a
+**-0,0044**. L outil est bon, l hypothese etait fausse.
+
+### 15.6 Le chevauchement des trades : reel mais modeste
+
+Une sortie « 24 bougies » en H4 garde la position jusqu a 96 heures. Des trades
+simultanes voient le meme mouvement : leurs resultats ne sont pas independants,
+et la permutation **detruit** cette dependance au lieu de la preserver, ce qui
+retrecit la distribution nulle.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le chevauchement **n explique pas** les resultats de la grille | **PROUVE** | mesure : **0,58 a 1,77** trades simultanes, donc un effectif effectif de **50 a 90 %** de n. La correction est reelle mais ne renverse rien |
+| Les cellules **H4 ne valent rien** | **PROUVE** | leur effectif effectif tombe a **49-65** trades independants |
+
+Defaut trouve dans mon propre outil : la colonne que j avais nommee « ecart »
+etait la **moyenne brute**, donc un t contre **zero** -- l erreur meme que
+j evite depuis le debut, puisque entrer au hasard sur un marche qui tend ne
+rend pas zero. Colonne renommee et avertissement ajoute dans le fichier.
+
+### 15.7 L ECHELLE : signal fixe, sortie fixe, cinq unites de temps
+
+Un classement repond a « quelle est la meilleure cellule », reponse contaminee
+par le nombre de cellules. Celle-ci repond a « le resultat varie-t-il de facon
+**ordonnee** avec l unite de temps » -- le bruit donne un pic isole, pas une
+progression. Signal `RSI 14 en suivi`, sortie `TP 2,2R / 24b` (celle de l EA,
+la plus conservatrice des huit), appariement par (heure, sens).
+
+| UT | n | ecart apparie | Q | coût R | **NET** |
+|---|---|---|---|---|---|
+| M5 | 8 880 | +0,0119 +/- 0,0188 | 1,6 | 0,1101 | **-0,1011** |
+| M15 | 3 397 | **+0,1209 +/- 0,0265** | 6,1 | 0,0544 | **+0,0719** |
+| M30 | 1 881 | **+0,1515 +/- 0,0342** | 4,0 | 0,0363 | **+0,1294** |
+| H1 | 1 048 | **+0,1037 +/- 0,0461** | 0,1 | 0,0249 | **+0,0791** |
+| H4 | 169 | +0,2083 +/- 0,1141 | 2,5 | 0,0109 | +0,1932 |
+
+Le **temoin bruit pur**, meme figure : +0,0105 / +0,0106 / +0,0146 / +0,0568 /
+-0,0569. Plat partout, comme il le doit.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L avantage est **nul en M5** et apparait a partir de M15 | **PROUVE** | +0,0119 +/- 0,0188 en M5, soit zero. Ce n est donc pas un signal manque par negligence dans le banc M5 : il n y est pas |
+| Le temoin reste plat sur les cinq unites de temps | **PROUVE** | ecarts entre -0,057 et +0,057, tous a moins de 2 ecarts-types |
+| Le candidat est **net positif** en M15, M30 et H1 | **PARTIEL** | +0,0719 / +0,1294 / +0,0791 sur 3 397, 1 881 et 1 048 entrees. Mais voir ci-dessous |
+| Le candidat est **etabli** | **NON PROUVE** | le meilleur couple des 152 donne p approche **0,130** contre la distribution du maximum. Et surtout : `RSI 14 en suivi` a ete retenu **parce qu il revenait dans la grille calculee sur cette meme fenetre**. L echelle est une structure, pas une confirmation |
+
+### 15.8 Pourquoi ce candidat n est pas comme les precedents
+
+Ce qui le distingue des sept idees ecartees avant lui :
+
+1. une **esperance nette positive**, pas seulement un ecart contre le hasard ;
+2. un effectif reel (**1 881** entrees en M30), pas 77 ;
+3. un **mecanisme** qui se tient : le coût s ecroule avec l unite de temps
+   (mesure, 15.3) et un signal de suivi a besoin de temps pour se realiser ;
+4. un **temoin plat** dans la meme figure ;
+5. une **progression ordonnee** M5 -> M15 -> M30, pas un pic isole ;
+6. il **survit** a l appariement par direction, qui tue le temoin 10:00 NY.
+
+Ce qui manque, et c est tout ce qui manque : **une fenetre qui n a pas servi a
+le choisir**. L historique M5 BTC long existe deja
+(`C:\MT5_work\bougies_avant`, 22 Mo). Ce test n a pas ete lance parce que la
+demande fixait la fenetre.
+
+---
+
+## 16. Ce qui reste a prouver
+
+1. **`RSI 14 en suivi` hors echantillon** : la meme echelle sur l historique
+   anterieur a juillet 2026. C est le seul test qui tranchera, et il est
+   disponible immediatement.
+2. **Pourquoi 9 EA ne prennent aucun trade** aux reglages d origine.
+3. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
    solde du compte demo.
-3. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
-4. **Le swap reellement mesure** plutot qu estime.
+4. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
+5. **Le swap reellement mesure** plutot qu estime -- il compte beaucoup plus en
+   H1 et H4, ou les positions passent la nuit.
