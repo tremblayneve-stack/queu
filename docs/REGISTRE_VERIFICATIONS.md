@@ -1576,7 +1576,128 @@ n y a rien.
 
 ---
 
-## 21. Ce qui reste a prouver
+## 21. BTCUSD : le temoin ne passe pas non plus, et la calibration empire les choses
+
+Demande : essayer l EA sur un autre instrument, puis **calibrer une version
+rentable sur BTC**. Avertissement donne d avance : calibrer puis annoncer le
+chiffre de la fenetre de calibration est le protocole qui a fabrique le +181 %
+de `CANAL_FIBO_V2` et le +1 243 $ de `VModelGold`. La calibration a donc tourne
+sur **2023-2025** et la confirmation sur **2025-2026**, jamais vue.
+
+### 21.1 Six instruments : quatre ne contiennent rien, BTC sort
+
+`ConfluenceEA_NAS100` corrige, aucun parametre touche, M15, ticks reels,
+2025.01 au 2026.12. Seul le plafond de spread est adapte au symbole.
+
+| symbole | positions | % longs | reussite | net $ | PF | DD equity |
+|---|---|---|---|---|---|---|
+| NAS100.s | 294 | 66,0 % | 55,4 % | +1 845 | 1,22 | 8,9 % |
+| **BTCUSD** | 310 | **45,8 %** | 51,6 % | **+1 596** | 1,19 | 8,8 % |
+| XAUUSD.s | 262 | 63,7 % | 49,6 % | +31 | **1,00** | 8,3 % |
+| EURUSD.s | 137 | 46,0 % | 46,0 % | +26 | **1,01** | 8,4 % |
+| GER40.s | 162 | 66,7 % | 48,1 % | -140 | 0,97 | 8,9 % |
+| SP500ft.s | 292 | 68,8 % | 46,6 % | **-1 361** | 0,85 | **22,0 %** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La logique **ne se generalise pas** | **PROUVE** | sur cinq instruments de plus, l or, l euro et le DAX sont a PF 1,00 / 1,01 / 0,97, et le S&P perd 1 361 $ avec 22 % de drawdown |
+| Sur BTC le biais directionnel **n explique pas** le resultat | **PROUVE** | 45,8 % de longs seulement. A noter : les trois symboles ou l EA est fortement acheteur (NAS 66 %, DAX 67 %, S&P 69 %) sont ceux ou son resultat est soit un artefact demontre, soit negatif |
+
+### 21.2 Le temoin BTC apparie en direction : p approche 0,065, et 0,33 corrige
+
+Trente graines, 45,9 % d achats en moyenne contre 45,8 % pour l EA, 322
+positions medianes contre 310 (+4 %).
+
+| statistique | temoins (30) | EA reel | verdict |
+|---|---|---|---|
+| esperance / position | mediane -2,40, **max +5,79** | +5,15 | **1/30**, p 0,065, 2,54 ecarts-types |
+| net | mediane -751 $, **max +1 990 $** | +1 596 | **1/30**, p 0,065, 2,43 |
+| PF | mediane 0,905, **max 1,240** | 1,190 | **1/30**, p 0,065, 2,41 |
+| taux de reussite | mediane 46,9 %, max 51,4 % | 51,6 % | 0/30, p 0,032, mais **1,72** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L avantage sur BTC n est **pas** etabli | **PROUVE** | **un temoin sur trente rend +1 990 $** contre +1 596 $ a l EA : des entrees a pile ou face, meme orientation, meme mecanique de sortie |
+| Corrige pour le choix du symbole, il n en reste **rien** | **PROUVE** | six symboles essayes : le seuil de 5 % devient **0,0083** (Bonferroni) et le p corrige vaut **0,33** (Sidak) |
+| Le resultat BTC est **propre a sa fenetre** | **PROUVE** | les reglages d origine sur BTC 2023-2025 rendent **+103 $, PF 1,02**. Le +1 596 $ n existe que sur 2025-2026, comme `VModelGold` |
+
+### 21.3 La grille de calibration : 108 cellules collees a zero
+
+BTC M15, 2023.01 au 2025.01, OHLC M1 (equivalence aux ticks reels mesuree pour
+cet EA, section 19.2). Quatre parametres : `InpAdxThreshold` 16/20/24/28,
+`InpMinConfluence` 2/3/4, `InpSL_ATR` 1,0/1,5/2,0, `InpTP_ATR` 2,0/3,0/4,0. Le
+risque par trade n est **pas** dans la grille : le monter n ajoute aucun
+avantage. Outil : `tools/calibre_ea.ps1`, lecture par `tools/lit_calibration.py`.
+
+| | min | 25e | **mediane** | 75e | max |
+|---|---|---|---|---|---|
+| net sur 2 ans | -342 $ | -92 $ | **+41 $** | +240 $ | **+473 $** |
+| PF | 0,92 | 0,98 | **1,01** | 1,07 | **1,16** |
+| positions | 116 | 138 | 159 | 181 | 207 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le critere fixe **d avance** dit « bruit » | **PROUVE** | **63 cellules positives sur 108, soit 58 %** -- pile ou face. Le seuil annonce avant de regarder etait : proche de 100 % le resultat tient au signal, proche de 50 % le maximum est le maximum d un echantillon |
+| Le maximum ne sort pas de sa propre grille | **PROUVE** | +473 $ sur deux ans, a **1,98** ecart-type de la moyenne de la grille, et PF 1,16 |
+| La reponse des parametres **zigzague** | **PROUVE** | mediane du net : ADX 16 **+58**, 20 **-37**, 24 **-130**, 28 **+310** ; confluence 2 **+53**, 3 **-69**, 4 **+245**. Un parametre qui agit varie regulierement |
+| L optimum est **au bord de la grille** | **PROUVE** | les **dix** meilleures cellules sont a ADX = 28, la borne. L optimiseur n a pas trouve un reglage, il a trouve « trader moins » : 116 a 130 positions contre 159 en mediane. Et elles sont a **79-80 % d achats** |
+
+### 21.4 LA CONFIRMATION : la calibration a **empire** le resultat
+
+2025.01 au 2026.12, ticks reels, fenetre jamais vue par la grille. Outil :
+`tools/confirme_ea.ps1`, qui joue aussi les **voisines** du maximum -- si la
+meilleure confirme et que ses voisines s effondrent, le reglage est un accident.
+
+| configuration | ADX | conf | SL | TP | positions | % longs | net $ | PF | DD % |
+|---|---|---|---|---|---|---|---|---|---|
+| **reglages d origine** | 22 | 3 | 1,5 | 3,0 | 310 | 45,8 % | **+1 596** | **1,19** | **8,82** |
+| calibre cell108 (1re de la grille) | 28 | 4 | 2,0 | 4,0 | 197 | 48,7 % | +760 | 1,15 | 9,60 |
+| calibre cell107 | 28 | 4 | 2,0 | 3,0 | 197 | 48,7 % | +614 | 1,12 | 9,26 |
+| calibre cell104 | 28 | 4 | 1,5 | 3,0 | 201 | 48,8 % | +1 013 | 1,19 | 8,39 |
+| calibre cell090 | 28 | 2 | 2,0 | 4,0 | 232 | 47,0 % | +784 | 1,13 | 11,99 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La calibration **coûte** de l argent au lieu d en rapporter | **PROUVE** | les **quatre** configurations calibrees font moins que les reglages d origine : +760, +614, +1 013, +784 contre **+1 596 $**. La meilleure perd **583 $** par rapport au fait de ne rien toucher |
+| Le classement de la grille **ne se transfere pas** | **PROUVE** | la 1re de la grille (cell108, +473 $ en calibration) rend +760 $ en confirmation, tandis que la 3e (cell104, +390 $) rend **+1 013 $**. L ordre s inverse : la grille classait du bruit |
+| « Une version rentable de cet EA » **n existe pas** dans ces parametres | **PROUVE** | 108 configurations calibrees plus 4 confirmees plus les defauts, soit 113 essais : la meilleure sur une fenetre non vue reste les **reglages d origine**, qui ne passent eux-memes pas leur temoin (21.2) |
+
+### 21.5 Un defaut d outillage trouve en chemin, et qui coûtait 18 heures
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L installation `MT5_Demo7` est **18 fois plus lente** que `MT5_Demo3`, a resultat identique | **PROUVE** | la meme passe (BTC M15, 2023-2025, OHLC M1, memes reglages) prend **616 s** dans Demo7 et **34 s** dans Demo3, pour **+103 $** contre **+102,90 $**. La grille de 108 cellules passait de 18 h a 1 h |
+
+A retenir : mesurer le temps d **une** passe avant de lancer une serie. Et
+`criblage.ps1` accepte desormais `-Model` (1 = OHLC M1, 4 = ticks reels).
+
+### 21.6 Verdict
+
+| Affirmation | Statut |
+|---|---|
+| `ConfluenceEA_NAS100` a un avantage sur BTCUSD | **REFUTEE** |
+| Une calibration de ses parametres le rend rentable | **REFUTEE** |
+
+Trois mesures independantes disent la meme chose : le temoin apparie
+(p 0,065 brut, **0,33** corrige), la seconde fenetre BTC (**PF 1,02**), et la
+grille (**58 %** de cellules positives, reponses non monotones, optimum au
+bord). Calibrer un signal qui ne contient rien ne cree pas d avantage : ca
+trouve la cellule qui a eu de la chance, et cette cellule perd **583 $** des
+qu on la sort de sa fenetre.
+
+Ce qui reste acquis de cette section, au-dela du verdict :
+
+1. **Un temoin doit etre apparie en direction** (section 20), et **corrige pour
+   le nombre de symboles essayes**. Six symboles font passer un p de 0,065 a 0,33.
+2. **La part de cellules positives d une grille** est le diagnostic le plus
+   rapide d un surajustement : a fixer AVANT de regarder, et 58 % veut dire rien.
+3. **Trois signatures de surajustement** a reconnaitre ensemble : reponse non
+   monotone des parametres, optimum colle a une borne de la grille, et
+   classement qui ne se transfere pas d une fenetre a l autre.
+
+---
+
+## 22. Ce qui reste a prouver
 
 1. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
    solde du compte demo.
@@ -1584,5 +1705,5 @@ n y a rien.
 3. Facturer le **swap** dans le banc Python au-dessus de M30, avec le sens du
    trade (section 18.5).
 4. Toute nouvelle idee se selectionne sur **2023-2025** et se confirme sur
-   **2026**, dans cet ordre. Et tout temoin doit etre apparie en **direction**,
-   pas seulement en nombre de trades.
+   **2026**. Tout temoin s apparie en **direction**. Et tout p se corrige pour
+   le nombre d instruments et de cellules essayes.
