@@ -1421,6 +1421,49 @@ Et deux limites de portee, a repeter chaque fois que ce chiffre sera cite :
    anterieurs n ont joue aucun role dans ce choix -- mais il ne couvre pas le
    choix du symbole.
 
+### 19.35 CORRECTION : les « 803 trades » sont 294 positions, et mes chiffres par trade etaient faux
+
+En lisant la logique de l EA pour la decrire, j ai decouvert que le rapport MT5
+ne compte pas ce que je croyais.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Les « 803 trades » du rapport sont **294 positions** et **509 fermetures partielles** | **PROUVE** | comptage dans le journal : 294 lignes `>>> SIGNAL` et 509 lignes `Sortie partielle`. **294 + 509 = 803**, exactement le chiffre du rapport |
+| Les 672 « gagnants » du rapport sont **509 partiels** + **163 clotures de position** | **PROUVE** | un partiel ne se declenche qu a +1R, donc il est toujours gagnant ; les 131 perdants sont donc tous des clotures de position, et 509 + 163 = 672 |
+| Le garde-fou du partiel **ne fonctionne pas** | **PROUVE** | 509 partiels sur **87 tickets distincts**, mediane **6 par position**, maximum **9**, toujours 50 %. `MarkPartial` pose un drapeau en variable globale, mais le gestionnaire de deal ferme appelle `GlobalVariableDel` sur la meme cle -- **et un partiel EST un deal ferme**. Le drapeau est donc efface juste apres avoir ete pose, et l EA rehalve la position a chaque tick jusqu a ce que le lot minimal l arrete |
+| Ce defaut se comporterait **pareil en reel** | **PROUVE** | il ne depend pas du testeur : c est le gestionnaire de deal ferme qui efface le drapeau. Le backtest represente donc bien le comportement live sur ce point |
+
+**Les statistiques par POSITION, la seule unite qui decrive la strategie :**
+
+| | valeur |
+|---|---|
+| positions en 23 mois | **294**, soit 12,8 par mois |
+| gagnantes / perdantes | 163 / 131 -> **taux de reussite 55,4 %** |
+| gain brut / perte brute | +10 342 $ / -8 497 $ |
+| gain moyen par gagnante | **+63,45 $** |
+| perte moyenne par perdante | **-64,86 $** |
+| esperance par position | **+6,28 $**, soit **+0,084 R** (risque 75 $) |
+| **point mort** | **50,6 %** de reussite |
+| **marge** | **4,9 points de pourcentage** |
+
+| Ce que j avais ecrit en 19.3 | Ce qui est vrai |
+|---|---|
+| « 83,7 % de gagnants » | c est un taux **par deal**, gonfle par les 509 partiels. Par **position** il vaut **55,4 %** |
+| « gain moyen +15,39 $ contre perte -64,86 $, soit 1 contre 4,2 » | par deal, oui ; par **position** c est **+63,45 contre -64,86**, soit **1 contre 1,02** |
+| « point mort a 80,8 %, marge de 2,9 points » | par deal, exact mais sans interet : le nombre de partiels depend du lot et du lot minimal. Par **position** : point mort **50,6 %**, marge **4,9 points** |
+| « esperance +0,031 R par trade » | **+0,084 R par position** |
+
+Ce que cela change pour le jugement : le profil n est **pas** « beaucoup de
+petits gains et de rares grosses pertes ». C est un profil **ordinaire** --
+55 % de reussite, gains et pertes de taille quasi egale -- ce qui est plus
+credible, et dont la marge est **plus large** que je ne l avais dit. En
+revanche l effectif reel est **294 positions**, pas 803 : trois fois moins que
+ce que j annoncais.
+
+Consequence sur le temoin : les temoins doivent etre apparies sur le nombre de
+**positions**, pas sur le nombre de deals du rapport, puisque leur propre
+nombre de partiels depend de leur taux de reussite.
+
 ### 19.4 Ce qui a ete propage, et ce qui ne l a pas ete
 
 | Fichier | Action | Pourquoi |
