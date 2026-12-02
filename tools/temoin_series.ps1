@@ -14,14 +14,15 @@
 param(
   [int]    $Graines = 30,
   [string] $Proba   = '0.0215',
+  [string] $PartLongs = '0.5',
   [string] $Du      = '2025.01.02',
   [string] $Au      = '2026.12.01'
 )
 $set = 'C:\Users\pc\AppData\Local\Temp\claude\7fd359f8dfd04b2d\58d31573-e636-489e-8456-71fa501d6865\scratchpad\set_temoin.py'
 $liste = 'C:\MT5_work\resultats\temoin_liste.csv'
-Write-Output "TEMOINS : $Graines graines, proba $Proba, du $Du au $Au, ticks reels"
+Write-Output "TEMOINS : $Graines graines, proba $Proba, part d achats $PartLongs, du $Du au $Au, ticks reels"
 foreach ($g in 1..$Graines) {
-  python $set $g $Proba | Out-Null
+  python $set $g $Proba $PartLongs | Out-Null
   & 'C:\MT5_work\queu\tools\criblage.ps1' -Liste $liste -Sortie "C:\MT5_work\resultats\temoin_g$g" -Du $Du -Au $Au -Model 4 2>&1 |
     Select-String '\[ 1/' | ForEach-Object { Write-Output ("graine {0,-3} {1}" -f $g, $_.Line.Trim()) }
 }

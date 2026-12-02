@@ -41,6 +41,7 @@ PRELUDE = u'''
 //=== TEMOIN : entrees au hasard. Tout le reste est le code d origine. =======
 input int    InpGraineTemoin  = 1;      // graine du tirage
 input double InpProbaTemoin   = 1.0;    // probabilite d entrer sur une barre eligible
+input double InpPartLongs     = 0.5;    // part d achats (0,5 = pile ou face ; 0,66 = apparie a l EA reel)
 
 // Hachage deterministe : meme barre + meme graine => meme tirage, quelle que
 // soit l histoire de la passe. Independant de MathRand.
@@ -55,7 +56,13 @@ uint TemoinHash(const datetime t, const int sel)
 double TemoinUnif(const datetime t, const int sel)
   { return (double)(TemoinHash(t, sel) & 0xFFFFFF) / 16777216.0; }
 int TemoinSens(const datetime t)
-  { return ((TemoinHash(t, 7) & 1) != 0) ? 1 : -1; }
+  {
+   // Part d achats reglable : a 0,5 c est pile ou face ; reglee sur la part
+   // reelle de l EA (66 %), elle retire le biais directionnel de la
+   // comparaison -- sur un indice qui monte, etre plus souvent acheteur est
+   // un avantage qui ne doit rien au signal.
+   return (TemoinUnif(t, 11) < InpPartLongs) ? 1 : -1;
+  }
 //===========================================================================
 '''
 

@@ -1349,7 +1349,7 @@ celles du compte **demo**.
 
 ---
 
-## 19. Les trois bugs corriges : deux perdent, et un survit a ses epreuves
+## 19. Les trois bugs corriges : deux perdent, un va plus loin (mais tombe en 20)
 
 Les trois defauts prouves en 17.3 sont corriges. Outil :
 `tools/corrige_trois_bugs.py`, qui sauvegarde chaque original horodate, applique
@@ -1474,18 +1474,115 @@ nombre de partiels depend de leur taux de reussite.
 
 ---
 
-## 20. Ce qui reste a prouver
+## 20. LE TEMOIN DE ConfluenceEA_NAS100 : l avantage ne survit pas a l appariement en direction
 
-1. **LE TEMOIN de `ConfluenceEA_NAS100`** : entrees au hasard, memes sorties,
-   memes donnees. C est le seul test qui dira si les 83,7 % de reussite
-   contiennent de l information ou seulement une sortie serree sur un marche
-   qui tend. A faire avant toute autre chose le concernant.
-2. Le meme EA sur un **autre instrument**, puisque NAS100.s n a plus de fenetre
-   libre.
-3. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
+Le temoin remplace la decision d entree par un tirage au sort et **ne touche a
+rien d autre** : filtres durs, limite de positions, dimensionnement au risque
+(0,75 %), machinerie des partiels, mise a l abri, suiveur, sortie en temps --
+tout est le code d origine. La comparaison porte donc sur la seule chose en
+litige : le signal d entree.
+
+Outils : `tools/temoin_conf_nas.py` fabrique le temoin,
+`tools/temoin_series.ps1` lance une serie. Trente graines par serie, 23 mois,
+ticks reels, comptage **par position**. Resultats dans `resultats/temoin50_g*`
+(pile ou face) et `resultats/temoin_g*` (apparie).
+
+### 20.1 Premiere serie : pile ou face. L EA bat les trente
+
+| | temoins (30) | **EA reel** |
+|---|---|---|
+| positions | mediane 318 | 294 |
+| taux de reussite | mediane **47,8 %**, max 51,0 % | **55,4 %** |
+| esperance par position | mediane **-2,03 $**, max +5,14 $ | **+6,28 $** |
+| net sur 23 mois | mediane **-621 $** | **+1 845 $** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La machinerie de sortie **seule** ne gagne pas d argent | **PROUVE** | avec exactement ce profil de sortie et des entrees au hasard, la mediane est a **-621 $**. L explication « c est juste une sortie serree sur un marche qui monte » est donc ecartee |
+| L EA bat les trente temoins a pile ou face | **PROUVE** | 0 sur 30 sur l esperance par position (reel a **3,05** ecarts-types) et 0 sur 30 sur le taux de reussite (**3,84** ecarts-types), soit p approche **0,032** |
+
+### 20.2 LE BIAIS QUE J AI TROUVE EN COMPTANT LES DIRECTIONS
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L EA est **nettement acheteur**, le temoin ne l est pas | **PROUVE** | par position : **194 achats contre 100 ventes**, soit **66,0 % de longs**. Les temoins a pile ou face sont a **49,4 %**. Seize points d ecart, sur un indice qui a monte pendant les 23 mois |
+
+Un avantage qui ne vient que de l orientation ne doit rien au signal. La
+section 14.5 avait deja montre la force de ce piege : l appariement par
+direction retirait **53 %** de l ecart du temoin « achat a 10:00 NY, sans
+condition ». Une part d achats reglable a donc ete ajoutee au temoin et la
+serie relancee a **66 % d achats**, tout le reste inchange.
+
+### 20.3 Seconde serie : apparie en direction. L avantage disparait
+
+| | pile ou face | **apparie 66 %** | **EA reel** |
+|---|---|---|---|
+| part d achats | 49,4 % | **65,2 %** | 66,0 % |
+| taux de reussite median | 47,8 % | **50,1 %** | 55,4 % |
+| taux de reussite **maximum** | 51,0 % | **54,1 %** | 55,4 % |
+| esperance mediane $/position | -2,03 | **-0,39** | +6,28 |
+| esperance **maximum** $/position | +5,14 | **+6,72** | +6,28 |
+| net median | -621 $ | **-122 $** | +1 845 $ |
+| net **maximum** | +1 847 $ | **+2 272 $** | +1 845 $ |
+
+| statistique | pile ou face | apparie 66 % |
+|---|---|---|
+| esperance par position | 0/30, p **0,032**, **3,05** ecarts-types | **2/30, p 0,097, 1,86** ecarts-types |
+| net | 1/30, p 0,065, 2,79 ecarts-types | **2/30, p 0,097, 1,69** ecarts-types |
+| taux de reussite | 0/30, p 0,032, 3,84 ecarts-types | 0/30, p 0,032, **1,95** ecarts-types |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| `ConfluenceEA_NAS100` a un avantage de **timing** | **NON PROUVE** | une fois la part d achats appariee, **2 temoins sur 30** font aussi bien ou mieux sur l esperance par position comme sur le net : p approche **0,097**. Le meilleur temoin rend **+2 272 $** contre +1 845 $ au reel |
+| L essentiel de l avantage apparent vient de son **orientation**, pas de son timing | **PROUVE** | l appariement fait tomber la distance du reel a la distribution de **3,05 a 1,86** ecarts-types sur l esperance, et de 3,84 a **1,95** sur le taux de reussite |
+
+**Le mecanisme, et il est instructif.** Etre 66 % acheteur ne fait pas que
+deplacer la moyenne du hasard (de **-1,73** a **-0,63 $** par position) : cela
+**gonfle sa dispersion** de 2,63 a **3,71 $**, soit +41 %. Une strategie
+orientee depend beaucoup plus de la chance d avoir ete du bon cote aux bons
+moments. Face a une distribution aussi large, +6,28 $ par position n a plus
+rien d exceptionnel.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le seul chiffre qui resiste est le taux de reussite, et il ne suffit pas | **PROUVE** | 0 temoin sur 30 depasse 55,4 %, mais le meilleur atteint **54,1 %** -- **1,3 point** d ecart -- et le reel n est qu a **1,95** ecarts-types. De plus c est le meilleur de **trois** statistiques examinees : corrige pour ce choix, il repasse au-dessus de 0,05 |
+
+### 20.4 Verdict
+
+| Affirmation | Statut |
+|---|---|
+| `ConfluenceEA_NAS100` a un avantage exploitable | **REFUTEE** |
+
+Neuvieme idee tombee. Elle est allee plus loin que les huit autres : elle a
+passe les ticks reels, une fenetre de 19 mois qui n avait servi a rien, et
+trente temoins a pile ou face. Elle est tombee sur le seul controle qui restait,
+et c est le meme qui avait deja fait tomber le temoin « achat a 10:00 NY ».
+
+Ce qui reste vrai et acquis :
+
+1. **La machinerie de sortie ne gagne pas d argent seule** (-621 $ en mediane).
+   Ce n est donc pas un artefact de profil de sortie.
+2. **Etre oriente gonfle la variance de 41 %**, pas seulement la moyenne. Tout
+   resultat d une strategie a biais directionnel doit etre compare a un temoin
+   de **meme orientation**, sans quoi on compare a une distribution trop
+   etroite. C est desormais la regle du depot.
+3. Le piege de comptage du rapport MT5 : **803 « trades » = 294 positions +
+   509 partiels** (section 19.35).
+
+Ce qu il faudrait pour rouvrir le dossier : un **autre instrument**, puisque
+NAS100.s n a plus de fenetre libre. Si l EA montrait la meme chose ailleurs,
+avec un temoin apparie en direction, ce serait une autre affaire. En l etat, il
+n y a rien.
+
+---
+
+## 21. Ce qui reste a prouver
+
+1. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
    solde du compte demo.
-4. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
-5. Facturer le **swap** dans le banc Python au-dessus de M30, avec le sens du
+2. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
+3. Facturer le **swap** dans le banc Python au-dessus de M30, avec le sens du
    trade (section 18.5).
-6. Toute nouvelle idee se selectionne sur **2023-2025** et se confirme sur
-   **2026**, dans cet ordre.
+4. Toute nouvelle idee se selectionne sur **2023-2025** et se confirme sur
+   **2026**, dans cet ordre. Et tout temoin doit etre apparie en **direction**,
+   pas seulement en nombre de trades.
