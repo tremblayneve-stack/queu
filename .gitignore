@@ -5,6 +5,10 @@
 # Sorties du testeur de strategie
 *.htm
 *.html
+# Exception : le gabarit du tableau de bord Markov Floor est du CODE, pas une
+# sortie de testeur. Il a disparu une fois du depot a cause de la ligne
+# ci-dessus ; ne pas retirer cette exception.
+!tools/markov_floor/dashboard.html
 tester/
 Files/
 
