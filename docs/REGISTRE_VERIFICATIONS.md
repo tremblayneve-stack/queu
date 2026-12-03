@@ -1884,15 +1884,114 @@ Ce qui manque, et c est precis :
 
 ---
 
-## 24. Ce qui reste a prouver
+## 24. LES REGLAGES DE L UTILISATEUR, enfin mesures -- et un defaut de methode admis
 
-1. **Exporter l historique long de NAS100.s et XAUUSD.s** et rejouer la cellule
-   pre-enregistree dessus. C est le test qui dira si l ecart est une propriete
-   de BTC ou du signal.
-2. **Ecrire l EA correspondant** et le mesurer en ticks reels, selection sur
-   2023-2024 et confirmation sur 2025-2026, avec un temoin apparie en direction.
-3. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
-   solde du compte demo.
-4. Toute nouvelle idee se selectionne sur une fenetre et se confirme sur une
-   autre. Tout temoin s apparie en **direction**. Tout p se corrige pour le
-   nombre d instruments et de cellules. Le plafond de la reference se declare.
+L utilisateur fait remarquer que tout le criblage a tourne AUX VALEURS PAR
+DEFAUT du code, alors qu il avait lui-meme modifie plusieurs choses et voyait
+son robot en profit depuis des mois. **Il a raison sur le fond** : la section 13
+mesurait une configuration que personne ne faisait tourner.
+
+### 24.1 Le defaut de methode, et sa portee exacte
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le criblage a juge une configuration que l utilisateur n utilise pas | **CONFIRME** | `tools/sets_defaut.py` lit les defauts dans le `.mq5`. Pour `CANAL_SCALP_GRID_V2`, l ecart est reel : `InpLotMult` vaut **1,0** dans le code et **3,0** chez lui ; `InpMaxParSens` vaut **20** dans le code et **6** chez lui |
+| En plus, ce n est pas la meme VERSION | **CONFIRME** | le criblage a teste la **V3** ; l utilisateur fait tourner la **V2**. Le verdict « -848 $, PF 0,59 » ne portait donc ni sur sa version ni sur ses reglages |
+| Mais pour `APEX_Donchian_v1` le verdict **tient** | **PROUVE** | ses reglages enregistres sont **identiques aux defauts** sur tous les parametres qui decident : Donchian 40, BreakoutATR 0,40, MaxSpreadATR 0,15, SL_ATR 2,00, RiskPct 0,50, VoteRequired 2, CooldownBars 6. Et le defaut est **arithmetique** : le canal contenait la barre jugee, donc la cassure etait impossible pour TOUT reglage |
+
+Correctif d outillage : `tools/lit_reglages_graphique.py` et
+`tools/set_depuis_graphique.py` extraient les valeurs des `input` **du fichier
+de graphique** (`chartNN.chr`), ou MT5 les enregistre, et fabriquent un `.set`
+pour le testeur. Un controle de version compare la liste des parametres du
+graphique a celle du source et **refuse d ecrire** si elles ne concordent pas :
+ici 64 sur 64, soit 100 %.
+
+Defaut trouve dans mon propre lecteur au passage : il lisait les `.mq5` en
+UTF-16 et ne basculait en UTF-8 qu en comptant les octets nuls. Un `.mq5` en
+UTF-8 lu comme de l UTF-16 n en produit presque aucun : le source paraissait
+n avoir **aucun** parametre. On regarde desormais la marque d octets.
+
+### 24.2 Ce que la vraie configuration donne : -59,6 % en quatre mois
+
+`CANAL_SCALP_GRID_V2`, ses 64 reglages, BTCUSD, **ticks reels**,
+2026.08.01 au 2026.12.01 :
+
+| | valeur |
+|---|---|
+| net | **-5 964 $** sur 10 000, soit **-59,6 %** |
+| facteur de profit | **0,27** |
+| **drawdown en equity** | **61,08 %** |
+| Sharpe | -5,00 |
+| trades | 215, dont **54 % gagnants** |
+| pire perte seule | -627 $ |
+| pertes consecutives | 12 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L unite de temps du graphique **n a aucun effet** | **PROUVE** | `PERIOD_CURRENT` n apparait **pas une seule fois** dans le source : l EA lit son unite de temps dans `InpCanalTF` (en minutes). M1 et M5 rendent **le meme solde final au cent pres**, 4 035,75 $. Passer le graphique de M5 a M1 le 27 novembre n a donc rien change |
+| Le profit observe et cette perte sont **compatibles** | **PROUVE** | la fenetre testee couvre la chute de BTC de **78 581 $ a 53 955 $, soit -31 %**. Une grille qui moyenne dans l adverse gagne quand le marche oscille et se fait detruire quand il tend. Le profit etait reel ; c etait aussi une position implicite sur l absence de tendance |
+| Les « plusieurs mois » ne sont pas une course continue | **PROUVE** | journaux de demarrage : la V2 a tourne sur **quatre installations** depuis le 17 aout, mais **15 a 23 jours de fonctionnement reel** chacune, et sur des symboles differents (BTCUSD M1/M5/H1, XAUUSD.s M1/M5, NAS100ft.s M5) |
+
+### 24.3 LE BALAYAGE DEMANDE : l ecart minimum avant renfort
+
+Demande : ne faire varier QUE `InpEcartMinAtr` et atteindre le palier 6 -- le
+maximum de `InpMaxParSens` -- le moins souvent possible. Le palier est compte
+**exactement** : l EA l ecrit dans le commentaire de chaque transaction,
+« CSG A<n> » a l achat et « CSG V<n> » a la vente.
+
+Un balayage complet a ete prefere a Optuna : sur UN parametre, il donne la
+courbe de reponse entiere, et c est elle qui distingue un effet reel d un
+bruit (section 21.3). Outils : `tools/balaye_ecart_renfort.ps1` et
+`tools/lit_balayage_ecart.py`.
+
+| ecart (ATR) | entrees | net $ | PF | **DD equity %** | pire $ | palier 5 | **PALIER 6** | palier max |
+|---|---|---|---|---|---|---|---|---|
+| 0,25 | 181 | -9 995 | 0,20 | **100,12** | -769 | 19 | **8** | 6 |
+| **0,50** *(ses reglages)* | 215 | -5 964 | 0,27 | **61,08** | -627 | 9 | **3** | 6 |
+| 0,75 | 161 | -2 187 | 0,52 | 36,04 | -424 | 6 | 2 | 6 |
+| **1,00** | 133 | -3 069 | 0,30 | 35,63 | -122 | 4 | **0** | 5 |
+| 1,50 | 95 | -2 034 | 0,16 | 22,16 | -157 | 0 | 0 | 4 |
+| 2,00 | 73 | -888 | 0,23 | 10,90 | -106 | 0 | 0 | 4 |
+| **3,00** | 50 | **-188** | 0,60 | **3,99** | -104 | 0 | 0 | 4 |
+| 4,00 | 39 | -434 | 0,30 | 4,43 | -111 | 0 | 0 | 3 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L effet est **reel**, pas du bruit | **PROUVE** | la reponse est **monotone** : le palier 6 tombe 8 -> 3 -> 2 -> 0 et le drawdown 100,12 -> 61,08 -> 36,04 -> 35,63 -> 22,16 -> 10,90 -> 3,99 %. C est le contraire du zigzag qui signale un surajustement (21.3) |
+| A **0,25** le compte est **efface** | **PROUVE** | drawdown en equity **100,12 %** |
+| Le reglage actuel de l utilisateur est **un cran** au-dessus de la ruine | **PROUVE** | 0,50 donne 61,08 % de drawdown ; la valeur immediatement inferieure du balayage en donne 100 % |
+| Le but demande est atteint a **1,00** | **PROUVE** | le palier 6 n est **jamais** touche (maximum 5), le drawdown passe de 61,08 a **35,63 %**, et l EA prend encore 133 entrees |
+| Le meilleur risque est a **3,00** | **PROUVE** | drawdown **3,99 %**, palier maximum 4, net presque nul (-188 $) |
+| Mais **aucune** valeur ne rend l EA rentable | **PROUVE** | les huit nets sont negatifs : -9 995, -5 964, -2 187, -3 069, -2 034, -888, **-188**, -434. Le PF ne depasse jamais **0,60** |
+
+**Ce que ce parametre fait reellement.** Il ne cree pas d avantage, il reduit
+la taille de la position dans une strategie perdante : les entrees tombent de
+215 a 39 et le resultat converge vers zero **par en dessous**. Elargir l ecart
+fait perdre moins et risquer moins ; ca ne fait pas gagner.
+
+Portee a rappeler : **une seule fenetre de quatre mois**, sur une periode ou
+BTC a baisse de 24 a 31 %. La monotonie de la reponse est rassurante, mais une
+seconde fenetre reste necessaire pour la confirmer.
+
+### 24.4 APEX repare dans l installation de l utilisateur
+
+| Fichier | Action |
+|---|---|
+| `C:\MT5_Demo2\MQL5\Experts\APEX_Donchian_v1.mq5` | **corrige** (canal a partir de la barre 2), sauvegarde `APEX_Donchian_v1_SAUVE_avant_20261203_183757.mq5`, recompile sans erreur |
+
+A redire chaque fois : **corrige, cet EA perd 1 940 $ sur quatre mois** en ticks
+reels (PF 0,74, Sharpe -5,00, 926 trades). Casse il ne faisait rien ; repare il
+trade et il perd.
+
+---
+
+## 25. Ce qui reste a prouver
+
+1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
+   hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
+   seule periode.
+2. **Exporter l historique long de NAS100.s et XAUUSD.s** et rejouer la cellule
+   pre-enregistree de la section 23 dessus.
+3. **Ecrire l EA correspondant** a cette cellule et le mesurer en ticks reels.
+4. Toute mesure d un EA de l utilisateur part desormais de **ses** reglages,
+   extraits du graphique, et non des defauts du code (24.1).
