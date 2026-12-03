@@ -19,3 +19,7 @@ suivre **`docs/MISSION_CLAUDE_CODE_VMODEL_BTC.md`** (fichier autonome).
 
 Version or (`VModelGold.mq5`, meme code que le BTC, 5 j / 7, fermeture 16:25 NY) :
 suivre **`docs/MISSION_CLAUDE_CODE_VMODEL_GOLD.md`** (fichier autonome).
+
+Funding extreme BTC (`FundingExtremeBTC.mq5`, contre-pied des desequilibres de levier, H1) :
+suivre **`docs/MISSION_CLAUDE_CODE_FUNDING_BTC.md`** (fichier autonome). Logique identique a
+`tools/funding_sim.py` ; tests : `python -m pytest tools/tests/test_funding.py -q`.
