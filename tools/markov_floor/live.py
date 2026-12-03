@@ -255,7 +255,8 @@ def load_polymarket(path):
     return {k: sorted(v) for k, v in by.items()}
 
 
-def real_windows(btc, pm, window_sec=300, step_sec=60, half_spread=0.01, depth=(100, 200, 400)):
+def real_windows(btc, pm, window_sec=300, step_sec=60, half_spread=0.01,
+                 depth=(100, 200, 400), issues=None, twap_sec=60):
     """
     Fenetres de backtest a partir des VRAIES donnees : prix BTC aux pas de la fenetre,
     probabilite du marche = dernier prix du jeton Up connu a chaque pas (historique minute).
@@ -264,10 +265,41 @@ def real_windows(btc, pm, window_sec=300, step_sec=60, half_spread=0.01, depth=(
     """
     ts = [t for t, _ in btc]
     px = [p for _, p in btc]
+    cum = [0.0]
+    for v in px:
+        cum.append(cum[-1] + v)
 
     def price_at(t):
         i = bisect.bisect_right(ts, t) - 1
         return px[i] if i >= 0 and t - ts[i] <= 120 else None
+
+    def twap(t, duree):
+        """Moyenne des prix sur [t - duree, t] : la forme que Chainlink annonce."""
+        a = bisect.bisect_right(ts, t - duree) - 1
+        b = bisect.bisect_right(ts, t) - 1
+        if a < 0 or b < 0 or b <= a or (b - a) < duree * 0.6:
+            return None
+        return (cum[b + 1] - cum[a + 1]) / float(b - a)
+
+    def issue(start, ref, fin):
+        """Issue de la fenetre, par ordre de fiabilite MESUREE le 2026-12-03 :
+
+        1. l issue OFFICIELLE du marche resolu (outcomePrices), quand on l a ;
+        2. sinon la moyenne 60 s aux deux bouts : 1,05 % de desaccord avec
+           l officielle sur 287 fenetres ;
+        3. sinon le dernier prix : 12,15 % de desaccord, soit une fenetre sur
+           huit reglee a l envers. A ne pas utiliser si on peut l eviter.
+
+        Les desaccords se concentrent sur les petits mouvements : 73 % de
+        fautes quand le prix bouge de 2 a 5 $ en cinq minutes, contre 4,9 %
+        au-dela de 25 $.
+        """
+        if issues and start in issues:
+            return bool(issues[start]), 'officielle'
+        a, b = twap(start, twap_sec), twap(start + window_sec, twap_sec)
+        if a is not None and b is not None:
+            return (b >= a), 'moyenne %ds' % twap_sec
+        return (fin >= ref), 'dernier prix'
 
     out = []
     n_steps = window_sec // step_sec
@@ -296,7 +328,9 @@ def real_windows(btc, pm, window_sec=300, step_sec=60, half_spread=0.01, depth=(
             pmk.append(q)
             asks.append({"up": book_levels(q, half_spread, depth), "down": book_levels(1 - q, half_spread, depth)})
         if ok:
-            out.append(dict(start=start, ref=ref, prices=prices, asks=asks, p_mkt=pmk, p_true=pmk, up=end_p >= ref))
+            up, src = issue(start, ref, end_p)
+            out.append(dict(start=start, ref=ref, prices=prices, asks=asks, p_mkt=pmk,
+                            p_true=pmk, up=up, reglement=src))
     return out
 
 

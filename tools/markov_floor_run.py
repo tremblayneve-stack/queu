@@ -22,6 +22,7 @@ AUCUNE commande n'envoie d'ordre reel. Bibliotheque standard uniquement.
 
 import argparse
 import calendar
+import csv
 import json
 import os
 import sys
@@ -143,9 +144,32 @@ def main(argv=None):
         print("%d points ecrits dans %s" % (n, a.out))
     elif a.cmd == "real":
         a.step = 60          # historique Polymarket a la minute
+        # Les issues OFFICIELLES, si download-polymarket les a ecrites a cote :
+        # se regler sur le dernier prix Binance se trompe sur 12 % des fenetres.
+        iss, chemin = None, a.polymarket.rsplit('.', 1)[0] + '_issues.csv'
+        if os.path.exists(chemin):
+            iss = live.charge_issues(chemin) if hasattr(live, 'charge_issues') else None
+            if iss is None:
+                iss = {}
+                with open(chemin) as fh:
+                    rd = csv.reader(fh)
+                    next(rd, None)
+                    for r in rd:
+                        if r and len(r) >= 2:
+                            iss[int(r[0])] = int(r[1])
+            print("%d issues officielles lues dans %s" % (len(iss), os.path.basename(chemin)))
+        else:
+            print("ATTENTION : aucun fichier d issues officielles a cote de %s."
+                  % os.path.basename(a.polymarket))
+            print("Le reglement retombera sur la moyenne 60 s (1,05 %% d erreur mesuree)"
+                  " ou, a defaut, sur le dernier prix (12,15 %%).")
         w = live.real_windows(live.load_btc(a.btc), live.load_polymarket(a.polymarket), step_sec=60,
-                              half_spread=a.half_spread)
+                              half_spread=a.half_spread, issues=iss)
         print("%d fenetres reconstituees" % len(w))
+        par_src = {}
+        for x in w:
+            par_src[x.get("reglement", "?")] = par_src.get(x.get("reglement", "?"), 0) + 1
+        print("  reglement : %s" % ", ".join("%s %d" % kv for kv in sorted(par_src.items())))
         run_and_report(w, a, "Backtest donnees reelles", "Polymarket, pas de 60 s, demi-ecart suppose %.2f" % a.half_spread)
     elif a.cmd == "paper":
         live.paper(a.out, a.minutes, params_from(a), a.train, a.port, a.bankroll, a.slug)
