@@ -1,0 +1,1709 @@
+# Registre des vérifications — mission V MODEL BTC
+
+Tenu le 29 novembre 2026, à la demande de l'utilisateur : « assure-toi que ce que
+tu fais est légitime et correctement fait avant chaque détail important, agis
+comme une équipe quantitative avancée ».
+
+Ce fichier existe parce qu'une affirmation plausible n'est pas une mesure.
+Plusieurs fois dans ce travail, un raisonnement qui tenait debout s'est révélé
+faux à la vérification — la liste des erreurs corrigées est au § 4.
+
+Trois statuts, et un seul veut dire « c'est vrai » :
+
+| Statut | Sens |
+|---|---|
+| **PROUVÉ** | mesuré ou exécuté, la preuve est nommée |
+| **PARTIEL** | vrai sur un périmètre plus étroit que l'affirmation ne le suggère |
+| **NON PROUVÉ** | raisonnement, estimation ou compilation seule — pas une mesure |
+
+---
+
+## 1. Les conclusions de la mission
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Spread BTCUSD = 17,03 $ médian, fixe | **PROUVÉ** | 2 000 000 de ticks d'octobre 2026 : médiane 17,03, p90 17,10, max 17,12 |
+| BTCUSD cote 7 jours sur 7 | **PROUVÉ** | comptage des bougies M5 par jour de semaine : 7 043 le samedi, 7 075 le dimanche, 7 200 en semaine |
+| Le retour dans le canal ne bat pas le hasard | **PROUVÉ** | 3 077 retours contre 17 218 entrées au hasard, écart apparié par heure +0,0077 R, IC [−0,043 ; +0,058]. Recoupé par deux implémentations indépendantes concordant à la 3ᵉ décimale (−0,0139 contre −0,014 en brut) |
+| Le seuil 50 % / 100 % est inopérant | **PROUVÉ** | 2 747 armements à 100 % contre 2 765 à 50 %, et bascule mesurée du chemin A (1 307 → 1 059) vers le chemin B (1 458 → 1 688) |
+| La condition FVG ne filtre rien | **PROUVÉ** | 55 retours sans FVG sur 3 077, soit 1,8 % |
+| L'avantage ne croît pas avec l'échelle du canal | **PROUVÉ** | 4 passes mesurées : −0,0139 → +0,0086 → −0,0159 → −0,0759 ; M30 significativement négatif, IC [−0,136 ; −0,013] |
+| L'optimisation ne trouve rien de réel | **PROUVÉ** | 1 500 essais, sélection sur la 1ʳᵉ moitié, 20 permutations complètes : réel +0,1266 / −0,0657, bruit pur +0,1239 / −0,0657, p ≈ 0,52 |
+| Le filtre de spread est utile | **PROUVÉ** | passe F complète : 1 350 trades à −0,0945 R contre 1 055 à −0,0717 R, drawdown 19,8 % contre 11,6 %. Confirmé par l'outil du dépôt, IC de l'écart armés − refusés à [+0,02 ; +0,24] |
+| Le week-end coûte plus cher, pour tout le monde | **PROUVÉ** | ATR M5 médian 120,40 $ en semaine contre 70,80 $ le week-end, donc spread fixe à 8,48 % contre 14,06 % de 1 R ; même pénalité sur les entrées au hasard (−0,106 contre −0,118) |
+| 2026 seul ne sauve rien | **PROUVÉ** | 2 540 retours de janvier à octobre 2026 : écart brut −0,0010 |
+| Le swap est **inclus** dans les résultats | **PROUVÉ** | code lu : `DEAL_PROFIT + DEAL_COMMISSION + DEAL_SWAP + DEAL_FEE` |
+| Le swap **pèse** 10,5 R sur 92,5 R perdus à l'achat | **NON PROUVÉ** | estimation calculée depuis le notionnel × 20 %/an × durée. Il n'y a pas de colonne swap dans le CSV. Pour le mesurer il faudrait ajouter cette colonne à l'EA, ou dépouiller l'historique des deals du testeur |
+| ATR M5 médian = 89,80 $ | **PARTIEL** | mesuré sur 50 000 bougies M5 de **juin à novembre 2026**, pas sur la fenêtre de test complète. La limite de 100 000 bougies de l'API l'a imposée. Le chiffre sert à dimensionner le spread, pas à produire un résultat |
+| Parité EA ↔ simulateur à 100 % | **PARTIEL** | vrai sur 186 armements, mais **27 jours seulement** : l'API Python ne sert l'historique M1 de BTCUSD que depuis le 21 septembre 2026 |
+| Model=1 équivaut à Model=4 | **PARTIEL** | vérifié sur **une** cellule et **un** mois : 573 retours, 129 armements, 52 signaux, brut 0,0903 identiques, écart au 4ᵉ chiffre sur le net. Plausible parce que la stratégie ne décide qu'à la clôture, mais n = 1 |
+
+---
+
+## 2. Les correctifs apportés au code
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le fichier de contexte était accessible depuis le testeur | **PROUVÉ** | code lu : garde sur `MQL_OPTIMIZATION` seul, lignes 762 et 824. Et le fichier `VMODEL22_ctx_20261150.txt` avait effectivement disparu |
+| Les journaux du direct étaient pollués | **PROUVÉ** | `VMODEL22_trades.csv` : 121 lignes du 2025.01.10 au 2026.11.18. `VMODEL22_decisions.csv` : 15 896 lignes du 2025.01.02 au 2026.11.26 |
+| L'EA en direct n'est pas le code du dépôt | **PROUVÉ** | v2.2 Hardened, `#property version "2.20"`, 2 956 lignes, avec heartbeat — contre v2.3, 3 531 lignes, sans heartbeat |
+| La suite de tests passe apres mes modifications | **PROUVÉ** | 61 tests, 2 sous-tests, 17/17 fichiers. Mais seulement apres correction : voir § 4, l'ajout d'`InpTestPrefix` au code avait casse deux tests |
+| Les correctifs compilent | **PROUVÉ** | `VModel22Hardened`, `VModelGold`, `VModelBTC_Trail` : 0 erreur, 0 avertissement. EA en direct : 0 erreur, 0 avertissement |
+| L'EA en direct reprend vie à l'ouverture du marché | **PROUVÉ** | surveillance de 17:45 à 18:01 NY, relevé toutes les 45 s : `scores_valides` passe de non à **oui à 18:00:46**, ATR M5 de 0,00 à **56,49**, spread de **8,00 à 2,40** points. Confirme aussi la logique d'ouverture du watchdog, et que `InpMaxSpread=4,5` refusait bien toute entrée marché fermé |
+| L'EA en direct a redémarré proprement | **PROUVÉ** | journal `20261129.log`, initialisation 17:26:35, TRADING ACTIF, compte 700140399, balance 100 079,81 $ inchangée, APEX revenu, battement toutes les 60 s |
+| Le binaire en direct **contient** le correctif | **NON PROUVÉ** | les `.ex5` sont compressés, `strings` ne trouve rien ni dans l'ancien ni dans le nouveau. Chaîne d'indices seulement : source patchée (4 et 5 appels vérifiés hors commentaires), compilation 0 erreur, binaire neuf 2 156 octets de plus à 17:18:34, terminal démarré à 17:26:31 |
+| L'isolation `BT_` fonctionne de bout en bout | **PROUVÉ** | `tools/preuve_isolation.ps1`, test a double sens : 4 fichiers temoins deposes aux noms exacts du direct restent **intacts** (SHA256 identique) pendant qu'une passe lancee avec le prefixe de PRODUCTION ecrit 164 et 369 lignes sous `BT_VMBTC_*`. Reconduit sur la v2.2 : `BT_VMODEL22_*` crees, `VMODEL22_*` intacts. Verifier seulement l'intactete ne prouverait rien, une passe qui n'ecrit nulle part la laisserait aussi |
+| Le nouveau `VM22_live.set` est lu comme prévu | **PROUVÉ, apres correction d'un defaut que ce test a trouve** | copie de la v2.2 chargee dans le testeur de Demo3 avec ce `.set`. Tous les reglages numeriques exacts (SL 1,20/5,00 ATR, min 20, plafond 250, TP1 1,00 R/50 %, TP2 2,50 R/25 %, risque 0,16 %, scores 48/28). Mais les trois **chaines** etaient corrompues : voir § 4 |
+| `VModelBTC_Trail` fait ce qui est demandé | **PROUVÉ** | passe de 12 mois, ticks reels, meme periode que la passe B. **6 835 evenements TRAIL, 6 835 conformes, 0 contre-exemple** : chaque mouvement du stop correspond a une cloture plus loin que la precedente DANS LE SENS DU TRADE. Verification automatisee sur les deux clotures imprimees dans le journal |
+| La sortie suiveuse change l'esperance | **PROUVÉ QUE NON** | comparaison **appariee** sur 943 entrees identiques, seule la sortie differant : ecart −0,0084 R, IC [−0,105 ; +0,088], t = −0,17. Elle fait mieux sur 612 trades et pire sur 238, mais les 238 sont les gros gagnants coupes trop tot : gagnant moyen +0,915 R contre +1,715 R |
+| `VModelBTC` du dépôt compile avec l'isolation | **PROUVÉ** | recompile apres la fin de la grille : 0 erreur, 0 avertissement |
+
+---
+
+## 3. La grille canal × palier de FVG
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le comptage inline de `grille_btc.ps1` est faux | **PROUVÉ** | `brut` et `ecart` identiques sur les 4 paliers d'un même canal (0,0398 et 0,023 pour le canal M1), seuls les armements changent. Le fichier des trades fictifs enregistre tous les retours indépendamment du palier retenu |
+| L'analyse corrigée mesure la bonne population | **PROUVÉ** | restriction au code `OK`, soit les retours armés **et** pris. Le signe lui-même change : −0,0226 au lieu de +0,023 pour canal M1 × FVG M5 |
+| Avec un canal M1, plus le FVG est grossier, plus c'est mauvais | **PARTIEL** | 4 cellules mesurées, série ordonnée : −0,023, −0,041, −0,076, −0,132. Mais 4 cellules sur 28, et le contrôle par permutation n'a pas encore tourné |
+| Aucun couple canal x palier ne se distingue | **PROUVÉ** | 28 cellules completes. Meilleure reelle : canal M4 x FVG H1, ecart +0,1030 (seul net positif des 28). Sous le hasard, le meilleur ecart de la grille vaut **+0,1542 de mediane** : **187 permutations sur 200 font mieux**, p ≈ 0,94. Le maximum de 28 cellules produit cet ecart tout seul |
+| La période est un hors-échantillon | **FAUX, et c'est dit** | juillet–octobre 2026 recouvre la moitié de validation du test de 12 mois |
+
+---
+
+## 4. Mes erreurs, et ce qui les a rattrapées
+
+Elles sont listées parce qu'elles disent où la vérification est payante.
+
+| Erreur | Ce qui l'a rattrapée |
+|---|---|
+| Corrélation DJ30/NAS100 annoncée « autour de 0,9 », reprise de connaissances générales | mesure sur 399 jours de clôtures : **0,686** |
+| Échec de H1 attribué à la granularité de la fenêtre horaire | normalisation par bougies éligibles : la part hors fenêtre est constante à 58–63 %, le vrai motif est la rareté des occasions |
+| ATR calibré sur 6 valeurs de journal | ces 6 valeurs venaient toutes de refus « SL trop large », donc d'un sous-échantillon à forte volatilité. Remplacé par un balayage empirique |
+| Swap annoncé comme pesant potentiellement lourd | durée de détention médiane de 1,13 h : l'effet est marginal |
+| « MetaTrader recharge un EA quand son .ex5 est recompilé » | aucun journal du jour n'est apparu : l'EA tournait toujours l'ancien code. Une compilation en ligne de commande ne prévient pas le terminal ouvert |
+| 121 « refus de spread » comptés | c'étaient les 121 lignes d'entrée, dont le texte finit par « spread N ». Vrais refus en 23 mois : zéro |
+| Commentaires en fin de ligne dans un `.set` | MT5 ne reconnaît un commentaire qu'en début de ligne : `InpFilePrefix` aurait valu la chaîne entière et les journaux auraient changé de nom |
+| Compteurs d'un patch automatisé vérifiés sur tout le fichier | le bloc de commentaire mentionne les fonctions qu'il décrit, d'où un décompte faussé. Vérification refaite hors commentaires |
+| Minimum de 150 retours appliqué aussi en validation | toutes les relances sur bruit renvoyaient le code de refus, la distribution de référence était vide |
+| `pkill` censé arrêter mes scripts | il ne fonctionne pas sous Git Bash : trois processus ont tourné en parallèle en écrivant dans le même fichier. Les `nan` observés venaient de l'ancien code |
+| Métrique de la grille calculée sur tous les retours | valeurs identiques sur les 4 paliers d'un même canal, ce qui l'a trahie |
+| Fichier `.set` ecrit avec des fins de ligne `
+
+
+` | la passe de verification sur Demo3 : l'EA annoncait `BT_ VMODEL22 _trades.csv`, avec des espaces, et **aucun fichier n'etait cree**. Mesure : 430 CR pour 215 lignes, soit deux par ligne. Cause : lignes jointes avec `
+
+` **puis** ecrites en mode texte, ce qui retraduit chaque `
+` en `
+
+`. MT5 enleve le `
+
+` final et garde le `
+` en trop **dans la valeur** : les nombres survivent parce que la conversion s'arrete au caractere invalide, mais un nom de fichier contenant un `
+` ne peut pas etre ouvert. Un seul defaut expliquait les deux anomalies. Corrige en ecriture **binaire**, puis reprouve : nom propre, fichiers crees, temoins du direct intacts. Le robot en direct n'a jamais lu ce fichier : il a redemarre a 17:26, la version cassee a ete installee a 17:34 |
+| Réglage `InpTestPrefix` ajouté au code sans l'ajouter aux presets | `test_preset_matches_inputs` du dépôt : il exige l'égalité stricte entre les réglages de l'EA et les lignes du preset. Deux tests en échec, **que je n'avais pas relancés** après la modification du préfixe. Corrigé en ajoutant la ligne aux trois presets |
+
+---
+
+Une remarque sur la dernière : c'est la consigne de rigueur de l'utilisateur qui l'a
+trouvée. J'avais lancé les tests après le correctif de l'état partagé, puis modifié
+le préfixe, puis écrit que « les correctifs compilent » — ce qui était vrai et
+insuffisant. Compiler n'est pas tester. La règle qui en sort : relancer la suite
+après **chaque** modification du code, pas après la dernière d'une série.
+
+Le test du dépôt mérite d'être signalé au passage : en exigeant que presets et
+réglages de l'EA coïncident exactement, il attrape une divergence qu'aucun
+compilateur ne voit. C'est exactement le genre de garde-fou qui manque ailleurs
+dans ce projet — par exemple rien ne vérifie que les trois EA restent identiques
+en logique, alors que le `CLAUDE.md` l'exige.
+
+## 5. L'égalité logique des trois EA
+
+`CLAUDE.md` exige que les EA NAS100, BTC et or restent « identiques en logique ».
+Rien ne le vérifiait pour la paire NAS100 / BTC — la plus exposée. Le report
+d'une modification reposait sur ma mémoire, et un oubli ne se serait vu qu'en
+comparant des résultats de backtest, trop tard.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Les trois EA déclarent les **mêmes 135 fonctions**, aucune en plus ni en moins | **PROUVÉ** | `TestEgaliteDesTroisEA::test_memes_fonctions`, sur les 3 paires |
+| Les **12 structures et énumérations** sont identiques au caractère près dans les trois | **PROUVÉ** | `test_memes_structures_et_enumerations`, sans aucune dérogation |
+| Sur 135 fonctions, **127 sont identiques au caractère près** entre NAS100 et BTC, 132 entre BTC et or | **PROUVÉ** | mesuré ; seule l'étiquette de journal (`[VM22]` / `[VMBTC]` / `[VMGOLD]`) est neutralisée |
+| `TryEntry`, 162 lignes — **toute la décision d'entrée** — est identique dans les trois | **PROUVÉ** | `test_fonctions_coeur_identiques` : 27 fonctions nommées (entrée, armement, canal, FVG, risque, gestion, trades fictifs) comparées une à une |
+| Les 8 fonctions qui diffèrent diffèrent **pour une raison d'actif**, pas par oubli | **PROUVÉ** | `DEROGATIONS` les nomme avec le motif : `IP` (unité), `GVN` (préfixe mémoire), `ParamHash`, `OnInit` (symbole attendu), `InEntryWindow`, `InForceCloseZone`, `ComputeSL` et `UpdateDashboard` (libellés d'affichage seulement) |
+| La liste de dérogations ne peut pas **pourrir** | **PROUVÉ** | `test_derogations_minimales` : une entrée qui ne sert plus fait échouer la suite. On ne peut ni élargir la liste « au cas où », ni y laisser un résidu |
+| L'extracteur **voit vraiment** le fichier | **PROUVÉ** | `test_extracteur_voit_bien_le_fichier` : > 120 fonctions, > 10 types, > 70 % des lignes dans une fonction, et les 27 fonctions cœur retrouvées nommément. Sans ce garde-fou, un extracteur cassé rendrait tous les autres tests verts sans rien comparer |
+| Le test **échoue** sur une vraie divergence | **PROUVÉ** | `tools/mutation_egalite_ea.py` : 5 mutations écrites sur le disque, une à la fois, suite relancée à chaque fois. **5 / 5 conformes.** Logique d'entrée modifiée dans le BTC seul → rouge ; fonction ajoutée d'un seul côté → rouge ; champ de structure changé dans l'or → rouge ; **commentaire non reporté → rouge** ; étiquette de journal seule → reste vert. Fichiers restaurés au caractère près, suite de nouveau verte |
+| `VModelBTC_Trail` ne change **que la sortie** | **PROUVÉ** | `test_variante_trail_ne_change_que_la_sortie` : une fonction ajoutée (`TrailParCloture`), une modifiée (`ManagePosition`), et **les 134 autres identiques au caractère près**, `TryEntry` comprise. La comparaison appariée du § 2 mesure donc bien l'effet de la sortie seule |
+
+Ce que ce test ne couvre pas, et pourquoi : les lignes `input` / `const` et
+leurs valeurs par défaut, qui doivent différer par actif et sont déjà couvertes
+par `test_defaults_match_simulator` pour chacun des trois ; et les
+en-têtes de commentaire, qui décrivent la même stratégie en d'autres mots.
+
+Ce que ce test coûte : les commentaires **comptent** dans la comparaison. Une
+correction de typo dans un commentaire partagé doit être reportée dans les trois
+fichiers. C'est volontaire — les trois sont maintenus comme des copies, et un
+commentaire qui ne suit pas est le premier signe d'un report fait à moitié.
+
+---
+
+## 6. Le NAS100 : la sortie suiveuse, et l'entrée mise à l'épreuve
+
+Deux passes de 23 mois (2025.01.02 → 2026.11.27), ticks réels, `NAS100.s` M5,
+mode retour au canal, 99 réglages identiques **à l'exception de la sortie**.
+793 s et 771 s. Jamais dans `C:\MT5_Demo2`, où le robot travaille en direct.
+
+### 6.1 Ce qui garantit que la comparaison est propre
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La variante NAS100 est le **même code de sortie** que celle du BTC | **PROUVÉ** | `test_variante_trail_nas100_est_le_meme_patch` : `TrailParCloture` et `ManagePosition` **byte-identiques** à `VModelBTC_Trail`, une fonction ajoutée, `GVN` isolée, et les 133 autres identiques au caractère près, `TryEntry` comprise |
+| Les deux passes ne diffèrent **que** par la sortie | **PROUVÉ** | contrôle automatique des 99 réglages : seuls le préfixe de journaux et les 4 paramètres du trailing diffèrent. Règles de risque inchangées (0,16 %, 7/jour, 4 pertes, 2,8 %, SL 20–42 pts, spread 4,5) |
+| Les fichiers de réglages sont écrits sans le défaut de fins de ligne | **PROUVÉ** | écriture binaire, puis recomptage : 99 CR pour 99 LF, 103 pour 103 |
+| Les deux passes ont vu **le même marché** | **PROUVÉ** | les 26 525 trades fictifs ont un `r_final` **identique sur 100 %** des lignes. Seules les étiquettes (quel FVG, armé ou non) changent, sur 101 lignes — 0,4 % — là où une position était tenue au moment du retour |
+| Le mécanisme du stop suiveur est conforme | **PROUVÉ** | 803 mouvements de stop, 803 conformes, 0 contre-exemple, et cette fois le signe imprimé est correct |
+| L'outil d'analyse est juste | **PROUVÉ** | relancé sur les données BTC du 2026.11.29 il retrouve 6 835 conformes, l'écart apparié −0,0084 R IC [−0,106 ; +0,086], les 612/238/93 duels, le gagnant moyen +1,715 contre +0,915. Deuxième implémentation, mêmes chiffres |
+
+### 6.2 La sortie suiveuse sur NAS100
+
+Appariée sur **658 entrées identiques** :
+
+| | Sortie à objectifs | Stop suiveur |
+|---|---|---|
+| Espérance | −0,2367 R | −0,1758 R |
+| IC 95 % | [−0,365 ; −0,096] | [−0,296 ; −0,037] |
+| Gagnants | 26,9 % à +1,899 R | 23,3 % à +1,824 R |
+| Perdants | −1,023 R | **−0,782 R** |
+| Facteur de profit | 0,687 | 0,710 |
+| Drawdown | 22,1 % | **16,9 %** |
+| Résultat | −2 191 $ | **−1 686 $** |
+| Détention médiane | 0,25 h | 0,15 h |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La sortie suiveuse change l'espérance sur NAS100 | **PROUVÉ QUE NON** | écart apparié **+0,0610 R, IC [−0,036 ; +0,159], t = +1,23**. Zéro est dans l'intervalle. Duels : mieux sur 304, pire sur 130, **égal sur 224** — un tiers des trades sont stoppés avant la moindre clôture en progrès, les deux sorties donnent alors le même résultat |
+| Elle réduit le risque | **PROUVÉ** | drawdown 16,9 % contre 22,1 %, perte moyenne −0,782 R contre −1,023 R, perte totale −1 686 $ contre −2 191 $, sur les mêmes 658 entrées |
+| Le signe de l'écart s'inverse d'un actif à l'autre | **PROUVÉ, SANS PORTÉE** | −0,0084 R sur le BTC, +0,0610 R sur le NAS100. Les deux intervalles contiennent zéro **et se recouvrent largement** : il n'y a pas là deux résultats différents, il y a deux fois le même zéro |
+
+### 6.3 L'entrée, elle, est pire que le hasard
+
+3 968 retours dans le canal contre 22 557 entrées au hasard suivies par la même
+règle fixe, appariés par heure de New York.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Sur NAS100, le retour au canal fait **moins bien que le hasard** | **PROUVÉ** | brut : canal −0,0720 R, hasard +0,0032 R, écart apparié **−0,0637 R, IC [−0,110 ; −0,016]**. Zéro est **hors** de l'intervalle. Net : −0,0603 R, IC [−0,107 ; −0,014] |
+| L'appareil de mesure se tient | **PROUVÉ** | la population au hasard rend **+0,0032 R brut**, soit zéro à la précision de la mesure, comme doit le faire une pièce lancée sous cette règle. Et son net, −0,0692 R, retrouve seul le coût du spread mesuré par ailleurs (6,3 % de 1 R en 2025, 8,5 % en 2026) |
+| Le désavantage tient les deux années | **PARTIEL** | 2025 : −0,0970, IC [−0,159 ; −0,034], significatif. 2026 : −0,0245, IC [−0,094 ; +0,045], **non significatif**. Le désavantage est net en 2025 et s'estompe en 2026, mais une année ne porte que 2 000 retours |
+| Le stop est calibré pour un autre niveau de prix | **PROUVÉ** | le NAS100 passe de 22 500 à 27 590 de moyenne d'entrée, **+22,6 %**, pendant que le stop reste à 28,4 puis 29,2 points : il passe de 0,1264 % à 0,1058 % du prix, soit **16 % plus serré en relatif**. Le spread passe de 1,67 à 2,31 points, donc de 6,3 % à 8,5 % de 1 R. 28,3 % des trades sont au plancher de 20 points |
+| L'aggravation de 2026 au niveau des trades vient de l'exécution, pas de la structure | **PARTIEL** | au niveau des trades, 2026 est bien pire (−0,3341 contre −0,1647) ; au niveau de la structure, 2026 est **moins mauvais** (−0,0245 contre −0,0970). Les deux mesures pointent en sens inverse, ce qui situe l'écart dans le coût et le calibrage du stop plutôt que dans la qualité des occasions. Reste une inférence : non isolée par une passe dédiée |
+
+### 6.4 Ce que ces chiffres disent, et ce qu'ils ne disent pas
+
+Cinq recherches indépendantes — l'échelle du canal, Optuna, la grille 28 cellules,
+la sortie suiveuse sur BTC, la même sur NAS100 — concluent la même chose : **le
+problème n'est ni la sortie, ni les réglages, ni la timeframe. C'est l'entrée.**
+Et sur NAS100 ce n'est plus seulement « pas d'avantage » : c'est un désavantage
+mesurable contre le hasard.
+
+Une piste en découle, et c'est la première de la session qui pointe dans une
+direction utile : si le retour au canal fait **significativement moins bien** que
+le hasard, la logique inverse — la **continuation**, déjà codée dans l'EA sous
+`InpMode=1` — mérite d'être mesurée. C'est un test **pré-spécifié et unique**,
+pas une recherche parmi N configurations : il ne souffre donc pas du défaut qui
+a invalidé la grille et Optuna. Mais il n'est **pas acquis** pour autant : avec
+un objectif et un stop asymétriques (+2,2 R / −1 R) et un coût à payer dans les
+deux sens, « A perd » n'entraîne pas « non-A gagne ». À mesurer, pas à supposer.
+
+**Ces résultats ne disent rien du robot en direct.** Il fait tourner la v2.2
+Hardened d'une autre génération (2 956 lignes, avec surveillance), pas la v2.3
+testée ici. Les deux ne doivent pas être confondues.
+
+---
+
+## 7. Le 1er décembre : la continuation, l'idée des FVG, les bornes du stop
+
+### 7.1 La continuation n'a aucun avantage
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La continuation bat le hasard | **PROUVÉ QUE NON** | NAS100 : **+0,0106 R, IC [−0,020 ; +0,041]** sur 14 633 touches de FVG. BTC : **+0,0089 R, IC [−0,019 ; +0,037]** sur 27 400. Zéro au centre des deux |
+| Mon hypothèse « information avec le mauvais signe » | **RÉFUTÉE** | le retour au canal fait pire que le hasard sur NAS100, mais la logique de continuation ne fait pas mieux pour autant. Les deux modes ne sont pas le même trade à l'envers : ce sont deux populations différentes. J'avais écrit ce caveat moi-même, et c'est lui qui était juste |
+| La continuation est **traçable** telle qu'elle est réglée | **PROUVÉ QUE NON** | 23 armements et **0 trade** en 23 mois avec le filtre du canal actif ; **1 trade** avec le filtre coupé. Le bloqueur principal n'est pas le filtre mais `InpYoungTouchConsumes=true` combiné à `InpFvgMinAge=4` : un FVG touché avant 4 bougies est brûlé définitivement. Sur BTC : 5 trades, puis 19 |
+| La mesure ne dépend pas de ce blocage | **PROUVÉ** | les trades fictifs enregistrent **toutes** les touches de FVG, armées ou non. 14 633 et 27 400 occasions contre 1 trade exécuté : le test structurel est sans commune mesure plus puissant qu'une passe ne pourrait l'être |
+
+Arrêt volontaire : rendre la continuation traçable demandait un troisième réglage
+hors préréglage. C'est le chemin qui mène au réglage à la main, et la question
+était déjà répondue.
+
+### 7.2 L'idée de l'utilisateur : le FVG dans son propre sens, touché hors du canal
+
+Trois lectures possibles de la phrase, mesurées sans lancer une seule passe —
+les colonnes `sens`, `r_final` et `reg_contre_pct` des trades fictifs du mode
+continuation contiennent exactement ce qu'il faut. Seuil **fixé d'avance à 50 %**
+(défaut de `InpRegMinOutPct`), jamais choisi sur les résultats.
+
+| Lecture | NAS100 | BTC | Statut |
+|---|---|---|---|
+| **1.** FVG haussier touché **sous** le canal (et inverse) | +0,0159, IC [−0,135 ; +0,168], n=346 | −0,0481, IC [−0,165 ; +0,072], n=542 | **AUCUN AVANTAGE, NON EXCLU** |
+| **2.** Hors du canal, d'un côté ou de l'autre | −0,0053, IC [−0,075 ; +0,063], n=2 011 | −0,0289, IC [−0,088 ; +0,032], n=2 445 | **PROUVÉ QUE NON** |
+| **3.** FVG haussier **au-dessus** du canal : cassure | −0,0090, IC [−0,081 ; +0,065], n=1 665 | −0,0234, IC [−0,090 ; +0,045], n=1 903 | **PROUVÉ QUE NON** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La lecture 1, combinée sur les deux actifs | **AUCUN AVANTAGE MIS EN ÉVIDENCE** | pondération inverse-variance : **−0,0238 R, IC [−0,117 ; +0,070]** sur 888 occasions. Hétérogénéité Q = 0,42 pour 1 ddl : les deux actifs sont **compatibles**, donc leurs signes opposés sont du bruit et non un effet qui dépend de l'actif |
+| …mais un avantage modeste reste possible | **HONNÊTEMENT NON TRANCHÉ** | demi-largeur de l'IC combiné **0,0935 R**, soit **deux fois moins précis** que le test qui avait tranché le retour au canal (0,047 pour détecter −0,064). Il faudrait environ quatre fois plus d'occasions : plusieurs instruments, ou beaucoup plus d'historique |
+| La montée de la courbe des seuils sur NAS100 (+0,105 à 100 %) | **PROUVÉ QUE C'EST DU BRUIT** | 200 permutations : le meilleur des 7 seuils vaut **+0,0364 de médiane** sous le hasard, 95ᵉ centile +0,1646, et **34 sur 200 font aussi bien ou mieux, p ≈ 0,174**. Sur BTC toute la courbe est négative, forme exactement opposée |
+| La configuration demandée est rare | **PROUVÉ** | 346 touches sur 14 632, soit **2,4 %**. Un FVG haussier naît d'un écart vers le haut, ce qui le place rarement sous le canal |
+
+### 7.3 Les bornes du stop, déduites du marché
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Les bornes 20–42 points ont **dérivé**, pas le besoin de la structure | **PROUVÉ** | ATR M5 du NAS100 : 15,66 en 2025 → **24,76 en 2026, +58 %**. Stop réclamé par la structure : 26,25 → 40,00 points. **Rapport stop/ATR : 1,68 puis 1,62** — stable. Les bornes valaient 1,28–2,68 × ATR en 2025 et ne valent plus que **0,81–1,70** en 2026 |
+| Le plafond refuse la moitié des occasions de 2026 | **PROUVÉ** | **47,5 %** des occasions de 2026 veulent un stop > 42 points ; 24,3 % en veulent un < 20. Seulement **28,2 %** tombent dans le carcan. Côté trades : **462 refus « SL trop large »** contre 672 trades pris |
+| Les bornes déduites sont 32 et 66 points | **PROUVÉ, PAR RÈGLE** | mêmes multiples d'ATR qu'en 2025, à la volatilité de 2026 : 31,6 et 66,4. Aucune performance regardée. Recoupement indépendant : la version BTC du même EA encode déjà 1,0 et 2,5 × ATR ; la règle donne 1,28 et 2,68 par un chemin tout autre |
+| Elles rendent des occasions | **PROUVÉ** | 2026 : **282 trades à 20–42 contre 397 à 32–66**, soit **+41 %** |
+| La comparaison des R entre les deux passes est valide | **PROUVÉ** | risque par trade **15,14 $ contre 15,13 $**, le lot ayant baissé de 0,51 à 0,37 en proportion du stop élargi de 29,3 à 40,3 points. 1 R vaut donc la même somme des deux côtés |
+| Elles améliorent le résultat | **PARTIEL** | apparié sur 250 entrées communes : −0,4446 → **−0,3496 R**, écart **+0,0950 R, IC [−0,012 ; +0,221]**, t = +1,59. Zéro est dans l'intervalle. En dollars : −1 658 $ → −1 313 $ |
+| Une part de ce gain est **mécanique** | **PROUVÉ** | le spread passe de **7,9 % à 5,8 % de 1 R** parce que 1 R est plus grand en points. Soit **+0,021 R des +0,095** sans qu'aucune structure se soit améliorée |
+| Elles créent un avantage | **PROUVÉ QUE NON** | sur la **même population de 1 894 retours**, l'écart contre le hasard passe de **−0,0245 R [−0,095 ; +0,045]** à **−0,0210 R [−0,087 ; +0,046]**. Il ne bouge pas. Les deux niveaux nets s'améliorent (−0,124 → −0,084 pour la stratégie, −0,092 → −0,064 pour le hasard) **du même montant** : illustration exacte du piège brut/net |
+
+**Conclusion opérationnelle, et c'est un avertissement :** corriger les bornes
+rend des occasions à une entrée qui perd. Sur les passes complètes de 2026, le
+résultat passe de −1 380 $ sur 282 trades à −1 293 $ sur 397 trades : la perte
+par trade baisse, le nombre de trades monte, le total ne bouge presque pas. Cette
+correction n'aura de valeur qu'**après** avoir trouvé un signal qui gagne.
+
+### 7.4 Les objectifs du canal : une prémisse fausse, la mienne comprise
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Les objectifs du canal **suivent** le canal après l'entrée | **PROUVÉ QUE NON** | `g_pos.tp1 = tp1` est écrit une seule fois dans `TryEntry`, et le code le commente lui-même : « niveaux du canal fixes a l'entree ». Aucune réécriture ailleurs, hors réinitialisation |
+| Ils ferment **plus tôt** que des objectifs fixes | **PROUVÉ QUE NON — l'inverse** | TP1 = droite du canal : médiane **2,74 R** contre 2,2 R fixe. TP2 = bande opposée : médiane **5,88 R** contre 3,5 R. Seuls 37,4 % des TP1 sont sous 2,2 R |
+| Le vrai défaut est la **dispersion** | **PROUVÉ** | TP1 va de **1,04 R (q10) à 5,70 R (q90)**, un facteur cinq. Et **9,2 % des trades ont un TP1 sous 1,0 R** : risquer 1 pour viser moins de 1 sur le premier tiers. Dans les faits, seuls 53 trades sur 672 ont dépassé 2,2 R |
+| `RestorePosition` reconstruit les objectifs en R même en mode canal : un défaut | **FAUSSE ALERTE, CORRIGÉE** | cette ligne n'est que dans la branche « position orpheline adoptée », où aucune trace du canal d'origine n'existe par définition. Le chemin normal enregistre `p_tp1`/`p_tp2` et les relit. C'est un repli légitime. J'avais annoncé trop vite |
+
+`VModel22_TPfixe.mq5` est écrit et prouvé (seuls `GVN` et une condition de
+branche dans `TryEntry` diffèrent), mais **non exécuté** : après deux changements
+de sortie sans effet sur l'espérance, et l'entrée mesurée sans avantage, la
+mesure servirait à chiffrer un défaut connu, pas à trouver un avantage.
+
+### 7.5 Le bilan, sans adoucissement
+
+**Aucun avantage exploitable n'a été trouvé.** Sept recherches indépendantes sur
+l'entrée : l'échelle du canal, Optuna, la grille 28 cellules, la sortie suiveuse
+sur deux actifs, la continuation sur deux actifs, les trois lectures de l'idée
+des FVG, et les bornes du stop. Toutes nulles ou négatives. Une seule sort de
+zéro, et dans le mauvais sens : le retour au canal est **pire que le hasard** sur
+NAS100.
+
+Portée de cette conclusion : elle vaut pour **cette famille d'entrées** — canal
+de régression plus FVG — sur **ces deux instruments**, sur **12 à 23 mois**. Elle
+ne dit rien de plus.
+
+Ce qui a de la valeur sans être du rendement : le filtre de spread (prouvé
+utile), la sortie suiveuse comme réducteur de risque (drawdown 22,1 → 16,9 %,
+perte moyenne divisée par deux, pire trade par cinq), deux défauts de production
+corrigés et prouvés, et un appareil de mesure qui tranche une idée en quinze
+minutes — l'idée des FVG a été réglée **sans lancer une seule passe**.
+
+---
+
+## 8. Le 2 décembre : un signal d'une autre nature, enfin trouvé — et inexploitable
+
+Demande : chercher un signal d'une **autre nature**, sur les **cinq derniers
+mois**, sur BTC, NAS100 ou l'or. Protocole à risque assumé et annoncé : chercher
+sur trois instruments ce qui performe bien sur une fenêtre courte, c'est le
+schéma qui a produit le faux +0,103 R de la grille. Tous les contrôles de
+nullité sont donc donnés à côté du classement.
+
+### 8.1 Le banc d'essai
+
+12 signaux sans aucun rapport avec le canal ni les FVG (cassure 20 bougies et
+son inverse, RSI 14 en retour et en suivi, bougie > 2 ATR dans les deux sens,
+compression NR7, séries de 3 clôtures dans les deux sens, croisement EMA 12/26,
+trou d'ouverture, et **un piège : achat à 10:00 NY sans aucune condition**)
+× 3 instruments. Paramètres conventionnels, **fixés d'avance, jamais balayés**.
+
+Règle de sortie identique pour tous et pour la référence au hasard, celle déjà
+validée : stop sous l'extrême de la bougie borné entre 1,0 et 2,5 × ATR M5,
+objectif +2,2 R, sortie après 24 bougies, stop et objectif dans la même bougie
+comptés perdants. Bougies M5 exportées, 36 138 / 52 694 / 36 194.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le haut du classement est occupé par la cellule la plus **bruyante** | **PROUVÉ** | 1ʳᵉ place : le piège « achat à 10:00 NY », +0,1577 R sur **154 entrées**, IC [−0,130 ; +0,449]. Il est premier par sa variance, pas par sa performance |
+| Le classement, en tant que classement, ne vaut rien | **PROUVÉ** | permutation : le meilleur de 33 cellules vaut **+0,1289 de médiane** sous le hasard, 95ᵉ centile +0,3552 ; **110 des 300 permutations font aussi bien ou mieux, p ≈ 0,369** |
+| Les gagnants du classement ne tiennent pas hors échantillon | **PROUVÉ** | or / 10:00 NY : +0,3318 → **−0,2127** ; NAS100 / RSI 14 : +0,1596 → **−0,0514**. Et **18 cellules sur 33** gardent le même signe entre les deux moitiés, contre ~16 attendues par pur hasard |
+| Ma référence au hasard est bien construite | **PROUVÉ** | le piège « achat à 10:00 NY », qui n'a aucune condition de prix, **ne ressort pas significatif** nulle part. Et les populations au hasard rendent +0,0129 / −0,0014 / +0,0022 R brut sur les trois instruments, soit zéro à la précision de la mesure |
+| NAS100 et l'or ne donnent rien | **PROUVÉ** | 12 signaux × 2 instruments : **tous** les intervalles contiennent zéro |
+
+### 8.2 Le signal qui survit : BTC, cassure des 20 bougies jouée à l'envers
+
+Une seule cellule se comporte autrement que le reste du classement.
+
+| Test | Résultat |
+|---|---|
+| Écart brut, fenêtre complète | **+0,1048 R**, IC [+0,0525 ; +0,1590] |
+| Permutation propre à la cellule, 5 000 tirages, mélange heure par heure | **p = 0,00020** |
+| Correction de Holm sur 21 tests indépendants (seuil 0,00238) | **survit** |
+| 1ʳᵉ moitié | +0,0667, p = 0,043 |
+| **2ᵉ moitié, n'ayant joué aucun rôle dans le choix** | **+0,1461, IC [+0,0708 ; +0,2220], p = 0,0002** |
+| Miroir (cassure jouée à l'endroit) | **−0,0681, IC [−0,1199 ; −0,0159]** |
+| 2ᵉ famille indépendante (3 clôtures jouées à contre) | **+0,0597, IC [+0,0152 ; +0,1032]** |
+
+**C'est le premier avantage brut établi de toute la mission.** Deux familles
+indépendantes concordent : le BTC en M5 **revient à la moyenne, il ne suit pas**.
+Les entrées sont équilibrées (2 498 achats, 2 367 ventes), ce n'est donc pas un
+pari directionnel déguisé.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le stop est **structurel** | **PROUVÉ QUE NON** | la structure réclame **0,33 × ATR de médiane**, et **91,0 %** des entrées sont collées au plancher de 1,0 ATR. La règle réelle est donc : « après une clôture au-delà du plus haut des 20 bougies, entrer en sens inverse, **stop 1,0 × ATR M5, objectif 2,2 × ATR M5**, sortie à 24 bougies ». Description à employer, celle du « stop sous le plus bas » serait trompeuse |
+| « cassure » et « cassure inversée » sont deux preuves | **NON — une seule** | mêmes événements joués à l'envers. De même pour la paire des séries. Deux familles indépendantes concordent, pas quatre |
+
+### 8.3 Et il est inexploitable : le coût mange tout
+
+| Configuration | n | NET absolu | IC 95 % du net | Verdict |
+|---|---|---|---|---|
+| M5, sans filtre | 4 865 | −0,1348 | [−0,1773 ; −0,0926] | **PERD** |
+| M5, filtre de spread 12 % | 1 013 | −0,0604 | [−0,1479 ; +0,0276] | zéro dedans |
+| M15, sans filtre | 1 346 | −0,0296 | [−0,1089 ; +0,0502] | zéro dedans |
+| **M15, filtre 12 %** (seule net-positive) | **925** | **+0,0128** | **[−0,0815 ; +0,1081]** | **zéro dedans** |
+| M30, filtre 12 % | 539 | −0,1620 | [−0,2788 ; −0,0432] | **PERD** |
+| H1, filtre 12 % | 309 | −0,1514 | [−0,3067 ; +0,0063] | zéro dedans |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le signal rapporte de l'argent | **PROUVÉ QUE NON** | **aucune** des 8 configurations ne rend un net absolu dont l'IC exclut zéro par le haut. La seule positive, M15 + filtre, vaut **+0,0128 R, IC [−0,082 ; +0,108]** — indistinguable de zéro, et c'est la **meilleure de 8 tests** |
+| Le signal bat le hasard **même en net** | **PROUVÉ** | écart net M5 : **+0,0968, IC [+0,0427 ; +0,1509]**. Mais c'est parce que le hasard paie le même spread (il est à −0,2322). Deux questions à ne jamais confondre : l'**écart** dit « mieux que le hasard », le **net absolu** dit « on gagne » |
+| Le coût qui le tue | **MESURÉ** | 1 R vaut **93,0 $** de médiane (soit 1,0 × ATR M5, puisque le stop est au plancher) ; le spread vaut **16,9 $**, soit **18,2 % de 1 R** en médiane et **24,0 % en moyenne** |
+| L'avantage disparaît en montant en timeframe | **PROUVÉ** | M30 : **−0,0946, p = 0,774**. H1 : −0,0880, p = 0,667. Les deux négatifs. M5 et M15 partagent les mêmes bougies et ne sont donc **pas deux preuves indépendantes** |
+| L'avantage et le coût habitent **les mêmes trades** | **PROUVÉ** | sur M5, le filtre de spread fait tomber le brut de **+0,1052 (p = 0,0002) à +0,0283 (p = 0,166)** en écartant 79 % des entrées. Le stop étant collé à 1,0 ATR, filtrer à 12 % revient à ne garder que les périodes où l'ATR dépasse 141 $ — donc la forte volatilité, où l'avantage est plus faible. **L'avantage est le plus fort là où le spread pèse le plus lourd.** Ce n'est pas de la malchance, c'est structurel |
+
+### 8.4 Ce que cela change, et ce que cela ne change pas
+
+Pour la première fois la réponse n'est plus « aucun signal » mais « **signal
+réel, coût prohibitif** ». C'est une situation différente, et elle désigne une
+cible précise : le spread.
+
+Estimation, et c'est une estimation : à avantage brut inchangé, il faudrait un
+spread BTC de l'ordre de **2 à 5 $ au lieu de 16,9 $** pour que le net devienne
+franchement positif. L'hypothèse « avantage brut inchangé » n'est vérifiée que
+si les mêmes entrées sont prises, donc ce chiffre indique un ordre de grandeur,
+pas une promesse.
+
+Ce que cela ne change pas : rien de tout cela n'est exploitable chez ce courtier
+à ces conditions, et le résultat vient d'une fenêtre de **cinq mois**, choisie
+par l'utilisateur, sur un instrument retenu parmi trois.
+
+---
+
+## 9. Confirmation du signal sur 3,5 ans, et la mise en demo
+
+### 9.1 Le signal est CONFIRME, et mon chiffre etait gonfle
+
+Meme signal, meme regle, aucun reglage retouche, sur **janvier 2023 - juillet
+2026** : 356 712 bougies M5, **38 684 entrees**, periode qui n'a joue aucun role
+dans la decouverte.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L'avantage brut du signal est **reel** | **CONFIRME** | ecart **+0,0431 R, IC [+0,0242 ; +0,0620], p = 0,00020** sur 38 684 entrees hors echantillon |
+| Il ne vient pas d'une seule periode | **CONFIRME** | **6 des 7 semestres** ont un ecart positif (le hasard en donnerait 3 ou 4). Deux semestres significatifs a eux seuls : 2025-S2 p = 0,0012, 2026-S1 p = 0,0022 |
+| Mon chiffre de +0,1048 R etait **gonfle par la selection** | **CORRECTION** | le signal avait ete choisi parmi 33 cellules sur cinq mois. Hors echantillon il vaut **+0,0431 R**, soit **2,4 fois moins**. C'est l'estimation honnete ; celle de la fenetre de decouverte ne doit plus etre citee |
+| Le signal rapporte de l'argent | **PROUVE QUE NON, et de loin** | niveau net absolu **-0,1798 R, IC [-0,1949 ; -0,1642]** sur 3,5 ans. L'avantage brut (+0,043) est **5,7 fois plus petit** que le cout (0,246 R de moyenne) |
+| Le cout n'est pas une anomalie recente | **PROUVE** | spread en part de 1 R par semestre : 45,6 % (2023-S1), 30,0 %, 11,9 %, 10,3 %, 11,0 %, 13,0 %, **15,1 % (2026-S1)**. Jamais sous 10 % en 3,5 ans |
+| Cible chiffree pour que ce soit exploitable | **ESTIMATION** | il faudrait un cout sous 0,043 R, donc un spread d'environ **3 $ au lieu de 16,9 $**. Valable a avantage brut inchange : un ordre de grandeur, pas une promesse |
+
+### 9.2 L'EA, et sa parite verifiee avant tout usage
+
+`MQL5/Experts/Queu/BtcRetourMoyenne.mq5`, fichier neuf de ~480 lignes (forker
+3 500 lignes pour une regle a deux parametres aurait ete une faute). Compile
+0 erreur 0 avertissement. Refuse de demarrer sur un compte reel
+(`ACCOUNT_TRADE_MODE`), ordres desactives par defaut, magic / prefixe /
+memoire distincts, isolation `BT_` du testeur.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L'EA execute **exactement** la regle mesuree | **PROUVE** | passe de parite, memes dates : **4 836 evenements communs sur 4 865, soit 99,40 %**, et **zero desaccord de sens**. Des 29 manquants, **27 sont dans les 4 derniers jours** (bord de fenetre) ; les 2 restants tombent le 1er novembre 2026, jour de bascule d'heure d'ete |
+| Le dimensionnement du stop de l'EA est le bon | **PROUVE** | 3 856 refus `SPREAD_SL` sur 4 838 declenchements, soit **79,7 %** — le meme taux que le filtre a 12 % cote Python (79 %) |
+| Le stop est au plancher presque toujours | **RAPPEL** | 91 % des entrees. La regle reelle est « stop 1,0 x ATR M5, objectif 2,2 x ATR » |
+
+### 9.3 Mon erreur du jour, et le blocage qu'elle a revele
+
+| Erreur | Ce qui l'a rattrapee |
+|---|---|
+| J'ai lance `C:\MT5_Demo4` en la croyant inoccupee, sur deux indices **tous les deux faux** : aucun processus en cours, et un `accounts.dat` present. Son profil contenait **cinq EA** (CANAL_FIBO sur or et BTC, ORB_Fakeout_Quant sur NAS100, NAS100ft, SP500ft), que le lancement a tous demarres | la lecture du journal, 80 s plus tard. **Aucun degat** : le compte enregistre (700140960) est **invalide**, le terminal n'a jamais pu se connecter, aucun ordre n'est parti, et `AllowLiveTrading` de mon `.ini` n'a rien ecrit dans les fichiers de configuration. Mais c'est de la chance, pas de la methode |
+| Mon premier detecteur d'EA dans les profils annoncait « aucun EA » pour Demo4, dont je venais de voir les cinq | les noms sont en **UTF-16** dans les `.chr`, je les cherchais en ASCII. `tools/profils_ea.py` se **valide maintenant sur un cas positif connu** et sort en erreur s'il ne retrouve pas CANAL_FIBO dans Demo4 |
+
+Ce que le detecteur corrige a revele, et qui est plus important que mon erreur :
+
+| Constat | Statut | Preuve |
+|---|---|---|
+| `C:\MT5_Demo3`, ou j'ai lance **10 demarrages de terminal** aujourd'hui pour les backtests, contient **5 EA** dans son profil actif | **PROUVE** | `ORB_Nuage_v13`, `ORB_Fakeout_Quant_v13`, `CANAL_SCALP_GRID_V2` x2. Ils demarrent a chaque lancement du terminal |
+| Ces EA ont **trade** pendant mes passes | **PROUVE** | **13 ordres reussis** (6 aller-retours a 0,01 lot) sur le compte demo 700140410. Ce sont les EA de l'utilisateur, avec le trading deja autorise sur ce terminal : ils partent a chaque demarrage, de ma main ou de la sienne. Effet financier nul (compte demo, 0,01 lot) |
+| **Aucun compte demo n'a de marge libre** | **PROUVE** | **29 120 ordres refuses `[No money]`** sur 700140410 aujourd'hui. 700140960 (Demo4) est invalide. 700140399 (Demo2) fait tourner la production. C'est un **blocage reel** pour la mise en demo, et c'est exactement ce que l'utilisateur signalait en disant « no money sur le demo » — ma reponse d'alors portait sur le depot virtuel du testeur, correcte pour les backtests, mais a cote de ce qu'il decrivait |
+
+---
+
+## 10. Attaquer le cout : le signal arrive au seuil de rentabilite
+
+Le cout est une fraction, spread / 1 R. Le spread en dollars ne depend pas de
+nous ; 1 R, si. Onze configurations essayees sur **janvier 2023 - juillet 2026**.
+
+### 10.1 Un protocole corrige en cours de route, et pourquoi
+
+| Fait | Statut | Preuve |
+|---|---|---|
+| Mon premier decoupage etait **confondu par le cout** | **CORRIGE AVANT DE CONCLURE** | selection 2023-01 a 2024-07, confirmation ensuite. Or le spread valait **45,6 % de 1 R au 1er semestre 2023**, 30,0 % au second, contre 10 a 15 % apres. Selectionner sur la moitie la plus chere et confirmer sur la moins chere confond l effet du parametre avec un changement de regime de cout : toute configuration qui reduit le cout paraitrait meilleure pour une raison etrangere au signal. Repris dans le **regime actuel** (2024-07 a 2026-07) coupe en deux moities comparables ; 2023 rapporte a part |
+| Le changement de protocole est legitime | **ARGUMENTE** | il est motive par une mesure deja en main (le cout par semestre) et decide **avant** d avoir vu les resultats du test |
+
+### 10.2 Le signal confirme une TROISIEME fois, sur une fenetre independante
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L avantage brut tient sur la moitie de confirmation | **CONFIRME** | stop >= 1,0 ATR : ecart **+0,0762, p = 0,0003** sur 11 762 entrees de 2025-07 a 2026-07, fenetre qui n a servi a rien choisir. Plus FORT que sur la moitie de selection (+0,0340) |
+| Il n est pas le fruit d une fenetre | **CONFIRME** | **9 des 11 configurations gardent le meme signe** entre les deux moities (le hasard en donnerait 5). Trois fenetres independantes concordent maintenant |
+
+### 10.3 Elargir le stop divise le cout par douze — et l avantage avec
+
+Population d entrees **identique** (11 762), seule l echelle de 1 R change.
+
+| stop minimum | brut absolu | cout | net | 1 R | spread qui annulerait la perte |
+|---|---|---|---|---|---|
+| >= 1,0 ATR | +0,0883 | 0,1628 | -0,0745 | 104 $ | 9,2 $ |
+| >= 1,5 ATR | +0,0705 | 0,1101 | -0,0396 | 154 $ | 10,8 $ |
+| >= 2,0 ATR | +0,0640 | 0,0828 | -0,0188 | 204 $ | 13,1 $ |
+| >= 3,0 ATR | +0,0423 | 0,0552 | -0,0130 | 306 $ | 12,9 $ |
+| **>= 4,0 ATR** | **+0,0385** | **0,0414** | **-0,0030** | **408 $** | **15,7 $** |
+| >= 6,0 ATR | +0,0218 | 0,0276 | -0,0058 | 612 $ | 13,3 $ |
+| >= 8,0 ATR | +0,0131 | 0,0207 | -0,0077 | 816 $ | 10,7 $ |
+| >= 12,0 ATR | +0,0072 | 0,0138 | -0,0066 | 1 223 $ | 8,8 $ |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Elargir 1 R divise la fraction du spread | **PROUVE** | cout de **0,163 R a 0,014 R**, douze fois moins, exactement comme la mecanique le prevoit |
+| mais l avantage en R baisse avec | **PROUVE** | brut absolu de +0,0883 a +0,0072, douze fois moins aussi. L objectif reste a 2,2 R donc il s eloigne en prix ; sur un marche qui revient a la moyenne un objectif plus lointain est moins souvent atteint. **L avantage est un phenomene de petite echelle** |
+| Il existe une echelle optimale, interieure | **PROUVE** | le seuil de spread culmine a **15,7 $ vers 4 ATR** et redescend des deux cotes : un optimum, pas une tendance |
+| Une configuration gagne de l argent | **PROUVE QUE NON** | la meilleure, stop >= 4 ATR, rend **-0,0030 R, IC [-0,0182 ; +0,0128]** : indistinguable de **zero**. Et 4 et 6 ATR sont le duo de tete sur **les deux** moities, ce qui soutient la zone plutot qu un point |
+
+### 10.4 Correction de deux chiffres que j avais annonces
+
+| Mon affirmation | Statut | Ce que la mesure dit |
+|---|---|---|
+| « L avantage disparait en montant en timeframe : M30 -0,0946 p = 0,774, H1 -0,0880 p = 0,667 » | **NON SOUTENUE** | ces chiffres venaient de **314 a 620 entrees** sur les cinq mois de decouverte. Avec sept fois plus de donnees : M15 +0,0256 puis **+0,0722**, M30 +0,0237 puis +0,0238, H1 -0,0577 puis +0,0618. L avantage **ne disparait pas** a M30 ; il devient trop bruyant pour etre mesure. J avais conclu sans puissance |
+| « Il faudrait un spread de **2 a 5 $** au lieu de 16,9 $ » | **FAUX D UN ORDRE DE GRANDEUR** | ce calcul partait du stop a 1,0 ATR sur l ensemble des 3,5 ans (cout 0,246 R). Au stop de 4 ATR et dans le regime de cout actuel le seuil est **15,7 $** : il manque **7 %**, pas un facteur quatre |
+
+### 10.5 Ce que cela change
+
+Le signal n est plus « reel mais hors de portee ». Il est **au seuil**, a 7 % du
+spread pres, et ce seuil est franchi par un reglage que la mesure designe sans
+ambiguite.
+
+Ce qui manque encore, et qui decide : le **glissement**. Il s ajoute au cout et
+n est pas dans l historique. A 7 % de marge il peut refermer l ecart aussi bien
+que l ouvrir. La mise en demo, academique quand la perte valait -0,18 R, devient
+**decisive**.
+
+La reserve de fond tient : 8 valeurs de plancher essayees, le meilleur net reste
+**indistinguable de zero**, rien n est demontre rentable.
+
+---
+
+## 11. L EA a 4 ATR : parite exacte, et deux defauts de l instrument corriges
+
+Passe du testeur, BTCUSD M5, 2025-07 a 2026-07, stop 4,0 / 10,0 ATR, ordres
+actifs **dans le testeur**. `AllowLiveTrading=0` ajoute a la configuration de
+lancement : les cinq EA de l utilisateur presents dans le profil de Demo3 se
+chargent mais ne peuvent **rien envoyer**. L effet de bord decouvert le matin ne
+peut plus se reproduire par mes passes.
+
+### 11.1 La prediction falsifiable, verifiee
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le stop vaut **exactement** 4,0 x ATR | **PROUVE** | `dist / atr` entre **3,9992 et 4,0009**, mediane 4,0000, et **2 396 trades sur 2 396 (100 %)** a 4,000 +/- 0,002. La structure ne reclamant que 0,33 ATR, le plancher fait le stop partout |
+| La parite du signal tient aussi a 4 ATR | **PROUVE** | **11 762 declenchements** cote EA, exactement le compte cote Python sur la meme fenetre |
+| Le spread ne pese plus que ~4 % de 1 R | **PROUVE** | 4,15 % en mediane, 4,83 % en moyenne, contre 16 a 18 % a 1 ATR. Stop median 431 $ pour un ATR de 107,8 $ |
+
+### 11.2 Deux defauts de mon instrument, trouves en le faisant tourner
+
+| Defaut | Ce que la mesure a montre | Correctif |
+|---|---|---|
+| Le **glissement comptait le spread deux fois** | pour un achat le prix obtenu est l **Ask** alors que le « voulu » est une cloture **Bid** : l ecart brut contient deja le spread, compte par ailleurs dans le cout. Ecart brut **+12,75 $** de mediane pour un spread de **17,94 $** | le journal distingue desormais `ecart_brut`, `glissement` (hors spread) et `glissement_pct`. **Sans ce correctif la demo aurait annonce un glissement defavorable de 2,25 % de 1 R alors qu il est FAVORABLE** — a 7 % de marge, l erreur aurait inverse la conclusion |
+| **36 % des sorties etiquetees « inconnu »** | `DUREE 64,2 %` et `FERMEE_HORS_EA 35,8 %`, **aucune** sortie au stop ni a l objectif : le SL et le TP sont attaches a l ordre, donc c est le serveur qui ferme et l EA constatait seulement la disparition de la position | `MotifServeur()` relit le prix de la derniere operation et le compare au stop et a l objectif, tolerance d un dixieme de stop. Resultat lisible : **DUREE 64,2 %, SL 31,6 %, TP 4,2 %** |
+
+### 11.3 Le resultat de bout en bout, tout compris
+
+| Mesure | Valeur |
+|---|---|
+| Spread | **+4,83 %** de 1 R |
+| Glissement, hors spread | **−2,34 %** de 1 R (**favorable**) |
+| Cout total | **+2,50 %** de 1 R |
+| Net realise sur les trades pris | **−0,0008 R**, soit **+20,30 $** sur 12 mois |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le resultat de bout en bout est **nul**, pas positif | **MESURE** | −0,0008 R sur 2 396 trades, tout compris (spread, glissement, swap, commissions) |
+| Le glissement du testeur est **favorable** | **MESURE, MAIS A NE PAS CROIRE** | −2,34 % de 1 R. C est un artefact de `Model=1` : l entree part a l ouverture de la bougie M1 suivante. **Seule la demo donnera le vrai chiffre**, et c est la question qui reste decisive |
+| La contrainte « une position a la fois » coute **37 % de l avantage** | **MESURE** | l EA prend **2 396 declenchements sur 11 762, soit 20,4 %**. Refus : POSITION 5 051, MAX_JOUR 3 369, CONSEC 910. Le brut du sous-ensemble vaut **+0,0242 R** contre **+0,0385 R** pour la population entiere. La selection par ordre d arrivee n est pas un tirage au hasard, et elle coute |
+| A 4 ATR l objectif est **decoratif** | **PROUVE** | 2,2 R = **8,8 ATR** de distance, atteint sur **4,2 %** des trades ; 64,2 % sortent sur la duree. A cette echelle la regle est en realite « tenir 2 h avec un stop large », et l avantage mesure est une **derive de retour a la moyenne sur 2 heures**, pas un avantage de prise d objectif |
+
+### 11.4 Ce que cela ouvre
+
+Trois leviers, tous chiffres, aucun encore essaye :
+
+1. **Lever la contrainte d une seule position** recupererait les 37 % perdus. A
+   mettre en balance avec le risque de positions simultanees.
+2. **Supprimer l objectif**, qui ne sert que dans 4,2 % des cas, simplifierait la
+   regle a deux parametres au lieu de trois.
+3. **Le glissement reel**, toujours la seule inconnue qui decide.
+
+---
+
+## 12. Les deux derniers leviers : refutes, et le signal n est pas stable
+
+Simulation de **portefeuille** et non plus d esperance par trade : parcours
+chronologique des signaux, plafond de positions simultanees, risque de 0,16 % de
+l equite **courante**, suivi de la courbe d equite et du drawdown. C est la seule
+facon de juger le levier des positions simultanees, qui ne change pas l esperance
+par trade mais le **nombre** de trades pris.
+
+### 12.1 Levier 1, positions simultanees : refute DANS L AUTRE SENS
+
+Moitie de confirmation (2025-07 a 2026-07), avec objectif, stop 4 ATR :
+
+| plafond | trades | part du signal | esperance | rendement | drawdown | rendement/DD |
+|---|---|---|---|---|---|---|
+| **1** | 3 740 | 31,8 % | **+0,0110** | **+6,43 %** | **5,95 %** | **1,08** |
+| 2 | 6 734 | 57,3 % | +0,0002 | -0,71 % | 11,72 % | -0,06 |
+| 3 | 8 902 | 75,7 % | +0,0005 | -0,89 % | 15,78 % | -0,06 |
+| 5 | 11 121 | 94,6 % | -0,0025 | -6,57 % | 23,74 % | -0,28 |
+| 10 / illimite | 11 762 | 100 % | -0,0030 | -8,03 % | 28,57 % | -0,28 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| « La contrainte d une seule position coute 37 % de l avantage » | **FAUX, ET J AI COMPARE DEUX CHOSES DIFFERENTES** | j avais rapproche le brut absolu du sous-ensemble (+0,0242, obtenu par net + cout) de l **ecart apparie contre le hasard** de la population (+0,0385). Un **ecart differentiel** compare a une **moyenne absolue** : erreur de ma part, et elle a produit une conclusion inversee. La simulation, a metrique unique, montre que plafonner a **1** est le meilleur des six plafonds |
+| Lever le plafond ameliore le resultat | **PROUVE QUE NON** | l esperance tombe de +0,0110 a -0,0030 et le drawdown passe de **5,95 % a 28,57 %**. Les positions simultanees sont sur le meme instrument, souvent dans le meme sens : leurs pertes s additionnent |
+| Mon explication (« le plafond ecarte les grappes, mauvaises en tendance ») | **REFUTEE** | signaux isoles contre signaux en grappe sur deux ans : net **-0,0054** contre **-0,0071**, ecart +0,0017 R, **t = +0,14**. Indistinguables. L avantage du plafond a 1 est donc un effet de **composition sur une seule annee**, pas un filtre reel |
+
+### 12.2 Levier 2, supprimer l objectif : sans effet, et legerement nuisible
+
+| configuration (plafond 1, confirmation) | esperance | rendement | drawdown |
+|---|---|---|---|
+| avec objectif 2,2 R | +0,0110 | +6,43 % | **5,95 %** |
+| sans objectif | +0,0109 | +6,06 % | **7,90 %** |
+
+L objectif n est atteint que dans 4,2 % des cas, et le supprimer ne change
+l esperance que de **0,0001 R** — mais **degrade le drawdown de 5,95 a 7,90 %**.
+Il sert donc, et pas la ou on le croyait.
+
+### 12.3 Le chiffre qui clot l affaire : aucune stabilite
+
+Meilleur reglage de tous ceux essayes — 1 position, avec objectif, stop 4 ATR :
+
+| periode | trades | esperance | rendement | drawdown |
+|---|---|---|---|---|
+| 2023-01 a 2024-07 (ancien regime de cout) | 5 493 | -0,0906 | **-55,15 %** | 57,59 % |
+| 2024-07 a 2025-07 | 3 728 | -0,0219 | **-12,56 %** | 15,75 % |
+| 2025-07 a 2026-07 | 3 740 | +0,0110 | **+6,43 %** | 5,95 % |
+| **Les deux annees bout a bout** | **7 468** | **-0,0054** | **-6,94 %** | **19,58 %** |
+
+**Une annee positive sur trois periodes, et -6,94 % sur les deux annees du regime
+de cout actuel.** Le +6,43 % de la derniere annee est la seule periode favorable
+de 3,5 ans d historique.
+
+### 12.4 Conclusion, et arret volontaire
+
+Ce signal a un **avantage brut reel** : confirme par permutation sur trois
+fenetres independantes, 6 semestres sur 7 positifs, p = 0,0002. Cela n a pas
+change et reste le seul resultat positif de la mission.
+
+**Et il n est pas exploitable.** Pas « a 7 % pres » comme je l ai ecrit a la
+section 10 en ne regardant que l esperance par trade : la simulation de
+portefeuille, qui compte la composition et le drawdown, donne **-6,94 % sur deux
+ans** au meilleur de tous les reglages essayes.
+
+Arret volontaire de cette piste. Les deux leviers annonces ont ete essayes et
+refutes, l un dans le sens inverse de ma prediction. Au-dela, chaque variante
+supplementaire serait une recherche de plus sur un signal deja selectionne par
+une recherche — exactement le mecanisme qui a fabrique le faux +0,103 R de la
+grille et le faux +0,105 R de la courbe de seuils.
+
+---
+
+## 13. Criblage de tous les EA de la machine : aucun survivant
+
+Demande : passer tous les `.mq5` de l ordinateur en backtest de 4 mois, sortir
+les meilleurs, ajuster leurs parametres. Avertissement donne d avance : classer
+N robots sur 4 mois **puis** optimiser chacun est le protocole de surajustement
+le plus puissant qui existe. On a donc crible aux reglages d origine, avec des
+temoins, avant d envisager tout ajustement.
+
+### 13.1 L inventaire : 3 022 fichiers font 27 candidats
+
+| Etape | Nombre | Pourquoi |
+|---|---|---|
+| fichiers `.mq5` sur la machine | **3 022** | chaque installation MT5 embarque les memes ~150 exemples |
+| contenus distincts (SHA256) | **151** | apres dedoublonnage et retrait des dossiers MetaQuotes |
+| EA capables de trader | **126** | OnTick + envoi d ordre ; un indicateur declare OnCalculate |
+| familles distinctes | **78** | `ORB_Fakeout_Quant` de v2 a v14, `Pacman_Straddle` en 5 versions, 12 `SAUVE_..._avant_...` |
+| retenus | **27** | la version la plus avancee de chaque famille, et seulement si son instrument est **prouve** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L instrument de chaque EA est **prouve**, pas devine | **PROUVE** | les profils de graphiques (`.chr`) enregistrent symbole, periode et EA attache : ce sur quoi l utilisateur les a reellement fait tourner. 345 fichiers lus, 19 EA identifies ; 8 retenus ainsi, 15 par un nom sans ambiguite, **50 ecartes faute de preuve** |
+| Le classement n est pas structurellement fausse | **PROUVE** | **4 temoins** inseres volontairement (robots generiques livres par MetaTrader). **Aucun en tete**. CORRIGE EN 16.3 : seuls **deux** ont reellement trade (25 et 23 trades) ; les deux autres ne POUVAIENT pas trader, donc le controle ne reposait que sur deux temoins |
+
+### 13.2 Le resultat brut, et pourquoi il etait faux
+
+| EA | symbole | trades | net $ | PF | drawdown | Sharpe |
+|---|---|---|---|---|---|---|
+| CANAL_FIBO_V2 | XAUUSD.s | 2 612 | **+18 077** | 1,48 | 6,2 % | **10,79** |
+| VModelGold | XAUUSD.s | 327 | +1 243 | 1,46 | 4,9 % | 6,37 |
+| CANAL_SCALP_GRID_V3 | BTCUSD | 1 063 | +199 | 1,10 | 1,6 % | 3,56 |
+| APFG_NAS | NAS100ft.s | 765 | +71 | 1,01 | **18,3 %** | 0,12 |
+| GoldEmaCrossRsi | XAUUSD.s | 397 | +32 | 1,00 | **22,7 %** | 0,05 |
+| *9 EA* | - | **0** | 0 | - | - | - |
+| POVIA_Pro_v5_regime | BTCUSD | 7 542 | **-9 999** | 0,70 | **100 %** | -5,00 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le solde final est un **mauvais** critere | **PROUVE** | `APFG_NAS` (+71 $) et `GoldEmaCrossRsi` (+32 $) etaient 4ᵉ et 5ᵉ au solde, pour **18,3 %** et **22,7 %** de drawdown |
+
+### 13.3 LE TEST QUI A TOUT TRANCHE : les ticks reels
+
+Le criblage tournait en `Model=1` (OHLC M1), qui suppose un ordre favorable des
+mouvements dans chaque bougie. L equivalence `Model=1` / `Model=4` avait ete
+verifiee le 2026.11.29 -- mais sur **une** cellule d une strategie qui decide a
+la cloture avec un stop large. **Elle ne se transfere pas** a un scalpeur ni a
+une grille, ou l ordre intra-bougie decide de tout.
+
+| EA | OHLC M1 | **Ticks reels** |
+|---|---|---|
+| **CANAL_FIBO_V2** | +18 077 $, PF 1,48, DD 6,2 %, Sharpe 10,79 | **-5 973 $, PF 0,89, DD 77,0 %**, Sharpe -4,18 |
+| **CANAL_SCALP_GRID_V3** | +199 $, PF 1,10, DD 1,6 % | **-848 $, PF 0,59**, DD 9,3 % |
+| VModelGold | +1 243 $, PF 1,46, DD 4,9 % | **+1 185 $, PF 1,43, DD 4,9 %** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le +181 % de `CANAL_FIBO_V2` etait un **artefact de simulation** | **PROUVE** | en ticks reels : **-60 % et 77 % de drawdown** |
+| Le protocole demande aurait livre un robot **ruineux** | **PROUVE** | classer au solde final puis optimiser le gagnant donnait exactement cela, rapport flatteur a l appui |
+| `VModelGold` est **insensible** au modele de ticks | **PROUVE** | +1 243 -> +1 185, PF 1,46 -> 1,43, DD 4,9 % des deux cotes. Signature d une decision a la cloture, coherente avec la classe ou l equivalence avait ete verifiee |
+
+### 13.4 Le dernier survivant tombe aussi
+
+`VModelGold`, **aucun parametre touche**, quatre fenetres emboitees en ticks reels :
+
+| fenetre | trades | net $ | PF | drawdown | Sharpe |
+|---|---|---|---|---|---|
+| **2026.08 -> 2026.12** (celle du criblage) | 325 | **+1 185** | 1,43 | 4,9 % | +6,06 |
+| 2025.01 -> 2026.08 | 1 534 | **-1 365** | 0,87 | 15,6 % | -2,18 |
+| 2024.01 -> 2025.01 | 1 170 | **-517** | 0,93 | 12,9 % | -1,45 |
+| **2024.01 -> 2026.12 (35 mois)** | **2 990** | **-357** | **0,98** | **19,5 %** | -0,30 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le +11,85 % de `VModelGold` vient **entierement** de sa fenetre de selection | **PROUVE** | seule periode positive des quatre. Les 19 mois precedents : -1 365 $. Sur 35 mois : **-357 $, PF 0,98, DD 19,5 %** |
+| **Aucun des 27 EA ne survit** | **PROUVE** | deux s effondrent en ticks reels, un n est positif que sur sa fenetre de selection, neuf ne tradent pas, les quinze autres perdent |
+
+### 13.5 Quatre pieges d outillage, tous silencieux
+
+| Piege | Manifestation | Correctif |
+|---|---|---|
+| Un `[Tester]` **sans `ExpertParameters`** ne prend pas les defauts du code : MT5 reutilise les derniers reglages memorises | `VModel22Hardened` a passe 302 operations alors que son defaut `InpTradeEnabled=false` les interdit | `tools/sets_defaut.py` ecrit un `.set` par EA, lu dans son source |
+| `Report=` avec un **chemin absolu** echoue **en silence** | aucun fichier, aucune erreur | nom **relatif** |
+| Les **espaces** dans un nom de fichier cassent `/compile:` et `Expert=` | les 4 temoins : « 0 erreurs » et **aucun `.ex5`** | renommes avec des soulignes |
+| Le journal du testeur **s ajoute** (82 377 lignes accumulees) | on relirait les passes precedentes | relever l offset avant chaque passe |
+
+Et deux defauts de ma propre analyse, trouves avant publication :
+
+| Mon defaut | Ce qui l a montre |
+|---|---|
+| Mon drawdown reconstruit affichait **0,0 % presque partout** | pas une absence de risque : un extracteur qui ne trouvait pas les lignes de solde. Remplace par les chiffres que **MT5 calcule lui-meme** |
+| Mon detecteur de martingale accusait `VModel22Hardened` et `VModelBTC` | ils dimensionnent au **pourcentage fixe** : le lot varie parce que le stop varie (risque / stop = lot), l inverse d une martingale. A conditionner sur « le lot grossit-il **apres une perte** » |
+
+### 13.6 Rien a ajuster
+
+La demande incluait « ajuste chacun de leurs parametres ». Il n y a **rien a
+ajuster**. Optimiser `CANAL_FIBO_V2` aurait produit un chiffre magnifique et un
+robot qui detruit 77 % d un compte ; optimiser `VModelGold` sur la seule fenetre
+ou il gagne aurait fabrique la meme illusion en plus discret.
+
+L outillage reste : `inventaire_ea.py`, `ou_tournent_les_ea.py`,
+`liste_criblage.py`, `sets_defaut.py`, `criblage.ps1`, `ticks_reels.ps1`,
+`gold_long.ps1`. Un robot nouveau se crible proprement en quelques minutes,
+temoins et ticks reels compris.
+
+---
+
+## 14. Autres unites de temps, autres sorties : le coût s ecroule, et un candidat apparait
+
+Demande : essayer d autres unites de temps avec d autres methodes de sortie,
+sur la meme fenetre (2026-07-01 au 2026-12-02). L utilisateur apporte aussi une
+mesure : le spread PU Prime sur BTC vaut 17 $.
+
+### 14.1 Le spread annonce est exactement celui des donnees
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le spread BTC du flux vaut 16,94 $, constant | **PROUVE** | sur 52 694 bougies : median = moyenne = 5e centile = 95e centile = 1694 points. Le flux ne fait pas varier le spread. Les 17 $ annonces par l utilisateur sont donc bien la valeur deja utilisee dans tous les calculs precedents |
+
+### 14.2 Les deux fondations, verifiees AVANT de regarder un resultat
+
+Le nouvel outil fait deux choses que rien ne couvrait : il agrege le M5 vers
+des unites superieures, et il resout le denouement sur les bougies M5
+**sous-jacentes** au lieu de la bougie agregee -- sans quoi, sur une bougie H1,
+« le stop ou l objectif d abord ? » est indecidable et l hypothese prudente
+fabrique un faux resultat negatif.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le resolveur est exact | **PROUVE** | `tools/parite_banc_tf.py` : la cellule M5 / TP 2,2R / 24 bougies reproduit le banc M5 deja valide sur **39 populations** (13 signaux x 3 instruments), ecart maximal **5,3 x 10^-13** |
+| L agregateur est exact | **PROUVE** | `tools/verif_agregation.py` : **15 series x 7 proprietes**, aucune faute. Dont `fin5` verifie **dans les deux sens** -- un cran d erreur la aurait fait lire au chemin une bougie deja vue par le signal, donc du futur dans le passe, et aurait fabrique un faux positif sur TOUS les TF superieurs |
+
+A M5 le multiple vaut 1 et l agregation est court-circuitee : la parite ne
+teste donc PAS l agregateur. C est pour cela qu il a son propre fichier.
+
+### 14.3 LE RESULTAT CENTRAL : le coût en R s ecroule avec l unite de temps
+
+Le coût en R vaut `spread / distance du stop`. Le spread est fixe, la distance
+est proportionnelle a l ATR de l unite de temps.
+
+| actif | M5 | M15 | M30 | H1 | H4 |
+|---|---|---|---|---|---|
+| **BTC** coût moyen en R | **0,2090** | 0,1028 | 0,0672 | 0,0432 | **0,0187** |
+| rapport / M5 | 1,00 x | 0,49 x | 0,32 x | 0,21 x | **0,09 x** |
+| NAS100 | 0,0778 | 0,0426 | 0,0291 | 0,0201 | 0,0104 |
+| GOLD | 0,0661 | 0,0358 | 0,0246 | 0,0169 | 0,0086 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le coût en R tombe **plus vite** que racine(TF) | **PROUVE** | racine(3) predit 0,58 et on mesure 0,49 ; racine(48) predit 0,14 et on mesure 0,09. L ATR grandit plus vite que la racine du temps : les mouvements sont persistants, pas browniens |
+| Les 17 $ coûtaient **0,209 R par trade** en M5 | **PROUVE** | c est la grandeur qui annulait le signal de retour a la moyenne BTC (ecart brut +0,043 R). En M30 ce coût vaut 0,067 R |
+
+C est le seul levier connu qui reduise le coût sans changer de courtier.
+
+### 14.4 La grille de 1 328 cellules : le maximum ne sort pas du bruit
+
+13 signaux x 3 instruments x 5 unites de temps x 8 sorties, dont **2 temoins**.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le haut du classement est **inexploitable tel quel** | **PROUVE** | l achat a 10:00 NY **sans aucune condition** se classe **20e sur 1 328** (ecart +0,3186) et le bruit pur **35e**. Les deux temoins dans les 3 % de tete |
+| Le meilleur ecart **ne sort pas** du bruit | **PROUVE** | maximum reel +1,0446 ; sous permutation, 95e centile du maximum **+1,0477**. p approche **0,065** |
+| La coupure en deux moities ne garde **rien** | **PROUVE** | **655** cellules sur 1 312 gardent leur signe, contre **656** attendues par hasard. Exactement la valeur du hasard |
+| « 14 cellules sur 20 ont un net dont l IC exclut zero » **ne prouve rien** | **PROUVE** | ces IC ne sont pas corriges pour avoir ete choisis parmi 1 328. Le temoin 10:00 NY figure **dans cette liste** (16e, net +0,3386) |
+
+### 14.5 Mon hypothese du biais directionnel : REFUTEE par la mesure
+
+`RSI 14 en suivi` achete au-dessus de 70 et vend sous 30 : j ai suppose qu il
+etait long dans les hausses, court dans les baisses, et qu il ramassait la
+tendance de la fenetre sans contenir d information. La reference au hasard est
+equilibree 50/50 et l appariement par heure ne corrige QUE l heure.
+
+| Mon affirmation | Statut | Ce qui l a refutee |
+|---|---|---|
+| « Le motif est du biais directionnel » | **REFUTEE** | le signal est **equilibre** : 50,9 % / 48,5 % / 47,8 % / 48,5 % / 52,7 % de longs selon le TF. L appariement par **(heure, sens)** ne retire que **2,8 %** de l ecart (+0,1209 -> +0,1175) |
+
+L appariement par direction fonctionne, lui : il retire **53 %** de l ecart du
+temoin 10:00 NY (100 % long par construction) et laisse le bruit pur a
+**-0,0044**. L outil est bon, l hypothese etait fausse.
+
+### 14.6 Le chevauchement des trades : reel mais modeste
+
+Une sortie « 24 bougies » en H4 garde la position jusqu a 96 heures. Des trades
+simultanes voient le meme mouvement : leurs resultats ne sont pas independants,
+et la permutation **detruit** cette dependance au lieu de la preserver, ce qui
+retrecit la distribution nulle.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le chevauchement **n explique pas** les resultats de la grille | **PROUVE** | mesure : **0,58 a 1,77** trades simultanes, donc un effectif effectif de **50 a 90 %** de n. La correction est reelle mais ne renverse rien |
+| Les cellules **H4 ne valent rien** | **PROUVE** | leur effectif effectif tombe a **49-65** trades independants |
+
+Defaut trouve dans mon propre outil : la colonne que j avais nommee « ecart »
+etait la **moyenne brute**, donc un t contre **zero** -- l erreur meme que
+j evite depuis le debut, puisque entrer au hasard sur un marche qui tend ne
+rend pas zero. Colonne renommee et avertissement ajoute dans le fichier.
+
+### 14.7 L ECHELLE : signal fixe, sortie fixe, cinq unites de temps
+
+Un classement repond a « quelle est la meilleure cellule », reponse contaminee
+par le nombre de cellules. Celle-ci repond a « le resultat varie-t-il de facon
+**ordonnee** avec l unite de temps » -- le bruit donne un pic isole, pas une
+progression. Signal `RSI 14 en suivi`, sortie `TP 2,2R / 24b` (celle de l EA,
+la plus conservatrice des huit), appariement par (heure, sens).
+
+| UT | n | ecart apparie | Q | coût R | **NET** |
+|---|---|---|---|---|---|
+| M5 | 8 880 | +0,0119 +/- 0,0188 | 1,6 | 0,1101 | **-0,1011** |
+| M15 | 3 397 | **+0,1209 +/- 0,0265** | 6,1 | 0,0544 | **+0,0719** |
+| M30 | 1 881 | **+0,1515 +/- 0,0342** | 4,0 | 0,0363 | **+0,1294** |
+| H1 | 1 048 | **+0,1037 +/- 0,0461** | 0,1 | 0,0249 | **+0,0791** |
+| H4 | 169 | +0,2083 +/- 0,1141 | 2,5 | 0,0109 | +0,1932 |
+
+Le **temoin bruit pur**, meme figure : +0,0105 / +0,0106 / +0,0146 / +0,0568 /
+-0,0569. Plat partout, comme il le doit.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L avantage est **nul en M5** et apparait a partir de M15 | **PROUVE** | +0,0119 +/- 0,0188 en M5, soit zero. Ce n est donc pas un signal manque par negligence dans le banc M5 : il n y est pas |
+| Le temoin reste plat sur les cinq unites de temps | **PROUVE** | ecarts entre -0,057 et +0,057, tous a moins de 2 ecarts-types |
+| Le candidat est **net positif** en M15, M30 et H1 | **PARTIEL** | +0,0719 / +0,1294 / +0,0791 sur 3 397, 1 881 et 1 048 entrees. Mais voir ci-dessous |
+| Le candidat est **etabli** | **NON PROUVE** | le meilleur couple des 152 donne p approche **0,130** contre la distribution du maximum. Et surtout : `RSI 14 en suivi` a ete retenu **parce qu il revenait dans la grille calculee sur cette meme fenetre**. L echelle est une structure, pas une confirmation |
+
+### 14.8 Pourquoi ce candidat n est pas comme les precedents
+
+Ce qui le distingue des sept idees ecartees avant lui :
+
+1. une **esperance nette positive**, pas seulement un ecart contre le hasard ;
+2. un effectif reel (**1 881** entrees en M30), pas 77 ;
+3. un **mecanisme** qui se tient : le coût s ecroule avec l unite de temps
+   (mesure, 14.3) et un signal de suivi a besoin de temps pour se realiser ;
+4. un **temoin plat** dans la meme figure ;
+5. une **progression ordonnee** M5 -> M15 -> M30, pas un pic isole ;
+6. il **survit** a l appariement par direction, qui tue le temoin 10:00 NY.
+
+Ce qui manque, et c est tout ce qui manque : **une fenetre qui n a pas servi a
+le choisir**. L historique M5 BTC long existe deja
+(`C:\MT5_work\bougies_avant`, 22 Mo). Ce test n a pas ete lance parce que la
+demande fixait la fenetre.
+
+---
+
+## 15. HORS ECHANTILLON : le candidat ne survit pas
+
+Le candidat de la section 15 (`RSI 14 en suivi`, sortie `TP 2,2R / 24b`) avait
+tout sauf une fenetre qui n ait pas servi a le choisir. Cette section apporte
+cette fenetre : l historique BTC **2023-01-02 au 2026-06-30**, soit 356 423
+bougies M5, contre 5 mois en echantillon.
+
+Outil : `tools/hors_echantillon.py`. Sortie : `resultats/hors_echantillon.txt`.
+
+### 15.1 L etancheite, verifiee avant tout calcul
+
+Le fichier anterieur allait jusqu au 2026-07-02 : il **mordait** sur la fenetre
+de selection. La serie M5 est tronquee au 2026-07-01 00:00 **avant** le moindre
+calcul, donc ni le RSI, ni l ATR, ni l agregation, ni un seul chemin de
+denouement ne peut voir une bougie ayant servi a choisir le signal.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La fenetre de test ne touche pas la fenetre de selection | **PROUVE** | 289 bougies ecartees ; derniere bougie gardee **2026-06-30 23:55** contre un mur a 2026-07-01 00:00. Verifie par assertion dans l outil, et affiche |
+
+### 15.2 Le test etait decide d avance, et il echoue
+
+Un seul test pre-enregistre : l ecart apparie en **M30**, la cellule la plus
+fournie en echantillon (1 881 entrees groupees), contre 2 000 permutations.
+Aucun choix apres avoir vu les donnees, donc aucune correction de multiplicite
+a faire.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le candidat **ne passe pas** son test pre-enregistre | **PROUVE** | ecart apparie **+0,0307 +/- 0,0301** sur 5 530 entrees ; sous permutation, median +0,0004 et 95e centile +0,0500 ; **p = 0,152**. Net **-0,0005**, soit zero |
+
+### 15.3 L echelle ne se reproduit pas
+
+| UT | n | % longs | ecart apparie | coût R | NET (spread d epoque) | NET a 16,94 $ |
+|---|---|---|---|---|---|---|
+| M5 | 24 854 | 52,6 % | -0,0027 +/- 0,0247 | 0,1530 | -0,1622 | **-0,1854** |
+| M15 | 9 455 | 53,8 % | +0,0920 +/- 0,0271 | 0,0748 | -0,0235 | **-0,0319** |
+| M30 | 5 530 | 54,6 % | +0,0307 +/- 0,0301 | 0,0546 | -0,0005 | **-0,0069** |
+| H1 | 3 166 | 56,2 % | +0,0621 +/- 0,0362 | 0,0401 | +0,0764 | **+0,0720** |
+| H4 | 936 | 65,4 % | +0,2197 +/- 0,0561 | 0,0223 | +0,2517 | **+0,2501** |
+
+La colonne de droite est necessaire : le spread BTC du flux anterieur **n etait
+pas constant**. Mesure sur les 356 423 bougies : median 15,94 $, moyenne
+**15,21 $**, 5e centile 9,24 $, 95e centile 18,94 $, 53 valeurs distinctes
+(2023 moyenne 13,93 $ ; 2024 13,33 $ ; 2025 17,13 $ ; 2026 S1 17,62 $). Un net
+calcule au spread d epoque est donc **flatte** par rapport aux 16,94 $ factures
+aujourd hui. L ecart de coût a ete recalcule par trade : +0,0232 R en M5,
++0,0064 R en M30, +0,0016 R en H4.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La **progression ordonnee** M5 -> M15 -> M30 ne se reproduit pas | **PROUVE** | hors echantillon l ordre est M15 (+0,092) > H1 (+0,062) > M30 (+0,031) > M5 (-0,003). En echantillon le sommet etait M30. L argument « progression, pas pic isole » de la section 14.8 **tombe** |
+| Le **net** est negatif ou nul en M5, M15 et M30 | **PROUVE** | -0,1854 / -0,0319 / -0,0069 au spread d aujourd hui |
+| Mon affirmation « le signal est equilibre » (14.5) etait **propre a la fenetre** | **PROUVE** | hors echantillon la part de longs monte de 52,6 % (M5) a **65,4 %** (H4). L appariement par (heure, sens) la neutralise, mais la phrase telle qu ecrite en 14.5 ne valait que pour les 5 mois de selection |
+
+### 15.4 Le plancher de bruit du banc, mesure sur 3,5 ans
+
+Le temoin de bruit pur, meme fenetre, meme figure :
+
+| UT | n | ecart apparie | NET |
+|---|---|---|---|
+| M5 | 71 274 | +0,0386 +/- 0,0236 | -0,2169 |
+| M15 | 23 758 | +0,0340 +/- 0,0245 | -0,1205 |
+| M30 | 11 875 | -0,0281 +/- 0,0260 | -0,0802 |
+| H1 | 5 933 | -0,0572 +/- 0,0312 | -0,0561 |
+| H4 | 1 490 | -0,0025 +/- 0,0444 | +0,0238 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L ecart M30 du candidat est **a l interieur** de la dispersion du temoin | **PROUVE** | le temoin se promene de **-0,057 a +0,039** selon l unite de temps alors qu il ne contient RIEN. Le +0,031 du candidat en M30 est plus petit que l amplitude du temoin |
+
+C est le chiffre le plus utile de la section : il donne le plancher de bruit du
+banc sur 3,5 ans, soit environ **+/- 0,04 a 0,06 R**. Tout ecart plus petit que
+ca n est pas interpretable, quelle que soit la taille de l effectif.
+
+### 15.5 Annee par annee : le signe change
+
+| UT | 2023 | 2024 | 2025 | 2026 S1 |
+|---|---|---|---|---|
+| M15 | **+0,1793** | +0,0958 | +0,0256 | +0,0155 |
+| M30 | +0,0664 | +0,0332 | **-0,1002** | +0,0709 |
+| H1 | **+0,1735** | +0,0582 | **-0,1765** | +0,1822 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L avantage **n est pas stable dans le temps** | **PROUVE** | 2025 est negatif en M30 et en H1 (-0,100 et -0,177). En M15 l ecart **decroit de facon monotone** 0,179 -> 0,096 -> 0,026 -> 0,016 : ce qui ressemblait a un avantage est en train de disparaitre, et la fenetre de selection est le dernier maillon de cette decroissance |
+
+### 15.6 La seule cellule qui se reproduit, et pourquoi elle ne compte pas
+
+H4 est positif des deux cotes : **+0,3810 +/- 0,1576** en echantillon (BTC seul,
+82 entrees) et **+0,2197 +/- 0,0561** hors echantillon (936 entrees). C est reel
+et il faut le dire. Trois raisons de ne PAS s en servir :
+
+1. **ce n etait pas le test pre-enregistre.** Retenir H4 maintenant, parce que
+   c est la cellule qui a marche, c est refaire exactement le geste qui a
+   fabrique ce candidat ;
+2. la section 14.6 a **deja declare les cellules H4 sans valeur** : avec une
+   sortie a 24 bougies H4, la position dure jusqu a 96 heures et le signal
+   revient toutes les 4 heures, ce qui ramene l effectif effectif a la moitie
+   environ. Les 936 entrees valent de l ordre de 500 tirages independants, et
+   l ecart-type corrige passe d environ 0,056 a 0,079 ;
+3. **il n y a plus de fenetre libre.** 2023-2026 vient d etre consomme. Une
+   hypothese H4 nee de ce tableau n a plus rien pour etre testee.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| H4 est une **nouvelle hypothese**, pas une confirmation | **PROUVE** | elle est nee de la lecture de ce tableau, apres l echec du test pre-enregistre. Et toute fenetre disponible a desormais servi |
+
+### 15.7 Conclusion
+
+| Affirmation | Statut |
+|---|---|
+| `RSI 14 en suivi` en M15-M30 est un avantage exploitable | **REFUTEE** |
+
+Le candidat avait six qualites que les sept idees precedentes n avaient pas
+(section 14.8). Il n en avait pas la septieme, et c est la seule qui tranche.
+Le resultat du jour vaut autant que celui qu on esperait : il a coûte une heure
+de calcul et il evite d armer un robot sur un signal dont l esperance nette est
+**-0,007 R par trade** en M30 au spread actuel.
+
+Ce qui reste acquis et n est pas touche par cet echec :
+
+- l ecroulement du coût en R avec l unite de temps (section 14.3), qui est une
+  mesure du courtier et des donnees, pas une hypothese de signal ;
+- la parite du resolveur et la justesse de l agregateur (section 14.2) ;
+- le plancher de bruit du banc sur 3,5 ans, **+/- 0,04 a 0,06 R** (15.4), qui
+  sert desormais de seuil minimal a toute annonce future.
+
+---
+
+## 16. Pourquoi 9 EA sur 27 n ont pris aucun trade
+
+Question ouverte depuis la section 13. Elle est maintenant fermee : chacun des
+neuf a une cause **mesuree**, et aucune n est « le signal ne s est pas
+presente ». Quatre mecanismes differents, dont deux qui invalident en partie
+le criblage lui-meme.
+
+Preuves : les journaux de passe (`resultats/criblage/*.log.txt`), une
+reproduction en Python (`tools/` + donnees M5) et deux copies instrumentees
+(`tools/diag_ea_muets.py`, resultats dans `resultats/diag/`).
+
+### 16.1 Cinq EA sur neuf : le filtre de spread refuse TOUTES les barres
+
+Le spread BTCUSD du flux vaut **1 694 points** et celui de NAS100.s **230
+points** (mesures, section 14.1). Les plafonds compiles dans ces EA ont ete
+choisis pour un autre courtier ou une autre echelle de cotation.
+
+| EA | spread reel | plafond | facteur | preuve |
+|---|---|---|---|---|
+| `APFG_Aggressive` | 1 694 pts | **30** | **x 56,5** | `SpreadOK()` ligne 412 compare `SYMBOL_SPREAD` a `InpMaxSpreadPts=30` ; appelee ligne 406, avant toute evaluation de signal |
+| `ConfluenceEA_BTC` | 1 694 pts | **200** | **x 8,5** | **11 684** lignes « Refuse (filtre): spread 1694>max » pour **11 684** barres generees |
+| `BtcMeanReversionLR` | 1 694 pts | **300** | **x 5,6** | **35 045** lignes « [GARDE] Spread 1694 pts > 300 » pour **35 045** barres generees |
+| `ConfluenceEA_NAS100` | 230 pts | **60** | **x 3,8** | **7 865** refus pour **7 865** barres generees |
+| `APEX_Donchian_v1` | 0,18 x ATR | **0,15 x ATR** | 85,1 % des barres | compteur instrumente : **149 029** refus sur **175 166** barres |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Trois de ces EA n ont pas evalue **une seule** condition d entree | **PROUVE** | le nombre de refus **egale exactement** le nombre de barres generees par le testeur (11 684, 35 045, 7 865). La porte du spread est en tete de chaine : aucun signal n a jamais ete calcule |
+| `APEX_Donchian_v1` est **aussi** bloque en aval | **PROUVE** | les 5 110 barres qui franchissent le spread sont ensuite **toutes** refusees par la marge de cassure. Somme des compteurs = 175 166 = toutes les barres. Ouvrir le spread seul ne suffirait pas |
+
+Ironie a noter : `APEX_Donchian_v1` porte en commentaire, ligne 299, « le spread
+BTCUSD mesure vaut 1710 points ; un filtre pose a 200 par defaut refusait
+100 % des barres, en silence ». Le piege etait connu, et le plafond relatif
+cense le resoudre (0,15 x ATR) referme la porte sur 85 % des barres.
+
+### 16.2 Un EA est eteint **exprès**, et il le dit
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| `OpenDriveNY` n est pas en panne : il est desactive par un interrupteur | **PROUVE** | `input bool InpActiverXAUUSD = false;` avec en commentaire « marge mesuree 0,30x : NE COUVRE PAS LES FRAIS ». Son journal l annonce : « [INIT] Ce symbole est DESACTIVE par les inputs : aucun ordre ne sera envoye. » |
+
+Ce n est donc pas un defaut a corriger : c est une mesure anterieure qui a
+conclu, et qui a laisse l interrupteur en position basse avec sa raison ecrite
+a cote. `tools/sets_defaut.py` force les interrupteurs de trading a `true`,
+mais pas celui-la, dont le nom ne suit pas le motif.
+
+### 16.3 Deux EA ne POUVAIENT pas trader -- et c etaient des temoins
+
+| EA | mecanisme | Statut | Preuve |
+|---|---|---|---|
+| `BlackCrows_WhiteSoldiers_RSI` | **contradiction interne du signal** | **PROUVE** | reproduction exacte en Python sur XAUUSD.s M15 : **62** « 3 corbeaux noirs » et **55** « 3 soldats blancs » detectes, **0 confirme**. Le robot exige RSI(37) **> 60** pour vendre apres trois grandes bougies **noires**, et RSI **< 40** pour acheter apres trois grandes bougies **blanches** : la confirmation demande l inverse de ce que le motif vient de produire |
+| `DarkCloud_PiercingLine_RSI` | **ordres refuses par le courtier** | **PROUVE** | il n est PAS muet : **54 909** ordres envoyes, **54 909** refus « [Invalid stops] ». `InpSL=200` points alors que le spread de NAS100.s vaut **230** points. Son journal pese **85 Mo** |
+
+La reproduction Python a examine **7 883** barres M15, soit exactement les
+**7 883** barres que le testeur declare avoir generees : la parite du nombre de
+barres garantit qu on a lu la meme fenetre que MT5.
+
+**Consequence sur le criblage lui-meme.** La section 13.1 annonce « 4 temoins
+inseres volontairement, aucun en tete ». En realite **deux des quatre ne
+pouvaient physiquement pas trader** : un par contradiction interne, l autre
+parce que chacun de ses ordres etait rejete. Un temoin qui ne peut pas trader
+ne teste rien. Le controle reposait donc sur **deux** temoins
+(`HangingMan_Hammer_RSI`, 25 trades, et `BullishBearish_Engulfing_RSI`, 23
+trades a -199,93 $), pas quatre.
+
+| Correction du registre | Ce qui etait ecrit | Ce qui est vrai |
+|---|---|---|
+| section 13.1 | « Trois sans aucun trade, le quatrieme a -200 $ » | **deux** sans aucun trade ; les deux autres ont trade (25 et 23 trades) |
+
+### 16.4 Un EA tombe sur l intersection vide de six filtres raisonnables
+
+`BullScalp_BTC_v21` n a ni bug ni seuil aberrant : son plafond de spread
+(3 000 pts) laisse passer les 1 694 pts reels. Compteurs instrumentes, 175 166
+barres M1 :
+
+| porte | barres refusees |
+|---|---|
+| spread > 3 000 pts | 0 |
+| coupe-circuit / trades max | 0 |
+| marche pas « bull » sur H1 (cloture > EMA200 **et** ADX >= 20) | **118 063** |
+| pas de structure bull en M1 (prix > EMA50 et EMA9 > EMA21) | 31 712 |
+| pas de pullback sur l EMA21 dans les 5 dernieres barres | 12 957 |
+| pas de barre de reprise | 6 529 |
+| RSI(14) < 45 ou en baisse | 92 |
+| MACD mou | 2 023 |
+| **volume de la barre fermee <= 1,2 x sa moyenne** | **3 790** |
+| **signal complet** | **0** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Aucune porte n est fautive : c est leur **conjonction** qui est vide | **PROUVE** | la somme des compteurs vaut **175 166**, soit toutes les barres. Six conditions chacune plausible, zero intersection sur 4 mois. La derniere, le volume, elimine a elle seule les 3 790 survivants |
+
+Verification croisee de l outillage : le filtre « bull » H1 a ete recalcule
+independamment en Python depuis les bougies M5 agregees -- **27,9 %** de barres
+H1 ouvertes, contre **32,6 %** (175 166 - 118 063) compte par le testeur. Deux
+chemins de calcul differents, 5 points d ecart : l instrumentation mesure bien
+ce qu elle annonce.
+
+### 16.5 Ce que cela change pour la conclusion du criblage
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| « Aucun des 27 EA ne survit » reste vrai **pour les 18 qui ont trade** | **PROUVE** | section 13.3 et 13.4, inchangees |
+| Mais **cinq EA n ont jamais ete mesures** | **PROUVE** | ils ont ete refuses par un plafond de spread avant d evaluer leur premiere condition. Leur verdict est « non teste », pas « perdant » |
+
+Les cinq sont mesurables : il suffit de porter chaque plafond au spread reel du
+flux (1 694 pts sur BTC, 230 sur NAS100.s) **sans toucher a aucun autre
+parametre**, et de recribler. Rappel du registre : relever un plafond fait
+**trader plus** un signal, il ne cree aucun avantage -- cf. les bornes de stop
+perimees de la section 12. Le resultat attendu est donc un verdict, pas un
+gain.
+
+---
+
+## 17. Les cinq EA jamais mesures : le plafond ouvert, le verdict tombe
+
+La section 16 laissait cinq EA avec le statut « non teste » : leur plafond de
+spread les refusait avant toute evaluation de signal. Ce statut est maintenant
+leve. Un seul reglage change par EA, et la preuve que c est bien un seul.
+
+Outil : `tools/recrible_plafond_spread.py`. Resultats : `resultats/recrible/`.
+
+### 17.1 Un seul reglage change, et on le prouve
+
+L outil regenere les reglages d ORIGINE depuis le source de chaque EA, change
+la ligne du plafond, puis **compare les deux fichiers ligne a ligne** et refuse
+de continuer si plus d une ligne a bouge ou si la valeur d origine n etait pas
+celle attendue.
+
+| EA | parametre | avant | apres |
+|---|---|---|---|
+| `APFG_Aggressive` | `InpMaxSpreadPts` | 30 | 2 000 |
+| `ConfluenceEA_BTC` | `InpMaxSpreadPts` | 200 | 2 000 |
+| `BtcMeanReversionLR` | `InpMaxSpreadPoints` | 300 | **0** (« 0 = filtre off », dit le source) |
+| `ConfluenceEA_NAS100` | `InpMaxSpreadPts` | 60 | 400 |
+| `APEX_Donchian_v1` | `InpMaxSpreadATR` | 0,15 | 2,0 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| « J ai seulement releve le plafond » est un fait, pas une affirmation | **PROUVE** | l outil affiche la difference et **exige exactement une ligne modifiee** par EA, sinon il n ecrit rien et ne lance rien |
+
+A dire honnetement : le spread de ce flux est quasi constant (1 694 pts sur BTC,
+5e centile = 95e centile ; 230 pts sur NAS100.s). Il n existe donc aucune valeur
+de plafond qui laisse passer le spread normal tout en filtrant quoi que ce soit.
+Relever le plafond revient a **retirer le filtre** pour cette fenetre. C est la
+seule facon de voir ce que le signal fait, mais en live un elargissement brutal
+du spread passerait desormais sans frein.
+
+### 17.2 Deux EA tradent enfin -- et perdent
+
+| EA | trades | net $ | PF | taux de reussite | drawdown equity | Sharpe |
+|---|---|---|---|---|---|---|
+| `APFG_Aggressive` | 639 | **-1 765** | 0,97 | 59,0 % | **70,7 %** | -0,26 |
+| `BtcMeanReversionLR` | 627 | **-2 032** | 0,87 | 31,6 % | 26,6 % | **-5,00** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| `APFG_Aggressive` est **ruineux**, pas seulement perdant | **PROUVE** | 70,71 % de drawdown en equity sur un compte de 10 000 $, et une plus grosse perte de **-1 318,95 $** sur un seul trade. C est une grille : le taux de reussite de 59 % n y change rien |
+| `BtcMeanReversionLR` perd **regulierement** | **PROUVE** | Sharpe **-5,00**, 31,6 % de trades gagnants, PF 0,87 sur 627 trades. Pas un accident de fenetre |
+
+### 17.3 Les trois autres ne tradent toujours pas -- et c est un BUG a chaque fois
+
+Aucun reglage ne les sauvera : les trois ont un defaut de code qui rend le
+trade impossible.
+
+#### `APEX_Donchian_v1` : la cassure est impossible par construction
+
+Compteurs instrumentes avec le plafond ouvert (175 166 barres M1) : le spread ne
+refuse plus que **6 251** barres au lieu de 149 029, et la porte suivante en
+refuse **147 888** -- soit **100 %** de celles qui lui parviennent.
+
+La raison est arithmetique. Le canal est lu par
+`CopyHigh(_Symbol, PERIOD_CURRENT, 1, 40, h)`, donc sur les barres **1 a 40**,
+barre 1 **incluse**. Puis la cassure est testee par `close1 > up + 0,40 x ATR`.
+Or `up` est le maximum des hauts des barres 1 a 40, donc :
+
+    up >= high[1] >= close[1] = close1
+
+`close1 > up + marge` demande donc `close1 > close1 + quelque chose de positif`.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| `APEX_Donchian_v1` ne peut **jamais** prendre un trade, quel que soit le reglage ou l instrument | **PROUVE** | l inegalite ci-dessus est vraie par construction, et le compteur le confirme : **147 888 refus sur 147 888** barres parvenues a cette porte. Le correctif est de lire le canal a partir de la barre **2** (`CopyHigh(..., 2, 40, h)`), pour que la barre jugee ne fasse pas partie du canal qu elle doit casser |
+
+#### `ConfluenceEA_BTC` : le ratio de liquidite vaut toujours 0,00
+
+Avec le plafond ouvert, la porte du spread se taît et deux autres prennent le
+relais : **9 244** « liquidite faible (0,00 < 0,60) » et **2 440** « plage
+morte », soit **11 684** = toutes les barres.
+
+`LiquidityRatio()` divise le volume de la barre d indice **0** par la moyenne
+des barres **1 a 20**. L EA n agit qu a l ouverture d une nouvelle barre : la
+barre 0 vient de naitre, son volume est nul.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le filtre de liquidite ne peut **jamais** passer | **PROUVE** | le journal imprime la valeur mesuree : **0,00** a chacun des 9 244 refus. Ce n est pas un seuil trop severe, c est un numerateur toujours nul. Le correctif est `vol[1]` au lieu de `vol[0]` -- exactement le « fix du bug v1 » que l auteur de `BullScalp_BTC_v21` a deja applique chez lui |
+
+#### `ConfluenceEA_NAS100` : un handle partage, detruit en cours de route
+
+`RefreshData()` charge 18 tampons d indicateurs. Compteurs : **17 d entre eux
+n echouent jamais**, et `hEmaMid_E` echoue **7 724** fois. `RefreshData` ne
+reussit que **141** fois sur 7 865 barres.
+
+Instrumentation de l echec : `BarsCalculated(hEmaMid_E) = -1` et
+`GetLastError() = 4807` (handle d indicateur invalide), alors que le handle
+n est pas `INVALID_HANDLE` et que `OnInit` l avait valide.
+
+La cause, prouvee avec son horodatage :
+
+    2026.08.04 13:00  DIAGK IsSqueeze : hEmaK=11  hEmaMid_E=11  identiques=OUI
+                      (Keltner=20, EmaMid=20) -> IndicatorRelease va DETRUIRE hEmaMid_E
+    2026.08.04 13:15  DIAGH echec Mid | mid=11 | BarsCalculated mid=-1 | erreur=4807
+
+`IsSqueeze()` cree un indicateur temporaire
+`iMA(_Symbol, InpTF_Entry, InpKeltnerPeriod=20, 0, MODE_EMA, PRICE_CLOSE)`.
+C est **mot pour mot** la meme demande que `hEmaMid_E` (`InpEmaMid = 20`), et
+MQL5 rend **le meme handle** pour deux demandes identiques : 11 dans les deux
+cas. La fonction termine par `IndicatorRelease(hEmaK)` et detruit donc
+`hEmaMid_E`.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L EA se suicide au premier appel de `IsSqueeze()` et reste mort | **PROUVE** | handles identiques (11 = 11) imprimes a 13:00 le 2026-08-04, premier echec a **13:15**, soit la barre suivante ; puis 7 724 echecs consecutifs et plus un seul succes. Il a vecu **141** barres sur 7 865 |
+| Ce defaut frapperait aussi **en reel** | **PROUVE** | il ne depend ni du testeur ni du modele de ticks : c est la semantique de `IndicatorRelease` sur un handle partage |
+
+Lecon generale : ne jamais appeler `IndicatorRelease` sur un handle cree
+localement sans verifier qu aucun handle de longue duree ne partage les memes
+parametres. Le plus sûr est de creer les indicateurs temporaires une seule fois
+dans `OnInit`.
+
+### 17.4 Conclusion du criblage, maintenant complete
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le statut « non teste » est **leve** pour les cinq | **PROUVE** | deux ont trade et perdu, trois ont un bug qui interdit le trade |
+| **Aucun des 27 EA ne survit** -- et plus aucun n echappe a la mesure | **PROUVE** | 18 ont trade et perdu (sections 13.3 et 13.4), 2 viennent de trader et de perdre, 3 sont casses, 1 est eteint expres, 2 temoins ne pouvaient pas trader (section 16.3), 1 tombe sur une intersection vide (section 16.4) |
+| Relever un plafond ne cree aucun avantage | **PROUVE** | 639 et 627 trades de plus, **-1 765 $** et **-2 032 $**. La lecon des bornes de stop perimees (section 12) se verifie une fois de plus : ca fait trader plus un signal qui perd |
+
+Trois bugs trouves ne sont pas une mauvaise nouvelle : ce sont trois EA dont le
+verdict etait inconnu et qui sont desormais classes, et trois defauts precis,
+chacun corrigeable en une ligne. Mais corriger la ligne ne rendra pas l EA
+rentable : ca rendra seulement son verdict **mesurable**. Rien dans ce depot ne
+laisse penser que leur signal gagne.
+
+---
+
+## 18. LE SWAP : mesure, et il reprend la moitie de ce que l unite de temps avait fait gagner
+
+Le swap etait le dernier poste de coût jamais regarde, et le registre le
+signalait a chaque fois qu il annoncait l ecroulement du coût avec l unite de
+temps (sections 14.3 et 15.3). Il est maintenant mesure.
+
+Outils : `MQL5/Experts/Crib/DIAG_SWAP.mq5` lit les parametres sur le serveur,
+`tools/swap_en_r.py` les convertit en R. Sorties dans `resultats/swap/`.
+
+### 18.1 Les parametres, lus sur le serveur et non estimes
+
+Les trois instruments utilisent **trois modes de calcul differents**, ce qui
+interdit toute regle de pouce commune.
+
+| symbole | mode | long | court | 1 lot | triple |
+|---|---|---|---|---|---|
+| **BTCUSD** | interet annuel sur le prix courant | **-20 % par an** | **0** | 1 BTC | vendredi |
+| **NAS100.s** | devise du symbole | -5,7591 $/nuit | **+1,1322 recu** | 1 point = 1 $ | vendredi |
+| **XAUUSD.s** | points | -66,43 pts/nuit | **+29,61 recus** | 100 onces, 1 pt = 1 $ | mercredi |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le long BTC coûte **34,97 $ par nuit et par lot** | **PROUVE** | notionnel 1 lot = 62 949 $, 20 % par an, base bancaire de 360 jours : 62 949 x 0,20 / 360 = 34,97 |
+| Le **court** BTC ne paye **rien** | **PROUVE** | `SYMBOL_SWAP_SHORT = 0,0000` lu sur le serveur |
+| Le court sur NAS100.s et XAUUSD.s **recoit** | **PROUVE** | +1,1322 $ et +29,61 points par nuit et par lot |
+
+### 18.2 Le swap en R, et la duree reelle des positions
+
+Entrees au hasard, equilibrees achat/vente : on mesure une propriete de la
+**regle de sortie et de l unite de temps**, pas d un signal. La sortie est
+celle du banc (`TP 2,2R / 24 bougies`), resolue sur les bougies M5
+sous-jacentes.
+
+| actif | UT | duree moyenne | nuits | swap R long | swap R court | swap R moyen | spread R |
+|---|---|---|---|---|---|---|---|
+| **BTC** | M5 | 0,5 h | 0,03 | -0,0115 | 0 | -0,0056 | 0,2306 |
+| | M15 | 1,9 h | 0,14 | -0,0246 | 0 | -0,0123 | 0,1144 |
+| | M30 | 3,7 h | 0,22 | -0,0277 | 0 | -0,0141 | 0,0757 |
+| | H1 | 7,4 h | 0,37 | -0,0323 | 0 | -0,0162 | 0,0493 |
+| | **H4** | **25,1 h** | **1,11** | **-0,0454** | 0 | -0,0233 | **0,0218** |
+| **NAS100** | M5 | 0,9 h | 0,07 | -0,0151 | +0,0030 | -0,0060 | 0,0875 |
+| | **H4** | 27,7 h | 1,12 | **-0,0275** | +0,0054 | -0,0103 | **0,0108** |
+| **GOLD** | M5 | 0,7 h | 0,04 | -0,0088 | +0,0039 | -0,0026 | 0,0733 |
+| | **H4** | 29,7 h | 1,51 | **-0,0269** | **+0,0120** | -0,0070 | **0,0092** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le swap **monte** quand l unite de temps monte, alors que le spread descend | **PROUVE** | BTC long : 0,0115 R en M5 contre **0,0454 R en H4**, soit x 3,9 ; le spread fait l inverse, 0,2306 -> 0,0218, soit / 10,6 |
+| En **H4**, le swap d un long BTC **depasse** le spread | **PROUVE** | 0,0454 contre 0,0218 : **2,1 fois plus**. Le poste de coût dominant change de nature en H4 |
+| Une sortie « 24 bougies » **ne dure pas** 24 bougies | **PROUVE** | en H4 l horizon vaut 96 heures mais la duree moyenne mesuree est de **25 a 30 heures** et le nombre de nuits traversees de **1,1 a 1,5**, pas 4. Le stop ou l objectif tombe bien avant la fin de l horizon |
+
+### 18.3 CE QUE CELA CORRIGE DANS LE REGISTRE
+
+| Ce qui etait ecrit | Ce qui est vrai |
+|---|---|
+| section 14.3 : « le coût en R tombe de 0,209 (M5) a 0,019 (H4), soit x 0,09 » | **vrai pour le spread seul**. Tous coûts compris, BTC passe de **0,2421 a 0,0672 pour un long** (x 0,28) et de 0,2362 a 0,0451 pour un livre equilibre (x 0,19) |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L ecroulement du coût avec l unite de temps **existe toujours** | **PROUVE** | il reste un facteur **5,2** sur un livre equilibre et **3,6** sur des longs seuls, entre M5 et H4 |
+| Mais il est **deux fois plus faible** qu annonce | **PROUVE** | 10,6 fois annonce sur le spread seul, 5,2 fois reellement, parce que le swap travaille en sens inverse |
+| Les nets en H1 et H4 des sections 14 et 15 etaient **surestimes** | **PROUVE** | de 0,016 a 0,023 R par trade pour un livre equilibre. Cela n a rien change au verdict, qui etait deja negatif, mais il faut le dire : le banc Python n a jamais facture le swap, alors que le testeur MT5 le facture |
+
+### 18.4 Un fait nouveau et exploitable : le court sur l or en H4 a un coût NEGATIF
+
+| actif / sens / UT | spread R | swap R | **coût total R** |
+|---|---|---|---|
+| XAUUSD.s **court**, H4 | -0,0092 | **+0,0120** | **+0,0028 (recu)** |
+| XAUUSD.s court, H1 | -0,0188 | +0,0075 | -0,0113 |
+| NAS100.s court, H4 | -0,0108 | +0,0054 | -0,0054 |
+| BTCUSD court, H4 | -0,0218 | 0 | -0,0218 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Vendre l or en H4 a un coût de transaction **negatif** | **PROUVE** | le swap recu (+29,61 points par nuit et par lot, sur 1,51 nuit en moyenne) depasse le spread paye (38 points). C est le seul cas du parc |
+| Cela **ne cree aucun avantage** | **PROUVE** | +0,0028 R par trade, soit un quarantieme du plancher de bruit du banc (+/- 0,05 R, section 15.4). Ce n est pas un avantage : c est l absence de barriere |
+
+A retenir comme contrainte, pas comme signal : si une idee de vente sur l or en
+H4 apparait un jour, elle n aura pas a payer son droit d entree. Et deux
+reserves : le courtier change ses swaps quand il veut, et ces valeurs sont
+celles du compte **demo**.
+
+### 18.5 Ce qu il faut faire de ces chiffres
+
+1. Le banc Python doit facturer le swap des qu il travaille au-dessus de M30,
+   avec le **sens** du trade : l asymetrie est totale sur BTC (long -0,0454 R
+   en H4, court 0).
+2. Ne plus citer le facteur 10,6 de la section 14.3 comme « le coût s ecroule »
+   sans preciser « spread seul ». Le chiffre tous coûts compris est **5,2**.
+3. Une strategie H4 **acheteuse sur BTC** part avec 0,067 R de frais par trade.
+   La meme strategie **vendeuse** part avec 0,022 R. L ecart, 0,045 R, est
+   comparable au plancher de bruit du banc : le sens du trade n est pas neutre
+   en H4, il l est en M5.
+
+---
+
+## 19. Les trois bugs corriges : deux perdent, un va plus loin (mais tombe en 20)
+
+Les trois defauts prouves en 17.3 sont corriges. Outil :
+`tools/corrige_trois_bugs.py`, qui sauvegarde chaque original horodate, applique
+le plus petit correctif possible, et **refuse d ecrire** si un motif de code ne
+se retrouve pas exactement le nombre de fois attendu. Aucun parametre, aucun
+seuil, aucune logique de signal n a ete touche.
+
+| EA | correctif | remplacements |
+|---|---|---|
+| `APEX_Donchian_v1` | le canal est lu a partir de la barre **2**, pour ne plus contenir la barre jugee | 1 |
+| `ConfluenceEA_BTC` | numerateur `vol[1]` et moyenne sur `vol[2..21]` : une barre **close** comparee a des barres closes | 4 |
+| `ConfluenceEA_NAS100` | le handle Keltner devient **permanent**, cree une fois dans `OnInit`, libere une fois dans `OnDeinit` | 5 |
+
+Defaut trouve pendant le correctif : `ConfluenceEA_BTC` portait le **meme bug
+deux fois**, dans `LiquidityRatio()` et dans `RelativeVolumeOk()`. Corriger la
+premiere seule aurait laisse l EA muet et fait croire a un correctif rate.
+
+### 19.1 Les trois tradent desormais
+
+Plafond de spread ouvert (section 17.1) **et** bug corrige, 2026.08 au 2026.12 :
+
+| EA | trades | net $ | PF | Sharpe | drawdown equity |
+|---|---|---|---|---|---|
+| `APEX_Donchian_v1` | 926 | **-1 940** | 0,74 | **-5,00** | 20,1 % |
+| `ConfluenceEA_BTC` | 179 | **+3,58** | **1,00** | 0,03 | 6,1 % |
+| `ConfluenceEA_NAS100` | 104 | **+319** | 1,32 | 8,01 | 3,7 % |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Les correctifs **fonctionnent** | **PROUVE** | 926, 179 et 104 trades la ou il y en avait **zero** |
+| `APEX_Donchian_v1` perd | **PROUVE** | -1 940 $, PF 0,74, Sharpe -5,00 sur 926 trades |
+| `ConfluenceEA_BTC` est **exactement du bruit** | **PROUVE** | PF **1,00**, net +3,58 $ sur 179 trades. Pas un perdant : un zero |
+
+### 19.2 `ConfluenceEA_NAS100` : la premiere chose de ce depot qui survit a ses epreuves
+
+Le registre a un protocole, ecrit apres la chute de `VModelGold` (section 13.4) :
+un net positif sur sa fenetre ne vaut rien avant les **ticks reels** et une
+**fenetre qui n a pas servi**. Les deux ont ete passees. **Aucun parametre n a
+jamais ete optimise** : ce sont les defauts compiles dans le source.
+
+| fenetre | modele | trades | net $ | PF | Sharpe | drawdown | gagnants |
+|---|---|---|---|---|---|---|---|
+| 2026.08 -> 2026.12 | OHLC M1 | 104 | +319 | 1,32 | 8,01 | 3,73 % | 79,8 % |
+| 2026.08 -> 2026.12 | **ticks reels** | 104 | **+318** | 1,32 | 8,13 | 3,76 % | 79,8 % |
+| **2025.01 -> 2026.08** (19 mois, jamais vus) | **ticks reels** | **698** | **+1 480** | 1,20 | 5,34 | 8,90 % | 84,2 % |
+| 2025.01 -> 2026.12 (23 mois, tout) | **ticks reels** | **803** | **+1 845** | 1,22 | 5,70 | 8,90 % | 83,7 % |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Ce n est **pas** un artefact de modele de ticks | **PROUVE** | +319 en OHLC M1 contre **+318** en ticks reels, PF 1,32 des deux cotes. C est la signature d une decision a la cloture, et c est exactement ce test qui avait fait tomber `CANAL_FIBO_V2` de +18 077 a -5 973 |
+| Ce n est **pas** un effet de sa fenetre | **PROUVE** | les **19 mois precedents**, qui n ont joue aucun role dans le fait que je l aie regarde, donnent **+1 480 $** sur 698 trades. C est l inverse de `VModelGold`, positif seulement sur sa fenetre de selection |
+| Ce n est **pas** un biais directionnel | **PROUVE** | **313 ventes gagnantes a 86,9 %** contre 490 achats a 81,6 %. Les ventes gagnent **plus** souvent que les achats, sur un indice qui a monte |
+| Le swap est **inclus** | **PROUVE** | le testeur MT5 facture le swap, contrairement au banc Python (section 18.3) |
+
+### 19.3 CE QUI N EST PAS PROUVE, et c est la chose importante
+
+| Affirmation | Statut | Pourquoi |
+|---|---|---|
+| `ConfluenceEA_NAS100` a un **avantage** | **NON PROUVE** | **aucun temoin n a ete lance.** Son profil est 83,7 % de gagnants a +15,39 $ en moyenne contre 16,3 % de perdants a **-64,86 $** : un rapport de 1 a 4,2. Ce profil peut naitre d une sortie serree sur un marche qui tend, sans aucune information. Le test qui tranche est une population d entrees **au hasard** avec les memes sorties, sur les memes donnees. Tant qu il n est pas lance, ce resultat est une promesse, pas un avantage |
+| La marge est confortable | **REFUTEE** | le point mort est a **80,8 %** de reussite (15,39 / 64,86 = 1 contre 4,214, donc 4,214 / 5,214). Le taux mesure est de 83,7 %. **La marge tient a 2,9 points de pourcentage de taux de reussite.** Trois points de degradation et l esperance devient negative |
+
+Et deux limites de portee, a repeter chaque fois que ce chiffre sera cite :
+
+1. **23 mois sont TOUT l historique disponible** de NAS100.s sur ce flux. Il n y
+   a plus de fenetre libre pour ce symbole : la prochaine confirmation doit
+   venir d un **autre instrument** ou du temps qui passe.
+2. Un EA sur 27, et je l ai regarde **parce qu il etait le positif** des trois
+   corriges. L argument qui sauve ce raisonnement est que les 19 mois
+   anterieurs n ont joue aucun role dans ce choix -- mais il ne couvre pas le
+   choix du symbole.
+
+### 19.35 CORRECTION : les « 803 trades » sont 294 positions, et mes chiffres par trade etaient faux
+
+En lisant la logique de l EA pour la decrire, j ai decouvert que le rapport MT5
+ne compte pas ce que je croyais.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Les « 803 trades » du rapport sont **294 positions** et **509 fermetures partielles** | **PROUVE** | comptage dans le journal : 294 lignes `>>> SIGNAL` et 509 lignes `Sortie partielle`. **294 + 509 = 803**, exactement le chiffre du rapport |
+| Les 672 « gagnants » du rapport sont **509 partiels** + **163 clotures de position** | **PROUVE** | un partiel ne se declenche qu a +1R, donc il est toujours gagnant ; les 131 perdants sont donc tous des clotures de position, et 509 + 163 = 672 |
+| Le garde-fou du partiel **ne fonctionne pas** | **PROUVE** | 509 partiels sur **87 tickets distincts**, mediane **6 par position**, maximum **9**, toujours 50 %. `MarkPartial` pose un drapeau en variable globale, mais le gestionnaire de deal ferme appelle `GlobalVariableDel` sur la meme cle -- **et un partiel EST un deal ferme**. Le drapeau est donc efface juste apres avoir ete pose, et l EA rehalve la position a chaque tick jusqu a ce que le lot minimal l arrete |
+| Ce defaut se comporterait **pareil en reel** | **PROUVE** | il ne depend pas du testeur : c est le gestionnaire de deal ferme qui efface le drapeau. Le backtest represente donc bien le comportement live sur ce point |
+
+**Les statistiques par POSITION, la seule unite qui decrive la strategie :**
+
+| | valeur |
+|---|---|
+| positions en 23 mois | **294**, soit 12,8 par mois |
+| gagnantes / perdantes | 163 / 131 -> **taux de reussite 55,4 %** |
+| gain brut / perte brute | +10 342 $ / -8 497 $ |
+| gain moyen par gagnante | **+63,45 $** |
+| perte moyenne par perdante | **-64,86 $** |
+| esperance par position | **+6,28 $**, soit **+0,084 R** (risque 75 $) |
+| **point mort** | **50,6 %** de reussite |
+| **marge** | **4,9 points de pourcentage** |
+
+| Ce que j avais ecrit en 19.3 | Ce qui est vrai |
+|---|---|
+| « 83,7 % de gagnants » | c est un taux **par deal**, gonfle par les 509 partiels. Par **position** il vaut **55,4 %** |
+| « gain moyen +15,39 $ contre perte -64,86 $, soit 1 contre 4,2 » | par deal, oui ; par **position** c est **+63,45 contre -64,86**, soit **1 contre 1,02** |
+| « point mort a 80,8 %, marge de 2,9 points » | par deal, exact mais sans interet : le nombre de partiels depend du lot et du lot minimal. Par **position** : point mort **50,6 %**, marge **4,9 points** |
+| « esperance +0,031 R par trade » | **+0,084 R par position** |
+
+Ce que cela change pour le jugement : le profil n est **pas** « beaucoup de
+petits gains et de rares grosses pertes ». C est un profil **ordinaire** --
+55 % de reussite, gains et pertes de taille quasi egale -- ce qui est plus
+credible, et dont la marge est **plus large** que je ne l avais dit. En
+revanche l effectif reel est **294 positions**, pas 803 : trois fois moins que
+ce que j annoncais.
+
+Consequence sur le temoin : les temoins doivent etre apparies sur le nombre de
+**positions**, pas sur le nombre de deals du rapport, puisque leur propre
+nombre de partiels depend de leur taux de reussite.
+
+### 19.4 Ce qui a ete propage, et ce qui ne l a pas ete
+
+| Fichier | Action | Pourquoi |
+|---|---|---|
+| `C:\MT5_Demo3\...\Crib\*.mq5` | corriges et compiles | bac a sable du criblage |
+| `C:\MT5_Demo7\MQL5\Experts\ConfluenceEA_{BTC,NAS100}.mq5` | **corriges**, sauvegardes horodatees, **non recompiles** | ce sont les originaux de l utilisateur ; recompiler est sa decision |
+| `C:\MT5_Demo2\...\APEX_Donchian_v1.mq5` | **non touche** | Demo2 **tourne** avec le robot de l utilisateur, et cet EA perd 1 940 $ une fois corrige : aucune raison d ecrire dans une installation active |
+
+---
+
+## 20. LE TEMOIN DE ConfluenceEA_NAS100 : l avantage ne survit pas a l appariement en direction
+
+Le temoin remplace la decision d entree par un tirage au sort et **ne touche a
+rien d autre** : filtres durs, limite de positions, dimensionnement au risque
+(0,75 %), machinerie des partiels, mise a l abri, suiveur, sortie en temps --
+tout est le code d origine. La comparaison porte donc sur la seule chose en
+litige : le signal d entree.
+
+Outils : `tools/temoin_conf_nas.py` fabrique le temoin,
+`tools/temoin_series.ps1` lance une serie. Trente graines par serie, 23 mois,
+ticks reels, comptage **par position**. Resultats dans `resultats/temoin50_g*`
+(pile ou face) et `resultats/temoin_g*` (apparie).
+
+### 20.1 Premiere serie : pile ou face. L EA bat les trente
+
+| | temoins (30) | **EA reel** |
+|---|---|---|
+| positions | mediane 318 | 294 |
+| taux de reussite | mediane **47,8 %**, max 51,0 % | **55,4 %** |
+| esperance par position | mediane **-2,03 $**, max +5,14 $ | **+6,28 $** |
+| net sur 23 mois | mediane **-621 $** | **+1 845 $** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La machinerie de sortie **seule** ne gagne pas d argent | **PROUVE** | avec exactement ce profil de sortie et des entrees au hasard, la mediane est a **-621 $**. L explication « c est juste une sortie serree sur un marche qui monte » est donc ecartee |
+| L EA bat les trente temoins a pile ou face | **PROUVE** | 0 sur 30 sur l esperance par position (reel a **3,05** ecarts-types) et 0 sur 30 sur le taux de reussite (**3,84** ecarts-types), soit p approche **0,032** |
+
+### 20.2 LE BIAIS QUE J AI TROUVE EN COMPTANT LES DIRECTIONS
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L EA est **nettement acheteur**, le temoin ne l est pas | **PROUVE** | par position : **194 achats contre 100 ventes**, soit **66,0 % de longs**. Les temoins a pile ou face sont a **49,4 %**. Seize points d ecart, sur un indice qui a monte pendant les 23 mois |
+
+Un avantage qui ne vient que de l orientation ne doit rien au signal. La
+section 14.5 avait deja montre la force de ce piege : l appariement par
+direction retirait **53 %** de l ecart du temoin « achat a 10:00 NY, sans
+condition ». Une part d achats reglable a donc ete ajoutee au temoin et la
+serie relancee a **66 % d achats**, tout le reste inchange.
+
+### 20.3 Seconde serie : apparie en direction. L avantage disparait
+
+| | pile ou face | **apparie 66 %** | **EA reel** |
+|---|---|---|---|
+| part d achats | 49,4 % | **65,2 %** | 66,0 % |
+| taux de reussite median | 47,8 % | **50,1 %** | 55,4 % |
+| taux de reussite **maximum** | 51,0 % | **54,1 %** | 55,4 % |
+| esperance mediane $/position | -2,03 | **-0,39** | +6,28 |
+| esperance **maximum** $/position | +5,14 | **+6,72** | +6,28 |
+| net median | -621 $ | **-122 $** | +1 845 $ |
+| net **maximum** | +1 847 $ | **+2 272 $** | +1 845 $ |
+
+| statistique | pile ou face | apparie 66 % |
+|---|---|---|
+| esperance par position | 0/30, p **0,032**, **3,05** ecarts-types | **2/30, p 0,097, 1,86** ecarts-types |
+| net | 1/30, p 0,065, 2,79 ecarts-types | **2/30, p 0,097, 1,69** ecarts-types |
+| taux de reussite | 0/30, p 0,032, 3,84 ecarts-types | 0/30, p 0,032, **1,95** ecarts-types |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| `ConfluenceEA_NAS100` a un avantage de **timing** | **NON PROUVE** | une fois la part d achats appariee, **2 temoins sur 30** font aussi bien ou mieux sur l esperance par position comme sur le net : p approche **0,097**. Le meilleur temoin rend **+2 272 $** contre +1 845 $ au reel |
+| L essentiel de l avantage apparent vient de son **orientation**, pas de son timing | **PROUVE** | l appariement fait tomber la distance du reel a la distribution de **3,05 a 1,86** ecarts-types sur l esperance, et de 3,84 a **1,95** sur le taux de reussite |
+
+**Le mecanisme, et il est instructif.** Etre 66 % acheteur ne fait pas que
+deplacer la moyenne du hasard (de **-1,73** a **-0,63 $** par position) : cela
+**gonfle sa dispersion** de 2,63 a **3,71 $**, soit +41 %. Une strategie
+orientee depend beaucoup plus de la chance d avoir ete du bon cote aux bons
+moments. Face a une distribution aussi large, +6,28 $ par position n a plus
+rien d exceptionnel.
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le seul chiffre qui resiste est le taux de reussite, et il ne suffit pas | **PROUVE** | 0 temoin sur 30 depasse 55,4 %, mais le meilleur atteint **54,1 %** -- **1,3 point** d ecart -- et le reel n est qu a **1,95** ecarts-types. De plus c est le meilleur de **trois** statistiques examinees : corrige pour ce choix, il repasse au-dessus de 0,05 |
+
+### 20.4 Verdict
+
+| Affirmation | Statut |
+|---|---|
+| `ConfluenceEA_NAS100` a un avantage exploitable | **REFUTEE** |
+
+Neuvieme idee tombee. Elle est allee plus loin que les huit autres : elle a
+passe les ticks reels, une fenetre de 19 mois qui n avait servi a rien, et
+trente temoins a pile ou face. Elle est tombee sur le seul controle qui restait,
+et c est le meme qui avait deja fait tomber le temoin « achat a 10:00 NY ».
+
+Ce qui reste vrai et acquis :
+
+1. **La machinerie de sortie ne gagne pas d argent seule** (-621 $ en mediane).
+   Ce n est donc pas un artefact de profil de sortie.
+2. **Etre oriente gonfle la variance de 41 %**, pas seulement la moyenne. Tout
+   resultat d une strategie a biais directionnel doit etre compare a un temoin
+   de **meme orientation**, sans quoi on compare a une distribution trop
+   etroite. C est desormais la regle du depot.
+3. Le piege de comptage du rapport MT5 : **803 « trades » = 294 positions +
+   509 partiels** (section 19.35).
+
+Ce qu il faudrait pour rouvrir le dossier : un **autre instrument**, puisque
+NAS100.s n a plus de fenetre libre. Si l EA montrait la meme chose ailleurs,
+avec un temoin apparie en direction, ce serait une autre affaire. En l etat, il
+n y a rien.
+
+---
+
+## 21. BTCUSD : le temoin ne passe pas non plus, et la calibration empire les choses
+
+Demande : essayer l EA sur un autre instrument, puis **calibrer une version
+rentable sur BTC**. Avertissement donne d avance : calibrer puis annoncer le
+chiffre de la fenetre de calibration est le protocole qui a fabrique le +181 %
+de `CANAL_FIBO_V2` et le +1 243 $ de `VModelGold`. La calibration a donc tourne
+sur **2023-2025** et la confirmation sur **2025-2026**, jamais vue.
+
+### 21.1 Six instruments : quatre ne contiennent rien, BTC sort
+
+`ConfluenceEA_NAS100` corrige, aucun parametre touche, M15, ticks reels,
+2025.01 au 2026.12. Seul le plafond de spread est adapte au symbole.
+
+| symbole | positions | % longs | reussite | net $ | PF | DD equity |
+|---|---|---|---|---|---|---|
+| NAS100.s | 294 | 66,0 % | 55,4 % | +1 845 | 1,22 | 8,9 % |
+| **BTCUSD** | 310 | **45,8 %** | 51,6 % | **+1 596** | 1,19 | 8,8 % |
+| XAUUSD.s | 262 | 63,7 % | 49,6 % | +31 | **1,00** | 8,3 % |
+| EURUSD.s | 137 | 46,0 % | 46,0 % | +26 | **1,01** | 8,4 % |
+| GER40.s | 162 | 66,7 % | 48,1 % | -140 | 0,97 | 8,9 % |
+| SP500ft.s | 292 | 68,8 % | 46,6 % | **-1 361** | 0,85 | **22,0 %** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La logique **ne se generalise pas** | **PROUVE** | sur cinq instruments de plus, l or, l euro et le DAX sont a PF 1,00 / 1,01 / 0,97, et le S&P perd 1 361 $ avec 22 % de drawdown |
+| Sur BTC le biais directionnel **n explique pas** le resultat | **PROUVE** | 45,8 % de longs seulement. A noter : les trois symboles ou l EA est fortement acheteur (NAS 66 %, DAX 67 %, S&P 69 %) sont ceux ou son resultat est soit un artefact demontre, soit negatif |
+
+### 21.2 Le temoin BTC apparie en direction : p approche 0,065, et 0,33 corrige
+
+Trente graines, 45,9 % d achats en moyenne contre 45,8 % pour l EA, 322
+positions medianes contre 310 (+4 %).
+
+| statistique | temoins (30) | EA reel | verdict |
+|---|---|---|---|
+| esperance / position | mediane -2,40, **max +5,79** | +5,15 | **1/30**, p 0,065, 2,54 ecarts-types |
+| net | mediane -751 $, **max +1 990 $** | +1 596 | **1/30**, p 0,065, 2,43 |
+| PF | mediane 0,905, **max 1,240** | 1,190 | **1/30**, p 0,065, 2,41 |
+| taux de reussite | mediane 46,9 %, max 51,4 % | 51,6 % | 0/30, p 0,032, mais **1,72** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L avantage sur BTC n est **pas** etabli | **PROUVE** | **un temoin sur trente rend +1 990 $** contre +1 596 $ a l EA : des entrees a pile ou face, meme orientation, meme mecanique de sortie |
+| Corrige pour le choix du symbole, il n en reste **rien** | **PROUVE** | six symboles essayes : le seuil de 5 % devient **0,0083** (Bonferroni) et le p corrige vaut **0,33** (Sidak) |
+| Le resultat BTC est **propre a sa fenetre** | **PROUVE** | les reglages d origine sur BTC 2023-2025 rendent **+103 $, PF 1,02**. Le +1 596 $ n existe que sur 2025-2026, comme `VModelGold` |
+
+### 21.3 La grille de calibration : 108 cellules collees a zero
+
+BTC M15, 2023.01 au 2025.01, OHLC M1 (equivalence aux ticks reels mesuree pour
+cet EA, section 19.2). Quatre parametres : `InpAdxThreshold` 16/20/24/28,
+`InpMinConfluence` 2/3/4, `InpSL_ATR` 1,0/1,5/2,0, `InpTP_ATR` 2,0/3,0/4,0. Le
+risque par trade n est **pas** dans la grille : le monter n ajoute aucun
+avantage. Outil : `tools/calibre_ea.ps1`, lecture par `tools/lit_calibration.py`.
+
+| | min | 25e | **mediane** | 75e | max |
+|---|---|---|---|---|---|
+| net sur 2 ans | -342 $ | -92 $ | **+41 $** | +240 $ | **+473 $** |
+| PF | 0,92 | 0,98 | **1,01** | 1,07 | **1,16** |
+| positions | 116 | 138 | 159 | 181 | 207 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le critere fixe **d avance** dit « bruit » | **PROUVE** | **63 cellules positives sur 108, soit 58 %** -- pile ou face. Le seuil annonce avant de regarder etait : proche de 100 % le resultat tient au signal, proche de 50 % le maximum est le maximum d un echantillon |
+| Le maximum ne sort pas de sa propre grille | **PROUVE** | +473 $ sur deux ans, a **1,98** ecart-type de la moyenne de la grille, et PF 1,16 |
+| La reponse des parametres **zigzague** | **PROUVE** | mediane du net : ADX 16 **+58**, 20 **-37**, 24 **-130**, 28 **+310** ; confluence 2 **+53**, 3 **-69**, 4 **+245**. Un parametre qui agit varie regulierement |
+| L optimum est **au bord de la grille** | **PROUVE** | les **dix** meilleures cellules sont a ADX = 28, la borne. L optimiseur n a pas trouve un reglage, il a trouve « trader moins » : 116 a 130 positions contre 159 en mediane. Et elles sont a **79-80 % d achats** |
+
+### 21.4 LA CONFIRMATION : la calibration a **empire** le resultat
+
+2025.01 au 2026.12, ticks reels, fenetre jamais vue par la grille. Outil :
+`tools/confirme_ea.ps1`, qui joue aussi les **voisines** du maximum -- si la
+meilleure confirme et que ses voisines s effondrent, le reglage est un accident.
+
+| configuration | ADX | conf | SL | TP | positions | % longs | net $ | PF | DD % |
+|---|---|---|---|---|---|---|---|---|---|
+| **reglages d origine** | 22 | 3 | 1,5 | 3,0 | 310 | 45,8 % | **+1 596** | **1,19** | **8,82** |
+| calibre cell108 (1re de la grille) | 28 | 4 | 2,0 | 4,0 | 197 | 48,7 % | +760 | 1,15 | 9,60 |
+| calibre cell107 | 28 | 4 | 2,0 | 3,0 | 197 | 48,7 % | +614 | 1,12 | 9,26 |
+| calibre cell104 | 28 | 4 | 1,5 | 3,0 | 201 | 48,8 % | +1 013 | 1,19 | 8,39 |
+| calibre cell090 | 28 | 2 | 2,0 | 4,0 | 232 | 47,0 % | +784 | 1,13 | 11,99 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La calibration **coûte** de l argent au lieu d en rapporter | **PROUVE** | les **quatre** configurations calibrees font moins que les reglages d origine : +760, +614, +1 013, +784 contre **+1 596 $**. La meilleure perd **583 $** par rapport au fait de ne rien toucher |
+| Le classement de la grille **ne se transfere pas** | **PROUVE** | la 1re de la grille (cell108, +473 $ en calibration) rend +760 $ en confirmation, tandis que la 3e (cell104, +390 $) rend **+1 013 $**. L ordre s inverse : la grille classait du bruit |
+| « Une version rentable de cet EA » **n existe pas** dans ces parametres | **PROUVE** | 108 configurations calibrees plus 4 confirmees plus les defauts, soit 113 essais : la meilleure sur une fenetre non vue reste les **reglages d origine**, qui ne passent eux-memes pas leur temoin (21.2) |
+
+### 21.5 Un defaut d outillage trouve en chemin, et qui coûtait 18 heures
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L installation `MT5_Demo7` est **18 fois plus lente** que `MT5_Demo3`, a resultat identique | **PROUVE** | la meme passe (BTC M15, 2023-2025, OHLC M1, memes reglages) prend **616 s** dans Demo7 et **34 s** dans Demo3, pour **+103 $** contre **+102,90 $**. La grille de 108 cellules passait de 18 h a 1 h |
+
+A retenir : mesurer le temps d **une** passe avant de lancer une serie. Et
+`criblage.ps1` accepte desormais `-Model` (1 = OHLC M1, 4 = ticks reels).
+
+### 21.6 Verdict
+
+| Affirmation | Statut |
+|---|---|
+| `ConfluenceEA_NAS100` a un avantage sur BTCUSD | **REFUTEE** |
+| Une calibration de ses parametres le rend rentable | **REFUTEE** |
+
+Trois mesures independantes disent la meme chose : le temoin apparie
+(p 0,065 brut, **0,33** corrige), la seconde fenetre BTC (**PF 1,02**), et la
+grille (**58 %** de cellules positives, reponses non monotones, optimum au
+bord). Calibrer un signal qui ne contient rien ne cree pas d avantage : ca
+trouve la cellule qui a eu de la chance, et cette cellule perd **583 $** des
+qu on la sort de sa fenetre.
+
+Ce qui reste acquis de cette section, au-dela du verdict :
+
+1. **Un temoin doit etre apparie en direction** (section 20), et **corrige pour
+   le nombre de symboles essayes**. Six symboles font passer un p de 0,065 a 0,33.
+2. **La part de cellules positives d une grille** est le diagnostic le plus
+   rapide d un surajustement : a fixer AVANT de regarder, et 58 % veut dire rien.
+3. **Trois signatures de surajustement** a reconnaitre ensemble : reponse non
+   monotone des parametres, optimum colle a une borne de la grille, et
+   classement qui ne se transfere pas d une fenetre a l autre.
+
+---
+
+## 22. Ce qui reste a prouver
+
+1. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
+   solde du compte demo.
+2. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
+3. Facturer le **swap** dans le banc Python au-dessus de M30, avec le sens du
+   trade (section 18.5).
+4. Toute nouvelle idee se selectionne sur **2023-2025** et se confirme sur
+   **2026**. Tout temoin s apparie en **direction**. Et tout p se corrige pour
+   le nombre d instruments et de cellules essayes.

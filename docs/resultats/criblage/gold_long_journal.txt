@@ -1,0 +1,5 @@
+﻿criblage_4mois                 2026.08.01 -> 2026.12.01     109 s  rapport recupere
+avant_2025                     2025.01.02 -> 2026.08.01     596 s  rapport recupere
+avant_2024                     2024.01.02 -> 2025.01.02     292 s  rapport recupere
+tout                           2024.01.02 -> 2026.12.01     801 s  rapport recupere
+Rapports dans C:\MT5_work\resultats\gold_long

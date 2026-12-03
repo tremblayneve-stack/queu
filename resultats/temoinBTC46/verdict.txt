@@ -1,0 +1,18 @@
+C:\Users\pc\Python313emb\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\pc\Python313emb\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\pc\AppData\Local\Temp\claude\7fd359f8dfd04b2d\58d31573-e636-489e-8456-71fa501d6865\scratchpad\lit3.py:35: RuntimeWarning: Mean of empty slice
+  %(len(T),np.median(pos),reel['pos'],100.0*(np.median(pos)-reel['pos'])/reel['pos'],lo.mean()))
+TEMOIN SUR BTCUSD -- apparie en direction (45,8 %% d achats), M15, ticks reels, 2025.01 au 2026.12
+====================================================================================================
+  EA REEL : 310 positions, 45.8 % de longs, reussite 51.6 %, esperance +5.15 $, net +1596 $, PF 1.19
+  TEMOINS : 0 passes | positions median nan (reel 310, ecart +nan %) | longs nan % en moyenne
+
+Traceback (most recent call last):
+  File "C:\Users\pc\AppData\Local\Temp\claude\7fd359f8dfd04b2d\58d31573-e636-489e-8456-71fa501d6865\scratchpad\lit3.py", line 41, in <module>
+    %(nom,np.median(v),v.min(),v.max(),v.std(ddof=1)))
+                       ~~~~~^^
+  File "C:\Users\pc\Python313emb\Lib\site-packages\numpy\_core\_methods.py", line 45, in _amin
+    return umr_minimum(a, axis, None, out, keepdims, initial, where)
+ValueError: zero-size array to reduction operation minimum which has no identity

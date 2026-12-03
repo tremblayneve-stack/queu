@@ -199,6 +199,7 @@ input int    InpDashFontSize      = 9;         // Tableau de bord : taille polic
 input bool   InpDrawPlans         = true;      // Dessiner zones armees et plans de trade
 input bool   InpWriteLogs         = true;      // Ecrire les CSV (Common\Files)
 input string InpFilePrefix        = "VMGOLD";  // Prefixe des fichiers CSV (different des versions NAS100 et BTC)
+input string InpTestPrefix        = "BT_";     // Marqueur ajoute aux journaux DANS LE TESTEUR (jamais en direct)
 input bool   InpLogEveryBar       = false;     // Journaliser aussi un etat a chaque bougie M5
 input bool   InpVerbose           = true;      // Messages detailles dans le journal Experts
 
@@ -754,9 +755,24 @@ void SavePos()
       GVS("p_s" + g_tfName[i], g_pos.sTF[i]);
   }
 
+// Le fichier de contexte vit dans le dossier COMMUN, partage par toutes les
+// instances du terminal : le testeur et le graphique en direct ecrivent donc au
+// MEME endroit des que le prefixe et le magic coincident. Un simple backtest
+// lance avec le preset de production ecrasait, ou supprimait, le contexte de la
+// position ouverte en direct. Le garde ne couvrait que l'optimisation.
+// Mesure du 2026.11.29 : les journaux VMODEL22_trades.csv et
+// VMODEL22_decisions.csv du dossier commun contenaient 23 mois de lignes de
+// backtest melangees aux lignes reelles, et VMODEL22_ctx_20261150.txt avait
+// disparu, supprime par une cellule de la batterie de tests.
+// L'etat partage n'appartient qu'a l'execution en direct.
+bool EtatPartageAutorise()
+  {
+   return !MQLInfoInteger(MQL_OPTIMIZATION) && !MQLInfoInteger(MQL_TESTER);
+  }
+
 void SaveCtx()
   {
-   if(MQLInfoInteger(MQL_OPTIMIZATION))
+   if(!EtatPartageAutorise())
       return;
    int h = FileOpen(g_fileCtx, FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
    if(h == INVALID_HANDLE)
@@ -772,6 +788,8 @@ void LoadCtx()
    g_pos.fvg    = "?";
    g_pos.confs  = "?";
    g_pos.tp3src = "?";
+   if(!EtatPartageAutorise())
+      return;
    if(!FileIsExist(g_fileCtx, FILE_COMMON))
       return;
    int h = FileOpen(g_fileCtx, FILE_READ | FILE_TXT | FILE_ANSI | FILE_COMMON);
@@ -818,7 +836,7 @@ void ResetPos()
 void ClearPosPersist()
   {
    GlobalVariablesDeleteAll(GVN("p_"));
-   if(!MQLInfoInteger(MQL_OPTIMIZATION) && FileIsExist(g_fileCtx, FILE_COMMON))
+   if(EtatPartageAutorise() && FileIsExist(g_fileCtx, FILE_COMMON))
       FileDelete(g_fileCtx, FILE_COMMON);
   }
 
@@ -1856,7 +1874,7 @@ void AddRandomShadow(const MqlRates &b)
       return;
    FVGZone z;
    z.tf = TF_M5;
-   z.dir = ((h >> 8) & 1) ? 1 : -1;
+   z.dir = (((h >> 8) & 1) != 0) ? 1 : -1;   // comparaison explicite : MQL5 avertit sur un uint en condition
    z.top = b.close;
    z.bot = b.close;
    z.created = b.time;
@@ -3402,12 +3420,28 @@ bool OnNewM5Bar()
    return true;
   }
 
+// Prefixe effectif des fichiers de sortie. Dans le TESTEUR, un marqueur est
+// ajoute devant : les journaux d'un backtest ne peuvent plus porter le meme nom
+// que ceux du graphique en direct, alors qu'ils vivent dans le MEME dossier
+// commun. Avant ce correctif, une passe lancee avec le preset de production
+// ajoutait 23 mois de lignes de backtest dans les CSV reels de l'utilisateur
+// (constate le 2026.11.29) et ecrasait son fichier de contexte.
+// Le marqueur s'applique TOUJOURS en testeur, quel que soit InpFilePrefix :
+// un garde qui ne couvre que le prefixe par defaut laisse passer le cas ou
+// l'utilisateur met justement le prefixe de production dans un .set de test.
+string PrefixeFichiers()
+  {
+   if(MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_OPTIMIZATION))
+      return InpTestPrefix + InpFilePrefix;
+   return InpFilePrefix;
+  }
+
 int OnInit()
   {
-   g_fileTrades    = InpFilePrefix + "_trades.csv";
-   g_fileDecisions = InpFilePrefix + "_decisions.csv";
-   g_fileCtx       = InpFilePrefix + "_ctx_" + IntegerToString((long)InpMagic) + ".txt";
-   g_fileShadow    = InpFilePrefix + "_shadow.csv";
+   g_fileTrades    = PrefixeFichiers() + "_trades.csv";
+   g_fileDecisions = PrefixeFichiers() + "_decisions.csv";
+   g_fileCtx       = PrefixeFichiers() + "_ctx_" + IntegerToString((long)InpMagic) + ".txt";
+   g_fileShadow    = PrefixeFichiers() + "_shadow.csv";
    g_paramHash     = ParamHash();
    g_regTF         = (InpRegTF == PERIOD_CURRENT) ? (ENUM_TIMEFRAMES)_Period : InpRegTF;
    g_regBars       = 0;
