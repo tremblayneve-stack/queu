@@ -27,11 +27,21 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vmodel22_analyze as va  # noqa: E402
 
 
-def load(path):
+def load(path, swap_long_pct=0.0, swap_short_pct=0.0):
+    """
+    Trades fictifs + cout du swap par sens (registre, section 18) :
+    swap en R = nuits x prix x taux annuel / 360 / (1 R en prix). Nuits ~ heures tenues / 24
+    (une bougie H1 par heure). Net = brut - spread/R - swap/R.
+    """
     xs = va.prep_shadow(va.read_rows(path))
     for x in xs:
         x["z"] = va.fl(x["row"], "funding_z", float("nan"))
         x["az"] = abs(x["z"]) if not math.isnan(x["z"]) else float("nan")
+        rate = (swap_long_pct if x["d"] > 0 else swap_short_pct) / 100.0
+        price, rp = va.fl(x["row"], "entree", 0.0), va.fl(x["row"], "r_pts", 0.0)
+        hours = va.fl(x["row"], "bougies_resultat", 0.0)
+        x["swap"] = (hours / 24.0) * price * rate / 360.0 / rp if rp > 0 and rate else 0.0
+        x["net"] -= x["swap"]
     return xs
 
 
@@ -45,11 +55,14 @@ def line(name, xs, n_boot):
             va.fnum(va.mean([x["net"] for x in xs])), "[%s ; %s]" % (va.fnum(lo), va.fnum(hi))]
 
 
-def diff(a, b, n_boot, stratified=True):
+def diff(a, b, n_boot, stratified=True, by_dir=True):
+    """Ecart d'esperance BRUTE a - b. Apparie par heure ET par sens (temoin apparie en direction,
+    registre section 20) : sinon la tendance de fond du BTC favorise artificiellement un sens."""
     if len(a) < 5 or len(b) < 5:
         return "trop peu de donnees", None
     if stratified:
-        d, lo, hi, _ = va.stratified_diff(a, b, lambda x: x["hour"], lambda x: x["gross"], n_boot, by_day=True)
+        key = (lambda x: (x["hour"], x["d"])) if by_dir else (lambda x: x["hour"])
+        d, lo, hi, _ = va.stratified_diff(a, b, key, lambda x: x["gross"], n_boot, by_day=True)
     else:
         d = va.mean([x["gross"] for x in a]) - va.mean([x["gross"] for x in b])
         lo, hi = va.cluster_diff_ci(a, b, lambda x: x["gross"], n_boot)
@@ -59,10 +72,16 @@ def diff(a, b, n_boot, stratified=True):
     return "%s  IC 95 %% [%s ; %s]  -> %s" % (va.fnum(d, 3), va.fnum(lo, 3), va.fnum(hi, 3), verdict), lo
 
 
-def analyze(shadow_path, trades_path, n_boot):
+def analyze(shadow_path, trades_path, n_boot, swap_long_pct=0.0, swap_short_pct=0.0, split=None):
     rep = va.Report()
     rep.h("Rapport Funding extreme BTC", 1)
-    xs = load(shadow_path)
+    xs = load(shadow_path, swap_long_pct, swap_short_pct)
+    if split:
+        lo_, hi_ = split
+        xs = [x for x in xs if lo_ <= x["day"] <= hi_]
+        rep.p("**Periode analysee : %s a %s** (le reste est exclu)." % (lo_, hi_))
+    if swap_long_pct or swap_short_pct:
+        rep.p("Swap facture : %.1f %% par an sur les achats, %.1f %% sur les ventes." % (swap_long_pct, swap_short_pct))
     ext = [x for x in xs if x["code"] == "EXTREME"]
     nor = [x for x in xs if x["code"] == "NORMAL"]
     ok = [x for x in xs if x["code"] == "OK"]
@@ -86,10 +105,12 @@ def analyze(shadow_path, trades_path, n_boot):
     s2, _ = diff(ext, nor, n_boot)
     s3, _ = diff(ok, rnd, n_boot)
     s4, _ = diff(ok, ext, n_boot, stratified=False)
+    s1h, _ = diff(ext, rnd, n_boot, by_dir=False)
     rep.table(["comparaison (esperance brute)", "resultat"], [
-        ["**EXTREME - HASARD** (apparie par heure)", s1],
-        ["EXTREME - NORMAL (apparie par heure)", s2],
-        ["**OK - HASARD** (apparie par heure)", s3],
+        ["**EXTREME - HASARD** (apparie par heure ET par sens)", s1],
+        ["EXTREME - HASARD (apparie par heure seulement, pour memoire)", s1h],
+        ["EXTREME - NORMAL (apparie par heure et par sens)", s2],
+        ["**OK - HASARD** (apparie par heure et par sens)", s3],
         ["OK - EXTREME : la confirmation aide-t-elle ?", s4]])
     rep.p("La ligne EXTREME - HASARD repond a la question de fond. La ligne OK - HASARD dit si la strategie "
           "telle qu'elle est tradee bat le hasard. Avec 4 comparaisons, environ 1 sur 5 peut sortir "
@@ -152,9 +173,14 @@ def main(argv=None):
     ap.add_argument("--shadow", required=True)
     ap.add_argument("--trades")
     ap.add_argument("--boot", type=int, default=1000)
+    ap.add_argument("--swap-long", type=float, default=0.0, help="swap des achats, %% par an (PU Prime BTCUSD : 20)")
+    ap.add_argument("--swap-short", type=float, default=0.0, help="swap des ventes, %% par an (PU Prime BTCUSD : 0)")
+    ap.add_argument("--from", dest="d_from", help="AAAA.MM.JJ : debut de la periode analysee (heure NY)")
+    ap.add_argument("--to", dest="d_to", help="AAAA.MM.JJ : fin de la periode analysee")
     ap.add_argument("--out")
     a = ap.parse_args(argv)
-    txt = analyze(a.shadow, a.trades, a.boot)
+    split = (a.d_from or "0000", a.d_to or "9999") if (a.d_from or a.d_to) else None
+    txt = analyze(a.shadow, a.trades, a.boot, a.swap_long, a.swap_short, split)
     if a.out:
         with open(a.out, "w") as f:
             f.write(txt)

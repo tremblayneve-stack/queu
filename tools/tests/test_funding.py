@@ -210,6 +210,36 @@ def world(days, seed, effect):
     return xs, os.path.join(d, "FUNDBTC_shadow.csv"), os.path.join(d, "FUNDBTC_trades.csv")
 
 
+class TestAnalyzer(unittest.TestCase):
+    def test_swap_charged_by_direction(self):
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "s.csv")
+        with open(path, "w") as f:
+            f.write(fs.SH_HEADER + ";version;params\n")
+            # achat et vente identiques : 48 h tenues, prix 60 000, 1 R = 1 200
+            for sens in ("ACHAT", "VENTE"):
+                f.write("2026.01.05 10:00;%s;EXTREME;t;60000;1200;1200;0;600;TEMPS;48;0.000;0;0;0.001;2.5;"
+                        "2026.01.05 13:00;v;p\n" % sens)
+        xs = fa.load(path, swap_long_pct=20.0, swap_short_pct=0.0)
+        buy, sell = [x for x in xs if x["d"] > 0][0], [x for x in xs if x["d"] < 0][0]
+        self.assertAlmostEqual(buy["swap"], 2 * 60000 * 0.20 / 360 / 1200)     # 2 nuits
+        self.assertEqual(sell["swap"], 0.0)
+        self.assertAlmostEqual(buy["net"], -buy["swap"])
+
+    def test_direction_matching_removes_trend_bias(self):
+        # Marche haussier : tout achat gagne, toute vente perd. Les extremes sont surtout des achats.
+        # Apparie par heure seulement -> faux avantage ; apparie aussi par sens -> aucun.
+        def mk(d, code, k):
+            return dict(code=code, d=d, gross=1.0 if d > 0 else -1.0, hour="10", day="j%d" % (k % 30))
+        ext = [mk(1, "EXTREME", k) for k in range(80)] + [mk(-1, "EXTREME", k) for k in range(20)]
+        rnd = [mk(1, "HASARD", k) for k in range(500)] + [mk(-1, "HASARD", k) for k in range(500)]
+        txt_h, lo_h = fa.diff(ext, rnd, 200, by_dir=False)
+        txt_d, lo_d = fa.diff(ext, rnd, 200, by_dir=True)
+        self.assertGreater(lo_h, 0.0)
+        self.assertIsNotNone(lo_d)
+        self.assertLessEqual(lo_d, 0.0, "l'appariement par sens doit faire disparaitre le faux avantage")
+
+
 class TestEndToEnd(unittest.TestCase):
     def test_no_edge_when_funding_predicts_nothing(self):
         xs = []

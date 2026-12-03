@@ -88,7 +88,16 @@ une heure trop tôt la moitié de l'année : c'est corrigé et testé.
 | `tools/funding_sim.py` | copie Python de la logique de l'EA (`run`, `compare`) |
 | `tools/funding_analyze.py` | rapport d'analyse |
 | `tools/vmodel22_export_mt5.py` | export des bougies M1 du BTC depuis MT5 |
-| `tools/tests/test_funding.py` | 18 tests |
+| `tools/tests/test_funding.py` | 20 tests |
+
+### Ce que la mission V MODEL a déjà établi sur ce poste (données réelles)
+
+Lis `docs/REGISTRE_VERIFICATIONS.md` (sections 18 à 22) avant de commencer.
+En bref : sur BTCUSD chez PU Prime, le **spread fixe d'environ 17 $** a tué
+les stratégies M5 (avantage brut réel mais 5 à 10 fois plus petit que le
+coût), et le **swap** coûte 20 % par an sur les achats. Ce robot travaille en
+H1 avec un stop de 2 ATR H1, donc le spread y pèse bien moins ; reste à le
+mesurer, swap compris.
 
 ### Ce que les simulations ont déjà montré (données synthétiques)
 
@@ -253,8 +262,21 @@ implémentations s'écarte des règles du § 1, corrige, reporte, relance les te
 ## 7. Analyse
 
 ```powershell
-python tools/funding_analyze.py --shadow <dossier>\FUNDBTC_shadow.csv --trades <dossier>\FUNDBTC_trades.csv --out <dossier>\rapport.md
+python tools/funding_analyze.py --shadow <dossier>\FUNDBTC_shadow.csv --trades <dossier>\FUNDBTC_trades.csv --swap-long 20 --swap-short 0 --out <dossier>\rapport.md
+python tools/funding_analyze.py --shadow <dossier>\FUNDBTC_shadow.csv --from 2023.01.01 --to 2025.12.31 --swap-long 20 --out <dossier>\rapport_selection.md
+python tools/funding_analyze.py --shadow <dossier>\FUNDBTC_shadow.csv --from 2026.01.01 --swap-long 20 --out <dossier>\rapport_confirmation.md
 ```
+
+**Swap** (lu sur le serveur PU Prime par la mission précédente,
+`docs/REGISTRE_VERIFICATIONS.md` section 18) : BTCUSD, **−20 % par an sur les
+achats, 0 sur les ventes**. Relis-le sur le serveur avant de l'utiliser : il
+peut avoir changé. Ce robot tient jusqu'à 48 h, donc le swap compte.
+
+**Témoin apparié en direction** (registre, section 20) : la ligne principale
+« EXTREME − HASARD » compare les achats aux achats au hasard et les ventes aux
+ventes au hasard, aux mêmes heures. La ligne « apparié par heure seulement »
+est là pour mémoire : un écart entre les deux révèle un effet de la tendance
+de fond du BTC, pas du funding.
 
 ### Les questions, dans l'ordre
 
@@ -271,12 +293,14 @@ python tools/funding_analyze.py --shadow <dossier>\FUNDBTC_shadow.csv --trades <
 6. **Combien d'années faut-il ?** Section 5 : si la réponse dépasse
    l'historique disponible, le dire clairement.
 
-### Contre le surapprentissage
+### Contre le surapprentissage (règle de la maison, registre section 22)
 
-1. Coupe la période en deux moitiés chronologiques.
-2. Choisis chaque réglage (confirmation, sortie, seuil) sur la **première
-   moitié** seulement.
-3. Ne le retiens que s'il se confirme sur la **seconde moitié**.
+1. Tout réglage (confirmation, sortie, seuil) se **choisit sur 2023–2025**
+   (`--from 2023.01.01 --to 2025.12.31`).
+2. Il ne se retient que s'il se **confirme sur 2026** (`--from 2026.01.01`),
+   sans y retoucher.
+3. Tout témoin s'apparie **en direction**, et tout p se corrige pour le nombre
+   de réglages essayés.
 4. Avec 6 passes et plusieurs lignes par rapport, quelques résultats
    « significatifs » arrivent par hasard : un résultat isolé ne prouve rien.
 
