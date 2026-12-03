@@ -1,0 +1,34 @@
+==============================================================================================================================
+CONFIRMATION -- un seul test, decide avant de voir les donnees
+==============================================================================================================================
+  fenetre : 2025-01-01 00:00:00+00:00 a 2026-11-30 23:55:00+00:00, 197426 bougies M5
+  jamais vue par la recherche (tronquee, verifie en 22.1).
+  plafond de la reference au hasard : 12000 (declare, cf. 22.5)
+  swap : regle mesuree, 7 charges par semaine, compte par sens
+
+  LE TEST PRE-ENREGISTRE : RSI 14 en suivi | H4 | sans TP / 24b
+  (recherche 2023-2024 : ecart +0,6715 +/- 0,1704)
+    entrees                      : 441  (52.8 % de longs)
+    ecart apparie (heure, sens)  : +0.3941 +/- 0.1380
+    trades simultanes mesures    : 1.36  -> erreur type corrigee +/- 0.1608
+    sous permutation (2000)       : 95e centile +0.2339, elargi +0.2737
+    p                            : 0.0040   (corrige du chevauchement : 0.0080)
+    brut +0.4716 | reference au hasard +0.0842 | spread 0.0132 | swap 0.0249 | net +0.4335
+
+    => LE CANDIDAT PASSE. p corrige %.4f, et la borne basse de son
+       intervalle (0.0791) depasse le plancher de bruit du banc.
+
+  LES AUTRES CELLULES -- non pre-enregistrees : structure, pas preuve
+    signal                         UT   sortie               n  % longs         ecart apparie   simult.   ref moy       NET
+    RSI 14 en suivi                H1   sans TP / 24b     1669    49.1 %   +0.0882 +/- 0.0657      1.21   +0.0479   +0.0730
+    RSI 14 en suivi                M30  sans TP / 24b     3051    48.4 %   -0.0412 +/- 0.0448      1.08   +0.0374   -0.0614
+    RSI 14 en suivi                H4   TP 2,2R / 24b      441    52.8 %   +0.3606 +/- 0.0772      0.69   +0.0309   +0.3635
+    RSI 14 en suivi                H1   TP 2,2R / 24b     1669    49.1 %   +0.0107 +/- 0.0401      0.79   +0.0151   -0.0051
+    cassure 20 bougies             H4   sans TP / 24b      379    52.0 %   +0.2126 +/- 0.1649      1.25   +0.0842   +0.2499
+    compression NR7 puis cassure   H4   sans TP / 24b      361    51.0 %   -0.0323 +/- 0.1267      1.09   +0.0842   +0.0150
+    TEMOIN bruit pur               H4   sans TP / 24b      817    50.1 %   +0.0126 +/- 0.1443      2.22   +0.0842   +0.0569  <= TEMOIN
+    TEMOIN bruit pur               H1   sans TP / 24b     3282    50.2 %   +0.0120 +/- 0.0723      2.19   +0.0479   -0.0057  <= TEMOIN
+    achat a 10:00 NY, sans conditi H1   sans TP / 24b      690   100.0 %   +0.3123 +/- 0.1897      0.49   +0.0479   -0.0734  <= TEMOIN
+
+    « ref moy » est la moyenne des entrees AU HASARD : c est la derive du
+    marche. Un net positif qui ne depasse pas « ref moy » ne vaut rien.

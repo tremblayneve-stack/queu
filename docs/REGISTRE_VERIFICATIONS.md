@@ -1812,14 +1812,87 @@ ete lancee.
 
 ---
 
-## 23. Ce qui reste a prouver
+## 23. LE PREMIER TEST PRE-ENREGISTRE QUE CE DEPOT PASSE
 
-1. **Confirmer le candidat sur 2025-2026**, fenetre intacte, avec l erreur type
-   corrigee du chevauchement et un temoin apparie en direction.
-2. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
+Un seul test, decide avant de voir les donnees (`tools/confirme_btc_2025.py`).
+Le candidat venait du maximum d une grille de 116 cellules calculee sur
+**2023-2024** (section 22.6) ; la fenetre de confirmation **2025-01 au 2026-12**
+etait tronquee dans le code de recherche, verifie par l audit (22.1).
+
+Tout etait fixe d avance : le signal (`RSI 14 en suivi`), l unite de temps
+(**H4**), la sortie (**sans TP / 24 bougies**), la fenetre, le plafond de la
+reference au hasard (**12 000**, declare parce qu il deplace l estimation de
+0,05 R, cf. 22.5), la correction du chevauchement et les criteres d echec.
+
+### 23.1 Le resultat
+
+| | recherche 2023-2024 | **confirmation 2025-2026** |
+|---|---|---|
+| entrees | 577 | **441** |
+| part d achats | 76,1 % | **52,8 %** |
+| ecart apparie (heure, sens) | +0,6715 +/- 0,1704 | **+0,3941 +/- 0,1380** |
+| trades simultanes | 1,76 | 1,36 |
+| erreur type corrigee | +/- 0,227 | **+/- 0,1608** |
+| 95e centile du nul, elargi | +0,58 | **+0,2737** |
+| **p** | 0,0025 | **0,0040** — corrige du chevauchement **0,0080** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le candidat **passe** son test pre-enregistre | **PROUVE** | ecart +0,3941, p corrige **0,0080**, et la borne basse de l intervalle a 95 %, **+0,0791**, depasse le plancher de bruit du banc (0,06) |
+| Ce n est **pas** un biais directionnel | **PROUVE** | **52,8 % de longs** en confirmation (contre 76,1 % en recherche), et l ecart est apparie par (heure, **sens**) |
+| Ce n est **pas** la derive du marche | **PROUVE** | la reference au hasard rend **+0,0842** R sur la meme fenetre ; l ecart la soustrait et il reste +0,3941 |
+| Les temoins restent **plats** | **PROUVE** | bruit pur en H4 **+0,0126 +/- 0,1443**, en H1 **+0,0120 +/- 0,0723**. Le plancher de bruit de cette fenetre en H4 vaut donc environ +/- 0,14, et le candidat est a **2,7 fois** ce plancher |
+
+C est le premier test pre-enregistre de ce depot qui passe. Les precedents :
+p 0,065 (grille de 1 328 cellules), 0,130 (motif de suivi), 0,152 (hors
+echantillon), 0,097 et 0,065 (temoins apparies de `ConfluenceEA_NAS100`).
+
+### 23.2 CE QUI NE TIENT PAS, et il faut le dire en meme temps
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La **progression par unite de temps** ne se reproduit pas | **PROUVE** | en recherche, H4 +0,6715, H1 +0,2448, M30 +0,1623 : une echelle. En confirmation, H4 +0,3941 mais H1 **+0,0882 +/- 0,0657** et M30 **-0,0412 +/- 0,0448** -- M30 change de signe. **Seule la cellule pre-enregistree tient.** |
+| Un resultat qui tient sur **une seule** cellule est fragile | **PROUVE** | c est la situation exacte de la section 21.4, ou le classement d une grille ne se transferait pas. Ici la cellule choisie tient, mais ses voisines non : on ne peut pas invoquer une structure |
+| La famille de signal avait **deja** ete examinee | **PROUVE** | `RSI 14 en suivi` est la huitieme idee du depot (section 15), refutee hors echantillon en M30/TP 2,2R avec p 0,152. La cellule H4 / sans TP n avait jamais ete testee, donc la confirmation est propre -- mais cette famille a ete regardee plusieurs fois, et ce p de 0,008 ne corrige pas ce compte-la |
+| La sortie « sans TP / 24 bougies » en H4 garde la position **96 heures** | **PROUVE** | ce n est pas la sortie d un robot deja ecrit du depot. Avec seulement un stop et aucun objectif, la distribution des resultats est tres asymetrique : la moyenne est portee par quelques tres gros gains, ce que l intervalle par reechantillonnage sous-estime |
+
+Element rassurant malgre tout : la cellule voisine `H4 / TP 2,2R / 24b`, qui a
+un objectif et n est donc pas portee par la queue de distribution, rend
+**+0,3606 +/- 0,0772** sur la meme fenetre. Elle n etait pas pre-enregistree,
+mais elle va dans le meme sens avec une erreur type deux fois plus petite.
+
+### 23.3 Ce que ce resultat vaut, exactement
+
+| Affirmation | Statut |
+|---|---|
+| Il existe un ecart mesurable contre le hasard, en H4 sur BTC, avec ce signal | **PROUVE sur deux fenetres independantes** |
+| C est un avantage **exploitable** | **NON PROUVE** |
+
+Ce qui manque, et c est precis :
+
+1. **Un autre instrument.** Le NAS100 et l or n ont que cinq mois de donnees
+   exportees. C est la premiere chose a faire : exporter leur historique long.
+2. **Le passage par le testeur MT5.** Tout ceci est le banc Python. Le depot a
+   deja prouve qu un chiffre du banc n est pas un chiffre du testeur : il faut
+   un EA qui applique exactement cette regle et le mesurer en **ticks reels**.
+3. **Le chevauchement en condition reelle.** 1,36 trade simultane veut dire
+   qu il faut accepter deux positions a la fois, ou l avantage mesure n est pas
+   celui qu on capturera.
+4. **Le cas du swap paye par les longs.** Ici 52,8 % de longs et un swap moyen
+   de 0,0249 R : benin. Mais la part de longs est passee de 76 % a 53 % entre
+   les deux fenetres, donc ce coût n est pas stable.
+
+---
+
+## 24. Ce qui reste a prouver
+
+1. **Exporter l historique long de NAS100.s et XAUUSD.s** et rejouer la cellule
+   pre-enregistree dessus. C est le test qui dira si l ecart est une propriete
+   de BTC ou du signal.
+2. **Ecrire l EA correspondant** et le mesurer en ticks reels, selection sur
+   2023-2024 et confirmation sur 2025-2026, avec un temoin apparie en direction.
+3. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
    solde du compte demo.
-3. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
-4. Toute nouvelle idee se selectionne sur **2023-2025** et se confirme sur
-   **2026**. Tout temoin s apparie en **direction**. Tout p se corrige pour le
-   nombre d instruments et de cellules. Et le plafond de la reference au hasard
-   se declare, puisqu il deplace l estimation autant que le bruit (22.5).
+4. Toute nouvelle idee se selectionne sur une fenetre et se confirme sur une
+   autre. Tout temoin s apparie en **direction**. Tout p se corrige pour le
+   nombre d instruments et de cellules. Le plafond de la reference se declare.
