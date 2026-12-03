@@ -1,0 +1,50 @@
+AUDIT INDEPENDANT DE LA RECHERCHE BTC 2023-2025
+================================================================================================================
+CONTROLE 1 : l assemblage de la serie, refait a la main
+  [OK ] nombre de lignes                                     400478 dans le fichier, 400478 recalculees
+  [OK ] contenu ligne par ligne                              0 lignes differentes
+  [OK ] les deux sources sur le mois commun                  8928 bougies communes, 0 divergentes
+
+CONTROLE 2 : la fenetre de confirmation est-elle hors d atteinte ?
+  [OK ] derniere bougie gardee                               2024-12-31 23:55:00+00:00  (mur 2025-01-01 00:00:00+00:00)
+  [OK ] des bougies ont bien ete ecartees                    197659 ecartees sur 400478
+  [OK ] horizon maximal en M5                                indice 202818, dernier indice disponible 202818 -> date 2024-12-31 23:55:00+00:00
+  [OK ] horizon maximal en M15                               indice 202818, dernier indice disponible 202818 -> date 2024-12-31 23:55:00+00:00
+  [OK ] horizon maximal en M30                               indice 202818, dernier indice disponible 202818 -> date 2024-12-31 23:55:00+00:00
+  [OK ] horizon maximal en H1                                indice 202818, dernier indice disponible 202818 -> date 2024-12-31 23:55:00+00:00
+  [OK ] horizon maximal en H4                                indice 202818, dernier indice disponible 202818 -> date 2024-12-31 23:55:00+00:00
+
+CONTROLE 3 : le chemin part-il APRES ce que le signal a vu ?
+  [OK ] depart du chemin en M5                               fin5+1 toujours posterieur, 0 paquets mal fermes sur l echantillon
+  [OK ] depart du chemin en M15                              fin5+1 toujours posterieur, 0 paquets mal fermes sur l echantillon
+  [OK ] depart du chemin en M30                              fin5+1 toujours posterieur, 0 paquets mal fermes sur l echantillon
+  [OK ] depart du chemin en H1                               fin5+1 toujours posterieur, 0 paquets mal fermes sur l echantillon
+  [OK ] depart du chemin en H4                               fin5+1 toujours posterieur, 0 paquets mal fermes sur l echantillon
+
+CONTROLE 4 : chaque bougie agregee resume-t-elle exactement son paquet ?
+  [OK ] agregation en M5                                     multiple 1 : pas d agregation
+  [OK ] agregation en M15                                    haut 0, bas 0, ouverture 0, cloture 0 erreurs
+  [OK ] agregation en M30                                    haut 0, bas 0, ouverture 0, cloture 0 erreurs
+  [OK ] agregation en H1                                     haut 0, bas 0, ouverture 0, cloture 0 erreurs
+  [OK ] agregation en H4                                     haut 0, bas 0, ouverture 0, cloture 0 erreurs
+
+CONTROLE 5 : l arithmetique du swap, refaite a la main
+  [OK ] coût d une nuit, long                                recalcule 34.9718 $, utilise 34.9718 $
+  [OK ] coût d une nuit, court                               le serveur rend SYMBOL_SWAP_SHORT = 0
+  [OK ] rollovers du mardi au vendredi                       3 charges (mercredi 1 + jeudi 1 + vendredi 1)
+  [OK ] aucun rollover sans changement de jour               0 charge
+  [OK ] vendredi midi -> lundi midi (le week-end)            3 charges (samedi 3, dimanche 0, lundi 0)
+  [OK ] une semaine civile complete                          7 charges (4 jours a 1 + samedi a 3)
+  [OK ] coût en R, 1 nuit, stop de 1 000 $                   0.034972 R
+
+CONTROLE 6 : l heure de New York, recalculee independamment
+  [OK ] heure NY sur un echantillon                          0 desaccords, decalage serveur -7 h
+
+CONTROLE 7 : le resolveur local contre bt.joue, TOUTES unites de temps
+  [OK ] resultats en R identiques                            30 populations, ecart maximal 9.956e-13
+  [OK ] coût du spread identique                             ecart maximal 0.000e+00
+
+================================================================================================================
+AUDIT COMPLET : tous les controles passent.
+Cela ne dit pas que la recherche trouvera quelque chose : cela dit que si
+elle trouve, le chiffre ne vient pas d un defaut de mesure.

@@ -1,0 +1,71 @@
+RECHERCHE SUR BTC 2023-2025 -- fenetre jamais fouillee
+============================================================================================================================
+  202819 bougies M5, de 2023-01-02 00:00:00+00:00 a 2024-12-31 23:55:00+00:00
+  La fenetre de confirmation (2025-01 a 2026-12) est TRONQUEE : invisible ici.
+  Swap facture : long -34.97 $/nuit/lot, court 0.00. Triple le vendredi.
+
+  PARITE du resolveur local contre bt.joue (deja valide, section 14.2)
+    TP 2,2R / 24b        2670 trades, ecart maximal 8.993e-14
+    sans TP / 24b        2670 trades, ecart maximal 8.993e-14
+    => le resolveur local est exact. On peut mesurer.
+    M5   : 24 cellules
+    M15  : 24 cellules
+    M30  : 24 cellules
+    H1   : 24 cellules
+    H4   : 20 cellules
+
+  116 cellules. Permutation du MAXIMUM sur les 116 ensemble (400 tirages)...
+
+  LES QUINZE MEILLEURES CELLULES (ecart apparie par heure ET sens)
+    signal                         UT   sortie                n % longs        ecart apparie   spread     swap       NET
+    RSI 14 en suivi                H4   sans TP / 24b       577   76.1 %   +0.6715 +/- 0.1704   0.0281   0.1235   +0.8942
+    RSI 14 en suivi                H1   sans TP / 24b      1857   62.7 %   +0.2448 +/- 0.0714   0.0500   0.0397   +0.2766
+    compression NR7 puis cassure   H4   sans TP / 24b       366   51.6 %   +0.2305 +/- 0.1990   0.0276   0.0854   +0.3433
+    cassure 20 bougies             H4   sans TP / 24b       353   62.6 %   +0.1775 +/- 0.1454   0.0220   0.0837   +0.3718
+    cassure 20 bougies             H4   TP 2,2R / 24b       353   62.6 %   +0.1716 +/- 0.0785   0.0220   0.0419   +0.1465
+    RSI 14 en suivi                M30  sans TP / 24b      3151   60.4 %   +0.1623 +/- 0.0487   0.0676   0.0249   +0.1120
+    RSI 14 en suivi                H4   TP 2,2R / 24b       577   76.1 %   +0.1496 +/- 0.0654   0.0281   0.0541   +0.1199
+    RSI 14 en suivi                H1   TP 2,2R / 24b      1857   62.7 %   +0.1484 +/- 0.0382   0.0500   0.0161   +0.1254
+    TEMOIN bruit pur               H4   sans TP / 24b       845   51.0 %   +0.1385 +/- 0.1220   0.0285   0.0822   +0.2449  <= TEMOIN
+    achat a 10:00 NY, sans conditi M5   sans TP / 24b       716  100.0 %   +0.1378 +/- 0.1765   0.2426   0.0000   -0.0267  <= TEMOIN
+    RSI 14 en suivi                M15  TP 2,2R / 24b      5272   59.9 %   +0.1240 +/- 0.0244   0.0932   0.0128   +0.0251
+    RSI 14 en suivi                M30  TP 2,2R / 24b      3151   60.4 %   +0.1212 +/- 0.0291   0.0676   0.0141   +0.0502
+    bougie > 2 ATR, son sens       H4   TP 2,2R / 24b       293   50.5 %   +0.1172 +/- 0.0781   0.0212   0.0413   +0.0787
+    achat a 10:00 NY, sans conditi M5   TP 2,2R / 24b       716  100.0 %   +0.1168 +/- 0.1077   0.2426   0.0000   -0.1756  <= TEMOIN
+    bougie > 2 ATR, son sens       H1   sans TP / 24b      1020   47.1 %   +0.1092 +/- 0.0713   0.0403   0.0277   +0.1348
+
+  OU SE CLASSENT LES TEMOINS  (s ils sont en tete, le banc est casse)
+    rang    9 / 116 : TEMOIN bruit pur                   H4   sans TP / 24b   ecart +0.1385
+    rang   10 / 116 : achat a 10:00 NY, sans condition   M5   sans TP / 24b   ecart +0.1378
+    rang   14 / 116 : achat a 10:00 NY, sans condition   M5   TP 2,2R / 24b   ecart +0.1168
+    rang   37 / 116 : TEMOIN bruit pur                   M5   sans TP / 24b   ecart +0.0262
+    rang   40 / 116 : achat a 10:00 NY, sans condition   H1   sans TP / 24b   ecart +0.0184
+    rang   44 / 116 : achat a 10:00 NY, sans condition   M30  sans TP / 24b   ecart +0.0129
+    rang   45 / 116 : TEMOIN bruit pur                   M5   TP 2,2R / 24b   ecart +0.0104
+    rang   46 / 116 : TEMOIN bruit pur                   M30  sans TP / 24b   ecart +0.0083
+    rang   61 / 116 : TEMOIN bruit pur                   M15  TP 2,2R / 24b   ecart -0.0052
+    rang   62 / 116 : TEMOIN bruit pur                   H4   TP 2,2R / 24b   ecart -0.0063
+    rang   65 / 116 : achat a 10:00 NY, sans condition   H1   TP 2,2R / 24b   ecart -0.0094
+    rang   66 / 116 : TEMOIN bruit pur                   H1   sans TP / 24b   ecart -0.0100
+    rang   67 / 116 : TEMOIN bruit pur                   M30  TP 2,2R / 24b   ecart -0.0147
+    rang   68 / 116 : TEMOIN bruit pur                   M15  sans TP / 24b   ecart -0.0163
+    rang   70 / 116 : TEMOIN bruit pur                   H1   TP 2,2R / 24b   ecart -0.0168
+    rang   82 / 116 : achat a 10:00 NY, sans condition   M15  TP 2,2R / 24b   ecart -0.0291
+    rang   93 / 116 : achat a 10:00 NY, sans condition   M30  TP 2,2R / 24b   ecart -0.0382
+    rang   97 / 116 : achat a 10:00 NY, sans condition   M15  sans TP / 24b   ecart -0.0552
+
+  LE TEST DU MAXIMUM, sur les 98 cellules non temoins
+    meilleur ecart reel        : +0.6715
+    sous permutation, maximum  : median +0.2825 | 95e centile +0.4824 | max +0.5760
+    p du maximum               : 0.0025
+
+    => le maximum sort du bruit. A confirmer sur 2025-2026, et seulement
+       les cellules a NET positif.
+       CANDIDAT : RSI 14 en suivi | H4 | sans TP / 24b | net +0.8942
+       CANDIDAT : RSI 14 en suivi | H1 | sans TP / 24b | net +0.2766
+       CANDIDAT : compression NR7 puis cassure | H4 | sans TP / 24b | net +0.3433
+       CANDIDAT : cassure 20 bougies | H4 | sans TP / 24b | net +0.3718
+       CANDIDAT : cassure 20 bougies | H4 | TP 2,2R / 24b | net +0.1465
+
+  Rappel du plancher de bruit du banc : +/- 0,04 a 0,06 R (section 15.4).
+  Un ecart plus petit que ca n est pas interpretable, quel que soit n.

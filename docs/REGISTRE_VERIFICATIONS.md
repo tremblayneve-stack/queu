@@ -1301,18 +1301,18 @@ sous-jacentes.
 | Affirmation | Statut | Preuve |
 |---|---|---|
 | Le swap **monte** quand l unite de temps monte, alors que le spread descend | **PROUVE** | BTC long : 0,0115 R en M5 contre **0,0454 R en H4**, soit x 3,9 ; le spread fait l inverse, 0,2306 -> 0,0218, soit / 10,6 |
-| En **H4**, le swap d un long BTC **depasse** le spread | **PROUVE** | 0,0454 contre 0,0218 : **2,1 fois plus**. Le poste de coût dominant change de nature en H4 |
+| En **H4**, le swap d un long BTC **depasse** le spread | **PROUVE, chiffre CORRIGE en 22.2** | **0,0263** contre 0,0218, soit **1,2 fois**. Le chiffre d origine (0,0454, « 2,1 fois ») surcomptait les nuits de 46 % |
 | Une sortie « 24 bougies » **ne dure pas** 24 bougies | **PROUVE** | en H4 l horizon vaut 96 heures mais la duree moyenne mesuree est de **25 a 30 heures** et le nombre de nuits traversees de **1,1 a 1,5**, pas 4. Le stop ou l objectif tombe bien avant la fin de l horizon |
 
 ### 18.3 CE QUE CELA CORRIGE DANS LE REGISTRE
 
 | Ce qui etait ecrit | Ce qui est vrai |
 |---|---|
-| section 14.3 : « le coût en R tombe de 0,209 (M5) a 0,019 (H4), soit x 0,09 » | **vrai pour le spread seul**. Tous coûts compris, BTC passe de **0,2421 a 0,0672 pour un long** (x 0,28) et de 0,2362 a 0,0451 pour un livre equilibre (x 0,19) |
+| section 14.3 : « le coût en R tombe de 0,209 (M5) a 0,019 (H4), soit x 0,09 » | **vrai pour le spread seul**. Tous coûts compris, et APRES la correction de 22.2 : BTC passe de **0,2392 a 0,0481 pour un long** (facteur **5,0**) et de 0,2342 a 0,0351 pour un livre equilibre (facteur **6,7**) |
 
 | Affirmation | Statut | Preuve |
 |---|---|---|
-| L ecroulement du coût avec l unite de temps **existe toujours** | **PROUVE** | il reste un facteur **5,2** sur un livre equilibre et **3,6** sur des longs seuls, entre M5 et H4 |
+| L ecroulement du coût avec l unite de temps **existe toujours** | **PROUVE, chiffres CORRIGES en 22.2** | il reste un facteur **6,7** sur un livre equilibre et **5,0** sur des longs seuls, entre M5 et H4 |
 | Mais il est **deux fois plus faible** qu annonce | **PROUVE** | 10,6 fois annonce sur le spread seul, 5,2 fois reellement, parce que le swap travaille en sens inverse |
 | Les nets en H1 et H4 des sections 14 et 15 etaient **surestimes** | **PROUVE** | de 0,016 a 0,023 R par trade pour un livre equilibre. Cela n a rien change au verdict, qui etait deja negatif, mais il faut le dire : le banc Python n a jamais facture le swap, alors que le testeur MT5 le facture |
 
@@ -1697,13 +1697,129 @@ Ce qui reste acquis de cette section, au-dela du verdict :
 
 ---
 
-## 22. Ce qui reste a prouver
+## 22. AUDIT : sept controles passent, trois defauts de mon travail trouves
 
-1. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
+Demande : verifier que tout est correct, sans erreur. Relire son propre
+raisonnement ne prouve rien : l audit refait chaque controle par un **autre
+chemin de calcul** que celui qu il verifie (`tools/audit_recherche.py`).
+
+### 22.1 Les sept controles de fondation : tous passent
+
+| Controle | Resultat |
+|---|---|
+| l assemblage de la serie BTC 2023-2026, refait a la main depuis les deux fichiers bruts | **0** ligne differente sur 400 478 ; **0** divergence sur les 8 928 bougies communes aux deux sources |
+| la fenetre de confirmation est-elle hors d atteinte ? | derniere bougie gardee **2024-12-31 23:55**, mur 2025-01-01 ; **197 659** bougies ecartees ; horizon maximal a l indice 202818 sur 202818 pour les cinq unites de temps |
+| le chemin de denouement part-il APRES ce que le signal a vu ? | `fin5 + 1` toujours posterieur, **0** paquet mal ferme, cinq unites de temps |
+| chaque bougie agregee resume-t-elle exactement son paquet ? | haut, bas, ouverture, cloture : **0** erreur, quatre unites de temps |
+| l arithmetique du swap, refaite a la main | montant d une nuit recalcule **34,9718 $** contre 34,9718 utilise |
+| l heure de New York, recalculee independamment | **0** desaccord sur 2 000 bougies, decalage -7 h |
+| le resolveur local contre `bt.joue`, deja valide | **30 populations**, ecart maximal **9,96 x 10^-13** ; coût du spread identique a **0** |
+
+### 22.2 DEFAUT 1 : je surcomptais les nuits de swap de 28,6 %
+
+Le controle 5 a fait apparaitre une incoherence : ma fonction rendait **9
+charges** pour une semaine civile, alors que la pratique du marche est de sept
+jours de portage. Plutot que de choisir une convention, elle a ete **mesuree** :
+`MQL5/Experts/Crib/DIAG_SWAP_JOURS.mq5` garde UNE position longue quinze jours
+et imprime le swap cumule a chaque changement de jour.
+
+| jour | charge mesuree |
+|---|---|
+| mardi, mercredi, jeudi, vendredi | **-0,37 $** chacun, soit 1 charge |
+| **samedi** | **-1,14 $**, soit **3 charges** -- le rollover du vendredi, porte a 02:00 |
+| **dimanche**, **lundi** | **0,00 $** -- couverts par le triple |
+| **total** | **7 charges par semaine** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le courtier facture **7** nuits par semaine, pas 9 | **PROUVE** | deux semaines consecutives mesurees, charges identiques. `SYMBOL_SWAP_ROLLOVER3DAYS` rend 5 (vendredi) : c est le rollover DU vendredi, **porte au samedi 02:00**. Lire cet enum comme « le jour ou la charge apparait » est l erreur qui menait a 9 |
+| La formule du montant etait **juste** | **PROUVE** | -0,37 $ pour 0,01 lot, soit 37,0 $ par lot, quand BTC valait ~66 600 $ : 66 600 x 20 % / 360 = **37,0** |
+| Les coûts de swap de la section 18.2 etaient **surestimes** | **PROUVE** | BTC long, en R : M5 0,0115 -> **0,0086** ; M15 0,0246 -> **0,0177** ; M30 0,0277 -> **0,0176** ; H1 0,0323 -> **0,0174** ; H4 0,0454 -> **0,0263**. Surestimation de **25 a 46 %** |
+
+L erreur etait **pessimiste** : elle noircissait les nets au lieu de les
+flatter. Elle reste une erreur. Correctif : `tools/nuits_swap.py`, source unique
+de verite, avec six cas de controle qui passent. `swap_en_r.py` et
+`recherche_btc_2023.py` l importent desormais.
+
+Ce que cela change dans la section 18 : en H4 le swap d un long BTC depasse le
+spread de **1,2 fois** et non 2,1 ; et l ecroulement du coût de M5 a H4, tous
+coûts compris, vaut **5,0** pour des longs et **6,7** pour un livre equilibre,
+au lieu de 3,6 et 5,2.
+
+### 22.3 DEFAUT 2 : la colonne NET de la recherche contenait la derive du marche
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Le « net » de la grille de recherche **n est pas un avantage** | **PROUVE** | sur 2023-2024 BTC a quintuple. Une reference prise **au hasard** rend deja **+0,2096 R** par trade en H4 « sans TP / 24 bougies ». Le **temoin de bruit pur**, equilibre a 51 % de longs, y affiche un net de **+0,2449 R** |
+| Mon script choisissait les candidats sur le mauvais critere | **CORRIGE** | il les triait par net, donc par derive. Il les trie desormais par **ecart apparie**, la seule colonne qui soustrait la hausse du marche, et il imprime l avertissement |
+
+Chiffre a retenir : en H4 « sans TP », la derive du marche valait **+0,21 R par
+trade** sur 2023-2024. Tout net annonce sur cette fenetre sans soustraire cela
+est faux de cet ordre de grandeur.
+
+### 22.4 DEFAUT 3 : le chevauchement n etait pas corrige, et il mord ou vit le maximum
+
+| cellule | n | trades simultanes | n effectif | erreur type x |
+|---|---|---|---|---|
+| RSI 14 en suivi / H4 / sans TP | 577 | 1,76 | 328 | **1,33** |
+| RSI 14 en suivi / H1 / sans TP | 1 857 | 1,38 | 1 346 | 1,17 |
+| RSI 14 en suivi / M30 / TP 2,2R | 3 151 | 0,74 | 4 230 | 0,86 |
+| cassure 20 bougies / H4 / sans TP | 353 | 1,20 | 294 | 1,09 |
+| **TEMOIN bruit pur / H4 / sans TP** | 845 | **2,22** | 380 | **1,49** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| La distribution nulle du maximum est **trop etroite** | **PROUVE** | la permutation melange DANS les strates, donc elle detruit la dependance temporelle au lieu de la preserver. Les cellules de tete sont en H4 et H1, ou l erreur type reelle depasse celle supposee de **1,1 a 1,5 fois** |
+| Le p du maximum de **0,0025 doit etre relu** | **PROUVE** | en elargissant la dispersion du maximum nul du facteur mesure sur la cellule la plus chevauchee (1,49), le 95e centile passe de **+0,4824** a environ **+0,58**. Le maximum reel, **+0,6715**, reste au-dessus, mais la marge est bien plus mince que 0,0025 ne le suggere |
+
+### 22.5 Une apparente contradiction, resolue : ce n etait pas un bug
+
+La recherche rendait `RSI 14 en suivi` / M30 / TP 2,2R a **+0,1212 +/- 0,0292**
+sur 2023-2024, alors que la section 15 avait mesure **+0,0307 +/- 0,0301** pour
+la meme cellule sur 2023 a 2026-06. Verification en faisant varier le seul
+parametre qui differait, le plafond de la reference au hasard :
+
+| fenetre | reference a 12 000 | reference a 4 000 |
+|---|---|---|
+| 2023 seul | +0,1796 | **+0,1155** |
+| 2024 seul | +0,0648 | +0,0454 |
+| 2023-2024 | +0,1212 | +0,1486 |
+| 2023 a 2026-06 | +0,0441 | **+0,0307** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| Les deux mesures ne se contredisent pas : le sous-ensemble est bien entre ses deux annees | **PROUVE** | 2023 +0,1796 et 2024 +0,0648 encadrent 2023-2024 a +0,1212 |
+| Mais l estimation de l ecart **bouge de 0,05 R** selon la densite de la reference | **PROUVE** | sur 2023 seul : **+0,1796** avec 8 386 tirages de reference, **+0,1155** avec 3 355. La moyenne de la reference elle-meme passe de +0,0010 a +0,0466 |
+| Cette instabilite est exactement du meme ordre que le plancher de bruit | **PROUVE** | +/- 0,04 a 0,06 R (section 15.4). Donc **toute cellule sous ~0,15 R d ecart n est pas distinguable du choix de la reference**, et seule la tete du classement (+0,67) y echappe |
+
+A appliquer desormais : **fixer le plafond de la reference une fois pour
+toutes**, et le declarer, puisqu il deplace le resultat autant que le bruit.
+
+### 22.6 Ou en est la recherche apres l audit
+
+| Affirmation | Statut |
+|---|---|
+| Les fondations de la recherche sont saines | **PROUVE** (22.1) |
+| Le maximum de la grille sort du bruit | **PARTIEL** : p 0,0025 avant correction du chevauchement, marge mince apres (22.4) |
+| Le candidat de tete est un avantage | **NON PROUVE** : `RSI 14 en suivi` est **la meme famille que la huitieme idee refutee** (section 15), et la fenetre de confirmation 2025-2026 n a pas encore ete ouverte |
+
+Le candidat de tete est `RSI 14 en suivi` en H4, sortie « sans TP / 24 bougies »,
+ecart apparie **+0,6715 +/- 0,1704** (soit +/- 0,227 apres correction du
+chevauchement) sur 577 entrees, 76,1 % de longs. Rappel defavorable : la section
+15.5 a mesure que ce signal **decroit annee apres annee** et que 2025 est
+negatif. La confirmation est le seul test qui tranchera, et elle n a pas encore
+ete lancee.
+
+---
+
+## 23. Ce qui reste a prouver
+
+1. **Confirmer le candidat sur 2025-2026**, fenetre intacte, avec l erreur type
+   corrigee du chevauchement et un temoin apparie en direction.
+2. **Le glissement reel** du signal de retour a la moyenne BTC. Bloque sur le
    solde du compte demo.
-2. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
-3. Facturer le **swap** dans le banc Python au-dessus de M30, avec le sens du
-   trade (section 18.5).
+3. **La parite EA / simulateur sur 12 mois**, qui demande l historique M1 complet.
 4. Toute nouvelle idee se selectionne sur **2023-2025** et se confirme sur
-   **2026**. Tout temoin s apparie en **direction**. Et tout p se corrige pour
-   le nombre d instruments et de cellules essayes.
+   **2026**. Tout temoin s apparie en **direction**. Tout p se corrige pour le
+   nombre d instruments et de cellules. Et le plafond de la reference au hasard
+   se declare, puisqu il deplace l estimation autant que le bruit (22.5).

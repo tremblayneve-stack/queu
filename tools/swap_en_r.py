@@ -50,6 +50,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import banc_signaux as bs
 import banc_tf_sorties as bt
+import nuits_swap as ns
 
 SORTIE = 'TP 2,2R / 24b'
 
@@ -71,23 +72,15 @@ COURTIER = {
 }
 
 
-def rollovers(t0, t1, jour_triple):
-    """Nombre de charges de swap entre deux instants, le triple compte 3.
+def rollovers(t0, t1, jour_triple=None):
+    """Delegue a la regle MESUREE (tools/nuits_swap.py).
 
-    Le rollover a lieu a 00:00 heure serveur : il y a donc une charge par
-    changement de date. Les horodatages des donnees SONT en heure serveur.
+    CORRECTION du 2026-12-02 : l ancienne version comptait une charge par
+    minuit en triplant un jour, soit 9 charges par semaine. Le testeur en
+    facture 7 (mesure : DIAG_SWAP_JOURS.mq5). Les coûts de swap de la section
+    18.2 etaient donc surestimes de 21 a 33 %.
     """
-    d0, d1 = t0.date(), t1.date()
-    if d1 <= d0:
-        return 0.0
-    n = 0.0
-    j = d0
-    while True:
-        j = j.fromordinal(j.toordinal() + 1)
-        if j > d1:
-            break
-        n += 3.0 if j.weekday() == jour_triple else 1.0
-    return n
+    return ns.nuits(t0, t1)
 
 
 def main():
