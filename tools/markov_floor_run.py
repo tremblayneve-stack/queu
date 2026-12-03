@@ -63,12 +63,27 @@ def run_and_report(windows, a, title, scenario):
     s, so = data["summary"], data["summary_off"]
     cal = s["calibration"]
     print("Fenetres %d, tradees %d, entrees %d, couvertures %d" % (s["windows"], s["traded"], s["entries"], s["hedges"]))
+    def num(v, d=2, signe=True):
+        """L IC par bootstrap PAR JOUR est indefini avec une seule journee, et
+        l ecart-type avec moins de trois fenetres. On l affiche alors, au lieu
+        de planter : un chiffre manquant est une information."""
+        if v is None or v != v or v in (float("inf"), float("-inf")):
+            return "indefini"
+        return ("%+." + str(d) + "f") % v if signe else ("%." + str(d) + "f") % v
+
     for name, x in (("AVEC plancher", s), ("SANS plancher", so)):
-        print("  %s : total %+.2f $, moyenne %+.3f $ / fenetre, IC 95 %% [%+.3f ; %+.3f], pire fenetre %+.2f $, "
-              "ecart-type %.2f $" % (name, x["pnl_total"], x["pnl_mean"], x["ci"][0], x["ci"][1], x["worst_window"],
-                                     x["sd"] or 0))
-    print("  log-loss : Markov %.4f, gaussien %.4f, marche %.4f (plus petit = meilleure prevision)" % (
-        cal["markov"]["logloss"], cal["gauss"]["logloss"], cal["marche"]["logloss"]))
+        ci = x.get("ci") or (None, None)
+        print("  %s : total %s $, moyenne %s $ / fenetre, IC 95 %% [%s ; %s], pire fenetre %s $, "
+              "ecart-type %s $" % (name, num(x["pnl_total"]), num(x["pnl_mean"], 3),
+                                   num(ci[0], 3), num(ci[1], 3), num(x["worst_window"]),
+                                   num(x.get("sd"), 2, False)))
+    if (x.get("ci") or (None, None))[0] is None:
+        print("  ATTENTION : l intervalle de confiance est groupe PAR JOUR. Avec une seule")
+        print("  journee de donnees il n existe pas, et aucun resultat ci-dessus n est")
+        print("  interpretable. Il faut plusieurs jours.")
+    print("  log-loss : Markov %s, gaussien %s, marche %s (plus petit = meilleure prevision)" % (
+        num(cal["markov"]["logloss"], 4, False), num(cal["gauss"]["logloss"], 4, False),
+        num(cal["marche"]["logloss"], 4, False)))
     print("Tableau de bord :", html)
 
 

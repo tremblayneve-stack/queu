@@ -106,6 +106,26 @@ def parse_market(m):
     # La source de reglement n est PAS un prix spot : c est une moyenne
     # ponderee par le temps sur 60 s, publiee par Chainlink.
     tok["resolution_source"] = m.get("resolutionSource", "")
+    # ISSUE OFFICIELLE. Pour un marche resolu, gamma rend outcomePrices :
+    # ["1","0"] = Up, ["0","1"] = Down. On n a donc PAS besoin d approximer le
+    # reglement par le prix Binance -- on a la verite, et on peut mesurer
+    # l ecart entre les deux (priorite 3 de la mission).
+    pr = m.get("outcomePrices")
+    if isinstance(pr, str):
+        try:
+            pr = json.loads(pr)
+        except ValueError:
+            pr = None
+    tok["closed"] = bool(m.get("closed"))
+    if pr and len(pr) == len(outs):
+        par_issue = {}
+        for o, v in zip(outs, pr):
+            try:
+                par_issue[str(o).lower()] = float(v)
+            except (TypeError, ValueError):
+                pass
+        if "up" in par_issue and par_issue["up"] in (0.0, 1.0):
+            tok["outcome_up"] = int(par_issue["up"])
     return tok
 
 
@@ -159,11 +179,31 @@ def load_btc(path):
         return [(int(r[0]), float(r[1])) for r in rd if r]
 
 
-def find_market(ts, slug=SLUG):
-    try:
-        return parse_market(get_json("%s/markets?slug=%s" % (GAMMA, slug.format(ts=ts))))
-    except Exception:
-        return None
+def find_market(ts, slug=SLUG, closed=None):
+    """Marche d une fenetre. -> dict de parse_market, ou None.
+
+    ATTENTION, defaut trouve le 2026-12-03 : gamma ne rend que les marches
+    OUVERTS quand on ne precise rien. Sans `closed=true`, aucune fenetre passee
+    n est trouvee -- `download_polymarket` rendait donc zero point sur tout
+    historique. Verifie : la fenetre de la veille rend 0 marche sans le drapeau
+    et 1 avec.
+
+    closed=None  : on essaie ouvert, puis clos. Correct dans tous les cas, deux
+                   appels quand la fenetre est passee.
+    closed=True  : directement les marches clos (telechargement d historique).
+    closed=False : uniquement les marches ouverts (mode papier, un seul appel).
+    """
+    base = "%s/markets?slug=%s" % (GAMMA, slug.format(ts=ts))
+    essais = [base] if closed is False else (
+        [base + "&closed=true"] if closed is True else [base, base + "&closed=true"])
+    for url in essais:
+        try:
+            m = parse_market(get_json(url))
+        except Exception:
+            m = None
+        if m:
+            return m
+    return None
 
 
 def download_polymarket(start, end, out, window_sec=300, slug=SLUG, pause=0.15, log=print):
@@ -171,23 +211,36 @@ def download_polymarket(start, end, out, window_sec=300, slug=SLUG, pause=0.15, 
     n = 0
     with open(out, "w", newline="") as f:
         f.write("start,t,p_up\n")
+        issues = open(out.rsplit(".", 1)[0] + "_issues.csv", "w", newline="")
+        issues.write("start,outcome_up\n")
         ts = (start // window_sec) * window_sec
         while ts < end:
-            m = find_market(ts, slug)
+            m = find_market(ts, slug, closed=True)
+            if m and "outcome_up" in m:
+                issues.write("%d,%d\n" % (ts, m["outcome_up"]))
             if m:
                 try:
                     hist = parse_history(get_json("%s/prices-history?market=%s&startTs=%d&endTs=%d&fidelity=1" % (
                         CLOB, m["up"], ts - 60, ts + window_sec + 60)))
                 except Exception:
                     hist = []
+                # DEFAUT TROUVE le 2026-12-03 : ce filtre etait `ts <= t`, donc
+                # il jetait le dernier prix connu AVANT le debut de la fenetre.
+                # Or `real_windows` exige au pas 0 une cotation deja connue
+                # (`tt <= t`) : sur 288 fenetres telechargees, UNE SEULE etait
+                # reconstituee. L historique Polymarket est a la minute et son
+                # premier point tombe quelques secondes avant ou apres le debut,
+                # d ou la marge de 60 s -- la meme que celle deja demandee a
+                # l API juste au-dessus (`startTs = ts - 60`).
                 for t, p in hist:
-                    if ts <= t < ts + window_sec:
+                    if ts - window_sec // 5 <= t < ts + window_sec:
                         f.write("%d,%d,%.4f\n" % (ts, t, p))
                         n += 1
             if (ts // window_sec) % 288 == 0:
                 log("  Polymarket : %s, %d points" % (time.strftime("%Y-%m-%d", time.gmtime(ts)), n))
             ts += window_sec
             time.sleep(pause)
+        issues.close()
     return n
 
 
