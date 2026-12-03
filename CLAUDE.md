@@ -23,3 +23,7 @@ suivre **`docs/MISSION_CLAUDE_CODE_VMODEL_GOLD.md`** (fichier autonome).
 Funding extreme BTC (`FundingExtremeBTC.mq5`, contre-pied des desequilibres de levier, H1) :
 suivre **`docs/MISSION_CLAUDE_CODE_FUNDING_BTC.md`** (fichier autonome). Logique identique a
 `tools/funding_sim.py` ; tests : `python -m pytest tools/tests/test_funding.py -q`.
+
+Quant Markov Floor (`tools/markov_floor/`, Python, marches Polymarket BTC Up/Down 5 min, AUCUN ordre reel) :
+suivre **`docs/MISSION_CLAUDE_CODE_MARKOV_FLOOR.md`** (fichier autonome) ;
+tests : `python -m pytest tools/tests/test_markov_floor.py -q`.

@@ -760,3 +760,16 @@ déplace tous les optima.
 - Le panneau de statut affiche l'ATR, le spread, le ratio d'efficience, le
   **risque qui sera appliqué au prochain trade**, l'état de l'estimation Kelly,
   et la **raison exacte** d'un refus d'ouverture.
+
+---
+
+## Quant Markov Floor (Polymarket « BTC Up or Down »)
+
+Système Python séparé (`tools/markov_floor/`, `tools/markov_floor_run.py`) pour les
+marchés binaires BTC à 5 minutes : modèle de transition de Markov sur la distance au
+prix de référence (`p_Up = [Pⁿ u]ᵢ`), entrées sur avantage après frais, et plancher de
+règlement qui couvre le côté opposé quand l'avantage diminue
+(`H = max(0, ⌈(L_now − L_max)/(1 − c_opp)⌉)`, carnet remonté niveau par niveau).
+Backtest walk-forward avec et sans plancher, calibration contre le prix du marché,
+tableau de bord HTML autonome, mode papier en lecture seule. **Aucun ordre réel.**
+Mission : [docs/MISSION_CLAUDE_CODE_MARKOV_FLOOR.md](docs/MISSION_CLAUDE_CODE_MARKOV_FLOOR.md).
