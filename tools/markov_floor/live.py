@@ -82,6 +82,30 @@ def parse_market(m):
     if "up" not in tok or "down" not in tok:
         return None
     tok["question"] = m.get("question", "")
+    # Bareme des frais : la documentation officielle demande de le LIRE ici
+    # plutot que de le coder en dur. Verifie le 2026-12-03 sur un vrai marche :
+    # feeSchedule = {'exponent': 1, 'rate': 0.05, 'takerOnly': True,
+    # 'rebateRate': 0.2}, feeType = 'crypto_btc_5m_15m_fees'.
+    bar = m.get("feeSchedule") or {}
+    if isinstance(bar, str):
+        try:
+            bar = json.loads(bar)
+        except ValueError:
+            bar = {}
+    if m.get("feesEnabled") is False:
+        tok["fee_rate"] = 0.0
+    elif "rate" in bar:
+        tok["fee_rate"] = float(bar["rate"])
+    tok["fee_exponent"] = float(bar.get("exponent", 1.0))
+    tok["fee_taker_only"] = bool(bar.get("takerOnly", True))
+    # Contraintes du carnet : pas de prix et taille minimale d un ordre.
+    if m.get("orderPriceMinTickSize") is not None:
+        tok["tick"] = float(m["orderPriceMinTickSize"])
+    if m.get("orderMinSize") is not None:
+        tok["min_size"] = float(m["orderMinSize"])
+    # La source de reglement n est PAS un prix spot : c est une moyenne
+    # ponderee par le temps sur 60 s, publiee par Chainlink.
+    tok["resolution_source"] = m.get("resolutionSource", "")
     return tok
 
 

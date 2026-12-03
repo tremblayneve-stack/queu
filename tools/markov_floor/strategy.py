@@ -33,7 +33,8 @@ class Params:
     window_sec: int = 300
     step_sec: int = 15
     min_edge: float = 0.03            # avantage minimum par jeton, frais deduits
-    fee_k: float = 0.07               # frais par jeton = fee_k * p * (1 - p)  (a verifier)
+    fee_k: float = 0.05               # taux officiel, LU dans feeSchedule.rate du marche
+    fee_exponent: float = 1.0         # feeSchedule.exponent ; valait 1 sur tous les marches vus
     kelly_frac: float = 0.25          # fraction de Kelly
     max_window_frac: float = 0.02     # cout maximum engage par fenetre (fraction de la bankroll)
     min_steps_left: int = 2           # pas d'entree a moins de N pas de la fin
@@ -48,8 +49,25 @@ class Params:
     compound: bool = False            # False = taille calculee sur la bankroll de DEPART (evaluation honnete)
 
 
-def fee(p, k):
-    return k * p * (1.0 - p)
+def fee(p, k, exponent=1.0):
+    """Frais taker par jeton : rate * (p * (1 - p)) ** exponent.
+
+    VERIFIE le 2026-12-03 sur un vrai marche (slug btc-updown-5m-1796335200) :
+    le champ `feeSchedule` rend {'exponent': 1, 'rate': 0.05, 'takerOnly': True,
+    'rebateRate': 0.2} et `feeType` vaut `crypto_btc_5m_15m_fees`. La FORME que
+    ce code utilisait etait donc juste ; seul le TAUX etait faux (0,07 au lieu
+    de 0,05), soit 40 % de frais en trop -- une erreur pessimiste.
+
+    La documentation officielle demande de LIRE le bareme dans le marche plutot
+    que de le coder en dur : `live.parse_market` rend desormais `fee_rate` et
+    `fee_exponent`, et `markov_floor_run.py` s en sert quand ils sont presents.
+
+    `takerOnly` vaut True : un ordre limite qui REPOSE dans le carnet ne paye
+    rien. On facture quand meme le tarif taker, parce qu un ordre qui repose
+    n est pas garanti d etre execute : c est l hypothese prudente.
+    """
+    v = p * (1.0 - p)
+    return k * (v if exponent == 1.0 else v ** exponent)
 
 
 @dataclass
@@ -120,15 +138,15 @@ class Trader:
                     continue
                 a = min(pr for pr, _ in levels)
                 q = p_up if side == "up" else 1.0 - p_up
-                edge = q - a - fee(a, p.fee_k)
+                edge = q - a - fee(a, p.fee_k, p.fee_exponent)
                 if p.price_min <= a <= p.price_max and edge >= p.min_edge and (best is None or edge > best[1]):
                     best = (side, edge, a, q)
             if best and budget > 1.0:
                 side, edge, a, q = best
-                a_eff = a + fee(a, p.fee_k)
+                a_eff = a + fee(a, p.fee_k, p.fee_exponent)
                 kelly = max(0.0, (q - a_eff) / (1.0 - a_eff))
                 stake = min(budget, size_base * p.kelly_frac * kelly)
-                limit = q - p.min_edge - fee(q - p.min_edge, p.fee_k)
+                limit = q - p.min_edge - fee(q - p.min_edge, p.fee_k, p.fee_exponent)
                 qty, cost = fill_limit(asks[side], limit, int(stake / a_eff), p.fee_k)
                 if qty > 0:
                     w.book.add(side, qty, cost, "entree")
@@ -148,7 +166,7 @@ class Trader:
             if l_now > w.l_max + 1e-9:
                 hside = w.book.worst_side()
                 levels = asks.get(hside) or []
-                qty, cost, after = hedge_from_book(w.book, w.l_max, levels, lambda x: fee(x, p.fee_k),
+                qty, cost, after = hedge_from_book(w.book, w.l_max, levels, lambda x: fee(x, p.fee_k, p.fee_exponent),
                                                    p.floor_min_margin)
                 if qty > 0:
                     w.book.add(hside, qty, cost, "couverture")

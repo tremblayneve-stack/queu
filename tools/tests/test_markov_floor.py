@@ -22,7 +22,7 @@ from markov_floor import live, report                         # noqa: E402
 from markov_floor.floor import Book, hedge_from_book, hedge_qty  # noqa: E402
 from markov_floor.model import (Buckets, GaussianModel, MarkovModel, brier, gaussian_prior,  # noqa: E402
                                 log_loss, phi)
-from markov_floor.strategy import Params, Trader, fill_limit   # noqa: E402
+from markov_floor.strategy import Params, Trader, fee, fill_limit  # noqa: E402
 
 
 class TestModel(unittest.TestCase):
@@ -199,7 +199,14 @@ class TestBacktest(unittest.TestCase):
 class TestLiveParsing(unittest.TestCase):
     def test_market(self):
         m = [{"question": "Bitcoin Up or Down", "outcomes": '["Up", "Down"]', "clobTokenIds": '["111", "222"]'}]
-        self.assertEqual(live.parse_market(m), {"up": "111", "down": "222", "question": "Bitcoin Up or Down"})
+        t = live.parse_market(m)
+        # parse_market rend desormais aussi le bareme des frais et les
+        # contraintes du carnet : on verifie les champs, pas l egalite exacte.
+        self.assertEqual(t["up"], "111")
+        self.assertEqual(t["down"], "222")
+        self.assertEqual(t["question"], "Bitcoin Up or Down")
+        self.assertNotIn("fee_rate", t)        # ce marche de test n a pas de bareme
+        self.assertAlmostEqual(t["fee_exponent"], 1.0)
         self.assertIsNone(live.parse_market([]))
         self.assertIsNone(live.parse_market({"outcomes": '["A","B"]', "clobTokenIds": '["1","2"]'}))
 
@@ -225,3 +232,79 @@ class TestLiveParsing(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+# ---------------------------------------------------------------------------
+# Reponses REELLES, capturees le 2026-12-03. Jusqu ici tout ce qui touchait
+# aux vraies donnees avait ete ecrit d apres la documentation, sans avoir pu
+# etre appele une seule fois (le travail precedent tournait sans reseau).
+# ---------------------------------------------------------------------------
+REPONSE_BINANCE = [
+    [1796335323000, "53959.13000000", "53963.30000000", "53955.20000000",
+     "53955.21000000", "0.16647000", 1796335323999, "8982.40476190", 135,
+     "0.14611000", "7883.79751520", "0"],
+    [1796335324000, "53955.20000000", "53955.20000000", "53949.71000000",
+     "53954.20000000", "0.29739000", 1796335324999, "16045.04266340", 153,
+     "0.28404000", "15324.77080270", "0"],
+]
+
+# Coinbase rend [temps, BAS, HAUT, OUVERTURE, CLOTURE, volume], du plus recent
+# au plus ancien : l ordre des colonnes est un piege, et le tri aussi.
+REPONSE_COINBASE = [
+    [1796335080, 53626.81, 53664.12, 53664.11, 53639.45, 6.15767429],
+    [1796335020, 53630.76, 53755.15, 53663.63, 53664.12, 22.92424171],
+]
+
+MARCHE_REEL = {
+    "id": "7546441",
+    "slug": "btc-updown-5m-1796335200",
+    "question": "Bitcoin Up or Down - December 3, 5:00PM-5:05PM ET",
+    "resolutionSource": "https://data.chain.link/streams/btc-usd-twap-60s-streams",
+    "outcomes": '["Up", "Down"]',
+    "clobTokenIds": '["653249743593863483553864978792091974574263192667401046987187881299819888640",'
+                    ' "653249743593863483553864978792091974574263192667401046987187881299819888641"]',
+    "orderPriceMinTickSize": 0.01,
+    "orderMinSize": 5,
+    "feeSchedule": {"exponent": 1, "rate": 0.05, "takerOnly": True, "rebateRate": 0.2},
+    "feeType": "crypto_btc_5m_15m_fees",
+    "feesEnabled": True,
+    "bestBid": 0.51,
+    "bestAsk": 0.52,
+}
+
+
+class TestReponsesReelles(unittest.TestCase):
+    def test_binance(self):
+        r = live.parse_binance_klines(REPONSE_BINANCE)
+        self.assertEqual(r, [(1796335323, 53955.21), (1796335324, 53954.20)])
+
+    def test_coinbase_ordre_des_colonnes(self):
+        r = live.parse_coinbase_candles(REPONSE_COINBASE)
+        # trie du plus ancien au plus recent, et la CLOTURE est la 5e colonne
+        self.assertEqual(r, [(1796335020, 53664.12), (1796335080, 53639.45)])
+
+    def test_marche_jetons_et_bareme(self):
+        t = live.parse_market([MARCHE_REEL])
+        self.assertTrue(t["up"].endswith("888640"))
+        self.assertTrue(t["down"].endswith("888641"))
+        # le bareme est LU dans le marche, pas code en dur
+        self.assertAlmostEqual(t["fee_rate"], 0.05)
+        self.assertAlmostEqual(t["fee_exponent"], 1.0)
+        self.assertTrue(t["fee_taker_only"])
+        self.assertAlmostEqual(t["tick"], 0.01)
+        self.assertAlmostEqual(t["min_size"], 5.0)
+        # le reglement n est pas un prix spot : moyenne ponderee 60 s de Chainlink
+        self.assertIn("chain.link", t["resolution_source"])
+        self.assertIn("twap-60s", t["resolution_source"])
+
+    def test_frais_desactives(self):
+        m = dict(MARCHE_REEL); m["feesEnabled"] = False
+        self.assertAlmostEqual(live.parse_market([m])["fee_rate"], 0.0)
+
+    def test_formule_des_frais(self):
+        # forme officielle : rate * (p * (1 - p)) ** exponent
+        self.assertAlmostEqual(fee(0.50, 0.05), 0.05 * 0.25)
+        self.assertAlmostEqual(fee(0.80, 0.05), 0.05 * 0.16)
+        self.assertAlmostEqual(fee(0.50, 0.05, 2.0), 0.05 * 0.25 ** 2)
+        # l ancien taux de 0,07 facturait 40 % de trop
+        self.assertAlmostEqual(fee(0.50, 0.07) / fee(0.50, 0.05), 1.4)
