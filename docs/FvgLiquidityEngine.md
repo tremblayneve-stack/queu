@@ -115,6 +115,9 @@ Profils :
 
 ### 1.6 Ce que le robot écrit (Common\Files)
 
+Dans le testeur, les noms prennent le prefixe `BT_` (`BT_FVGLE_...`) : un backtest
+n'ecrit jamais dans les journaux du direct.
+
 | Fichier | Contenu |
 |---|---|
 | `FVGLE_<symbole>_decisions.csv` | chaque CONTACT, REJET (avec la raison exacte), SIGNAL, ENTREE, TP1, BE, TP2, TRAIL, SORTIE, BILAN |

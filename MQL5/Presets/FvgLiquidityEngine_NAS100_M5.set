@@ -81,6 +81,7 @@ InpDrawBias=true
 InpVerbose=true
 InpWriteLogs=true
 InpFilePrefix=FVGLE
+InpTestPrefix=BT_
 InpShadowOn=true
 InpShadowBars=48
 InpShadowRR=2.0

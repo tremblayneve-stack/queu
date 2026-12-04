@@ -1,7 +1,7 @@
 ; Funding extreme BTC (FundingExtremeBTC.mq5) - contre-pied des desequilibres de levier, BTC H1.
 ; Mode SIGNAUX par defaut. Le CSV du funding se cree avec tools/funding_download.py --common.
 InpTradeEnabled=false
-InpMagic=20261180
+InpMagic=20261220
 InpComment=FUNDBTC
 InpDeviationPts=200
 InpBinanceSymbol=BTCUSDT
@@ -39,4 +39,5 @@ InpShadowHours=48
 InpShadowRandomEvery=4
 InpWriteLogs=true
 InpFilePrefix=FUNDBTC
+InpTestPrefix=BT_
 InpVerbose=true

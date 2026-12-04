@@ -78,6 +78,11 @@ une heure trop tôt la moitié de l'année : c'est corrigé et testé.
 | `FUNDBTC_shadow.csv` | **trades fictifs**, tous avec la même règle (stop 2 ATR, objectif 2 R, 48 h). `EXTREME` = entrée au règlement extrême, sans attendre de confirmation ; `NORMAL` = règlement ordinaire (contre-pied du signe du funding) ; `OK` = entrée après confirmation ; `HASARD` = sens et heure tirés au hasard |
 | `FUNDBTC_trades.csv` | vrais trades (vides en mode signaux) |
 
+**Dans le testeur, ces fichiers s'appellent `BT_FUNDBTC_*.csv`** (marqueur `InpTestPrefix`,
+meme regle que les EA V MODEL) : un backtest n'ecrit jamais dans les journaux du direct.
+Dans les commandes ci-dessous, utilise donc les fichiers `BT_FUNDBTC_*` d'une passe du testeur.
+Magic : **20261220** (20261180 est pris par `VModelBTC_Cont`).
+
 ### Fichiers du dépôt
 
 | Chemin | Rôle |
@@ -199,7 +204,7 @@ le CSV est annoncé. Retire ensuite l'EA du graphique.
 ## 5. Backtests
 
 - **Ferme MT5** avant chaque lancement par fichier de configuration.
-- **Déplace les anciens `FUNDBTC_*.csv`** du dossier commun avant chaque passe.
+- **Déplace les anciens `BT_FUNDBTC_*.csv`** du dossier commun avant chaque passe.
 - Période : **la plus longue possible** (au moins 2 ans, idéalement depuis
   2020), limitée par l'historique BTC du broker. Le CSV du funding doit couvrir
   toute la période, plus 30 jours avant le début (initialisation du z-score).

@@ -176,6 +176,7 @@ input bool   InpDrawBias          = true;      // Afficher le biais HTF
 input bool   InpVerbose           = true;      // Journal detaille (raisons d'acceptation / de rejet)
 input bool   InpWriteLogs         = true;      // CSV dans Common\Files
 input string InpFilePrefix        = "FVGLE";   // Prefixe des fichiers
+input string InpTestPrefix        = "BT_";     // Marqueur ajoute aux journaux DANS LE TESTEUR (jamais en direct)
 input bool   InpShadowOn          = true;      // Trades fictifs (mesure)
 input int    InpShadowBars        = 48;        // Horizon des trades fictifs (bougies LTF)
 input double InpShadowRR          = 2.0;       // Objectif des trades fictifs (R)
@@ -2017,6 +2018,16 @@ bool OnNewBar()
 
 //+------------------------------------------------------------------+
 //| Evenements / event handlers                                       |
+// Marqueur de testeur (regle maison, comme les EA V MODEL) : en testeur ou en
+// optimisation, les journaux du dossier COMMUN prennent le prefixe InpTestPrefix,
+// pour ne jamais se melanger aux journaux du direct.
+string PrefixeFichiers()
+  {
+   if(MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_OPTIMIZATION))
+      return InpTestPrefix + InpFilePrefix;
+   return InpFilePrefix;
+  }
+
 //+------------------------------------------------------------------+
 int OnInit()
   {
@@ -2065,9 +2076,9 @@ int OnInit()
    ArrayResize(g_pos, 0);
    g_lastLTF = 0;
    g_hash = ParamHash();
-   g_fileDec = InpFilePrefix + "_" + g_sym + "_decisions.csv";
-   g_fileSh = InpFilePrefix + "_" + g_sym + "_shadow.csv";
-   g_fileTr = InpFilePrefix + "_" + g_sym + "_trades.csv";
+   g_fileDec = PrefixeFichiers() + "_" + g_sym + "_decisions.csv";
+   g_fileSh = PrefixeFichiers() + "_" + g_sym + "_shadow.csv";
+   g_fileTr = PrefixeFichiers() + "_" + g_sym + "_trades.csv";
    RefreshServerOffset();
    LoadNews();
    g_trade.SetExpertMagicNumber(InpMagic);

@@ -75,7 +75,7 @@ enum ENUM_FX_CONFIRM
 //+------------------------------------------------------------------+
 input group "=== General ==="
 input bool   InpTradeEnabled      = false;     // Trading reel (false = SIGNAUX SEULEMENT)
-input ulong  InpMagic             = 20261180;  // Magic number
+input ulong  InpMagic             = 20261220;  // Magic number (unique : 20261180 est pris par VModelBTC_Cont)
 input string InpComment           = "FUNDBTC"; // Commentaire des ordres
 input ulong  InpDeviationPts      = 200;       // Deviation max a l'execution (en _Point broker)
 
@@ -127,6 +127,7 @@ input int    InpShadowRandomEvery = 4;         // Reference HASARD : 1 bougie su
 input group "=== Journaux ==="
 input bool   InpWriteLogs         = true;      // Ecrire les CSV (Common\Files)
 input string InpFilePrefix        = "FUNDBTC"; // Prefixe des fichiers
+input string InpTestPrefix        = "BT_";     // Marqueur ajoute aux journaux DANS LE TESTEUR (jamais en direct)
 input bool   InpVerbose           = true;      // Messages detailles dans le journal Experts
 
 //+------------------------------------------------------------------+
@@ -1059,12 +1060,22 @@ void Dashboard()
 
 //+------------------------------------------------------------------+
 //| Evenements                                                        |
+// Marqueur de testeur (regle maison, comme les EA V MODEL) : en testeur ou en
+// optimisation, les journaux du dossier COMMUN prennent le prefixe InpTestPrefix,
+// pour ne jamais se melanger aux journaux du direct.
+string PrefixeFichiers()
+  {
+   if(MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_OPTIMIZATION))
+      return InpTestPrefix + InpFilePrefix;
+   return InpFilePrefix;
+  }
+
 //+------------------------------------------------------------------+
 int OnInit()
   {
-   g_fileDec = InpFilePrefix + "_decisions.csv";
-   g_fileSh  = InpFilePrefix + "_shadow.csv";
-   g_fileTr  = InpFilePrefix + "_trades.csv";
+   g_fileDec = PrefixeFichiers() + "_decisions.csv";
+   g_fileSh  = PrefixeFichiers() + "_shadow.csv";
+   g_fileTr  = PrefixeFichiers() + "_trades.csv";
    g_hash    = ParamHash();
    g_setup.active = false;
    g_lastIdx = -1;

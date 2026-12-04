@@ -80,11 +80,16 @@ class TestEASource(unittest.TestCase):
 
     def test_isolated_from_other_robots(self):
         inp = ea_inputs(src())
-        self.assertEqual(inp["InpMagic"], "20261180")
+        self.assertEqual(inp["InpMagic"], "20261220")
         self.assertEqual(inp["InpFilePrefix"], '"FUNDBTC"')
-        for other in ("VModel22Hardened.mq5", "VModelBTC.mq5", "VModelGold.mq5"):
-            with open(os.path.join(ROOT, "MQL5", "Experts", "Queu", other), encoding="latin-1") as f:
-                self.assertNotIn("20261180", f.read())
+        # TOUS les EA du depot, pas une liste fixe : 20261180 etait deja pris par
+        # VModelBTC_Cont (ajoute ailleurs) et une liste fixe ne l'a pas vu.
+        for base, _, files in os.walk(os.path.join(ROOT, "MQL5", "Experts")):
+            for fn in files:
+                if fn.endswith(".mq5") and fn != "FundingExtremeBTC.mq5":
+                    with open(os.path.join(base, fn), encoding="latin-1") as f:
+                        other = re.search(r"^input\s+\w+\s+InpMagic\w*\s*=\s*(\d+)", f.read(), re.M)
+                    self.assertFalse(other and other.group(1) == inp["InpMagic"], "magic deja pris par " + fn)
 
     def test_preset_matches_inputs(self):
         inp = ea_inputs(src())
