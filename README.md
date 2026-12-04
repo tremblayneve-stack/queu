@@ -705,6 +705,7 @@ L'outil affiche les deux valeurs exactes à recopier.
 | `VModelBTC_M5.set` | BTCUSD **M5** | **V MODEL BTC** (EA `VModelBTC.mq5`). Retour au canal de régression M5, tous les FVG, distances en ATR M5, 24/7, magic 20261160 — voir [docs/MISSION_CLAUDE_CODE_VMODEL_BTC.md](docs/MISSION_CLAUDE_CODE_VMODEL_BTC.md) |
 | `VModelGold_M5.set` | XAUUSD **M5** | **V MODEL GOLD** (EA `VModelGold.mq5`). Même code que la version BTC : retour au canal M5, distances en ATR, 5 j / 7, fermeture 16:25 NY, magic 20261170 — voir [docs/MISSION_CLAUDE_CODE_VMODEL_GOLD.md](docs/MISSION_CLAUDE_CODE_VMODEL_GOLD.md) |
 | `FundingExtremeBTC_H1.set` | BTCUSD **H1** | **Funding extrême BTC** (EA `FundingExtremeBTC.mq5`). Contre-pied des déséquilibres de levier (funding Binance, z-score), confirmation EMA, stop ATR, magic 20261180 — voir [docs/MISSION_CLAUDE_CODE_FUNDING_BTC.md](docs/MISSION_CLAUDE_CODE_FUNDING_BTC.md) |
+| `FvgLiquidityEngine_NAS100_M5.set` | NAS100 **M5** | **FVG Liquidity Engine** (EA `FvgLiquidityEngine.mq5`). FVG M15 lus avec la liquidite (PDH/PDL, sessions, equal highs/lows, sweeps), order blocks et structure H1 ; score 0-100, 5 confluences, profils Conservateur / Agressif, NY 09:30-11:30, magic 20261210 — voir [docs/FvgLiquidityEngine.md](docs/FvgLiquidityEngine.md) et [docs/MISSION_CLAUDE_CODE_FVGLE.md](docs/MISSION_CLAUDE_CODE_FVGLE.md) |
 
 Les magic numbers des presets de régression sont distincts : les deux moteurs
 peuvent tourner **en parallèle** sur le même compte sans se marcher dessus.

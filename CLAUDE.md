@@ -24,6 +24,10 @@ Funding extreme BTC (`FundingExtremeBTC.mq5`, contre-pied des desequilibres de l
 suivre **`docs/MISSION_CLAUDE_CODE_FUNDING_BTC.md`** (fichier autonome). Logique identique a
 `tools/funding_sim.py` ; tests : `python -m pytest tools/tests/test_funding.py -q`.
 
+FVG Liquidity Engine NAS100 (`FvgLiquidityEngine.mq5`, FVG M15 + liquidite + structure H1, score 0-100, 5 confluences) :
+suivre **`docs/MISSION_CLAUDE_CODE_FVGLE.md`** (fichier autonome) ; analyse `tools/fvgle_analyze.py` ;
+tests : `python -m pytest tools/tests/test_fvgle.py -q`.
+
 Quant Markov Floor (`tools/markov_floor/`, Python, marches Polymarket BTC Up/Down 5 min, AUCUN ordre reel) :
 suivre **`docs/MISSION_CLAUDE_CODE_MARKOV_FLOOR.md`** (fichier autonome) ;
 tests : `python -m pytest tools/tests/test_markov_floor.py -q`.
