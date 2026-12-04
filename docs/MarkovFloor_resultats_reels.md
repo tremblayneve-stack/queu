@@ -355,7 +355,51 @@ de **2 secondes**, et elle vaut 52,50 %.
 
 ---
 
-## 11. Où sont les fichiers
+## 11. LE MODE PAPIER : propre, et non significatif
+
+120 minutes de cotations **réelles**, ordres simulés, aucun ordre envoyé.
+
+| | |
+|---|---|
+| fenêtres jouées | **12** |
+| entrées / couvertures | 12 / **22** |
+| résultat | **+132,12 $**, soit **+11,01 $** par fenêtre |
+| écart-type par fenêtre | 27,46 $ |
+| **IC 95 %** | **[−4,53 ; +26,55] $** |
+| fenêtres positives | 8 sur 12 (**66,7 %**), IC 95 % [40 % ; 93 %] |
+| pire recul | −16,87 $ |
+| erreurs, images perdues | **0 et 0** |
+
+**Zéro est dans l'intervalle. Ce résultat ne veut rien dire**, et je le présente
+comme tel : douze fenêtres, c'est deux heures. Il faudrait **49 fenêtres**
+(4,1 heures) pour conclure à cette moyenne-là — et comme la moyenne elle-même
+est une estimation sur douze tirages, ce nombre est lui aussi incertain.
+
+Pour remettre l'échelle en place : séparer **52,50 %** (ce que vaut l'avance
+réelle de 2 secondes) de **51,75 %** (le point mort) demande des **milliers** de
+fenêtres. Douze n'en approchent pas.
+
+### Ce que le mode papier a quand même établi
+
+1. **Le système fonctionne en direct.** Chaque fenêtre a trouvé son marché, donc
+   le slug est bon. Zéro erreur, zéro image de tableau de bord perdue après le
+   correctif du conflit d'écriture.
+2. **L'écart du carnet est confirmé par une seconde source.** Vu en direct par
+   la stratégie elle-même sur 82 observations : médiane **0,0100**, 90ᵉ centile
+   0,0400, pire 0,0900. Mon relevé indépendant donnait médiane 0,0100 et 75ᵉ
+   0,0200. Les deux mesures concordent.
+3. **Le plancher coûte cher, et on le voit à l'œil.** 22 couvertures pour 12
+   entrées. Un exemple du journal : entrée DOWN de 57 jetons à **20,05 $**,
+   suivie d'une couverture UP de 50 jetons à **36,61 $** — presque le double de
+   l'entrée, dépensé pour plafonner la perte. Et un autre : entrée UP à
+   20,03 $, puis trois couvertures DOWN totalisant **29,79 $**.
+4. **La calibration est indisponible** : trop peu de fenêtres terminées pour
+   calculer une log-loss. C'est la mesure qui déciderait, et elle demande des
+   jours, pas des heures.
+
+---
+
+## 12. Où sont les fichiers
 
 | | |
 |---|---|
