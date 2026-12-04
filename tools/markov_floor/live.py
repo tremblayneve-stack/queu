@@ -455,7 +455,20 @@ def paper(out, minutes=60, params=None, train_btc=None, port=8765, bankroll=1000
             tmp = os.path.join(out, "state.json.tmp")
             with open(tmp, "w") as f:
                 json.dump(_clean(state), f)
-            os.replace(tmp, os.path.join(out, "state.json"))
+            # Sous Windows, os.replace echoue si le serveur HTTP est en train de
+            # servir state.json a la page (PermissionError, WinError 5) : le mode
+            # papier s arretait donc des qu on REGARDAIT son tableau de bord. On
+            # reessaie brievement, puis on saute ce tic plutot que de mourir --
+            # le suivant ecrira une seconde plus tard.
+            for essai in range(5):
+                try:
+                    os.replace(tmp, os.path.join(out, "state.json"))
+                    break
+                except OSError:
+                    if essai == 4:
+                        log("  (image du tableau de bord sautee : fichier occupe)")
+                    else:
+                        time.sleep(0.05)
             time.sleep(1)
     finally:
         srv.shutdown()
