@@ -1,4 +1,4 @@
-<#
+﻿<#
   CRIBLAGE DE MASSE : un backtest de 4 mois par EA, reglages d ORIGINE.
 
   POURQUOI LES REGLAGES D ORIGINE, ET PAS OPTIMISES
@@ -110,10 +110,28 @@ ShutdownTerminal=1
     $fs = [System.IO.File]::Open($jlog, 'Open', 'Read', 'ReadWrite')
     try {
       if ($offset -lt $fs.Length) {
-        $fs.Seek($offset, 'Begin') | Out-Null
-        $buf = New-Object byte[] ($fs.Length - $offset)
-        $fs.Read($buf, 0, $buf.Length) | Out-Null
-        [System.IO.File]::WriteAllBytes($tranche, $buf)
+        # DEFAUT CORRIGE le 2026-12-04 : New-Object byte[] prend un Int32. Une
+        # passe qui ruine le compte fait tourner MT5 en "not enough money" a
+        # chaque tick et le journal a atteint 4,08 Go -- l allocation debordait
+        # et la batterie mourait apres la premiere cellule. On ne garde
+        # desormais que la FIN de la tranche : le solde final y est.
+        $taille  = $fs.Length - $offset
+        $plafond = 67108864L                      # 64 Mo
+        $debut   = $offset
+        if ($taille -gt $plafond) {
+          $debut  = $fs.Length - $plafond
+          if ($debut % 2 -ne 0) { $debut++ }      # l UTF-16 se lit par paires
+          $taille = $fs.Length - $debut
+        }
+        $fs.Seek($debut, 'Begin') | Out-Null
+        $buf = New-Object byte[] ([int]$taille)
+        $lu = 0
+        while ($lu -lt $buf.Length) {
+          $n = $fs.Read($buf, $lu, $buf.Length - $lu)
+          if ($n -le 0) { break }
+          $lu += $n
+        }
+        [System.IO.File]::WriteAllBytes($tranche, $buf[0..($lu - 1)])
       }
     } finally { $fs.Close() }
   }

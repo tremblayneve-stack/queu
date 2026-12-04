@@ -2162,7 +2162,112 @@ serait reproduire exactement l erreur deja payee huit fois dans ce registre.
 
 ---
 
-## 27. Ce qui reste a prouver
+## 27. LA SORTIE A LA BORDURE OPPOSEE : meilleure que l existante, sur une strategie perdante
+
+Demande de l utilisateur le 4 decembre 2026 : supprimer les modes de sortie
+incomprehensibles de CANAL_SCALP_GRID_V2, ne garder que la cloture a 100 % a la
+bordure opposee du canal, et poser un SL automatique par paliers en dollars
+bruts (300 $ -> 100 $, 400 $ -> 175 $, et ainsi de suite en respirant de plus
+en plus).
+
+### 27.1 Ce qui a ete ecrit, sans rien supprimer
+
+L utilisateur a demande explicitement de ne RIEN couper. Les 26 entrees de
+sortie existantes sont donc toutes restees : 7 lignes `if` ont recu une
+condition `!InpSortieSimple`, et deux blocs ont ete ajoutes. Verifie par
+comparaison avec la sauvegarde : **7 lignes modifiees, 0 ligne supprimee**.
+Les 16 points du code qui ferment une position ont ete recenses un par un :
+13 sont derriere l interrupteur, 1 est le plancher de perte conserve,
+2 sont les nouveaux.
+
+Nouvelles entrees : `InpSortieSimple`, `InpVerrouDeclUSD` (300),
+`InpVerrouPlancherUSD` (100), `InpVerrouPente` (0,75). Le verrou suit le
+SOMMET du net du panier et ne redescend jamais. Verifie par calcul :
+sommet 300 -> plancher 100, sommet 400 -> plancher 175, exactement les deux
+paliers demandes ; la respiration passe de 200 a 225 a 250 $.
+
+### 27.2 PROUVE : la nouvelle sortie bat l ancienne sur les DEUX fenetres
+
+BTCUSD M5, ticks reels (Model=4), depot 10 000 $, reglages reels de
+l utilisateur lus dans son graphique.
+
+| configuration | avril -> aout 2026 | aout -> decembre 2026 |
+|---|---|---|
+| lots fixes + sortie actuelle | +248 $ (PF 2,72 ; DD 4,1 %) | -2 273 $ (PF 0,18 ; DD 25,0 %) |
+| lots fixes + **bordure opposee** | **+1 455 $** (PF 2,24 ; DD 9,1 %) | **-1 948 $** (PF 0,64 ; DD 26,8 %) |
+
+La bordure opposee gagne **sur les deux fenetres** : 5,9 fois plus en periode
+favorable, et une perte moindre en periode defavorable (PF 0,64 contre 0,18).
+**Le classement transfere d une fenetre a l autre** -- ce que la section 25
+n avait justement jamais obtenu. C est un vrai progres de l EA.
+
+### 27.3 PROUVE QUE NON : l EA reste perdant, et sa configuration reelle est la pire
+
+| configuration | avril -> aout | aout -> decembre | somme |
+|---|---|---|---|
+| lots fixes + bordure opposee | +1 455 $ | -1 948 $ | **-493 $** |
+| lots fixes + sortie actuelle | +248 $ | -2 273 $ | **-2 025 $** |
+| **martingale x3 + sortie actuelle (CE QUI TOURNE EN DIRECT)** | +382 $ | **-5 964 $** (PF 0,27 ; **DD 61,1 %**) | **-5 582 $** |
+| martingale x3 + bordure opposee | **compte vide**, solde final -4,68 $ | non mesure | -- |
+
+Trois faits, mesures :
+
+1. **La sortie demandee ameliore un EA perdant ; elle ne le rend pas gagnant.**
+   Somme des deux fenetres : -493 $ au lieu de -2 025 $.
+2. **La configuration qui tourne en direct sur le compte ...399 a perdu
+   5 964 $ sur un compte de 10 000 $ entre aout et decembre 2026, avec un
+   recul de 61 %.** C est la pire des quatre configurations mesurees.
+3. **La martingale x3 est ce qui transforme une perte bornee en ruine.** Avec
+   la bordure opposee et le multiplicateur x3, le compte de 10 000 $ est vide
+   avant la fin d avril -> aout -- la fenetre ou la meme configuration en lots
+   fixes gagne 1 455 $. Le lot va de 0,01 au cran 1 a 14,58 au cran 6
+   (facteur 1 458) ; a grille pleine, 20,05 lots, le plancher de perte de
+   1 000 $ est atteint par 50 $ de mouvement du BTC.
+
+### 27.4 Pourquoi la martingale rend la tenue longue impossible
+
+Mesure du canal : largeur mediane **956 $** sur BTC M5 (periode 200,
+2,0 ecarts-types, 4 375 releves). Tenir jusqu a la bordure opposee demande donc
+d encaisser jusqu a 956 $ de mouvement. Le plancher de perte de l utilisateur
+vaut 1 000 $ par panier -- soit **2,6 fois le benefice total** de la version
+actuelle sur quatre mois. Dix planchers touches et un compte de 10 000 $ est
+vide.
+
+| cran | lot | cumul | -1 000 $ arrive apres |
+|---|---|---|---|
+| 4 | 1,08 | 1,42 | 704 $ de BTC |
+| 5 | 4,05 | 5,47 | 183 $ |
+| 6 | 14,58 | 20,05 | **50 $** |
+
+### 27.5 Deux defauts de mon outillage, corriges
+
+1. `tools/criblage.ps1` allouait `New-Object byte[] ($fs.Length - $offset)`,
+   donc un **Int32**. La passe qui ruine le compte fait tourner MT5 en
+   « not enough money » a chaque tick : le journal du testeur a atteint
+   **4,08 Go** et l allocation debordait, tuant la batterie apres la premiere
+   cellule. La lecture est desormais plafonnee a 64 Mo (la FIN de la tranche,
+   ou se trouve le solde final) et se fait en boucle.
+2. Un appel `MetaTrader5.initialize()` **relance le terminal Demo3**, ce qui
+   fait echouer le garde-fou de la batterie. Ne plus appeler l API Python
+   entre la preparation et le lancement d une passe.
+
+### 27.6 Ce que cela ajoute au registre
+
+- **PROUVE** : la cloture a 100 % a la bordure opposee bat la mecanique
+  existante sur deux fenetres independantes, en ticks reels.
+- **PROUVE** : le verrou par paliers donne exactement les valeurs demandees.
+- **PROUVE QUE NON** : aucune des quatre configurations n est rentable sur
+  aout -> decembre 2026.
+- **PROUVE QUE NON** : la martingale x3 associee a une tenue longue vide le
+  compte.
+- **NON PROUVE** : le verrou n a jamais pu s armer (il demande 300 $ de
+  profit, inatteignable a 0,06 lot) ; il reste a mesurer sur une taille de lot
+  qui le rend atteignable.
+- Rien n a ete installe sur le compte de l utilisateur : tout vit dans Demo3.
+
+---
+
+## 28. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
