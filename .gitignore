@@ -22,3 +22,7 @@ __pycache__/
 
 # Resultats de backtest : gros CSV, non versionnes (mission BTC section 8.2)
 resultats/**/*.csv
+
+# Fichier d etat du mode papier : il change chaque seconde pendant la session.
+resultats/**/state.json
+resultats/**/state.json.tmp
