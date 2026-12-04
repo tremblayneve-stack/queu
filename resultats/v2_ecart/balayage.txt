@@ -1,0 +1,34 @@
+BALAYAGE DE InpEcartMinAtr -- CANAL_SCALP_GRID_V2
+================================================================================================================
+  Un grid se juge sur le DRAWDOWN, pas sur le net. Et le but demande est
+  d atteindre le palier 6 le moins souvent possible.
+
+  ecart     entrees     net $      PF  DD eq. %    pire $   pal. 5   PAL. 6 palier max
+  0.25          181     -9995    0.20    100.12      -769       19        8          6
+  0.50          215     -5964    0.27     61.08      -627        9        3          6   <= tes reglages
+  0.75          161     -2187    0.52     36.04      -424        6        2          6
+  1.00          133     -3069    0.30     35.63      -122        4        0          5
+  1.50           95     -2034    0.16     22.16      -157        0        0          4
+  2.00           73      -888    0.23     10.90      -106        0        0          4
+  3.00           50      -188    0.60      3.99      -104        0        0          4
+  4.00           39      -434    0.30      4.43      -111        0        0          3
+
+  REPARTITION DES ENTREES PAR PALIER
+  ecart      pal.1   pal.2   pal.3   pal.4   pal.5   pal.6
+  0.25          48      22      37      47      19       8
+  0.50          77      33      54      39       9       3
+  0.75          76      20      35      22       6       2
+  1.00          49      20      40      20       4       0
+  1.50          50      16      20       9       0       0
+  2.00          47      10      11       5       0       0
+  3.00          34       9       6       1       0       0
+  4.00          27       8       4       0       0       0
+
+  COMMENT LIRE CE TABLEAU
+    Si « palier 6 » tombe a zero mais que le net s effondre, l ecart a
+    simplement empeche l EA de trader : ce n est pas une amelioration.
+    Si le drawdown baisse ET que le net tient, l effet est reel.
+    Et si la reponse ZIGZAGUE d une valeur a l autre au lieu de varier
+    regulierement, c est du bruit -- regle de la maison, section 21.3.
+
+  tableau ecrit dans C:\MT5_work\resultats\v2_ecart\balayage.csv

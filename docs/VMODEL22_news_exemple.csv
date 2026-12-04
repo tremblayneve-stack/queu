@@ -1,0 +1,10 @@
+# Annonces economiques pour V MODEL v2.2 (filtre InpNewsFilter).
+# A copier dans : Fichier -> Ouvrir le dossier de donnees commun -> Files -> VMODEL22_news.csv
+# Une ligne par annonce, HEURE DE NEW YORK : AAAA.MM.JJ HH:MM;impact(1-3);libelle
+# Lignes vides et lignes commencant par # ignorees. Le meme fichier sert en direct ET en testeur.
+#
+# EXEMPLES A VERIFIER avant usage (calendrier officiel : federalreserve.gov, bls.gov).
+# Les dates ci-dessous sont indicatives ; tenez ce fichier a jour vous-meme.
+2026.12.04 08:30;3;NFP (emploi US) - a verifier
+2026.12.09 14:00;3;FOMC decision - a verifier
+2026.12.09 14:30;3;FOMC conference de presse - a verifier

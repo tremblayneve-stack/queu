@@ -1,0 +1,30 @@
+========================================================================================================
+VERDICT : BTC, cassure 20 inversee -- 4865 entrees, reference 7339 entrees au hasard
+========================================================================================================
+
+  --- 1. PERMUTATION PROPRE A LA CELLULE (5000 tirages, melange heure par heure) ---
+    ecart brut +0.1048 R   p (unilaterale) = 0.00020
+    correction de Holm sur 21 tests independants : seuil 0.00238
+    -> SURVIT a la correction
+
+  --- 2. HORS-ECHANTILLON : la 2e moitie n a pas servi a la trouver ---
+    1re moitie : 2502 entrees  ecart +0.0667  IC [-0.0091 ; +0.1422]  p = 0.0428
+    2e moitie  : 2363 entrees  ecart +0.1461  IC [+0.0708 ; +0.2220]  p = 0.0002
+    La 2e moitie est le seul controle qu aucune correction ne remplace :
+    elle n a joue aucun role dans le choix de cette cellule.
+
+  --- 3. LE COUT, QUI DECIDE DE TOUT ---
+    signal : brut +0.1052 R -> net -0.1348 R   (le spread prend 0.2400 R, soit 24.0 % de 1 R)
+    hasard : brut -0.0014 R -> net -0.2322 R
+    ecart NET contre le hasard : +0.0968  IC [+0.0427 ; +0.1509]
+
+    Attention a ne pas se tromper de question : l ecart NET reste positif
+    parce que le hasard paie le MEME spread. Mais le niveau net absolu du
+    signal est -0.1348 R : en jouant ce signal tel quel on PERD de l argent,
+    meme en faisant mieux que le hasard.
+
+  --- 4. CE QUE LE COUT IMPLIQUE ---
+    1 R vaut 93.0 $ de mediane ; le spread vaut 16.9 $, soit 18.2 % de 1 R.
+    Pour que le spread tombe a 5 % de 1 R il faudrait un stop de 339 $,
+    soit 3.6 fois plus large -- ce qui se fait en montant en timeframe,
+    pas en elargissant le stop sur du M5 (le signal serait alors noye).

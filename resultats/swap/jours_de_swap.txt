@@ -1,0 +1,18 @@
+2024.03.04 00:00:00   SWAPJ === quels jours le swap est-il facture ? ===
+2024.03.04 00:00:00   SWAPJ symbole=BTCUSD  lot=0.01  swap_long=-20.0000  swap_court=0.0000  mode=5  triple=5
+2024.03.04 00:00:00   SWAPJ ouverture le lundi 2024.03.04 00:00
+2024.03.05 00:00:00   SWAPJ mardi     2024.03.05  swap cumule    -0.3700  charge du jour    -0.3700
+2024.03.06 00:00:00   SWAPJ mercredi  2024.03.06  swap cumule    -0.7200  charge du jour    -0.3500
+2024.03.07 00:00:00   SWAPJ jeudi     2024.03.07  swap cumule    -1.0900  charge du jour    -0.3700
+2024.03.08 00:00:00   SWAPJ vendredi  2024.03.08  swap cumule    -1.4600  charge du jour    -0.3700
+2024.03.09 02:00:00   SWAPJ samedi    2024.03.09  swap cumule    -2.6000  charge du jour    -1.1400
+2024.03.10 00:00:00   SWAPJ dimanche  2024.03.10  swap cumule    -2.6000  charge du jour     0.0000
+2024.03.11 00:00:00   SWAPJ lundi     2024.03.11  swap cumule    -2.6000  charge du jour     0.0000
+2024.03.12 00:00:00   SWAPJ mardi     2024.03.12  swap cumule    -3.0000  charge du jour    -0.4000
+2024.03.13 00:00:00   SWAPJ mercredi  2024.03.13  swap cumule    -3.3900  charge du jour    -0.3900
+2024.03.14 00:00:00   SWAPJ jeudi     2024.03.14  swap cumule    -3.8000  charge du jour    -0.4100
+2024.03.15 00:00:00   SWAPJ vendredi  2024.03.15  swap cumule    -4.1900  charge du jour    -0.3900
+2024.03.16 02:00:00   SWAPJ samedi    2024.03.16  swap cumule    -5.3200  charge du jour    -1.1300
+2024.03.17 00:00:00   SWAPJ dimanche  2024.03.17  swap cumule    -5.3200  charge du jour     0.0000
+2024.03.18 00:00:00   SWAPJ lundi     2024.03.18  swap cumule    -5.3200  charge du jour     0.0000
+2024.03.18 23:59:59   SWAPJ === fin ===

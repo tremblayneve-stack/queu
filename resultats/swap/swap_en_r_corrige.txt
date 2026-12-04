@@ -1,0 +1,31 @@
+LE SWAP EN R -- parametres lus sur le serveur, pas estimes
+Sortie TP 2,2R / 24b. Entrees au hasard, equilibrees achat/vente.
+==========================================================================================================================
+
+  BTC   long -34.9718 $/nuit/lot, court +0.0000 $/nuit/lot, triple le vendredi
+    UT          n   duree h     nuits  swap R long swap R court swap R moyen     spread R
+    M5       2446       0.5      0.02      -0.0086      +0.0000      -0.0036       0.2306
+    M15      2444       1.9      0.12      -0.0177      +0.0000      -0.0087       0.1144
+    M30      2440       3.7      0.18      -0.0176      +0.0000      -0.0085       0.0757
+    H1       1824       7.4      0.25      -0.0174      +0.0000      -0.0087       0.0493
+    H4        895      25.1      0.69      -0.0263      +0.0000      -0.0133       0.0218
+
+  NAS100   long -5.7591 $/nuit/lot, court +1.1322 $/nuit/lot, triple le vendredi
+    UT          n   duree h     nuits  swap R long swap R court swap R moyen     spread R
+    M5       2507       0.9      0.05      -0.0120      +0.0024      -0.0053       0.0875
+    M15      2503       3.2      0.18      -0.0187      +0.0037      -0.0074       0.0478
+    M30      2498       5.4      0.24      -0.0171      +0.0034      -0.0071       0.0324
+    H1       2486       8.9      0.32      -0.0153      +0.0030      -0.0069       0.0220
+    H4        631      27.7      0.96      -0.0239      +0.0047      -0.0091       0.0108
+
+  GOLD   long -66.4300 $/nuit/lot, court +29.6100 $/nuit/lot, triple le mercredi
+    UT          n   duree h     nuits  swap R long swap R court swap R moyen     spread R
+    M5       2512       0.7      0.04      -0.0069      +0.0031      -0.0020       0.0733
+    M15      2508       3.2      0.18      -0.0148      +0.0066      -0.0039       0.0399
+    M30      2502       5.5      0.28      -0.0144      +0.0064      -0.0035       0.0275
+    H1       2491       9.0      0.39      -0.0137      +0.0061      -0.0032       0.0188
+    H4        633      29.7      1.13      -0.0199      +0.0089      -0.0053       0.0092
+
+  Signe : negatif = paye. « swap R moyen » suppose moitie achats,
+  moitie ventes, ce qui est le cas de la reference au hasard.
+  « spread R » est rappele pour comparaison : c est le coût deja connu.

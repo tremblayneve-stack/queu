@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quant Markov Floor</title>
+<!--
+  GABARIT DU TABLEAU DE BORD.
+
+  report.write_html() remplace le marqueur /*__DATA__*/null par le JSON du
+  backtest et ecrit un fichier autonome. live.py, lui, COPIE ce gabarit tel
+  quel et ecrit state.json a cote : le marqueur reste donc null, et la page
+  doit alors interroger state.json chaque seconde. Les deux cas sont geres
+  ci-dessous.
+
+  Aucune dependance externe : la page doit s ouvrir hors ligne, par
+  double-clic, et en mode papier derriere http://127.0.0.1:<port>/.
+
+  Ce fichier a disparu une premiere fois du depot parce que .gitignore
+  contenait *.html (pour ecarter les rapports du testeur MetaTrader). Une
+  exception a ete ajoutee ; ne pas la retirer.
+-->
+<style>
+  :root{
+    --fond:#f6f7f9; --carte:#fff; --bord:#dfe3e8; --texte:#1b1f24; --faible:#6b7280;
+    --accent:#2563eb; --bon:#15803d; --mauvais:#b91c1c; --neutre:#9ca3af;
+    --grille:#e8ebef;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --fond:#14171c; --carte:#1c2026; --bord:#2b313a; --texte:#e8eaed; --faible:#9aa3ad;
+      --accent:#5b8cf7; --bon:#4ade80; --mauvais:#f87171; --neutre:#6b7280;
+      --grille:#262c34;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fond);color:var(--texte);
+       font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .enveloppe{max-width:1180px;margin:0 auto;padding:24px 20px 64px}
+  h1{font-size:21px;margin:0 0 2px;font-weight:600;letter-spacing:-.01em}
+  h2{font-size:15px;margin:0 0 12px;font-weight:600}
+  .sous{color:var(--faible);margin:0 0 20px;font-size:13px}
+  .etiq{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;
+        font-weight:600;letter-spacing:.04em;background:var(--accent);color:#fff;vertical-align:3px}
+  .carte{background:var(--carte);border:1px solid var(--bord);border-radius:8px;
+         padding:16px 18px;margin-bottom:16px}
+  .verdict{border-left:3px solid var(--accent)}
+  .verdict.bon{border-left-color:var(--bon)} .verdict.mauvais{border-left-color:var(--mauvais)}
+  .verdict p{margin:6px 0 0;font-size:13px;color:var(--faible)}
+  .verdict strong{color:var(--texte)}
+  .tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:1px;
+          background:var(--bord);border:1px solid var(--bord);border-radius:8px;overflow:hidden}
+  .tuile{background:var(--carte);padding:12px 14px}
+  .tuile .t{font-size:11px;color:var(--faible);text-transform:uppercase;letter-spacing:.05em}
+  .tuile .v{font-size:19px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums}
+  .tuile .n{font-size:11px;color:var(--faible);margin-top:1px;font-variant-numeric:tabular-nums}
+  .bon{color:var(--bon)} .mauvais{color:var(--mauvais)} .faible{color:var(--faible)}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--grille);font-size:13px}
+  th:first-child,td:first-child{text-align:left}
+  thead th{color:var(--faible);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  tbody tr:last-child td{border-bottom:none}
+  .deux{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:860px){.deux{grid-template-columns:1fr}}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .axe{stroke:var(--bord);stroke-width:1}
+  .legende{font-size:10px;fill:var(--faible)}
+  .rejeu label{display:block;font-size:11px;color:var(--faible);margin-bottom:4px;
+               text-transform:uppercase;letter-spacing:.05em}
+  .rejeu input[type=range]{width:100%;accent-color:var(--accent)}
+  .lignes{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:12px}
+  .lignes div{font-size:12px}
+  .lignes b{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .actes{margin-top:10px;font-size:12px}
+  .actes span{display:inline-block;margin:2px 6px 2px 0;padding:2px 7px;border-radius:4px;
+              border:1px solid var(--bord);background:var(--fond)}
+  .vide{color:var(--faible);font-style:italic}
+  code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+       background:var(--fond);border:1px solid var(--bord);border-radius:3px;padding:1px 5px}
+  .pied{color:var(--faible);font-size:12px;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="enveloppe" id="racine">
+  <p class="sous" id="attente">Chargement…</p>
+</div>
+
+<script>
+var DONNEES = /*__DATA__*/null;
+
+/* ---------- petites aides ---------- */
+function n(x, d){ if(x===null||x===undefined||(typeof x==='number'&&!isFinite(x))) return '—';
+  return (typeof x==='number') ? x.toFixed(d===undefined?2:d) : String(x); }
+function argent(x, d){ if(x===null||x===undefined||!isFinite(x)) return '—';
+  return (x<0?'−':'+') + '$' + Math.abs(x).toFixed(d===undefined?2:d); }
+function pct(x, d){ return (x===null||x===undefined||!isFinite(x)) ? '—' : (100*x).toFixed(d===undefined?1:d)+' %'; }
+function cls(x){ return x===null||x===undefined||!isFinite(x) ? 'faible' : (x>0?'bon':(x<0?'mauvais':'faible')); }
+function el(h){ var d=document.createElement('div'); d.innerHTML=h.trim(); return d.firstChild; }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+  return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+
+/* ---------- courbes ---------- */
+function courbe(serie, h, couleur, zero){
+  h = h || 150;
+  if(!serie || serie.length < 2) return '<p class="vide">pas assez de points</p>';
+  var L=42, R=8, T=8, B=20, W=900, iw=W-L-R, ih=h-T-B;
+  var mn=Math.min.apply(null,serie), mx=Math.max.apply(null,serie);
+  if(zero){ mn=Math.min(mn,0); mx=Math.max(mx,0); }
+  if(mx===mn){ mx=mn+1; }
+  var x=function(i){ return L + iw*i/(serie.length-1); };
+  var y=function(v){ return T + ih*(1-(v-mn)/(mx-mn)); };
+  var d=serie.map(function(v,i){ return (i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1); }).join(' ');
+  var s='<svg viewBox="0 0 '+W+' '+h+'" role="img">';
+  [0,.5,1].forEach(function(f){
+    var v=mn+(mx-mn)*f, yy=y(v);
+    s+='<line x1="'+L+'" y1="'+yy.toFixed(1)+'" x2="'+(W-R)+'" y2="'+yy.toFixed(1)+'" class="axe"/>';
+    s+='<text class="legende" x="'+(L-6)+'" y="'+(yy+3).toFixed(1)+'" text-anchor="end">'+v.toFixed(0)+'</text>';
+  });
+  if(zero && mn<0 && mx>0){
+    s+='<line x1="'+L+'" y1="'+y(0).toFixed(1)+'" x2="'+(W-R)+'" y2="'+y(0).toFixed(1)+'" stroke="var(--neutre)" stroke-dasharray="3 3"/>';
+  }
+  s+='<path d="'+d+'" fill="none" stroke="'+(couleur||'var(--accent)')+'" stroke-width="1.8"/>';
+  s+='<text class="legende" x="'+L+'" y="'+(h-5)+'">1</text>';
+  s+='<text class="legende" x="'+(W-R)+'" y="'+(h-5)+'" text-anchor="end">'+serie.length+'</text>';
+  return s+'</svg>';
+}
+
+function histogramme(vals, h){
+  h = h || 140;
+  if(!vals || !vals.length) return '<p class="vide">aucune fenetre tradee</p>';
+  var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+  if(mx===mn){ mn-=1; mx+=1; }
+  var nb=24, seaux=new Array(nb).fill(0);
+  vals.forEach(function(v){ seaux[Math.min(nb-1, Math.floor((v-mn)/(mx-mn)*nb))]++; });
+  var top=Math.max.apply(null,seaux);
+  var L=42,R=8,T=8,B=22,W=900,iw=W-L-R,ih=h-T-B, bw=iw/nb;
+  var s='<svg viewBox="0 0 '+W+' '+h+'" role="img">';
+  s+='<line x1="'+L+'" y1="'+(T+ih)+'" x2="'+(W-R)+'" y2="'+(T+ih)+'" class="axe"/>';
+  seaux.forEach(function(c,i){
+    if(!c) return;
+    var bh=ih*c/top, centre=mn+(mx-mn)*(i+0.5)/nb;
+    s+='<rect x="'+(L+i*bw+0.6).toFixed(1)+'" y="'+(T+ih-bh).toFixed(1)+'" width="'+(bw-1.2).toFixed(1)+
+       '" height="'+bh.toFixed(1)+'" fill="'+(centre<0?'var(--mauvais)':'var(--bon)')+'" opacity=".78"/>';
+  });
+  if(mn<0&&mx>0){ var x0=L+iw*(0-mn)/(mx-mn);
+    s+='<line x1="'+x0.toFixed(1)+'" y1="'+T+'" x2="'+x0.toFixed(1)+'" y2="'+(T+ih)+'" stroke="var(--neutre)" stroke-dasharray="3 3"/>'; }
+  s+='<text class="legende" x="'+L+'" y="'+(h-6)+'">'+mn.toFixed(1)+'</text>';
+  s+='<text class="legende" x="'+(W-R)+'" y="'+(h-6)+'" text-anchor="end">'+mx.toFixed(1)+'</text>';
+  s+='<text class="legende" x="'+(L-6)+'" y="'+(T+8)+'" text-anchor="end">'+top+'</text>';
+  return s+'</svg>';
+}
+
+/* diagramme de fiabilite : predit contre observe */
+function fiabilite(cal){
+  var noms=[['markov','var(--accent)'],['gauss','var(--neutre)'],['marche','var(--mauvais)']];
+  var W=420,H=300,L=46,R=10,T=10,B=34,iw=W-L-R,ih=H-T-B;
+  var X=function(p){ return L+iw*p; }, Y=function(p){ return T+ih*(1-p); };
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img">';
+  s+='<rect x="'+L+'" y="'+T+'" width="'+iw+'" height="'+ih+'" fill="none" class="axe"/>';
+  s+='<line x1="'+X(0)+'" y1="'+Y(0)+'" x2="'+X(1)+'" y2="'+Y(1)+'" stroke="var(--neutre)" stroke-dasharray="4 4"/>';
+  [0,.5,1].forEach(function(v){
+    s+='<text class="legende" x="'+(L-6)+'" y="'+(Y(v)+3)+'" text-anchor="end">'+v.toFixed(1)+'</text>';
+    s+='<text class="legende" x="'+X(v)+'" y="'+(H-18)+'" text-anchor="middle">'+v.toFixed(1)+'</text>';
+  });
+  noms.forEach(function(p){
+    var r=cal && cal[p[0]] && cal[p[0]].rel;
+    if(!r || !r.length) return;
+    var d=r.map(function(b,i){ return (i?'L':'M')+X(b[0]).toFixed(1)+' '+Y(b[1]).toFixed(1); }).join(' ');
+    s+='<path d="'+d+'" fill="none" stroke="'+p[1]+'" stroke-width="1.6"/>';
+    r.forEach(function(b){ s+='<circle cx="'+X(b[0]).toFixed(1)+'" cy="'+Y(b[1]).toFixed(1)+'" r="2.4" fill="'+p[1]+'"/>'; });
+  });
+  s+='<text class="legende" x="'+L+'" y="'+(H-4)+'">probabilite predite  →</text>';
+  s+='<text class="legende" x="'+(W-R)+'" y="'+(T+10)+'" text-anchor="end">frequence observee ↑</text>';
+  return s+'</svg>';
+}
+
+/* matrice de transition */
+function matrice(m){
+  if(!m || !m.P || !m.P.length) return '<p class="vide">matrice indisponible</p>';
+  var P=m.P, k=P.length, cell=Math.max(9, Math.min(22, Math.floor(520/k)));
+  var W=k*cell+70, H=k*cell+46;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img">';
+  for(var i=0;i<k;i++){
+    var som=P[i].reduce(function(a,b){return a+b;},0) || 1;
+    for(var j=0;j<k;j++){
+      var v=P[i][j]/som, o=Math.min(1, Math.pow(v,0.45));
+      s+='<rect x="'+(60+j*cell)+'" y="'+(10+i*cell)+'" width="'+(cell-1)+'" height="'+(cell-1)+
+         '" fill="var(--accent)" opacity="'+o.toFixed(3)+'"/>';
+    }
+    if(m.n_obs) s+='<text class="legende" x="54" y="'+(10+i*cell+cell*0.72)+'" text-anchor="end">'+
+      (m.first_up!==undefined && i===m.first_up ? '▸' : '')+(m.n_obs[i]!==undefined?m.n_obs[i]:'')+'</text>';
+  }
+  s+='<text class="legende" x="60" y="'+(H-6)+'">tranche d arrivee  →   (lignes : tranche de depart, chiffre = observations)</text>';
+  return s+'</svg>';
+}
+
+/* ---------- blocs ---------- */
+function tuiles(s, so){
+  if(!s) return '';
+  var ci = s.ci || [null,null];
+  var h = '<div class="tuiles">';
+  h += '<div class="tuile"><div class="t">Fenetres</div><div class="v">'+n(s.windows,0)+
+       '</div><div class="n">'+n(s.traded,0)+' tradees</div></div>';
+  h += '<div class="tuile"><div class="t">Par fenetre</div><div class="v '+cls(s.pnl_mean)+'">'+argent(s.pnl_mean)+
+       '</div><div class="n">IC 95 % '+argent(ci[0])+' … '+argent(ci[1])+'</div></div>';
+  h += '<div class="tuile"><div class="t">Total</div><div class="v '+cls(s.pnl_total)+'">'+argent(s.pnl_total)+
+       '</div><div class="n">retour sur mise '+pct(s.roi)+'</div></div>';
+  h += '<div class="tuile"><div class="t">Ecart-type</div><div class="v">'+n(s.sd)+
+       '</div><div class="n">pire fenetre '+argent(s.worst_window)+'</div></div>';
+  h += '<div class="tuile"><div class="t">Perte maximale</div><div class="v mauvais">'+argent(s.max_dd)+
+       '</div><div class="n">reussite '+pct(s.hit)+'</div></div>';
+  h += '<div class="tuile"><div class="t">Entrees / couvertures</div><div class="v">'+n(s.entries,0)+' / '+n(s.hedges,0)+
+       '</div><div class="n">bankroll '+n(s.bankroll_start,0)+' → '+n(s.bankroll_end,0)+'</div></div>';
+  if(so){
+    h += '<div class="tuile"><div class="t">Sans plancher</div><div class="v '+cls(so.pnl_mean)+'">'+argent(so.pnl_mean)+
+         '</div><div class="n">ecart-type '+n(so.sd)+'</div></div>';
+  }
+  if(s.n_required!==null && s.n_required!==undefined && isFinite(s.n_required)){
+    h += '<div class="tuile"><div class="t">Fenetres necessaires</div><div class="v">'+n(s.n_required,0)+
+         '</div><div class="n">pour conclure</div></div>';
+  }
+  return h+'</div>';
+}
+
+/* La lecture numero un de la mission : le modele bat-il le PRIX DU MARCHE ? */
+function verdict(s){
+  var c = s && s.calibration;
+  if(!c || !c.markov || !c.marche) return '';
+  var lm = c.markov.logloss, lmk = c.marche.logloss, lg = c.gauss ? c.gauss.logloss : null;
+  var mieux = (lm!==null && lmk!==null && isFinite(lm) && isFinite(lmk)) ? (lm < lmk) : null;
+  var etat = mieux===null ? '' : (mieux ? 'bon' : 'mauvais');
+  var titre = mieux===null ? 'Calibration indisponible'
+            : (mieux ? 'Le modele predit MIEUX que le prix du marche'
+                     : 'Le marche predit MIEUX que le modele');
+  var h = '<div class="carte verdict '+etat+'"><h2>'+titre+'</h2>';
+  h += '<p>Log-loss (plus petite = meilleure prevision) : <strong>modele de Markov '+n(lm,4)+
+       '</strong> contre <strong>prix du marche '+n(lmk,4)+'</strong>'+
+       (lg!==null ? ', modele gaussien de reference '+n(lg,4) : '')+'.</p>';
+  h += '<p>'+(mieux===false
+        ? 'Dans ce cas il n y a <strong>pas d avantage</strong>, quoi que disent les autres chiffres : un bon modele ne suffit pas, il faut prevoir mieux que le prix.'
+        : 'Condition necessaire remplie. Elle ne suffit pas : il faut encore que l esperance par fenetre soit positive <strong>avec son intervalle de confiance au-dessus de zero</strong>, frais compris.')+'</p>';
+  return h+'</div>';
+}
+
+function tableauCalib(s){
+  var c = s && s.calibration; if(!c) return '';
+  var h = '<table><thead><tr><th>Prevision</th><th>Log-loss</th><th>Brier</th><th>Tranches</th></tr></thead><tbody>';
+  [['markov','Modele de Markov'],['gauss','Modele gaussien'],['marche','Prix du marche']].forEach(function(p){
+    var x=c[p[0]]; if(!x) return;
+    h += '<tr><td>'+p[1]+'</td><td>'+n(x.logloss,4)+'</td><td>'+n(x.brier,4)+'</td><td>'+
+         (x.rel? x.rel.length : '—')+'</td></tr>';
+  });
+  return h+'</tbody></table>';
+}
+
+function tableauParams(p){
+  if(!p) return '';
+  var cles = Object.keys(p).sort();
+  var h = '<table><thead><tr><th>Reglage</th><th>Valeur</th><th>Reglage</th><th>Valeur</th></tr></thead><tbody>';
+  for(var i=0;i<cles.length;i+=2){
+    h += '<tr><td><code>'+esc(cles[i])+'</code></td><td>'+esc(String(p[cles[i]]))+'</td>';
+    h += cles[i+1] ? '<td><code>'+esc(cles[i+1])+'</code></td><td>'+esc(String(p[cles[i+1]]))+'</td></tr>'
+                   : '<td></td><td></td></tr>';
+  }
+  return h+'</tbody></table>';
+}
+
+/* ---------- rejeu d une fenetre ---------- */
+var REJEU = {ex:0, k:0};
+
+function blocRejeu(d){
+  var ex = d.examples && d.examples[REJEU.ex];
+  if(!ex || !ex.series || !ex.series.length)
+    return '<div class="carte"><h2>Rejeu d une fenetre</h2><p class="vide">aucune fenetre enregistree</p></div>';
+  if(REJEU.k > ex.series.length-1) REJEU.k = ex.series.length-1;
+  var s = ex.series[REJEU.k];
+  var h = '<div class="carte rejeu"><h2>Rejeu d une fenetre — pas a pas</h2>';
+  if(d.examples.length>1){
+    h += '<label for="selex">Fenetre ('+(REJEU.ex+1)+' sur '+d.examples.length+
+         ') — reference $'+n(ex.ref)+', issue '+(ex.up?'<span class="bon">Up</span>':'<span class="mauvais">Down</span>')+
+         ', resultat <span class="'+cls(ex.pnl)+'">'+argent(ex.pnl)+'</span></label>';
+    h += '<input id="selex" type="range" min="0" max="'+(d.examples.length-1)+'" value="'+REJEU.ex+'">';
+  } else {
+    h += '<p class="sous" style="margin:0 0 10px">reference $'+n(ex.ref)+', issue '+(ex.up?'Up':'Down')+
+         ', resultat '+argent(ex.pnl)+'</p>';
+  }
+  h += '<label for="selk" style="margin-top:10px">Pas '+s.k+' — t+'+n(s.t,0)+' s</label>';
+  h += '<input id="selk" type="range" min="0" max="'+(ex.series.length-1)+'" value="'+REJEU.k+'">';
+  h += '<div class="lignes">';
+  h += '<div class="faible">Prix BTC<b class="'+'">$'+n(s.price)+'</b></div>';
+  h += '<div class="faible">Distance (ecarts-types)<b>'+n(s.d,2)+'</b></div>';
+  h += '<div class="faible">p Up — Markov<b class="bon">'+pct(s.p)+'</b></div>';
+  h += '<div class="faible">p Up — gaussien<b>'+pct(s.pg)+'</b></div>';
+  h += '<div class="faible">p Up — marche<b class="mauvais">'+pct(s.pmkt)+'</b></div>';
+  h += '<div class="faible">Achat Up / Down<b>'+n(s.ask_up)+' / '+n(s.ask_dn)+'</b></div>';
+  h += '<div class="faible">Perte au pire<b class="mauvais">'+argent(-Math.abs(s.worst||0))+'</b></div>';
+  h += '<div class="faible">Plafond L_max<b>'+(s.lmax===null||s.lmax===undefined?'aucun':argent(-Math.abs(s.lmax)))+'</b></div>';
+  h += '</div>';
+  h += '<div class="actes">'+(s.acts && s.acts.length
+        ? s.acts.map(function(a){ return '<span>'+esc(a.type||'?')+' '+esc(String(a.side||'').toUpperCase())+
+            ' · '+n(a.qty,0)+' jetons · '+argent(-Math.abs(a.cost||0))+'</span>'; }).join('')
+        : '<span class="vide">aucun ordre a ce pas</span>')+'</div>';
+  if(s.dist && s.dist.length){
+    h += '<div style="margin-top:14px"><div class="t legende">Loi de la tranche finale, vue de ce pas</div>'+
+         histogrammeLoi(s.dist, d.matrix)+'</div>';
+  }
+  return h+'</div>';
+}
+
+function histogrammeLoi(dist, m){
+  var k=dist.length, W=900, H=110, L=10, B=18, bw=(W-2*L)/k;
+  var top=Math.max.apply(null,dist)||1;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img">';
+  dist.forEach(function(v,i){
+    var bh=(H-B)*v/top;
+    var up = (m && m.first_up!==undefined) ? (i>=m.first_up) : null;
+    s+='<rect x="'+(L+i*bw+0.8).toFixed(1)+'" y="'+(H-B-bh).toFixed(1)+'" width="'+(bw-1.6).toFixed(1)+
+       '" height="'+bh.toFixed(1)+'" fill="'+(up===null?'var(--accent)':(up?'var(--bon)':'var(--mauvais)'))+'" opacity=".8"/>';
+  });
+  s+='<text class="legende" x="'+L+'" y="'+(H-5)+'">tranches « Down »</text>';
+  s+='<text class="legende" x="'+(W-L)+'" y="'+(H-5)+'" text-anchor="end">tranches « Up »</text>';
+  return s+'</svg>';
+}
+
+/* ---------- rendu ---------- */
+function rendre(d){
+  var r = document.getElementById('racine');
+  if(!d){ r.innerHTML = '<p class="sous">Aucune donnee. En mode papier, la page lit <code>state.json</code> '+
+    'a cote d elle : lance <code>markov_floor_run.py paper</code> et ouvre '+
+    '<code>http://127.0.0.1:8765/dashboard.html</code>.</p>'; return; }
+  var s = d.summary, so = d.summary_off;
+  var h = '';
+  h += '<h1>'+esc(d.title||'Quant Markov Floor')+' <span class="etiq">'+esc(d.mode||'')+'</span></h1>';
+  h += '<p class="sous">'+esc(d.scenario||'')+(d.mode==='PAPIER'?' — mise a jour chaque seconde':'')+'</p>';
+  h += verdict(s);
+  h += tuiles(s, so);
+  h += '<div class="carte"><h2>Courbe de resultat cumule</h2>'+courbe(s&&s.curve, 170, 'var(--accent)', true)+'</div>';
+  h += '<div class="deux">';
+  h += '<div class="carte"><h2>Calibration</h2>'+tableauCalib(s)+
+       '<div style="margin-top:12px">'+fiabilite(s&&s.calibration)+'</div>'+
+       '<p class="sous" style="margin:8px 0 0">Bleu : Markov. Gris : gaussien. Rouge : prix du marche. '+
+       'La diagonale est la calibration parfaite.</p></div>';
+  h += '<div class="carte"><h2>Resultat par fenetre tradee</h2>'+histogramme(s&&s.pnl_hist, 170)+'</div>';
+  h += '</div>';
+  h += '<div class="carte"><h2>Matrice de transition de Markov</h2>'+matrice(d.matrix)+
+       (d.matrix&&d.matrix.alpha!==undefined?'<p class="sous" style="margin:8px 0 0">Poids de l a priori gaussien : '+
+         n(d.matrix.alpha,1)+' transitions fictives par tranche.</p>':'')+'</div>';
+  h += blocRejeu(d);
+  h += '<div class="carte"><h2>Reglages de la passe</h2>'+tableauParams(d.params)+'</div>';
+  h += '<p class="pied">Rappel de lecture : un resultat dont l intervalle de confiance contient zero '+
+       'n est pas un resultat. Le plancher de reglement reduit le risque mais ne cree pas d avantage : '+
+       'dans un marche efficace il aggrave la perte, car chaque couverture repaie l ecart et les frais.</p>';
+  r.innerHTML = h;
+
+  var a = document.getElementById('selex');
+  if(a) a.oninput = function(){ REJEU.ex = +this.value; REJEU.k = 0; rendre(d); };
+  var b = document.getElementById('selk');
+  if(b) b.oninput = function(){ REJEU.k = +this.value; rendre(d); };
+}
+
+/* Donnees integrees (backtest) ou state.json interroge (mode papier). */
+if(DONNEES){
+  rendre(DONNEES);
+} else {
+  var dernier = null;
+  var tic = function(){
+    fetch('state.json', {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if(j){ var sig = JSON.stringify(j).length + '|' + (j.summary ? j.summary.windows : 0);
+               if(sig !== dernier){ dernier = sig; rendre(j); } }
+        else if(!dernier){ rendre(null); }
+      })
+      .catch(function(){ if(!dernier) rendre(null); });
+  };
+  tic();
+  setInterval(tic, 1000);
+}
+</script>
+</body>
+</html>

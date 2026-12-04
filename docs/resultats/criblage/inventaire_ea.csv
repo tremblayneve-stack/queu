@@ -1,0 +1,152 @@
+fichier;chemin;lignes;n_inputs;copies;symboles;timeframes;version;description;a_ontester;peut_trader;est_ea;est_indicateur;est_script;hash
+APEX_Donchian_v1.mq5;C:\MT5_Demo2\MQL5\Experts\APEX_Donchian_v1.mq5;732;40;2;;H4;1.00;Cassure Donchian filtree par regime, sortie asymetrique, risque fracti;False;True;True;False;False;b9c03c4dca43
+APFG_Aggressive.mq5;C:\MT5_Demo7\MQL5\Experts\APFG_Aggressive.mq5;840;57;6;USD;H1,M5;1.00;Adaptive Pivot Fan Grid - aggressive gold profile.;True;True;True;False;False;526a1f457d4d
+APFG_BTC.mq5;C:\MT5_Demo4\MQL5\Experts\APFG_BTC.mq5;994;71;1;USD;H1,M1,M10,M15,M2,M3;1.00;APFG adapted for BTCUSD: percent-based basket targets,;True;True;True;False;False;2ca5ed0790c4
+APFG_BTC.mq5;C:\MT5_Demo7\MQL5\Experts\APFG_BTC.mq5;832;58;6;USD;H1,M5;1.00;APFG adapted for BTCUSD: percent-based basket targets,;True;True;True;False;False;449306f8d57d
+APFG_NAS.mq5;C:\MT5_Demo7\MQL5\Experts\APFG_NAS.mq5;838;58;6;USD;H1,M5;1.00;APFG adapted for NAS100/NAS100ft: ATR-scaled distances;True;True;True;False;False;76344531d979
+ATR_DUMP.mq5;C:\MT5_Demo12\MQL5\Scripts\ATR_DUMP.mq5;59;3;1;BTCUSD;M1;;;False;False;False;False;True;ec1d080beff6
+BandMeanReversionGrid.mq5;C:\MT5_Demo7\MQL5\Experts\BandMeanReversionGrid.mq5;772;38;6;USD;;1.00;Asset/timeframe-generic mean-reversion grid. Select band;True;True;True;False;False;a84463eb9980
+BlackCrows WhiteSoldiers CCI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BlackCrows WhiteSoldiers CCI.mq5;658;9;18;;;1.00;;False;True;True;False;False;14636bb7b707
+BlackCrows WhiteSoldiers MFI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BlackCrows WhiteSoldiers MFI.mq5;658;9;18;;;1.00;;False;True;True;False;False;6133425758fc
+BlackCrows WhiteSoldiers RSI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BlackCrows WhiteSoldiers RSI.mq5;658;9;18;;;1.00;;False;True;True;False;False;a88720e2aca3
+BlackCrows WhiteSoldiers Stoch.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BlackCrows WhiteSoldiers Stoch.mq5;662;12;18;;;1.00;;False;True;True;False;False;312fdc321fe6
+BtcMaReversion.mq5;C:\MT5_work\queu\MQL5\Experts\Queu\BtcMaReversion.mq5;1054;34;1;;M5;1.00;BTC mean reversion : ecart rapide a une MA parametrable, sortie au ret;False;True;True;False;False;c93fc17551d0
+BtcMeanReversionLR.mq5;C:\MT5_work\queu\MQL5\Experts\Queu\BtcMeanReversionLR.mq5;846;22;1;;M5;1.00;Mean reversion BTCUSD M5 : EMA 20 + canal de regression lineaire;False;True;True;False;False;e12a1a1e6db5
+BtcRetourMoyenne.mq5;C:\MT5_BRM\MQL5\Experts\Queu\BtcRetourMoyenne.mq5;680;19;3;BTC,DEMO,XBT;M5;1.02;BTC retour a la moyenne apres cassure 20 bougies M5 - instrument de me;False;True;True;False;False;6c1918ac33fe
+BullScalp_BTC_v21.mq5;C:\MT5_Demo\MQL5\Experts\BullScalp_BTC_v21.mq5;542;38;17;;H1;2.10;;True;True;True;False;False;5d9b03e221f7
+BullishBearish Engulfing CCI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish Engulfing CCI.mq5;683;10;18;;;1.00;;False;True;True;False;False;67dd47aa9446
+BullishBearish Engulfing MFI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish Engulfing MFI.mq5;683;10;18;;;1.00;;False;True;True;False;False;63a19a554694
+BullishBearish Engulfing RSI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish Engulfing RSI.mq5;683;10;18;;;1.00;;False;True;True;False;False;f31d225aa343
+BullishBearish Engulfing Stoch.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish Engulfing Stoch.mq5;689;13;18;;;1.00;;False;True;True;False;False;0f7ce4be908f
+BullishBearish Harami CCI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish Harami CCI.mq5;683;10;18;;;1.00;;False;True;True;False;False;6513ebf6226a
+BullishBearish Harami MFI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish Harami MFI.mq5;683;10;18;;;1.00;;False;True;True;False;False;83b4f341557e
+BullishBearish Harami RSI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish Harami RSI.mq5;683;10;18;;;1.00;;False;True;True;False;False;9bbe08876d16
+BullishBearish Harami Stoch.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish Harami Stoch.mq5;686;13;18;;;1.00;;False;True;True;False;False;e90c64793075
+BullishBearish MeetingLines CCI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish MeetingLines CCI.mq5;655;9;18;;;1.00;;False;True;True;False;False;6565afb91992
+BullishBearish MeetingLines MFI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish MeetingLines MFI.mq5;653;9;18;;;1.00;;False;True;True;False;False;94598fb0ffd8
+BullishBearish MeetingLines RSI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish MeetingLines RSI.mq5;654;9;18;;;1.00;;False;True;True;False;False;d605137cf716
+BullishBearish MeetingLines Stoch.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\BullishBearish MeetingLines Stoch.mq5;663;12;18;;;1.00;;False;True;True;False;False;b9c7006045b6
+CANAL_FIBO.mq5;C:\MT5_Demo7\MQL5\Experts\CANAL_FIBO.mq5;733;39;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;290cefdcad31
+CANAL_FIBO_V2.mq5;C:\MT5_Demo7\MQL5\Experts\CANAL_FIBO_V2.mq5;875;43;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;3b2974b88c42
+CANAL_SCALP_GRID.mq5;C:\MT5_Demo6\MQL5\Experts\CANAL_SCALP_GRID.mq5;472;23;3;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;4d4b2267be52
+CANAL_SCALP_GRID_V1R.mq5;C:\MT5_Demo7\MQL5\Experts\CANAL_SCALP_GRID_V1R.mq5;666;26;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;4b585a507a98
+CANAL_SCALP_GRID_V2.mq5;C:\MT5_Demo7\MQL5\Experts\CANAL_SCALP_GRID_V2.mq5;1330;64;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;47d2d8fe72a7
+CANAL_SCALP_GRID_V3.mq5;C:\MT5_Demo7\MQL5\Experts\CANAL_SCALP_GRID_V3.mq5;1710;73;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;7eb53abbbce6
+ConfluenceEA_BTC.mq5;C:\MT5_Demo7\MQL5\Experts\ConfluenceEA_BTC.mq5;1059;92;1;;H1,H4,M15;1.00;EA multi-confluence BITCOIN - 24/24, gestion liquidite, protection cas;False;True;True;False;False;5059939319d9
+ConfluenceEA_NAS100.mq5;C:\MT5_Demo7\MQL5\Experts\ConfluenceEA_NAS100.mq5;1136;73;1;;H1,H4,M15;1.00;EA multi-confluence institutionnel - NAS100 par defaut, parametrable m;False;True;True;False;False;96444be16b9f
+DarkCloud PiercingLine CCI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\DarkCloud PiercingLine CCI.mq5;683;10;18;;;1.00;;False;True;True;False;False;6a3dd6f9ce21
+DarkCloud PiercingLine MFI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\DarkCloud PiercingLine MFI.mq5;682;10;18;;;1.00;;False;True;True;False;False;6be557296019
+DarkCloud PiercingLine RSI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\DarkCloud PiercingLine RSI.mq5;684;10;18;;;1.00;;False;True;True;False;False;2454c82dcbb2
+DarkCloud PiercingLine Stoch.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\DarkCloud PiercingLine Stoch.mq5;688;13;18;;;1.00;;False;True;True;False;False;850fd17ef346
+DegenGridScalper.mq5;C:\MT5_Demo7\MQL5\Experts\DegenGridScalper.mq5;268;15;1;;;1.10;;False;True;True;False;False;08043c9ef955
+DemoBurner.mq5;C:\MT5_Demo\MQL5\Experts\DemoBurner.mq5;116;10;17;;;1.0;;False;True;True;False;False;fdedcc5f67d4
+ExpertMACD.mq5;C:\MT5_BRM\MQL5\Experts\Advisors\ExpertMACD.mq5;169;6;18;;;1.00;;False;False;True;False;False;6e74d3e8e903
+ExpertMAMA.mq5;C:\MT5_BRM\MQL5\Experts\Advisors\ExpertMAMA.mq5;176;9;18;;;1.00;;False;False;True;False;False;9d99ed8320d5
+ExpertMAPSAR.mq5;C:\MT5_BRM\MQL5\Experts\Advisors\ExpertMAPSAR.mq5;172;7;18;;;1.00;;False;False;True;False;False;6c5e7b665a76
+ExpertMAPSARSizeOptimized.mq5;C:\MT5_BRM\MQL5\Experts\Advisors\ExpertMAPSARSizeOptimized.mq5;177;9;18;;;1.00;;False;False;True;False;False;7a85019ffe70
+GAMBLER_RECUP.mq5;C:\MT5_Demo7\MQL5\Experts\GAMBLER_RECUP.mq5;401;31;1;;H1,M1,M10,M15,M2,M3;1.00;;False;True;True;False;False;1b0c15787cf2
+GRBTC.mq5;C:\MT5_Demo\MQL5\Experts\GRBTC.mq5;389;25;17;;H1,H4;2.60;;False;True;True;False;False;90d33e911c29
+GRBTC_GoldenRatio_1dollar.mq5;C:\MT5_Demo\MQL5\Experts\GRBTC_GoldenRatio_1dollar.mq5;635;46;17;;H1;2.00;;True;True;True;False;False;c0922f856fb7
+GRBTC_GoldenRatio_Quant_v2.mq5;C:\MT5_Demo\MQL5\Experts\GRBTC_GoldenRatio_Quant_v2.mq5;619;44;17;;H1;2.00;;True;True;True;False;False;ea94ca51cce0
+GoldEmaCrossRsi.mq5;C:\MT5_work\queu\MQL5\Experts\Queu\GoldEmaCrossRsi.mq5;647;13;1;;H1;1.00;XAUUSD H1 : croisement EMA 20/50 filtre RSI 14, stops en ATR;False;True;True;False;False;c0edd4d62962
+HangingMan Hammer CCI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\HangingMan Hammer CCI.mq5;680;10;18;;;1.00;;False;True;True;False;False;36f874930cbf
+HangingMan Hammer MFI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\HangingMan Hammer MFI.mq5;680;10;18;;;1.00;;False;True;True;False;False;7599e4b2c907
+HangingMan Hammer RSI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\HangingMan Hammer RSI.mq5;678;10;18;;;1.00;;False;True;True;False;False;9f29007ab092
+HangingMan Hammer Stoch.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\HangingMan Hammer Stoch.mq5;684;13;18;;;1.00;;False;True;True;False;False;0a5ac3fb2ac0
+MTF_LRC_VMC.mq5;C:\MT5_Demo10\MQL5\Experts\MTF_LRC_VMC.mq5;403;17;1;;M1,M3,M5;;;False;True;True;False;False;e424bc864eb8
+MTF_LRC_VMC_v2.mq5;C:\MT5_Demo10\MQL5\Experts\MTF_LRC_VMC_v2.mq5;443;17;1;;M1,M3,M5;;;False;True;True;False;False;66f93741afdd
+MTF_LRC_VMC_v3.mq5;C:\MT5_Demo10\MQL5\Experts\MTF_LRC_VMC_v3.mq5;466;17;1;;M1,M3,M5;;;False;True;True;False;False;ba1563dbf375
+MTF_LRC_VMC_v4.mq5;C:\MT5_Demo7\MQL5\Experts\MTF_LRC_VMC_v4.mq5;530;23;10;;M1,M3,M5;;;False;True;True;False;False;9e2e4138ce77
+MTF_LRC_VMC_v5.mq5;C:\MT5_Demo7\MQL5\Experts\MTF_LRC_VMC_v5.mq5;543;24;10;;M1,M3,M5;;;False;True;True;False;False;abf0ad9c9dd5
+MTF_LRC_VMC_v6.mq5;C:\MT5_Demo10\MQL5\Experts\MTF_LRC_VMC_v6.mq5;790;33;1;;M1,M15,M3,M5;;;False;True;True;False;False;cd4ca1b9076e
+MTF_LRC_VMC_v7.mq5;C:\MT5_Demo7\MQL5\Experts\MTF_LRC_VMC_v7.mq5;648;32;1;;M1,M3,M5;;;False;True;True;False;False;9a6b2b3926d1
+MorningEvening StarDoji CCI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\MorningEvening StarDoji CCI.mq5;686;9;18;;;1.00;;False;True;True;False;False;71885395ddc4
+MorningEvening StarDoji MFI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\MorningEvening StarDoji MFI.mq5;687;9;18;;;1.00;;False;True;True;False;False;14e87313fc76
+MorningEvening StarDoji RSI.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\MorningEvening StarDoji RSI.mq5;687;9;18;;;1.00;;False;True;True;False;False;a492b4e6c36a
+MorningEvening StarDoji Stoch.mq5;C:\MT5_BRM\MQL5\Experts\Free Robots\MorningEvening StarDoji Stoch.mq5;692;12;18;;;1.00;;False;True;True;False;False;cb71d970e27c
+ORB_Essai2.mq5;C:\MT5_Demo9\MQL5\Experts\ORB_Essai2.mq5;354;12;1;;D1,M1;1.00;;False;True;True;False;False;9d8c26e20c4f
+ORB_Fakeout_Quant.mq5;C:\MT5_Demo10\MQL5\Experts\ORB_Fakeout_Quant.mq5;967;66;1;;D1,H1,M15,M30,M5;1.0;;True;True;True;False;False;a326e581506e
+ORB_Fakeout_Quant_v10.mq5;C:\MT5_Demo7\MQL5\Experts\ORB_Fakeout_Quant_v10.mq5;1253;81;7;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;9174256e3ac1
+ORB_Fakeout_Quant_v11.mq5;C:\MT5_Demo7\MQL5\Experts\ORB_Fakeout_Quant_v11.mq5;1402;88;1;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;c298541214d0
+ORB_Fakeout_Quant_v12.mq5;C:\MT5_Demo7\MQL5\Experts\ORB_Fakeout_Quant_v12.mq5;1489;94;1;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;86f6a0188c74
+ORB_Fakeout_Quant_v13.mq5;C:\MT5_Demo7\MQL5\Experts\ORB_Fakeout_Quant_v13.mq5;1861;114;1;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;f40b2501db74
+ORB_Fakeout_Quant_v13.mq5;C:\MT5_Demo8\MQL5\Experts\ORB_Fakeout_Quant_v13.mq5;1775;109;9;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;244e39291b69
+ORB_Fakeout_Quant_v14.mq5;C:\MT5_Demo7\MQL5\Experts\ORB_Fakeout_Quant_v14.mq5;2005;115;1;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;b440a4247ba5
+ORB_Fakeout_Quant_v2.mq5;C:\MT5_Demo7\MQL5\Experts\ORB_Fakeout_Quant_v2.mq5;1088;70;10;;D1,H1,M15,M30,M5;1.0;;True;True;True;False;False;a0ff11759221
+ORB_Fakeout_Quant_v3.mq5;C:\MT5_Demo7\MQL5\Experts\ORB_Fakeout_Quant_v3.mq5;995;69;7;;D1,H1,M15,M30,M5;1.0;;True;True;True;False;False;e781445bb48f
+ORB_Fakeout_Quant_v3.mq5;C:\MT5_Demo10\MQL5\Experts\ORB_Fakeout_Quant_v3.mq5;1112;71;1;;D1,H1,M15,M30,M5;1.0;;True;True;True;False;False;417c55b227c0
+ORB_Fakeout_Quant_v4.mq5;C:\MT5_Demo7\MQL5\Experts\ORB_Fakeout_Quant_v4.mq5;1051;73;7;;D1,H1,M15,M30,M5;1.0;;True;True;True;False;False;86c2546cefe6
+ORB_Fakeout_Quant_v5.mq5;C:\MT5_Demo10\MQL5\Experts\ORB_Fakeout_Quant_v5.mq5;1153;74;1;;D1,H1,M15,M30,M5;1.0;;True;True;True;False;False;4072f3d646ad
+ORB_Fakeout_Quant_v5a.mq5;C:\MT5_Demo10\MQL5\Experts\ORB_Fakeout_Quant_v5a.mq5;999;73;1;;D1,H1,M15,M30,M5;1.0;;True;True;True;False;False;148be8f66574
+ORB_Fakeout_Quant_v5b.mq5;C:\MT5_Demo10\MQL5\Experts\ORB_Fakeout_Quant_v5b.mq5;999;73;1;;D1,H1,M15,M30,M5;1.0;;True;True;True;False;False;3d23287b8671
+ORB_Fakeout_Quant_v6.mq5;C:\MT5_Demo10\MQL5\Experts\ORB_Fakeout_Quant_v6.mq5;1099;78;1;;D1,H1,M15,M30,M5;1.0;;True;True;True;False;False;5eb50947b436
+ORB_Fakeout_Quant_v7.mq5;C:\MT5_Demo10\MQL5\Experts\ORB_Fakeout_Quant_v7.mq5;1163;83;1;;D1,H1,M15,M30,M5;1.0;;True;True;True;False;False;1708fb916921
+ORB_Fakeout_Quant_v8.mq5;C:\MT5_Demo7\MQL5\Experts\ORB_Fakeout_Quant_v8.mq5;1092;71;7;;D1,H1,M15,M30,M5;1.0;;True;True;True;False;False;8165160c06ff
+ORB_Fakeout_Quant_v9.mq5;C:\MT5_Demo7\MQL5\Experts\ORB_Fakeout_Quant_v9.mq5;1176;75;7;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;174cd4eedd04
+OpenDriveNY.mq5;C:\MT5_Demo7\MQL5\Experts\OpenDriveNY.mq5;544;22;1;DEINIT,XAUUSD;M1;1.00;Biais bougie 9h29 NY + confirmation post-ouverture. Trade unique, time;False;True;True;False;False;35f608cca526
+POVIA_Pro_1dollar.mq5;C:\MT5_Demo\MQL5\Experts\POVIA_Pro_1dollar.mq5;719;60;17;;M15;2.0;;True;True;True;False;False;536c64ff3c5a
+POVIA_Pro_v2_HF.mq5;C:\MT5_Demo\MQL5\Experts\POVIA_Pro_v2_HF.mq5;573;32;17;;M15;2.0;;True;True;True;False;False;eaa4df853978
+POVIA_Pro_v3_guarded.mq5;C:\MT5_Demo\MQL5\Experts\POVIA_Pro_v3_guarded.mq5;663;54;17;;M15;2.0;;True;True;True;False;False;c618331bf64d
+POVIA_Pro_v5_bull.mq5;C:\MT5_Demo\MQL5\Experts\POVIA_Pro_v5_bull.mq5;812;65;17;;M15;2.0;;True;True;True;False;False;6ff034e23a90
+POVIA_Pro_v5_regime.mq5;C:\MT5_Demo\MQL5\Experts\POVIA_Pro_v5_regime.mq5;708;62;1;;M15;2.0;;True;True;True;False;False;b67fd124da52
+Pacman_Straddle_v2.mq5;C:\MT5_Demo3\MQL5\Experts\Pacman_Straddle_v2.mq5;2245;95;1;;H1,H4,M1,M10,M15,M2;2.00;;False;True;True;False;False;c98abc98c641
+Pacman_Straddle_v2.mq5;C:\MT5_Demo5\MQL5\Experts\Pacman_Straddle_v2.mq5;1379;68;1;;M15;2.00;;False;True;True;False;False;f63ff9f8484b
+Pacman_Straddle_v2.mq5;C:\MT5_Demo7\MQL5\Experts\Pacman_Straddle_v2.mq5;2358;99;1;;H1,H4,M1,M10,M15,M2;2.00;;False;True;True;False;False;0f9bc81984cb
+Pacman_Straddle_v2.mq5;C:\MT5_Demo8\MQL5\Experts\Pacman_Straddle_v2.mq5;2083;86;9;;M1,M15;2.00;;False;True;True;False;False;e6c5ca04f8c8
+Pacman_Straddle_v2.mq5;C:\MT5_MambaFX\MQL5\Experts\Pacman_Straddle_v2.mq5;2130;89;1;;M1,M15;2.00;;False;True;True;False;False;26c523b7f8e6
+PortfolioGuard.mq5;C:\MT5_Demo2\MQL5\Experts\PortfolioGuard.mq5;602;21;1;BTCUSD,DEINIT,XAUUSD.s;;1.00;Budget de risque global, exposition, kill-switch, logging unifie.;False;True;True;False;False;b2c802271f4d
+PortfolioGuard.mq5;C:\MT5_Demo7\MQL5\Experts\PortfolioGuard.mq5;568;21;1;BTCUSD,DEINIT,XAUUSD.s;;1.00;Budget de risque global, exposition, kill-switch, logging unifie.;False;True;True;False;False;75308dd1e742
+QueuBreakoutEA.mq5;C:\MT5_Demo7\MQL5\Experts\Queu\QueuBreakoutEA.mq5;2480;134;2;;H1,M15,M3,M5;1.00;;True;True;True;False;False;0c92895a1d75
+QueuBreakoutEA.mq5;C:\MT5_work\queu\MQL5\Experts\Queu\QueuBreakoutEA.mq5;2480;134;1;;H1,M15,M3,M5;1.00;;True;True;True;False;False;7f7dfd8672a1
+QueuBrokerAudit.mq5;C:\MT5_Demo7\MQL5\Scripts\Queu\QueuBrokerAudit.mq5;331;3;1;;M1;1.00;;False;False;False;False;True;f7ce2aec51db
+QueuBrokerAudit.mq5;C:\MT5_work\queu\MQL5\Scripts\Queu\QueuBrokerAudit.mq5;331;3;1;;M1;1.00;;False;False;False;False;True;8dcb050eb48a
+QueuTradeAutopsy.mq5;C:\MT5_work\queu\MQL5\Scripts\Queu\QueuTradeAutopsy.mq5;426;9;1;;M1,M3;1.00;;False;False;False;False;True;2d76ce87598c
+SAUVE_CANAL_FIBO_avant_pente_20260819.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_CANAL_FIBO_avant_pente_20260819.mq5;706;38;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;f19e13bfbf13
+SAUVE_GRID_V1_avant_pente_20260819.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_GRID_V1_avant_pente_20260819.mq5;375;20;1;;H1,M1,M10,M15,M2,M3;1.00;;False;True;True;False;False;4315b3478bb5
+SAUVE_GRID_V1_avant_tf_20260819.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_GRID_V1_avant_tf_20260819.mq5;409;21;1;;H1,M1,M10,M15,M2,M3;1.00;;False;True;True;False;False;5db7a661b10a
+SAUVE_GRID_V1_avant_tousverts_20260824.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_GRID_V1_avant_tousverts_20260824.mq5;415;21;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;4e92d62f7d78
+SAUVE_GRID_V2_avant_bascule_20260819.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_GRID_V2_avant_bascule_20260819.mq5;1264;58;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;bd7501ba34b2
+SAUVE_GRID_V2_avant_ichisiprofit_20260818.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_GRID_V2_avant_ichisiprofit_20260818.mq5;1176;52;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;c69e449a4383
+SAUVE_GRID_V2_avant_pause2sl_20260819.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_GRID_V2_avant_pause2sl_20260819.mq5;1248;56;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;96aef3a4a9c7
+SAUVE_GRID_V2_avant_pausevert_20260824.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_GRID_V2_avant_pausevert_20260824.mq5;1324;63;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;cfb7f49722f2
+SAUVE_GRID_V2_avant_pente_20260819.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_GRID_V2_avant_pente_20260819.mq5;1194;54;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;7320e42e5d49
+SAUVE_GRID_V2_avant_tousverts_20260819.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_GRID_V2_avant_tousverts_20260819.mq5;1228;55;1;;H1,H2,H4,M1,M10,M15;1.00;;False;True;True;False;False;c0a799f3c9f1
+SAUVE_ORB_v13_avant_margecap_20260818.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_ORB_v13_avant_margecap_20260818.mq5;1797;112;1;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;98448631d574
+SAUVE_ORB_v13_avant_trailR_20260819.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_ORB_v13_avant_trailR_20260819.mq5;1834;113;2;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;326ab996a4fc
+SAUVE_ORB_v13_avant_unites_20260819.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_ORB_v13_avant_unites_20260819.mq5;1817;113;1;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;450bf31c4d92
+SAUVE_ORB_v14_avant_margecap_20260818.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_ORB_v14_avant_margecap_20260818.mq5;1941;113;1;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;183fd6a818d1
+SAUVE_ORB_v14_avant_trailR_20260819.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_ORB_v14_avant_trailR_20260819.mq5;1978;114;2;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;cf57375ba281
+SAUVE_ORB_v14_avant_unites_20260819.mq5;C:\MT5_Demo7\MQL5\Experts\SAUVE_ORB_v14_avant_unites_20260819.mq5;1961;114;1;;D1,H1,H4,M1,M10,M15;1.0;;True;True;True;False;False;8498de141696
+SqueezeBreak.mq5;C:\MT5_Demo7\MQL5\Experts\SqueezeBreak.mq5;765;15;1;;;1.00;Cassure de contraction de fourchette. Stop structurel, risque plat,;False;True;True;False;False;96e26c831e47
+SqueezeBreak_INSTRUM.mq5;C:\MT5_Demo7\MQL5\Experts\SqueezeBreak_INSTRUM.mq5;885;18;1;;;1.00-INSTRUM;VERSION INSTRUMENTEE - MESURE DE TRAJECTOIRES, PAS UNE STRATEGIE.;False;True;True;False;False;107a9ea83ee5
+StopReverse_Trail.mq5;C:\MT5_Demo7\MQL5\Experts\StopReverse_Trail.mq5;861;32;2;;M5;2.00;;False;True;True;False;False;2f706a6fb182
+TestArrayList.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Generic\TestArrayList.mq5;1070;0;18;;;;;False;False;False;False;True;10096eeec5ab
+TestClasses.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Alglib\TestClasses.mq5;717;2;18;;;;;False;False;False;False;True;ad64f28d0fd1
+TestFuzzy.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Fuzzy\TestFuzzy.mq5;662;0;18;;;;;False;False;False;False;True;8bb53b2a3302
+TestHashMap.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Generic\TestHashMap.mq5;187;0;18;;;;;False;False;False;False;True;f8821d9ac302
+TestHashSet.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Generic\TestHashSet.mq5;148;0;18;;;;;False;False;False;False;True;a19563340685
+TestInterfaces.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Alglib\TestInterfaces.mq5;366;0;18;;;;;False;False;False;False;True;ec4679a5ee65
+TestLinkedList.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Generic\TestLinkedList.mq5;1992;0;18;;;;;False;False;False;False;True;babcf668c969
+TestQueue.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Generic\TestQueue.mq5;260;0;18;;;;;False;False;False;False;True;67b7897cc444
+TestRedBlackTree.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Generic\TestRedBlackTree.mq5;362;0;18;;;;;False;False;False;False;True;17bb17595e3d
+TestSortedMap.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Generic\TestSortedMap.mq5;188;0;18;;;;;False;False;False;False;True;629f76b568e4
+TestSortedSet.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Generic\TestSortedSet.mq5;148;0;18;;;;;False;False;False;False;True;bfb4340431a3
+TestStack.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Generic\TestStack.mq5;260;0;18;;;;;False;False;False;False;True;ab186bb74599
+TestStat.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Stat\TestStat.mq5;4856;0;18;;;1.00;;False;False;False;False;True;7bce5e23ba41
+TestStatBenchmark.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Stat\TestStatBenchmark.mq5;1591;0;18;;;1.00;;False;False;False;False;True;aeab6880c2ff
+TestStatPrecision.mq5;C:\MT5_BRM\MQL5\Scripts\UnitTests\Stat\TestStatPrecision.mq5;289;0;18;;;1.00;;False;False;False;False;True;1b8b05f5952d
+TrailingScalper_martburn.mq5;C:\MT5_Demo\MQL5\Experts\TrailingScalper_martburn.mq5;432;35;17;;;2.00;;True;True;True;False;False;ffae220e8d83
+TrailingScalper_martburn_TPonly.mq5;C:\MT5_Demo\MQL5\Experts\TrailingScalper_martburn_TPonly.mq5;432;35;17;;;2.00;;True;True;True;False;False;06122af29e01
+VM22_CorrDump.mq5;C:\MT5_Demo3\MQL5\Experts\VM22_CorrDump.mq5;129;5;1;;D1;;;False;False;True;False;False;aa7c04a87607
+VM22_CorrDump.mq5;C:\MT5_Demo7\MQL5\Experts\VM22_CorrDump.mq5;70;3;1;;D1;;;False;False;True;False;False;95c3cc874b24
+VM22_Screen.mq5;C:\MT5_Demo3\MQL5\Experts\VM22_Screen.mq5;3095;90;1;DEMO,USTEC;D1,H1,H2,H4,M1,M10;2.20;V MODEL v2.2 Hardened - Continuation FVG multi-timeframe, NAS100 M5, s;False;True;True;False;False;9023050cd1ee
+VM22_Screen.mq5;C:\MT5_Demo8\MQL5\Experts\VM22_Screen.mq5;2989;87;1;DEMO,USTEC;D1,H1,H4,M1,M15,M30;2.20;V MODEL v2.2 Hardened - Continuation FVG multi-timeframe, NAS100 M5, s;False;True;True;False;False;15fa4cf893b6
+VM22_SpecDump.mq5;C:\MT5_Demo3\MQL5\Experts\VM22_SpecDump.mq5;100;0;1;;;;;False;True;True;False;False;49d10c31dc40
+VM22_live_verif.mq5;C:\MT5_Demo3\MQL5\Experts\VM22_live_verif.mq5;2994;87;2;DEMO,USTEC;D1,H1,H4,M1,M15,M30;2.20;V MODEL v2.2 Hardened - Continuation FVG multi-timeframe, NAS100 M5, s;False;True;True;False;False;b24f8f225382
+VModel22Hardened.mq5;C:\MT5_Demo3\MQL5\Experts\Queu\VModel22Hardened.mq5;3566;102;2;SPREAD,USTEC;D1,H1,H4,M1,M15,M30;2.31;V MODEL v2.3 Hardened - FVG hors canal de regression -> retour au cana;False;True;True;False;False;c816956331ac
+VModel22Trail.mq5;C:\MT5_Demo3\MQL5\Experts\Queu\VModel22Trail.mq5;3653;106;2;SPREAD,USTEC;D1,H1,H4,M1,M15,M30;2.31;V MODEL v2.3 TRAIL (sortie suiveuse pure) - FVG hors canal de regressi;False;True;True;False;False;030bfd42ad0e
+VModel22_TPfixe.mq5;C:\MT5_work\queu\MQL5\Experts\Queu\VModel22_TPfixe.mq5;3569;102;1;SPREAD,USTEC;D1,H1,H4,M1,M15,M30;2.31;V MODEL v2.3 TP FIXES (entree canal, objectifs en R) - FVG hors canal ;False;True;True;False;False;566b73ff4a04
+VModelBTC.mq5;C:\MT5_Demo3\MQL5\Experts\Queu\VModelBTC.mq5;3561;87;2;BTC,SPREAD,XBT;D1,H1,H4,M1,M15,M30;1.00;V MODEL BTC - FVG hors canal de regression -> retour au canal, BTCUSD ;False;True;True;False;False;b7a3b983dfe3
+VModelBTC_Cont.mq5;C:\MT5_Demo3\MQL5\Experts\Queu\VModelBTC_Cont.mq5;3561;87;2;BTC,SPREAD,XBT;D1,H1,H4,M1,M15,M30;1.00;V MODEL BTC CONTINUATION - FVG hors canal de regression -> retour au c;False;True;True;False;False;4f527e65574b
+VModelBTC_Trail.mq5;C:\MT5_Demo3\MQL5\Experts\Queu\VModelBTC_Trail.mq5;3647;91;2;BTC,SPREAD,XBT;D1,H1,H4,M1,M15,M30;1.00;V MODEL BTC - FVG hors canal de regression -> retour au canal, BTCUSD ;False;True;True;False;False;b4a3c9261e3c
+VModelGold.mq5;C:\MT5_Demo3\MQL5\Experts\Queu\VModelGold.mq5;3562;87;2;SPREAD,XAU;D1,H1,H4,M1,M15,M30;1.00;V MODEL GOLD - FVG hors canal de regression -> retour au canal, XAUUSD;False;True;True;False;False;6560617be69f

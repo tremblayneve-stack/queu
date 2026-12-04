@@ -1,0 +1,10 @@
+CONFIRMATION : 4 cellules, ConfluenceEA_NAS100 sur BTCUSD M15, du 2025.01.02 au 2026.12.01, ticks reels
+========================================================================================================
+  Fenetre JAMAIS vue par la grille. C est le seul chiffre annoncable.
+
+  cell108  ADX 28.0 conf 4 SL 2.0 TP 4.0      41 s  rapport ok
+  cell107  ADX 28.0 conf 4 SL 2.0 TP 3.0      31 s  rapport ok
+  cell104  ADX 28.0 conf 4 SL 1.5 TP 3.0      31 s  rapport ok
+  cell090  ADX 28.0 conf 2 SL 2.0 TP 4.0      32 s  rapport ok
+
+Reglages d origine remis dans C:\MT5_Demo3\MQL5\Profiles\Tester\CRIB_ConfluenceEA_NAS100.set
