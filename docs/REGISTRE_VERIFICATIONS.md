@@ -1985,7 +1985,50 @@ trade et il perd.
 
 ---
 
-## 25. Ce qui reste a prouver
+## 25. LA BATTERIE EN DEUX ETAGES : aucun reglage ne tient sur deux fenetres
+
+Demande : une plus grosse batterie, analyser, agir, ajuster, recalibrer.
+Outils : `tools/batterie_ea.ps1`, `tools/lit_batterie.py`,
+`tools/joint_batteries.py`. Ticks reels obligatoires (section 13.3).
+
+### 25.1 Etage 1 : 72 cellules, et deux defauts de ma methode
+
+72 cellules (ecart, multiplicateur de lot, paliers max, largeur du canal) sur
+**2026-04 au 2026-08**, fenetre jamais mesuree. **64 sur 72 a net positif
+(89 %)**. Reponse du drawdown : `InpEcartMinAtr` **monotone** (7,0 -> 1,5 ->
+0,9 -> 0,1 %), `InpCanalDev` monotone (2,0 meilleur que 2,5), `InpMaxParSens`
+**plat**, `InpLotMult` **en zigzag** donc non resolu.
+
+| Defaut trouve | Correctif |
+|---|---|
+| Trier par drawdown croissant promouvait les cellules qui **ne tradent pas** : 38 entrees, net +2 $, drawdown 0,03 % | activite minimale exigee (moitie de la mediane) et classement par facteur de recuperation |
+| La fenetre de calibration **ne stresse pas** la grille : tous les drawdowns entre 0,3 et 1,5 %, alors que les memes reglages donnent **61 %** sur 2026-08..12 | l etage 2 tourne sur les DEUX fenetres et classe sur le **pire** des deux |
+
+### 25.2 Etage 2 : 12 cellules sur les deux fenetres
+
+| cellule | ecart | lot | net A | net B | DD A % | DD B % |
+|---|---|---|---|---|---|---|
+| **c010** | **2,00** | **1,0** | +61 | **-617** | 1,06 | **7,11** |
+| c012 | 2,00 | 3,0 | +71 | -888 | 1,98 | 10,90 |
+| c004 | 1,00 | 1,0 | +92 | -1 190 | 0,30 | 13,24 |
+| c005 | 1,00 | 2,0 | **+352** | -3 039 | 0,65 | 30,60 |
+| c006 | 1,00 | 3,0 | **+431** | **-3 344** | 1,49 | 35,26 |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| **Aucune** configuration n est positive sur les deux fenetres | **PROUVE** | 0 sur 12. Le meilleur compromis perd **617 $** sur sa pire fenetre |
+| Le classement **s inverse** entre les deux fenetres | **PROUVE** | c006 est la MEILLEURE en calibration (+431 $) et la PIRE en confirmation (-3 344 $, 35,26 % de drawdown). Meme signature qu en 21.4 |
+| La batterie a quand meme trouve une reduction de risque **reelle** | **PROUVE** | des reglages de l utilisateur (-5 964 $, **61,08 %** de drawdown) a c010 (-617 $, **7,11 %**) : le risque et la perte divises par **dix** sur la meme fenetre |
+| Mais elle ne cree **aucun** avantage | **PROUVE** | les 12 cellules perdent sur la fenetre de confirmation |
+
+Conclusion : `InpEcartMinAtr = 2,00` avec `InpLotMult = 1,0` (donc **sans
+multiplicateur**) rend cette grille survivable au lieu de ruineuse. Elle reste
+perdante. Et la configuration a retenir est celle qui paraissait **mediocre**
+en calibration, pas celle qui y brillait.
+
+---
+
+## 26. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
