@@ -2028,13 +2028,149 @@ en calibration, pas celle qui y brillait.
 
 ---
 
-## 26. Ce qui reste a prouver
+## 26. LE BANC FVG : treize idees mesurees, aucune retenue
+
+Mission `docs/MISSION_CLAUDE_CODE_FVG_BANC.md`. Le robot
+`FvgLiquidityEngine.mq5` etait suspendu : mesurer d abord, construire ensuite.
+Rapport complet : `docs/resultats/fvg_banc.md`. **Une seule execution.**
+
+### 26.1 Ce qui a ete mesure
+
+Quatre indices chez PU Prime, bougies M5 exportees du terminal Demo3
+(jamais Demo2, ou un robot travaille en direct) :
+
+| instrument | jours | periode | entrees HASARD | contacts enregistres |
+|---|---|---|---|---|
+| NAS100.s | 491 | 2025.01.08 -> 2026.11.30 | 21 199 | 9 156 |
+| SP500.s | 491 | 2025.01.08 -> 2026.11.30 | 21 199 | 9 697 |
+| DJ30.s | 491 | 2025.01.08 -> 2026.11.30 | 21 199 | 9 113 |
+| GER40.s | 483 | 2025.01.08 -> 2026.11.30 | 19 090 | 9 049 |
+
+GER40 a 8 jours de moins : son historique commence a 02:15 le 2025.01.02 et son
+calendrier est plus court. La periode demandee est la meme pour les quatre ;
+rien n a ete raccourci pour un instrument en particulier.
+
+Treize hypotheses (A a M) plus un controle a contresens (Z), liste figee dans
+`tools/fvg_banc.py` avant les donnees. Meme regle de sortie pour tout le monde,
+HASARD compris : cloture M5, stop au dernier swing M5 + 0,2 ATR borne entre 1 et
+2,5 ATR, +2 R / -1 R, 48 bougies au plus.
+
+### 26.2 Le banc a ete valide avant d etre cru
+
+| controle | resultat |
+|---|---|
+| 6 tests (`tools/tests/test_fvg_banc.py`) | passent |
+| non-regard vers le futur | tronquer les donnees au 2/3 ne change **aucun** evenement anterieur ni **aucune** de ses 10 caracteristiques |
+| derive forte injectee | l ecart APPARIE PAR SENS reste nul : la derive ne fabrique pas d avantage |
+| controle negatif, 3 mondes aleatoires | « Aucune hypothese retenue » |
+| controle positif, avantage injecte dans C | le banc **retient C** |
+
+Le controle positif est le seul qui prouve la **puissance** du banc : il detecte
+un avantage quand il y en a un. Sans lui, « rien trouve » ne voudrait rien dire.
+
+### 26.3 Verdict : PROUVE QUE NON
+
+| hypothese | NAS100 | SP500 | DJ30 | GER40 | signes + | ecart moyen | **E nette moyenne** |
+|---|---|---|---|---|---|---|---|
+| A FVG M15 frais, 1er contact | +0,020 | +0,055 | +0,041 | +0,025 | 4/4 | +0,035 | **-0,044** |
+| B tout contact | +0,018 | +0,053 | +0,014 | -0,002 | 3/4 | +0,021 | **-0,088** |
+| C A + chasse de stops opposee | +0,064 | +0,044 | +0,016 | -0,035 | 3/4 | +0,022 | **-0,051** |
+| D A + liquidite non balayee | +0,044 | +0,114 | +0,004 | +0,035 | 4/4 | +0,049 | **-0,053** |
+| E A + tendance H1 | +0,045 | +0,054 | +0,036 | +0,020 | 4/4 | +0,039 | **-0,040** |
+| F A + discount / premium H1 | -0,036 | +0,059 | +0,049 | +0,007 | 3/4 | +0,020 | **-0,062** |
+| G A + 09:30-11:30 NY | +0,006 | -0,016 | +0,056 | +0,125 | 3/4 | +0,043 | **-0,001** |
+| H A + chasse opposee < 3 h | +0,058 | +0,048 | +0,030 | -0,034 | 3/4 | +0,026 | **-0,049** |
+| I A + cascade FVG H1 | +0,136 | +0,104 | +0,038 | +0,117 | 4/4 | +0,099 | **+0,013** |
+| J A + confirmation M5 | +0,011 | +0,037 | +0,003 | -0,009 | 3/4 | +0,010 | **-0,075** |
+| K C + J | +0,012 | +0,039 | -0,082 | -0,128 | 2/4 | -0,040 | **-0,118** |
+| L 4 confluences sur 5 | +0,046 | +0,083 | -0,039 | -0,093 | 2/4 | -0,001 | **-0,084** |
+| M 3 confluences sur 5 | +0,025 | +0,026 | +0,021 | -0,018 | 3/4 | +0,014 | **-0,071** |
+| Z controle a CONTRESENS | -0,041 | -0,022 | +0,004 | -0,012 | 1/4 | -0,018 | **-0,095** |
+
+**Aucune hypothese retenue.** La regle exigeait, sur au moins deux instruments :
+IC 95 % entierement positif, ecart positif sur les deux moities, et p-value du
+meilleur < 0,05. Aucune ne reunit les trois sur un seul instrument.
+
+p-value du MEILLEUR ecart de chaque instrument, sous permutation (le meilleur de
+14 a toujours l air bon) :
+
+| instrument | meilleur observe | seuil du hasard (1/20) | **p** |
+|---|---|---|---|
+| NAS100.s | +0,136 R (I) | +0,145 R | **0,060** |
+| SP500.s | +0,114 R (D) | +0,153 R | **0,140** |
+| DJ30.s | +0,056 R (G) | +0,126 R | **0,598** |
+| GER40.s | +0,125 R (G) | +0,151 R | **0,123** |
+
+Aucune n atteint 0,05. Le plus proche, NAS100 a 0,060, est exactement le genre de
+valeur qu on obtient en regardant 14 idees.
+
+### 26.4 Les cinq « coups » apparents ne se recoupent pas (compte, pas impression)
+
+Sur 56 cellules (14 x 4), **5** ont un IC 95 % entierement positif ; le pur
+hasard en donnerait 1,4. Mais elles ne tombent jamais deux fois sur la meme idee :
+
+- A, B, D sur **SP500** uniquement -- et ces trois sont **imbriquees**
+  (D est un sous-ensemble de A, qui est un sous-ensemble de B) : c est **une**
+  constatation, pas trois ;
+- G sur **GER40** uniquement ;
+- I sur **NAS100** uniquement.
+
+**Zero idee significative sur deux instruments.** Trois familles disjointes sur
+quatre instruments : c est la signature du bruit, et c est ce que disent les
+p-values du maximum.
+
+### 26.5 Le spread tue ce qui reste
+
+Sur 52 cellules hors controle, **5** ont une esperance NETTE positive
+(G sur GER40 +0,099 R, I sur NAS100 +0,083 R, I sur GER40 +0,034 R,
+C sur NAS100 +0,016 R, H sur NAS100 +0,009 R). Les 47 autres sont negatives.
+L ecart brut de l idee A, le FVG nu, vaut +0,035 R en moyenne ; le spread coute
+davantage, donc sa nette est **-0,044 R** sur les quatre instruments.
+
+### 26.6 NON PROUVE : un residu honnete
+
+Deux choses ne sont pas du bruit pur et je les note sans les vendre :
+
+1. **A est positif sur les quatre instruments** (+0,020 / +0,055 / +0,041 /
+   +0,025) et son miroir Z, le contresens, est negatif sur trois
+   (moyenne -0,018 R). Un FVG M15 frais semble valoir **quelques centiemes de R**
+   -- un ordre de grandeur **sous le plancher de bruit du banc (0,05 R,
+   section 22)** et **sous le cout du spread**. Reel ou non, c est intradable.
+   D, E et I heritent de ce signe : ce sont des sous-ensembles de A, pas des
+   confirmations independantes.
+2. **I (cascade avec un FVG H1) est la seule idee dont la nette moyenne est
+   positive** (+0,013 R), positive sur 4/4 avec le plus gros ecart moyen
+   (+0,099 R). Elle n a jamais passe le test : son IC exclut zero sur un seul
+   instrument, et sur celui-la la p-value du maximum vaut 0,060. Avec 441 a 482
+   entrees par instrument, il n y a pas de quoi trancher.
+
+Ce residu **ne justifie pas** un robot. Le poursuivre en balayant ses parametres
+serait reproduire exactement l erreur deja payee huit fois dans ce registre.
+
+### 26.7 Ce que cela ajoute au registre
+
+- **PROUVE QUE NON** : les treize idees FVG telles qu enoncees -- FVG frais,
+  chasse de stops, liquidite non balayee, tendance H1, discount/premium,
+  fenetre 09:30-11:30, cascade H1, confirmation M5, et les profils a 3 et
+  4 confluences -- ne battent pas le hasard apparie par heure et par sens, sur
+  quatre indices et presque deux ans. C est la **9e famille d idees refutee**.
+- **PROUVE** : le banc a de la puissance (controle positif) et ne fabrique rien
+  (controle negatif sur bruit, derive neutralisee, non-regard vers le futur).
+- **NON PROUVE** : l effet de quelques centiemes de R de 26.6, et l idee I.
+- Le robot `FvgLiquidityEngine.mq5` reste **suspendu** : il n a jamais ete
+  compile, et rien ne justifie de le compiler.
+
+---
+
+## 27. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
    seule periode.
 2. **Exporter l historique long de NAS100.s et XAUUSD.s** et rejouer la cellule
-   pre-enregistree de la section 23 dessus.
+   pre-enregistree de la section 23 dessus. Le M5 de NAS100.s, SP500.s, DJ30.s
+   et GER40.s du 2025.01.02 au 2026.11.30 est desormais exporte
+   (`C:\MT5_work\bougies`, section 26.1) ; XAUUSD.s reste a faire.
 3. **Ecrire l EA correspondant** a cette cellule et le mesurer en ticks reels.
 4. Toute mesure d un EA de l utilisateur part desormais de **ses** reglages,
    extraits du graphique, et non des defauts du code (24.1).
