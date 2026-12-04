@@ -282,6 +282,79 @@ Rien ici ne justifie de passer en réel, et ce n'est pas proposé.
 
 ---
 
+## 10. LE CHIFFRE FINAL : l'avance existe, et elle vaut presque exactement les frais
+
+Le relevé du carnet a été refait sur **521 points** (22 minutes), ce qui divise
+l'erreur type par deux. Deux de mes trois chiffres changent, et je les corrige.
+
+| | 153 points | **521 points** |
+|---|---|---|
+| écart médian du carnet | 0,0100 $ | **0,0100 $** (75ᵉ 0,0200, pire 0,1400) |
+| profondeur médiane | 58 jetons | **98 jetons** (10ᵉ **8**, 90ᵉ 1742) |
+| retard du carnet sur le spot | 2 s, **non** significatif | **2 s, significatif** |
+
+- **La profondeur supposée par le backtest était juste**, pas optimiste : 98
+  jetons de médiane contre 100 supposés. Mais une fois sur dix il n'y en a que
+  **8**, et la taille minimale d'un ordre est de 5.
+- **Le retard de 2 secondes est réel** : corrélation 0,2447 à 2 s contre 0,1031
+  à 0 s, soit un écart de 0,14 pour une erreur type de 0,044 — **3,2
+  écarts-types**. Avec 153 points je disais « non distinguable de zéro » ;
+  c'était un manque de données, pas une absence d'effet.
+
+Il existe donc bien une avance de latence à prendre. **Que vaut-elle ?**
+
+### Ce qu'une avance rapporte, mesuré sur 26 207 fenêtres
+
+Taux de bonnes réponses en pariant dans le sens du mouvement déjà connu — c'est
+la **borne supérieure** de ce qu'une avance peut donner :
+
+| avance | bonnes réponses | marge sur le point mort | écarts-types | verdict |
+|---|---|---|---|---|
+| 1 s | 51,57 % | −0,18 pt | −0,6 | **ne paie pas** |
+| **2 s** *(le retard réel)* | **52,50 %** | **+0,75 pt** | **2,4** | **paie, de justesse** |
+| 3 s | 52,85 % | +1,10 pt | 3,5 | paie de justesse |
+| 5 s | 54,37 % | +2,62 pt | 8,5 | paie nettement |
+| 10 s | 56,19 % | +4,44 pt | 14,3 | paie nettement |
+
+### Le point mort, avec l'écart et les frais mesurés
+
+Un taker achète à 0,50 + écart/2 et paie `0,05 × p × (1−p)` de frais. Il reçoit
+1 $ s'il a raison :
+
+| écart du carnet | prix payé | frais | **point mort** |
+|---|---|---|---|
+| 0 c | 0,5000 | 0,0125 | 51,25 % |
+| **1 c** *(médiane)* | 0,5050 | 0,0125 | **51,75 %** |
+| **2 c** *(75ᵉ centile)* | 0,5100 | 0,0125 | **52,25 %** |
+| 3 c | 0,5150 | 0,0125 | 52,75 % |
+
+**Voilà toute l'histoire en deux nombres : l'avance réelle de 2 secondes vaut
+52,50 % de bonnes réponses, et le point mort à l'écart médian est 51,75 %.**
+
+La marge est de **+0,75 point**, soit 2,4 écarts-types. Réelle, mais au ras du
+sol. Et **à l'écart du 75ᵉ centile (2 cents), le point mort monte à 52,25 % :
+l'avance de 2 secondes ne paie alors plus du tout.**
+
+Trois raisons de plus de ne pas s'y fier :
+
+1. C'est une **borne supérieure**. Parier dans le sens du mouvement déjà connu
+   est le maximum qu'une avance puisse rapporter ; un modèle ne fera pas mieux.
+2. Il faut de la **profondeur au bon moment** : 8 jetons une fois sur dix.
+3. Et il faut que le marché n'ait pas déjà intégré le mouvement — ce qui est le
+   cas le plus souvent, puisque sa propre log-loss vaut 0,5505.
+
+### Pourquoi le backtest paraissait brillant
+
+Tout s'explique maintenant par une seule ligne : l'historique Polymarket est à
+la minute, donc le montage donnait au modèle **30 à 60 secondes** d'avance.
+À 30 secondes, le taux de bonnes réponses est de **60,98 %** pour un point mort
+à 51,75 %. Évidemment que ça gagnait. Dans la réalité l'avance disponible est
+de **2 secondes**, et elle vaut 52,50 %.
+
+**Le backtest ne mentait pas sur l'arithmétique : il mentait sur l'avance.**
+
+---
+
 ## 9. Où sont les fichiers
 
 | | |

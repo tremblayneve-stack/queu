@@ -1,0 +1,34 @@
+LE POINT MORT, avec l ecart et les frais MESURES
+============================================================================================
+  Un taker achete a 0,50 + ecart/2 et paie 0.05 x p x (1-p) de frais.
+  Il recoit 1 $ s il a raison. Le point mort est donc prix + frais.
+
+  ecart du carnet    prix paye      frais     POINT MORT
+           0.00 c      0.5000     0.0125         51.25 %
+           1.00 c      0.5050     0.0125         51.75 %
+           2.00 c      0.5100     0.0125         52.25 %
+           3.00 c      0.5150     0.0125         52.75 %
+
+  A l ecart MEDIAN mesure (1 cent), le point mort vaut 51.75 %.
+
+    avance    bonnes rep.          marge ecarts-types verdict
+        1s        51.57 %         -0.18 pt         -0.6  ne paie pas
+        2s        52.50 %         +0.75 pt          2.4  paie, mais de justesse
+        3s        52.85 %         +1.10 pt          3.5  paie, mais de justesse
+        5s        54.37 %         +2.62 pt          8.5  paie nettement
+       10s        56.19 %         +4.44 pt         14.3  paie nettement
+
+  CE QUE CELA ETABLIT
+     Le retard REEL du carnet est de 2 secondes. Une avance de 2 secondes
+     donne 52.50 % de bonnes reponses, pour un point mort a 51.75 %.
+     La marge est de +0.75 point, soit 2.4 ecarts-types.
+
+     Et c est une BORNE SUPERIEURE : parier dans le sens du mouvement
+     deja connu est le maximum qu une avance puisse rapporter. Il faut
+     encore que le carnet ait de la profondeur au bon moment -- mediane
+     98 jetons, mais 8 seulement une fois sur dix -- et que le marche
+     n ait pas deja intégré le mouvement, ce qui est le cas le plus
+     souvent puisque sa propre log-loss vaut 0,5505.
+
+     A l ecart du 75e centile (2 cents), le point mort monte a 52.25 % :
+     l avance de 2 secondes ne paie alors plus du tout.
