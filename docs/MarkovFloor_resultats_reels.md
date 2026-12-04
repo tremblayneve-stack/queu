@@ -198,6 +198,90 @@ et la liquidité réelle du carnet.
 
 ---
 
+---
+
+## 6. La courbe complète du handicap, et ce qu'elle dit vraiment
+
+Mesures refaites sur les **trois mois complets** : 25 882 fenêtres, **toutes
+réglées sur l'issue officielle**. En retardant le prix BTC de 0 à 60 secondes
+pour rogner l'avance que le montage donne au modèle :
+
+| retard imposé | par fenêtre | IC 95 % | log-loss du modèle | bat le marché (0,5505) ? |
+|---|---|---|---|---|
+| 0 s | **+6,327 $** | [5,99 ; 6,71] | 0,5186 | oui |
+| 2 s | +6,195 $ | [5,86 ; 6,58] | 0,5172 | oui |
+| 10 s | +5,561 $ | [5,21 ; 5,92] | 0,5184 | oui |
+| 20 s | +4,631 $ | [4,31 ; 4,96] | 0,5242 | oui |
+| **30 s** | **+3,399 $** | [3,14 ; 3,66] | 0,5357 | oui |
+| 45 s | +0,999 $ | [0,77 ; 1,22] | 0,5562 | **non** |
+| 60 s | **−1,579 $** | [−1,78 ; −1,39] | 0,5894 | non |
+
+**Ce que je dois corriger de ma première lecture.** J'avais dit que l'avantage
+« entier » était l'écart d'âge. C'est trop tranché : il décroît **régulièrement**
+et ne passe sous zéro que vers 50 secondes de handicap. À 10 secondes il reste
++5,56 $ par fenêtre.
+
+**Pourquoi cela ne fait pourtant pas un avantage.** L'historique Polymarket est
+à la minute, donc la cotation enregistrée a entre 0 et 60 secondes d'âge, soit
+**30 en moyenne**. On pourrait croire qu'un retard de 30 s égalise les deux
+camps — il laisse encore +3,40 $ par fenêtre. Mais c'est faux, pour une raison
+qui tient à la stratégie elle-même :
+
+> **elle n'entre que lorsqu'elle voit un avantage, c'est-à-dire précisément
+> quand la cotation enregistrée est la plus périmée.**
+
+Elle sélectionne donc les observations où son avance est maximale. Aucun retard
+uniforme ne peut corriger cela : retarder de 30 s enlève l'avance moyenne, pas
+l'avance *choisie*. Le montage historique est structurellement incapable de
+donner la bonne réponse, quel que soit le handicap qu'on lui impose.
+
+## 7. Le carnet réel — et là, la réponse est nette
+
+Relevé en direct du carnet et du spot à la seconde (`tools/markov_floor_carnet.py`),
+153 points. Aucun ordre envoyé.
+
+| | mesuré | supposé par le backtest |
+|---|---|---|
+| **écart du carnet** | médiane **0,0100 $**, 75ᵉ 0,0300, pire 0,2000 | demi-écart 0,01, donc 0,02 |
+| **profondeur au meilleur prix** | médiane **58 jetons**, 10ᵉ **6**, 90ᵉ 629 | **100** au premier niveau |
+| **retard du carnet sur le spot** | maximum à **2 s** (corrélation 0,4412 contre 0,4092 à 0 s) | — |
+
+- L'écart supposé était **pessimiste** en temps normal (1 cent réel contre 2
+  supposés), mais le carnet s'ouvre parfois à 20 cents.
+- La profondeur supposée était **optimiste** : une fois sur deux il y a moins de
+  58 jetons au meilleur prix, une fois sur dix il n'y en a que 6, alors que la
+  stratégie en veut 40 et plus. Et la taille minimale d'un ordre est de 5.
+- **Le retard réel du carnet sur le spot est d'au plus 2 secondes, et il n'est
+  pas distinguable de zéro** à cette taille d'échantillon (écart de 0,03 pour
+  une erreur type d'environ 0,08).
+
+C'est le point qui décide. Le test synthétique produisait +4,49 $ par fenêtre
+avec un retard de **dix** secondes. Le retard réel est au mieux cinq fois plus
+petit, et il faudrait l'extraire à travers un écart de 1 cent avec 58 jetons de
+profondeur.
+
+## 8. Verdict révisé
+
+**Il n'y a pas d'avantage démontré, et la raison est plus précise qu'une erreur
+de mesure : la question ne peut pas être tranchée par un backtest.**
+
+1. Le résultat historique (+6,33 $ par fenêtre) vient d'une avance de 0 à 60
+   secondes que le montage donne au modèle, et que la stratégie **sélectionne**
+   en ne tradant que lorsqu'elle est maximale.
+2. Aucun handicap uniforme ne corrige cette sélection, donc aucun chiffre tiré
+   de l'historique ne vaut comme espérance.
+3. Et la mesure en direct dit que **l'avance réelle disponible est d'au plus 2
+   secondes**, non significative — contre les 10 secondes dont le test
+   synthétique avait besoin pour gagner.
+
+Le mode papier est en cours et reste le seul juge du résultat lui-même. Mais
+les trois mesures du carnet suffisent déjà à dire que **la source d'avantage
+que ce système visait semble ne pas exister sur ce marché**.
+
+Rien ici ne justifie de passer en réel, et ce n'est pas proposé.
+
+---
+
 ## 5. Où sont les fichiers
 
 | | |
