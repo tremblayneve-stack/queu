@@ -176,7 +176,7 @@ def main():
     # --- les deux comparaisons pre-enregistrees ---------------------------
     a = next((v for k, v in plat.items() if k.startswith('A_')), None)
     b = next((v for k, v in plat.items() if k.startswith('B_')), None)
-    c = next((v for k, v in plat.items() if k.startswith('C_')), None)
+    c = next((v for k, v in plat.items() if k.startswith('C_') or k.startswith('D_')), None)
 
     if b is not None and (a is not None or c is not None):
         print()
@@ -185,7 +185,7 @@ def main():
         print('   positions d une grille partagent le meme chemin de prix)')
         print()
         for nom, autre in (('B - A (contre l ancienne)', a),
-                           ('B - C (contre le temoin passif)', c)):
+                           ('B - D (apport de l etage median)', c)):
             if autre is None:
                 continue
             dates = sorted(set(b) | set(autre))

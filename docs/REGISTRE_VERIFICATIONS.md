@@ -2626,7 +2626,98 @@ ecrites, dans l attente de la decision de l utilisateur. Le journal du 399
 montre la deuxieme marche de l echelle prise a 16:36:26 (0,06 BTC apres
 0,01 BTC).
 
-## 30. Ce qui reste a prouver
+## 30. AVEC LE FREIN : plus de ruine, mais trois politiques perdantes
+
+Suite de la section 29, le meme jour. Outils : `tools/mesure_sortie_csg.ps1`
+(bras `frein`), `tools/compare_sorties_csg.py`.
+
+### 30.1 Le bras temoin, refait et VERIFIE cette fois
+
+La faute de 29.3 est corrigee par construction : le bras D emprunte le **meme
+chemin de code** que B, avec le seul etage median retire
+(`InpSortiePartMed = 0`, teste explicitement dans la condition).
+
+Et cette fois la verification est faite au lieu d etre supposee.
+`InpTracePaquets = true` dans les trois bras, et le journal du testeur est
+decoupe par bras (on note la longueur du fichier avant chaque passe et on ne
+relit que l ajout). Motifs releves, fenetre de calibrage :
+
+| bras | motifs de fermeture |
+|---|---|
+| A ancienne | 103 `TOUS_VERTS`, 1 `RUNNER`, 1 `MEDIANE` |
+| B deux etages | **25 `MEDIANE` + 13 `RESTE_BORDURE`** |
+| D bordure seule | 28 `BORDURE_OPPOSEE`, **0 `MEDIANE`**, 2 `STOP`, 1 `VERROU` |
+
+Chaque bras fait ce que son nom dit. C est **prouve**, pas suppose.
+
+### 30.2 Le frein supprime la ruine
+
+`InpLotMult` ramene de 3,0 a 1,0, tout le reste inchange :
+
+| bras | calibrage 06-09 | recul | confirmation 09-12 | recul |
+|---|---|---|---|---|
+| A ancienne | -198,34 $ | **3,3 %** | -975,41 $ | **10,9 %** |
+| B deux etages | -487,69 $ | **9,1 %** | -950,04 $ | **12,1 %** |
+| D bordure seule | -1 699,39 $ | **21,5 %** | -1 082,71 $ | **18,3 %** |
+
+Le recul passe de **99 %** (section 29) a **3-21 %**. La ruine venait bien du
+multiplicateur de lot, pas de la sortie. C est le resultat le plus solide de
+la journee.
+
+### 30.3 Mais les trois perdent, sur les deux fenetres
+
+Six cellules, six nets negatifs. Aucune politique de sortie ne rend cet EA
+rentable sur BTCUSD en 2026.
+
+### 30.4 La regle pre-enregistree est formellement satisfaite -- et cela ne suffit pas
+
+Sur la fenetre de confirmation : le net de B (-950,04 $) depasse celui de A
+(-975,41 $) et celui de D (-1 082,71 $), avec 149 transactions. **Les trois
+conditions fixees d avance sont remplies.**
+
+Elles ne suffisent pas, et il faut le dire clairement plutot que de se cacher
+derriere la regle :
+
+| ecart | observe | IC 95 % |
+|---|---|---|
+| B - A | **+25,37 $** | [-875 ; +836] |
+| B - D | **+132,67 $** | [-2 566 ; +3 284] |
+
+Un avantage de 25 $ sur 149 transactions, dans un intervalle de +/- 850 $, ne
+se distingue pas de zero. Et le signe s inverse entre les fenetres : B est
+**derriere** A au calibrage (-289 $), **devant** en confirmation (+25 $). Le
+classement A/B ne transfere pas.
+
+Ma regle avait ete ecrite pour detecter un gagnant. Ce qu elle a attrape, ce
+sont trois perdants separes par du bruit. **Une regle de decision satisfaite
+sur des bras tous perdants ne retient rien.** C est une limite de la regle,
+pas une victoire de B.
+
+Le seul element stable sur les deux fenetres : **D est dernier les deux fois**,
+et l ecart B - D est positif les deux fois (+1 212 $ puis +133 $). L etage
+median apporte donc quelque chose, de signe constant, mais jamais assez pour
+exclure zero.
+
+### 30.5 Resserrer les ENTREES ne desamorce pas la martingale
+
+Reglages demandes par l utilisateur : `InpMaxParSens = 5` (au lieu de 6),
+`InpEcartMinAtr = 0,8` (au lieu de 0,5), `InpEntreesParBougie = 1` (au lieu de
+2), avec sa sortie en deux etages. Fenetre de calibrage.
+
+| bras | trades | net | recul | journees tenues |
+|---|---|---|---|---|
+| `InpLotMult = 3,0` | 1 152 | **-8 061,96 $** | **87,7 %** | 89 |
+| `InpLotMult = 1,0` | 72 | -333,78 $ | 5,6 % | 12 |
+
+**Des entrees plus rares et plus espacees retardent la ruine sans l empecher.**
+Le compte tient 89 jours au lieu de 22, et perd quand meme 88 % de son depot.
+Cinq renforts au lieu de six plafonnent l echelle a 4,05 BTC au lieu de
+14,58 -- cela divise la marche haute par 3,6 et ne suffit pas.
+
+La conclusion de 29.2 est donc renforcee d un troisieme cote : **c est le
+multiplicateur qu il faut desarmer, pas le nombre de renforts.**
+
+## 31. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une

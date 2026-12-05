@@ -19,7 +19,7 @@
       powershell -File tools\mesure_sortie_csg.ps1 -Fenetre confirmation
 #>
 param(
-  [ValidateSet('calibrage','confirmation','sensibilite')]
+  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf')]
   [string] $Fenetre = 'calibrage',
   [string] $Install = 'C:\MT5_Demo3',
   [string] $Symbole = 'BTCUSD',
@@ -35,6 +35,94 @@ $periodes = @{
   calibrage    = @{ Du = '2026.06.01'; Au = '2026.09.01' }
   confirmation = @{ Du = '2026.09.01'; Au = '2026.12.01' }
   sensibilite  = @{ Du = '2026.06.01'; Au = '2026.09.01' }
+  frein        = @{ Du = '2026.06.01'; Au = '2026.09.01' }
+  frein_conf   = @{ Du = '2026.09.01'; Au = '2026.12.01' }
+  entrees      = @{ Du = '2026.06.01'; Au = '2026.09.01' }
+  entrees_conf = @{ Du = '2026.09.01'; Au = '2026.12.01' }
+}
+
+# --- LES ENTREES RESSERREES, demandees par l utilisateur le 2026-12-05 -----
+# Cinq renforts au lieu de six, 0,8 ATR d ecart au lieu de 0,5, une entree par
+# bougie au lieu de deux. C est un frein pose sur les ENTREES, la ou les bras
+# precedents posaient un frein sur la TAILLE des lots.
+#
+# Les deux bras ne different QUE par InpLotMult, pour repondre a une question
+# precise : des entrees plus rares et plus espacees suffisent-elles a elles
+# seules a empecher l echelle d atteindre ses marches hautes, ou faut-il en
+# plus desarmer le multiplicateur ? Avec cinq renforts et InpLotMult = 3,0,
+# l echelle s arrete a 4,05 BTC au lieu de 14,58.
+#
+# La sortie est celle de l utilisateur (deux etages) dans les deux cas : c est
+# son reglage qui est en service, et c est lui qu il veut voir mesure.
+$entrees = [ordered]@{
+  'E3_lotmult3' = @(
+    'InpMaxParSens       = 5'
+    'InpEcartMinAtr      = 0.8'
+    'InpEntreesParBougie = 1'
+    'InpLotMult          = 3.0'
+    'InpTracePaquets     = true'
+    'InpSortieSimple     = true'
+    'InpSortiePartMed    = 80.0'
+    'InpFermTousVerts    = false'
+    'InpTrailDollar      = 0.0'
+    'InpCloseVert        = false'
+  )
+  'E1_lotmult1' = @(
+    'InpMaxParSens       = 5'
+    'InpEcartMinAtr      = 0.8'
+    'InpEntreesParBougie = 1'
+    'InpLotMult          = 1.0'
+    'InpTracePaquets     = true'
+    'InpSortieSimple     = true'
+    'InpSortiePartMed    = 80.0'
+    'InpFermTousVerts    = false'
+    'InpTrailDollar      = 0.0'
+    'InpCloseVert        = false'
+  )
+}
+
+# --- LES BRAS A FREIN (5 decembre 2026, apres la section 29) ---------------
+# InpLotMult = 1,0 : la martingale est desarmee. Sans cela la taille des lots
+# domine tout et la question de la sortie reste intestable (registre 29.6).
+#
+# Le bras D remplace le faux « temoin passif » de la premiere experience, qui
+# executait l ancienne sortie mediane sans que je le sache (registre 29.3).
+# D emprunte le MEME chemin de code que B, avec le seul etage median retire
+# (`InpSortiePartMed = 0` est teste explicitement dans la condition). Il isole
+# donc ce que l etage median apporte, au lieu de comparer deux ecritures de la
+# meme politique.
+#
+# InpTracePaquets = true dans les trois bras : chaque fermeture ecrit son
+# motif (MEDIANE / RESTE_BORDURE / BORDURE_OPPOSEE / VERROU) dans le journal
+# du testeur. C est ce qui manquait pour VERIFIER qu un bras fait ce que son
+# nom dit.
+$freins = [ordered]@{
+  'A_ancienne' = @(
+    'InpLotMult       = 1.0'
+    'InpTracePaquets  = true'
+    'InpSortieSimple  = false'
+    'InpFermTousVerts = true'
+    'InpTrailDollar   = 100.0'
+    'InpCloseVert     = true'
+  )
+  'B_deux_etages' = @(
+    'InpLotMult       = 1.0'
+    'InpTracePaquets  = true'
+    'InpSortieSimple  = true'
+    'InpSortiePartMed = 80.0'
+    'InpFermTousVerts = false'
+    'InpTrailDollar   = 0.0'
+    'InpCloseVert     = false'
+  )
+  'D_bordure_seule' = @(
+    'InpLotMult       = 1.0'
+    'InpTracePaquets  = true'
+    'InpSortieSimple  = true'
+    'InpSortiePartMed = 0.0'
+    'InpFermTousVerts = false'
+    'InpTrailDollar   = 0.0'
+    'InpCloseVert     = false'
+  )
 }
 
 # --- les trois bras, tels que pre-enregistres ------------------------------
@@ -73,7 +161,24 @@ $sensibilite = @(
 )
 
 $p = $periodes[$Fenetre]
-$lots = if ($Fenetre -eq 'sensibilite') { [ordered]@{ 'S_part_mediane' = $sensibilite } } else { $bras }
+$lots = switch ($Fenetre) {
+  'sensibilite' { [ordered]@{ 'S_part_mediane' = $sensibilite } }
+  'frein'       { $freins }
+  'frein_conf'  { $freins }
+  'entrees'     { $entrees }
+  'entrees_conf'{ $entrees }
+  default       { $bras }
+}
+
+# Le journal du testeur est ecrit en continu dans un seul fichier par jour.
+# Pour attribuer chaque ligne a un bras, on note la longueur du fichier avant
+# la passe et on ne relit que ce qui a ete ajoute apres.
+$dossierLog = Join-Path $Install 'Tester\logs'
+function Longueur-Log {
+  $f = Get-ChildItem $dossierLog -Filter '*.log' -EA SilentlyContinue |
+       Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($f) { @{ Chemin = $f.FullName; Taille = $f.Length } } else { $null }
+}
 
 Write-Output "MESURE DE LA SORTIE : fenetre $Fenetre, du $($p.Du) au $($p.Au)"
 Write-Output "  $Symbole $TF, ticks reels, $($lots.Count) bras"
@@ -88,11 +193,26 @@ foreach ($nom in $lots.Keys) {
   $sortie = Join-Path $Racine "$Fenetre`_$nom"
 
   Write-Output ">>> bras $nom"
+  $avant = Longueur-Log
   & (Join-Path $ici 'batterie_ea.ps1') `
       -Install $Install -EA 'CANAL_SCALP_GRID_V2' `
       -Relatif 'Crib\CANAL_SCALP_GRID_V2.mq5' `
       -Symbole $Symbole -TF $TF -Du $p.Du -Au $p.Au -Model 4 `
       -Batterie $fich -Sortie $sortie
+  # --- la part du journal du testeur qui appartient a CE bras -------------
+  if ($avant) {
+    $apres = Longueur-Log
+    if ($apres -and $apres.Chemin -eq $avant.Chemin -and $apres.Taille -gt $avant.Taille) {
+      $fs = [IO.File]::Open($avant.Chemin, 'Open', 'Read', 'ReadWrite')
+      $fs.Seek($avant.Taille, 'Begin') | Out-Null
+      $buf = New-Object byte[] ($apres.Taille - $avant.Taille)
+      $lu = $fs.Read($buf, 0, $buf.Length); $fs.Close()
+      $txt = [Text.Encoding]::Unicode.GetString($buf, 0, $lu)
+      $paq = @($txt -split "`n" | Where-Object { $_ -match 'PAQUET' })
+      Set-Content -Encoding utf8 (Join-Path $sortie 'paquets.txt') $paq
+      Write-Output "    $($paq.Count) ligne(s) PAQUET gardee(s)"
+    }
+  }
   Write-Output ''
 }
 
