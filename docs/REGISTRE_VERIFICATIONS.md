@@ -2267,7 +2267,194 @@ vide.
 
 ---
 
-## 28. Ce qui reste a prouver
+## 28. FvgLiquidityEngine : refute hors echantillon, et aucune sortie ne le sauve
+
+Date : 2026-12-05. Instrument principal NAS100.s M5, ticks reels (Model=4),
+depot 10 000 $, risque 0,5 % par trade. Configuration unique tout du long :
+profil 0, TP1 1,0 R / TP2 2,0 R, sessions Londres + New York, derniere heure
+avant cloture interdite. Hachage de parametres `058DA143`.
+
+### 28.1 Le fait central
+
+| fenetre | trades | net | PF | gain / trade |
+|---|---|---|---|---|
+| 2026.06.01 -> 2026.12.01 (calibrage) | 153 | +395,56 $ | 1,20 | +2,59 $ |
+| **2026.01.01 -> 2026.06.01 (jamais touchee)** | **126** | **+22,97 $** | **1,01** | **+0,18 $** |
+
++0,18 $ pour 50 $ risques, c est 0,004 R. Le PF de 1,20 etait une propriete de
+la fenetre sur laquelle les reglages ont ete choisis, pas de la strategie.
+
+### 28.2 Pourquoi aucun reglage ne bougeait le PF
+
+Trois balayages, tous sur la fenetre de calibrage, tous inutiles a posteriori :
+
+- **TP2 de 2 a 8 R** (15 cellules). Le net monte jusqu a 4 R puis redescend,
+  donc 4 R n etait pas un artefact de bord. Mais le PF reste entre 1,14 et 1,28,
+  et l ecart entre la meilleure et la pire cellule vaut 0,057 R -- a peine plus
+  que le plancher de bruit de 0,05 R (section 22).
+- **Echelle des confluences, profil 2, score fige a 55** : 2 -> PF 1,18 ;
+  3 -> 1,13 ; 4 -> 1,28 ; 5 -> 1,10. Reponse non monotone, amplitude 0,041 R,
+  **sous** le plancher de bruit. L entonnoir de rejets designait pourtant cette
+  porte comme le verrou (43 % des refus) : elle l etait pour le NOMBRE de
+  trades, pas pour leur qualite.
+- **Cinq actifs, deux fenetres** (section 28.3).
+
+### 28.3 Le transfert entre actifs : Spearman -0,10
+
+Memes parametres, memes deux fenetres, sans reoptimisation.
+
+| actif | PF calibrage | PF confirmation | trades |
+|---|---|---|---|
+| US2000.s | **1,33** | **0,40** | 45 / 33 |
+| NAS100.s | 1,20 | 1,01 | 153 / 126 |
+| BTCUSD | 1,13 | **1,25** | 144 / 157 |
+| XAUUSD.s | 1,03 | 1,01 | 152 / 95 |
+| GER40.s | 0,92 | 0,78 | 158 / 140 |
+
+Correlation de rang entre les deux colonnes : **-0,10**. Le gagnant du calibrage
+devient le pire. PF moyen en confirmation : 0,89. Une cellule sur cinq depasse
+1,10, et c est celle qui etait troisieme au calibrage.
+
+Deux residus honnetes. Le **GER40 perd sur les deux fenetres**, de facon stable :
+ce n est pas du bruit, c est vraisemblablement que les filtres de session sont
+cales sur New York, ce qui place les entrees au milieu de l apres-midi allemand.
+Le **BTCUSD est le seul positif deux fois**, mais avec le meme filtre horaire,
+absurde pour un actif cote en continu, et sans reference appariee : rien ne dit
+que ce n est pas la derive de 2026. Non retenu tant que non mesure.
+
+### 28.4 Aucune politique de sortie ne le sauve
+
+Question posee : est-ce la FACON DE SORTIR qui etait mauvaise ? Stop plus large,
+trailing plus agressif, TP multiples ?
+
+Methode, dans `tools/fvgle_sorties.py` : l EA enregistre pour chaque contact son
+`mfe_r` et son `mae_r` -- excursions extremes en R, sur ticks reels. 29 politiques
+sont rejouees hors ligne sur les memes evenements et comparees au HASARD apparie
+par heure NY et par sens, IC par bootstrap de JOURS entiers. Tout est evalue de
+facon optimiste pour la strategie : ce sont des plafonds.
+
+| fenetre | politiques passant le seuil | ecarts negatifs | meilleur ecart |
+|---|---|---|---|
+| calibrage (194 setups, 98 jours) | 11 sur 29 | 0 % | +0,205 R |
+| **confirmation (126 trades)** | **0 sur 29** | **83 %** | **+0,032 R** |
+
+Les onze candidates du calibrage s effondrent toutes :
+
+| politique | ecart calibrage | ecart confirmation |
+|---|---|---|
+| trail des 1 R, rend 0,25 R, stop 1 R | +0,205 R | -0,039 R |
+| trail des 1 R, rend 0,50 R, stop 1 R | +0,190 R | -0,036 R |
+| TP 1 R / stop 1 R | +0,157 R | +0,006 R |
+| 2 TP 2 R + 6 R / stop 1 R | +0,138 R | -0,000 R |
+
+Le chiffre qui clot la question : sur la fenetre de confirmation, **l ORACLE --
+la sortie parfaite, qui vend au sommet de chaque trajectoire en trichant avec le
+futur -- donne un ecart de -0,055 R**. Meme en sortant au meilleur instant
+possible, les entrees de l EA font moins bien qu une entree tiree au sort a la
+meme heure et dans le meme sens. Le defaut n est pas dans la sortie.
+
+Tendance mesuree au passage, valable sur les deux fenetres : **elargir le stop
+ecrase l avantage** (ecart 0,157 R a 1 R ; 0,068 a 1,5 R ; 0,059 a 2 R ; 0,026 a
+3 R), parce qu on paie plus de risque pour la meme information.
+
+### 28.5 L AUTOPSIE DES ENTREES : le plafond, c est l entree au hasard
+
+La question "qu est-ce qu on peut modifier" se tranche en remontant la chaine :
+detection du FVG M15 -> 5 filtres de confluence -> score 0-100 -> calage de
+l entree -> placement du stop. Un filtre ne peut que SELECTIONNER : si l
+evenement de base ne porte rien, aucune combinaison n en fabriquera.
+
+**Transfert de chaque sous-hypothese** (ecart au HASARD apparie heure NY + sens) :
+
+| hypothese | calibrage | fenetre vierge |
+|---|---|---|
+| TOUCH : tout contact d un FVG M15 | **+0,107** | -0,051 |
+| OK : setups valides | **+0,209** | -0,001 |
+| FVG frais | **+0,090** | -0,011 |
+| FVG de reaction | **+0,134** | -0,112 |
+| sens ACHAT | **+0,130** | -0,058 |
+| 3 confluences | **+0,230** | -0,030 |
+| profil Agressif | **+0,205** | -0,051 |
+| profil Conservateur (celui deploye) | +0,077 | -0,054 |
+| sweep + FVG oppose | **+0,159** | -0,070 |
+
+Six hypotheses sur neuf sont declarees "meilleur que le hasard" au calibrage.
+**Zero sur la fenetre vierge**, et dix signes sur onze s inversent.
+
+**Le score ne classe rien, sur aucune des deux fenetres** : correlation de rang
+score -> resultat de +0,024 (p = 0,34) au calibrage, -0,030 (p = 0,28) en
+confirmation. Les tranches ne sont pas croissantes. Un score qui ne range pas
+est un score qui n existe pas. Idem pour le nombre de confluences : +0,052 puis
++0,010.
+
+**Le seul effet qui transfere est negatif.** C1 (structure HTF alignee) est le
+seul critere de meme signe et de meme amplitude sur les deux fenetres : +0,138 R
+puis +0,172 R entre contacts avec et sans. Mais contre le HASARD apparie :
+
+| fenetre | contact AVEC C1 | contact SANS C1 |
+|---|---|---|
+| calibrage | +0,168 [+0,050 ; +0,287] | +0,035 [-0,077 ; +0,157] |
+| **vierge** | **+0,029** [-0,087 ; +0,173] | **-0,144** [-0,272 ; **-0,011**] |
+
+Sur la fenetre vierge, le seul intervalle qui exclut zero est celui des contacts
+NON alignes, et il est negatif. **C1 n ajoute pas d avantage : il evite une
+perte.** Les contacts alignes valent zero. Le plafond de toute l architecture est
+donc l entree au hasard.
+
+**Et ce -0,144 R ne se retourne pas.** Pris a l envers (mfe et mae echanges,
+meme regle +2R / -1R, evaluation optimiste), les contacts non alignes donnent
+-0,376 R au calibrage et -0,354 R en confirmation, IC loin de zero sur les deux.
+Raison : le stop est pose juste au-dela d une structure. Un contact a
+contre-tendance se fait prendre souvent parce que la structure cede dans le sens
+de la tendance ; a l envers, ce meme niveau est atteint immediatement. Ce n est
+pas une prediction de direction, c est de la **geometrie de stop**.
+
+**L arithmetique qui ferme le dossier.** Cout du spread mesure sur ces trades,
+avec ces stops : **0,076 R en moyenne** (mediane 0,057 ; 9e decile 0,167), sur
+1 336 contacts. Meilleur avantage mesure sur fenetre vierge : **0,029 R**, non
+significatif. Une esperance d entree au mieux nulle, moins un cout certain de
+0,076 R, donne exactement ce qu on observe : PF 1,01 et +0,18 $ par trade.
+
+Ce qui reste utilisable de cet EA : rien comme generateur de signal. C1 comme
+**filtre d exclusion** pourrait servir a un autre signal qui aurait, lui, un
+avantage propre -- mais c est un evite-perte, jamais un fait-gagner.
+
+(Note : le chiffre de 0,209 R cite en section 22 pour le spread en M5 correspond
+a des stops plus serres. Ici, avec un stop structurel de 1 a 2,5 ATR LTF, le
+cout tombe a 0,076 R. Les deux sont justes, ils ne mesurent pas le meme stop.)
+
+### 28.6 Un piege de raisonnement, paye et corrige le jour meme
+
+La premiere version de `tools/fvgle_sorties.py` affirmait que l ecart de l oracle
+BORNE celui de toutes les autres politiques, et en faisait un couperet. **C est
+faux.** Sur la fenetre de calibrage l oracle donne +0,101 R et plusieurs
+politiques font mieux. L oracle borne le NIVEAU atteignable (personne ne prend
+plus de R que celui qui vend au sommet), pas l ECART : une politique qui plafonne
+les gains coupe surtout la queue favorable du HASARD, donc elle creuse l ecart
+tout en rapportant moins. L erreur est consignee dans l en-tete du fichier.
+
+### 28.7 Deux defauts d outillage corriges
+
+- `tools/batterie_ea.ps1` ne nettoyait pas son dossier de sortie. Une batterie de
+  4 cellules a herite de 5 cellules d une passe de la veille ; le lecteur les
+  affichait dans le meme tableau, dont une a PF 879 sur 11 trades. Les anciennes
+  cellules sont desormais ecartees dans un dossier date, sans rien effacer.
+- Les CSV de l EA sont ecrits en AJOUT dans le dossier commun. Deux passes aux
+  memes parametres s y empilent sans separation possible : le hachage `058DA143`
+  montrait 171 entrees la ou la passe en faisait 153. Il faut archiver le fichier
+  entre deux passes, sinon l analyse porte sur un melange.
+
+### 28.8 Statut
+
+**ABANDONNE.** Dixieme idee refutee du depot. L EA reste attache au NAS100.s M5
+du compte demo ...399, a la demande explicite de l utilisateur, avec journaux et
+reference au hasard actifs -- non pour esperer un gain, mais pour mesurer enfin
+deux choses qui manquent au registre : la parite direct-contre-testeur, et le
+glissement reel a l ouverture de New York.
+
+---
+
+## 29. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une

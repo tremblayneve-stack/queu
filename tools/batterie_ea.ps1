@@ -1,4 +1,4 @@
-<#
+﻿<#
   BATTERIE DE CALIBRATION A PLUSIEURS PARAMETRES, EN TICKS REELS.
 
   Generalise `balaye_ecart_renfort.ps1` : au lieu d un seul parametre, une
@@ -85,6 +85,21 @@ foreach ($k in $cles) {
 }
 
 New-Item -ItemType Directory -Force $Sortie | Out-Null
+
+# Un dossier de sortie reutilise melange deux experiences. Le 2026-12-05, une
+# batterie de 4 cellules a herite des cellules 5 a 9 d une batterie de la veille :
+# le lecteur les affichait dans le meme tableau, avec un PF de 879 sur 11 trades.
+# On n efface rien, on ecarte : les anciennes cellules partent dans un dossier date.
+if ($Depart -le 1) {
+  $vieilles = @(Get-ChildItem -Path $Sortie -Directory -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -match '^c\d+$' })
+  if ($vieilles.Count -gt 0) {
+    $archive = Join-Path $Sortie ('_ancien_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+    New-Item -ItemType Directory -Force $archive | Out-Null
+    foreach ($v in $vieilles) { Move-Item -LiteralPath $v.FullName -Destination $archive }
+    Write-Output "  $($vieilles.Count) cellule(s) d une passe precedente ecartee(s)"
+  }
+}
 $carte = Join-Path $Sortie 'cellules.csv'
 if ($Depart -le 1) { ('cellule;' + ($cles -join ';')) | Set-Content -Encoding ascii $carte }
 
