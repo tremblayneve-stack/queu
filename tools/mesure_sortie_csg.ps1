@@ -19,7 +19,7 @@
       powershell -File tools\mesure_sortie_csg.ps1 -Fenetre confirmation
 #>
 param(
-  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf')]
+  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3')]
   [string] $Fenetre = 'calibrage',
   [string] $Install = 'C:\MT5_Demo3',
   [string] $Symbole = 'BTCUSD',
@@ -39,6 +39,47 @@ $periodes = @{
   frein_conf   = @{ Du = '2026.09.01'; Au = '2026.12.01' }
   entrees      = @{ Du = '2026.06.01'; Au = '2026.09.01' }
   entrees_conf = @{ Du = '2026.09.01'; Au = '2026.12.01' }
+  ecart        = @{ Du = '2026.06.01'; Au = '2026.09.01' }
+  ecart_conf   = @{ Du = '2026.09.01'; Au = '2026.12.01' }
+  # Troisieme fenetre, ANTERIEURE aux deux autres : les deux premieres sont
+  # adjacentes dans le temps et peuvent partager un meme regime de marche.
+  # Celle-ci est separee de la fenetre de calibrage, donc moins complaisante.
+  ecart_t3     = @{ Du = '2026.01.01'; Au = '2026.06.01' }
+}
+
+# --- ECART x MULTIPLICATEUR (5 decembre 2026) ------------------------------
+# L utilisateur demande d eloigner l ecart entre renforts, « doubler peut-etre »,
+# puis « essaye x1,5 a la place ». Le x1,5 peut viser l ecart ou le
+# multiplicateur de lot : les deux sont en jeu dans la conversation. On croise
+# donc les deux axes plutot que de deviner, ce qui repond aux deux lectures et
+# montre en plus leur interaction -- un ecart plus large aide-t-il davantage
+# quand le multiplicateur est deja calme ?
+#
+#   ecart   0,5 = ce qui tourne | 0,75 = x1,5 | 1,0 = x2
+#   lot     1,0 = desarme       | 1,5 = x1,5  | 3,0 = ce qui tourne
+#
+# NEUF CELLULES. C est un BALAYAGE : son maximum est contamine par la taille
+# de la grille (registre 14.4 et 21). Il sert a CHOISIR, la cellule choisie
+# est ensuite rejouee sur la fenetre vierge. Le chiffre du maximum ne sera pas
+# annonce comme un resultat.
+#
+# Le reste est cale sur ce qui tourne reellement sur le 399 au moment du test :
+# verrou a 800 $ (valeur posee par l utilisateur a 18:15), sortie en deux
+# etages, cinq renforts, une entree par bougie, graphique M5.
+$ecarts = [ordered]@{
+  'G_grille' = @(
+    'InpEcartMinAtr      = 0.5 0.75 1.0'
+    'InpLotMult          = 1.0 1.5 3.0'
+    'InpMaxParSens       = 5'
+    'InpEntreesParBougie = 1'
+    'InpTracePaquets     = true'
+    'InpSortieSimple     = true'
+    'InpSortiePartMed    = 80.0'
+    'InpVerrouDeclUSD    = 800.0'
+    'InpFermTousVerts    = false'
+    'InpTrailDollar      = 0.0'
+    'InpCloseVert        = false'
+  )
 }
 
 # --- LES ENTREES RESSERREES, demandees par l utilisateur le 2026-12-05 -----
@@ -167,6 +208,9 @@ $lots = switch ($Fenetre) {
   'frein_conf'  { $freins }
   'entrees'     { $entrees }
   'entrees_conf'{ $entrees }
+  'ecart'       { $ecarts }
+  'ecart_conf'  { $ecarts }
+  'ecart_t3'    { $ecarts }
   default       { $bras }
 }
 

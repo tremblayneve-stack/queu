@@ -2717,7 +2717,88 @@ Cinq renforts au lieu de six plafonnent l echelle a 4,05 BTC au lieu de
 La conclusion de 29.2 est donc renforcee d un troisieme cote : **c est le
 multiplicateur qu il faut desarmer, pas le nombre de renforts.**
 
-## 31. Ce qui reste a prouver
+## 31. L ECART ENTRE RENFORTS : un reducteur d exposition, pas un avantage
+
+Grille 3x3 (`InpEcartMinAtr` 0,5 / 0,75 / 1,0 x `InpLotMult` 1,0 / 1,5 / 3,0),
+rejouee sur **trois** fenetres. Reste cale sur ce qui tournait sur le 399 :
+verrou 800 $, sortie en deux etages, cinq renforts, une entree par bougie, M5.
+
+### 31.1 Ce que j ai affirme a tort, et dans l ordre
+
+**1. « La cellule positive va s effondrer hors echantillon. »** Faux. La
+cellule 0,75 / 3,0 fait +442 $ au calibrage, **+2 467 $** sur la fenetre
+vierge, **+10 220 $** sur la troisieme. Positive **3 fois sur 3**.
+
+**2. « Le classement transfere, Spearman +0,63. »** J ai annonce ce chiffre
+avant d avoir la troisieme fenetre. Les trois paires donnent :
+
+| paires | Spearman |
+|---|---|
+| calibrage vs confirmation | +0,63 |
+| confirmation vs t3 | +0,67 |
+| **calibrage vs t3** | **+0,17** |
+
+J avais donc cite la paire la plus favorable, faute d avoir la troisieme.
+
+**3. « Elargir l ecart ameliore le net, quatre fois sur quatre. »** C est
+l erreur qui compte. Voir 31.2.
+
+### 31.2 L ecart ne gagne rien : il reduit l exposition
+
+Effet d un ecart passant de 0,5 a 1,0, a multiplicateur fixe :
+
+| fenetre | lot x1,0 | sens | transactions |
+|---|---|---|---|
+| calibrage (perdante) | -375,9 -> -180,0 | vers le HAUT | -10 % |
+| confirmation (perdante) | -692,8 -> -472,7 | vers le HAUT | -19 % |
+| **t3 (gagnante)** | **+689,1 -> +583,4** | **vers le BAS** | **-22 %** |
+
+Meme chose a lot x1,5 : +2 804 -> +1 399 sur t3, vers le bas.
+
+**L ecart pousse le resultat vers ZERO, pas vers le haut.** Sur une periode
+perdante il remonte le net, sur une periode gagnante il le rabote. Le nombre
+de transactions baisse de 10 a 35 % dans tous les cas. Ce n est pas un
+avantage, c est un **reducteur d exposition**.
+
+Je n avais vu que des fenetres perdantes, j ai lu la reduction comme une
+amelioration, et je l ai annoncee comme « ton idee est confirmee, proprement ».
+Il a fallu une fenetre gagnante pour que le signe s inverse et que le
+mecanisme apparaisse.
+
+**Ce qui reste vrai et utile** : le recul baisse aussi (8,6 -> 7,3 % ;
+1,94 -> 0,90 %). Reduire l exposition reduit le risque. C est reel, c est
+utile, ce n est pas un avantage.
+
+### 31.3 Le regime domine tout le reste
+
+| fenetre | cellules positives sur 9 |
+|---|---|
+| calibrage 06-09 | 1 |
+| confirmation 09-12 | 1 |
+| **t3 01-06** | **8** |
+
+Sur janvier-juin, la colonne x1,0 affiche des PF de 1,95 a 2,37 avec moins de
+2 % de recul. Les memes reglages perdent sur les deux autres fenetres. **La
+periode explique davantage que les parametres.** Toute lecture de cette grille
+qui ignore cela lira du regime en croyant lire un reglage.
+
+### 31.4 Les deux cellules stables, et pourquoi aucune n est utilisable
+
+| cellule | 3 fenetres | recul |
+|---|---|---|
+| 0,75 / 3,0 | +442, +2 467, +10 220 : **positive 3/3** | **81 %, 70 %, 39 %** |
+| 0,5 / 3,0 | -10 259, -10 069, -10 078 : **ruine 3/3** | ~100 % les 3 fois |
+
+La cellule gagnante est reelle : trois fenetres, dont une anterieure et
+detachee. Mais elle gagne en survivant a des excursions qui ruinent sa voisine
+a un quart de point d ecart. Un recul de 39 a 81 % n est pas exploitable :
+l appel de marge arrive avant la fin de l histoire. Son PF vaut 1,01 a 1,08.
+
+**Statut : rien a retenir pour un compte reel.** La seule piste serait de
+chercher ce qui, dans 0,75 / 3,0, evite le mur ou sa voisine le heurte --
+question ouverte, non mesuree.
+
+## 32. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
