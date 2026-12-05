@@ -2397,9 +2397,25 @@ puis +0,172 R entre contacts avec et sans. Mais contre le HASARD apparie :
 | **vierge** | **+0,029** [-0,087 ; +0,173] | **-0,144** [-0,272 ; **-0,011**] |
 
 Sur la fenetre vierge, le seul intervalle qui exclut zero est celui des contacts
-NON alignes, et il est negatif. **C1 n ajoute pas d avantage : il evite une
-perte.** Les contacts alignes valent zero. Le plafond de toute l architecture est
-donc l entree au hasard.
+NON alignes. **Mais il ne survit pas au controle des comparaisons multiples.**
+Test de permutation sur le MAXIMUM de la famille dans laquelle ce resultat a ete
+pioche -- 5 criteres x {present, absent} = 10 cellules, 5 000 tirages :
+
+| variante de permutation | p |
+|---|---|
+| etiquettes melangees dans la strate (heure NY, sens) | **0,60** |
+| journees entieres permutees (preserve la correlation intra-jour) | **0,43** |
+
+Et la deuxieme plus grande valeur de la famille, C3 present, vaut -0,140 : deux
+maximums de meme taille parmi dix cellules, c est le dessin du bruit. L IC
+bootstrap de [-0,272 ; -0,011] n excluait zero que parce qu il ignorait les neuf
+autres cellules regardees avant.
+
+**Conclusion corrigee : aucun des cinq criteres ne porte d information, dans un
+sens comme dans l autre.** C1 n ajoute pas d avantage et n evite pas davantage
+une perte prouvee. Les contacts alignes valent zero, les non alignes valent zero
+aussi une fois le furetage pris en compte. Le plafond de toute l architecture est
+l entree au hasard.
 
 **Et ce -0,144 R ne se retourne pas.** Pris a l envers (mfe et mae echanges,
 meme regle +2R / -1R, evaluation optimiste), les contacts non alignes donnent
@@ -2415,9 +2431,10 @@ avec ces stops : **0,076 R en moyenne** (mediane 0,057 ; 9e decile 0,167), sur
 significatif. Une esperance d entree au mieux nulle, moins un cout certain de
 0,076 R, donne exactement ce qu on observe : PF 1,01 et +0,18 $ par trade.
 
-Ce qui reste utilisable de cet EA : rien comme generateur de signal. C1 comme
-**filtre d exclusion** pourrait servir a un autre signal qui aurait, lui, un
-avantage propre -- mais c est un evite-perte, jamais un fait-gagner.
+Ce qui reste utilisable de cet EA : **rien**. Ni comme generateur de signal, ni
+comme filtre. La premiere redaction de cette section proposait C1 comme filtre
+d exclusion reutilisable ailleurs ; le test de permutation ci-dessus a retire
+cette proposition le jour meme.
 
 (Note : le chiffre de 0,209 R cite en section 22 pour le spread en M5 correspond
 a des stops plus serres. Ici, avec un stop structurel de 1 a 2,5 ATR LTF, le
