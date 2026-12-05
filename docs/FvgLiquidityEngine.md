@@ -1,8 +1,14 @@
 # FVG Liquidity Engine — NAS100 (`FvgLiquidityEngine.mq5`)
 
-> **SUSPENDU (decembre 2026).** L'utilisateur a choisi de mesurer d'abord : voir
-> `docs/MISSION_CLAUDE_CODE_FVG_BANC.md`. Ce robot ne sera repris (ou remplace par
-> un robot minimal) qu'avec les idees que le banc aura retenues.
+> **ABANDONNE (4 decembre 2026).** Le banc de mesure a rendu son verdict :
+> les treize idees FVG ont ete mesurees contre le hasard apparie par heure NY et
+> par sens, sur quatre indices et 491 jours, et **aucune n'a ete retenue**. Les
+> p-values du meilleur ecart valent 0,060 / 0,140 / 0,598 / 0,123 -- jamais 0,05.
+>
+> Ce robot **n'a jamais ete compile**, et il ne le sera pas : il n'y a pas de
+> robot minimal a en tirer, puisqu'il ne reste aucune idee retenue. Voir la
+> section 26 du registre et `docs/resultats/fvg_banc.md`. Le document ci-dessous
+> est conserve comme trace de ce qui a ete mesure, pas comme specification.
 
 Robot MT5 qui lit les **Fair Value Gaps (FVG)** comme des déséquilibres de
 liquidité, dans leur contexte, au lieu de les traiter comme des signaux isolés.

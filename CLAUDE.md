@@ -26,7 +26,10 @@ suivre **`docs/MISSION_CLAUDE_CODE_FUNDING_BTC.md`** (fichier autonome). Logique
 
 Banc de mesure FVG (`tools/fvg_banc.py`, AUCUN ordre) : mesurer chaque idee FVG contre le hasard AVANT tout robot :
 suivre **`docs/MISSION_CLAUDE_CODE_FVG_BANC.md`** (fichier autonome) ; tests : `python -m pytest tools/tests/test_fvg_banc.py -q`.
-`FvgLiquidityEngine.mq5` est SUSPENDU : ne pas le compiler ni le tester tant que le banc n'a pas rendu son verdict.
+`FvgLiquidityEngine.mq5` est ABANDONNE : le banc a rendu son verdict le 4 decembre 2026 et **aucune**
+des treize idees FVG ne bat le hasard (section 26 du registre, `docs/resultats/fvg_banc.md`).
+Ne pas le compiler, ne pas le tester, ne pas le reprendre en ajustant ses reglages : il n'a jamais ete
+compile et rien ne justifie de le faire.
 
 Quant Markov Floor (`tools/markov_floor/`, Python, marches Polymarket BTC Up/Down 5 min, AUCUN ordre reel) :
 suivre **`docs/MISSION_CLAUDE_CODE_MARKOV_FLOOR.md`** (fichier autonome) ;
