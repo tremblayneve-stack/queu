@@ -81,3 +81,25 @@ Le backtest ne connait pas non plus le slippage reel ni le swap de nuit, tous
 deux payes par un EA qui garde des positions plus longtemps. Le bras B garde
 mecaniquement ses 20 % plus longtemps que A. **Le biais joue donc en faveur de
 B dans ce banc**, et il faudra le dire quel que soit le resultat.
+
+---
+
+## CORRECTION DU 2026-12-05, apres les passes
+
+Le protocole ci-dessus n est pas modifie : il est ce qui a ete fige avant la
+premiere passe, et il reste lisible tel quel.
+
+Mais **le bras C n a pas fait ce que ce fichier annonce**. Les reglages que je
+lui ai donnes ne produisent pas « aucune sortie active » : avec
+`InpSortieSimple=false` et `InpModeSortie=0`, l EA retombe dans son ancienne
+boucle, qui solde `InpPartMediane` (80 %) a la mediane puis le reste a la
+bordure opposee. Le bras C executait donc presque la meme politique que le
+bras B, par l ancien chemin de code.
+
+Consequence, detaillee en section 29.3 du registre : la comparaison B - C ne
+mesure pas l utilite d une sortie, elle compare deux ecritures de la meme
+politique. La comparaison B - A, elle, reste valide.
+
+J ai ecrit les reglages du temoin d apres mon souvenir du code, sans relire le
+chemin qu ils empruntent. Le pre-enregistrement fige l intention ; il ne
+protege pas d une implementation fausse.

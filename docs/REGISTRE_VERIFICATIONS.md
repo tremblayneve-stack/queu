@@ -2494,10 +2494,10 @@ Mesure en ticks reels, BTCUSD M1, depot 10 000 $ :
 |---|---|---|---|---|---|---|
 | A ancienne | calibrage 06-09 | 156 | **+83,61 $** | 1,04 | 10,3 % | survit |
 | B deux etages | calibrage 06-09 | 534 | **-9 916,42 $** | 0,73 | **99,20 %** | **mort le 23 juin** |
-| C temoin passif | calibrage 06-09 | 755 | -9 759,35 $ | 0,88 | 98,47 % | mort le 19 juillet |
+| C « temoin » (en fait : ancienne mediane, voir 29.3) | calibrage 06-09 | 755 | -9 759,35 $ | 0,88 | 98,47 % | mort le 19 juillet |
 | A ancienne | confirmation 09-12 | 202 | -2 064,84 $ | 0,33 | 21,3 % | survit |
 | B deux etages | confirmation 09-12 | 582 | **-9 979,16 $** | 0,72 | **99,81 %** | **mort le 24 septembre** |
-| C temoin passif | confirmation 09-12 | 360 | -9 978,56 $ | 0,72 | 99,79 % | mort le 22 septembre |
+| C « temoin » (en fait : ancienne mediane, voir 29.3) | confirmation 09-12 | 360 | -9 978,56 $ | 0,72 | 99,79 % | mort le 22 septembre |
 
 **B meurt sur les deux fenetres, en 22 et 23 jours.** La regle pre-enregistree
 exigeait que le net de B depasse celui de A ET celui de C en confirmation :
@@ -2522,20 +2522,49 @@ La mecanique `InpFermTousVerts` etait laide : elle encaissait 0,0156 $. Mais en
 soldant le panier sans cesse, **elle remettait la grille a zero avant que les
 lots ne composent**. C etait le frein de la martingale, pas une sortie.
 
-### 29.3 Ce que le temoin passif a servi a separer
+### 29.3 LE BRAS C N ETAIT PAS UN TEMOIN PASSIF -- correction du jour meme
 
-C est le bras le plus utile de l experience, et il n existait que parce que le
-pre-enregistrement l exigeait.
+**Cette sous-section corrige sa propre premiere redaction**, ecrite quelques
+minutes plus tot. L utilisateur, en regardant l EA tourner en direct, a demande
+pourquoi la sortie a la mediane ne se declenchait pas ; en relisant le code
+pour lui repondre, j ai trouve une faute dans MON banc.
 
-Sans lui, le verdict aurait ete « la sortie en deux etages est mauvaise ». Avec
-lui, on voit autre chose : **B et C sont indiscernables**. Sur la fenetre de
-confirmation, l ecart B - C vaut **-0,60 $** sur ~10 000 $ perdus de part et
-d autre. Le bras C n a aucune sortie active, et il meurt deux jours plus tot.
+Le bras C etait declare « aucune sortie active ». Ses reglages
+(`InpSortieSimple=false`, `InpFermTousVerts=false`, `InpTrailDollar=0`,
+`InpCloseVert=false`) ne produisent pas cela. Avec `InpSortieSimple=false` le
+code retombe dans l ANCIENNE boucle, et avec `InpModeSortie=0` celle-ci
+execute son « MODE C : la mecanique actuelle » (ligne 1296) :
 
-Donc la sortie en deux etages n est pas mauvaise *en tant que sortie* : elle
-est **sans effet**. Le compte meurt par la taille des lots avant que le niveau
-de sortie n ait la moindre importance. On ne mesurait pas une sortie, on
-mesurait la presence ou l absence d un frein.
+    if(!g_partielPris[s] && mediane)  { FermerFraction(achat, InpPartMediane); ... }
+    else if(g_partielPris[s] && oppose) { FermerFraction(achat, 100.0); }
+
+`InpPartMediane` vaut 80,0 dans les reglages. **Le bras C executait donc une
+sortie 80 % a la mediane puis le reste a la bordure opposee** -- c est-a-dire
+presque exactement la politique du bras B, par l ancien chemin de code.
+
+**Ce qui tombe.** La phrase « la sortie en deux etages est sans effet » est
+**retiree**. L ecart B - C de -0,60 $ ne dit pas que la sortie ne sert a rien :
+il dit que **B et C sont la meme politique ecrite deux fois**. C etait le
+resultat attendu d une comparaison entre deux implementations voisines, pas
+une mesure de l utilite d une sortie.
+
+**Ce qui tient.** Le bras A reste le seul a survivre, et il reste le seul a
+porter `InpFermTousVerts=true`. Deux implementations independantes d une sortie
+mediane/bordure ruinent le compte ; la mecanique qui solde des que tout est
+vert le garde en vie. La conclusion sur le frein (29.2) n est pas affectee par
+cette faute -- elle en sort meme renforcee, puisqu elle repose maintenant sur
+deux temoins concordants au lieu d un.
+
+**Ce qui manque toujours.** Un vrai temoin sans aucune sortie. Il faudrait
+`InpModeSortie` sur une valeur qui ne ferme rien, ou neutraliser
+`InpPartMediane`. Tant qu il n existe pas, l experience ne separe pas « la
+sortie en deux etages » de « l ancienne sortie mediane » : elle separe
+seulement « avec frein » de « sans frein ».
+
+**La lecon de methode.** Un bras temoin ne vaut que si l on a VERIFIE qu il
+fait ce que son nom dit. J avais ecrit ses reglages d apres mon souvenir du
+code, sans relire le chemin qu ils empruntent. Le pre-enregistrement n a pas
+protege de cela : il fige l intention, pas la correction de l implementation.
 
 ### 29.4 Les intervalles n excluent pas zero, et c est sans importance ici
 
@@ -2587,6 +2616,10 @@ Corrige par l ajout d un `pourcent()` distinct de `nombre()`.
 
 ### 29.8 Statut
 
+Le journal du testeur porte aussi la marque `so N.N%` dans les bras B et C :
+c est un **stop out**, la liquidation par le courtier. Le compte n a pas
+seulement perdu, il a ete ferme d autorite.
+
 **Sortie en deux etages : REFUTEE** sur BTCUSD, deux fenetres, ticks reels.
 Elle reste chargee sur le compte demo ...399 au moment ou ces lignes sont
 ecrites, dans l attente de la decision de l utilisateur. Le journal du 399
@@ -2605,7 +2638,11 @@ montre la deuxieme marche de l echelle prise a 16:36:26 (0,06 BTC apres
 3. **Ecrire l EA correspondant** a cette cellule et le mesurer en ticks reels.
 4. Toute mesure d un EA de l utilisateur part desormais de **ses** reglages,
    extraits du graphique, et non des defauts du code (24.1).
-5. **Remesurer la sortie en deux etages avec un frein** : `InpLotMult = 1,0`,
+5. **Refaire le bras temoin, et verifier qu il est bien passif** : le bras C
+   de la section 29 executait l ancienne sortie mediane sans le savoir (29.3).
+   Tant qu un vrai temoin sans sortie n existe pas, on ne sait pas ce que la
+   sortie apporte, seulement ce que le frein apporte.
+6. **Remesurer la sortie en deux etages avec un frein** : `InpLotMult = 1,0`,
    ou `InpMaxParSens` plafonne sous la marche a 4,05. Tant que la martingale
    atteint 14,58 BTC, elle domine tout ce qu on voudrait mesurer et la
    question de la sortie reste intestable (section 29.6).
