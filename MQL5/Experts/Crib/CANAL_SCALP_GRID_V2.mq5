@@ -287,6 +287,19 @@ int OnInit()
    ArrayInitialize(g_dernierAjout, 0.0);
    g_partielPris[0] = false; g_partielPris[1] = false;
    if(InpCanalPeriode < 20) { Print("InpCanalPeriode >= 20"); return(INIT_FAILED); }
+
+   // (5 decembre 2026) L EA annonce lui-meme les reglages qui decident de sa
+   // sortie. Sans ca, on ne peut pas savoir depuis l exterieur si un reglage
+   // change dans la fenetre des proprietes a bien ete pris : une fermeture
+   // instantanee ressemble a un bug de code alors que c est un input reste faux.
+   PrintFormat("[CSG] sortie simple=%s | part mediane=%.0f%% | verrou %.0f$/%.0f$/%.2f "
+               "|| ancienne mecanique : tous verts=%s, ferme si positif=%s, "
+               "trail $=%.2f, SL $=%.2f, cible/unite=%.2f, close vert=%s",
+               InpSortieSimple ? "OUI" : "non", InpSortiePartMed,
+               InpVerrouDeclUSD, InpVerrouPlancherUSD, InpVerrouPente,
+               InpFermTousVerts ? "OUI" : "non", InpFermSiPositif ? "OUI" : "non",
+               InpTrailDollar, InpSLdollar, InpCibleParUnite,
+               InpCloseVert ? "OUI" : "non");
    if(InpIchiSortie > 0)
      {
       h_ichi = iIchimoku(_Symbol, Tf(InpIchiTF), InpIchiTenkanN,
