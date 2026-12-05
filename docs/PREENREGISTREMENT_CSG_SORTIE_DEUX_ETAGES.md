@@ -1,0 +1,83 @@
+# Pre-enregistrement : la sortie en deux etages de CANAL_SCALP_GRID_V2
+
+Ecrit le 2026-12-05 a 16h40, **avant la premiere passe**. Rien dans ce fichier
+n a ete modifie apres avoir vu un chiffre. Si une ligne devait changer, elle
+serait barree et datee, pas reecrite.
+
+## La question
+
+Le 2026-12-05 j ai remplace, sur le BTCUSD M1 du compte demo ...399, la
+mecanique de sortie de l EA. L ancienne soldait le panier a la seconde ou
+toutes ses positions passaient au vert. La nouvelle solde 80 % a la mediane du
+canal de regression, ramene le stop du reste a l entree moyenne, et laisse les
+20 % restants viser la bordure opposee.
+
+**Le changement fait ce qui etait demande. Rien ne dit qu il gagne.** C est la
+seule question ici.
+
+## Les trois bras
+
+Meme EA, meme symbole, meme periode, meme modele de ticks. Seule la sortie
+change.
+
+| bras | ce que c est | reglages |
+|---|---|---|
+| **A** | l ancienne mecanique, celle qui tournait sur le 399 | `InpSortieSimple=false`, `InpFermTousVerts=true`, `InpTrailDollar=100.0`, `InpCloseVert=true` |
+| **B** | la nouvelle sortie en deux etages | `InpSortieSimple=true`, `InpSortiePartMed=80.0`, `InpFermTousVerts=false`, `InpTrailDollar=0.0`, `InpCloseVert=false` |
+| **C** | temoin passif : aucune sortie active | `InpSortieSimple=false`, `InpFermTousVerts=false`, `InpTrailDollar=0.0`, `InpCloseVert=false` |
+
+**Pourquoi le bras C existe.** Sans lui, un gain de B sur A ne dirait pas si B
+gagne *par sa sortie* ou simplement *parce qu elle a desarme A*. L ancienne
+mecanique coupait les gains a 0,0156 $ ; n importe quoi qui la desarme peut
+paraitre meilleur. C est le temoin qui separe les deux explications.
+
+## Les deux fenetres
+
+| fenetre | periode | role |
+|---|---|---|
+| calibrage | 2026.06.01 -> 2026.09.01 | choisir, jamais conclure |
+| confirmation | 2026.09.01 -> 2026.12.01 | **vierge**, decide seule |
+
+La fenetre de confirmation n est pas regardee tant que la premiere n est pas
+close et ecrite.
+
+## La regle de decision, fixee maintenant
+
+B est **retenue** si et seulement si, sur la fenetre de **confirmation** :
+
+1. le net de B depasse celui de A, **et**
+2. le net de B depasse celui de C, **et**
+3. B compte au moins 30 transactions sur la fenetre.
+
+Si l une des trois manque, B est **refutee** et le constat est ecrit tel quel.
+Un bras qui gagne au calibrage et perd en confirmation est refute : c est ce
+qui est arrive aux dix idees precedentes du depot.
+
+Si les trois tiennent, l ecart est encore mesure par bootstrap sur les
+journees entieres avant d etre annonce : une difference de net plus petite que
+le cout de spread cumule sur l ecart de nombre de transactions ne veut rien
+dire.
+
+## Le balayage de sensibilite, declare exploratoire
+
+`InpSortiePartMed = 50 65 80 95`, **fenetre de calibrage uniquement**. Son but
+n est pas de choisir une valeur : c est de regarder la **forme** de la reponse.
+Une reponse non monotone, ou un optimum au bord de la grille, sont deux des
+trois signatures de surajustement du registre (section 27). Si l une apparait,
+elle est ecrite, et le 80 % n est pas defendu par ce balayage.
+
+Le maximum de ce balayage n est pas un resultat et ne sera pas annonce comme
+tel.
+
+## Ce que cette mesure ne peut pas trancher
+
+Les trois bras ne voient **pas les memes transactions**. La sortie decide quand
+les positions ferment, donc l etat de la grille, donc les renforts suivants.
+Les bras different par leur population de transactions, pas seulement par leur
+sortie. C est inevitable dans un backtest d EA a grille, et cela interdit de
+lire l ecart comme l effet propre de la sortie sur un trade donne.
+
+Le backtest ne connait pas non plus le slippage reel ni le swap de nuit, tous
+deux payes par un EA qui garde des positions plus longtemps. Le bras B garde
+mecaniquement ses 20 % plus longtemps que A. **Le biais joue donc en faveur de
+B dans ce banc**, et il faudra le dire quel que soit le resultat.
