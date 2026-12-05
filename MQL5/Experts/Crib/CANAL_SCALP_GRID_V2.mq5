@@ -216,6 +216,7 @@ input bool   InpSortieSimple      = false;  // true = UNE SEULE sortie : 100 % a
 input double InpVerrouDeclUSD     = 300.0;  // profit du panier ou le verrou s arme, en $ (0 = inactif)
 input double InpVerrouPlancherUSD = 100.0;  // $ conserves a cet instant
 input double InpVerrouPente       = 0.75;   // part de chaque $ suivant qui est verrouillee
+input double InpSortiePartMed    = 80.0;   // % soldes a la MEDIANE du canal ; le reste a la bordure
 
 input group "Plancher"
 input double InpStopPanierUSD  = 20.0;   // perte totale qui solde tout (0 = aucun)
@@ -1117,17 +1118,38 @@ void OnTick()
    //   canal, celle par laquelle on n est PAS entre. Rien d autre ne ferme :
    //   ni mediane, ni partiel, ni Ichimoku, ni "des que c est vert". Seuls
    //   subsistent le plancher de perte (InpStopPanierUSD) et le verrou.
+   // SORTIE SIMPLE (5 decembre 2026) : deux etages, et rien d autre.
+   //   1. a la MEDIANE du canal -> on solde InpSortiePartMed % et on remonte
+   //      le stop du reste a l entree MOYENNE du panier (BreakEven).
+   //   2. a la BORDURE OPPOSEE  -> on solde ce qui reste.
+   // Le continue empeche les deux etages sur le meme tick : si le prix
+   // traverse mediane et bordure d un coup, le reste part au tick suivant.
+   // g_partielPris repasse a faux a chaque renfort, donc un panier renforce
+   // rejoue son etage median sur sa nouvelle entree moyenne.
    if(InpSortieSimple)
      {
       for(int s = 0; s < 2; s++)
         {
          bool ach2 = (s == 0);
          if((ach2 ? nA : nV) <= 0) continue;
+         bool med2 = ach2 ? (bid >= g_xm) : (ask <= g_xm);
          bool opp2 = ach2 ? (bid >= g_xh - tol) : (ask <= g_xb + tol);
+
+         if(!g_partielPris[s] && med2 && InpSortiePartMed > 0.0)
+           {
+            PaquetDebut();
+            FermerFraction(ach2, InpSortiePartMed);
+            PaquetFin("MEDIANE", ach2);
+            g_partielPris[s] = true;
+            g_medPartiel[s]  = g_xm;
+            BreakEven(ach2);            // stop du reste a l entree moyenne
+            continue;
+           }
+
          if(!opp2) continue;
          PaquetDebut();
          FermerFraction(ach2, 100.0);
-         PaquetFin("BORDURE_OPPOSEE", ach2);
+         PaquetFin(g_partielPris[s] ? "RESTE_BORDURE" : "BORDURE_OPPOSEE", ach2);
          g_partielPris[s] = false;
          g_ichiEtage1[s]  = false;
         }
