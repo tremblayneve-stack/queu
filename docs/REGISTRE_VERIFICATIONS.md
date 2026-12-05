@@ -2471,7 +2471,129 @@ glissement reel a l ouverture de New York.
 
 ---
 
-## 29. Ce qui reste a prouver
+## 29. LA SORTIE EN DEUX ETAGES : elle ruine le compte, et le frein qu elle retire etait porteur
+
+Pre-enregistrement : `docs/PREENREGISTREMENT_CSG_SORTIE_DEUX_ETAGES.md`, ecrit
+et commite (`d1b8ae7`) **avant la premiere passe**. Outils :
+`tools/mesure_sortie_csg.ps1`, `tools/compare_sorties_csg.py`.
+
+### 29.1 Le fait central
+
+Le 2026-12-05, a la demande de l utilisateur, j ai remplace la sortie de
+`CANAL_SCALP_GRID_V2` sur le BTCUSD M1 du compte demo ...399 : au lieu de
+solder le panier des que toutes ses positions passent au vert, 80 % a la
+mediane du canal de regression, stop du reste a l entree moyenne, 20 % a la
+bordure opposee.
+
+Sa plainte etait fondee. La transaction de 16:22:27 avait ete fermee a
++1,56 point, soit **0,0156 $**.
+
+Mesure en ticks reels, BTCUSD M1, depot 10 000 $ :
+
+| bras | fenetre | trades | net | PF | recul | fin |
+|---|---|---|---|---|---|---|
+| A ancienne | calibrage 06-09 | 156 | **+83,61 $** | 1,04 | 10,3 % | survit |
+| B deux etages | calibrage 06-09 | 534 | **-9 916,42 $** | 0,73 | **99,20 %** | **mort le 23 juin** |
+| C temoin passif | calibrage 06-09 | 755 | -9 759,35 $ | 0,88 | 98,47 % | mort le 19 juillet |
+| A ancienne | confirmation 09-12 | 202 | -2 064,84 $ | 0,33 | 21,3 % | survit |
+| B deux etages | confirmation 09-12 | 582 | **-9 979,16 $** | 0,72 | **99,81 %** | **mort le 24 septembre** |
+| C temoin passif | confirmation 09-12 | 360 | -9 978,56 $ | 0,72 | 99,79 % | mort le 22 septembre |
+
+**B meurt sur les deux fenetres, en 22 et 23 jours.** La regle pre-enregistree
+exigeait que le net de B depasse celui de A ET celui de C en confirmation :
+il ne depasse ni l un ni l autre. **B est refutee.**
+
+### 29.2 Pourquoi : le frein retire etait porteur
+
+L echelle des lots atteinte explique tout. `InpLotMult = 3,0` : c est une
+martingale.
+
+| bras | fenetre | lots atteints |
+|---|---|---|
+| A | calibrage | 0,01 - 0,06 - 0,27 - 1,08 - 4,05 (10 fois) |
+| B | calibrage | ... - 4,05 - **14,58 (34 fois)** |
+| A | confirmation | 0,01 - 0,06 - 0,27 - **1,08 au maximum** |
+| B | confirmation | ... - 4,05 - **14,58 (48 fois)** |
+
+14,58 BTC a 63 000 $ font **918 000 $ de notionnel sur un compte de 10 000 $**,
+soit 92 fois le capital d un seul cote.
+
+La mecanique `InpFermTousVerts` etait laide : elle encaissait 0,0156 $. Mais en
+soldant le panier sans cesse, **elle remettait la grille a zero avant que les
+lots ne composent**. C etait le frein de la martingale, pas une sortie.
+
+### 29.3 Ce que le temoin passif a servi a separer
+
+C est le bras le plus utile de l experience, et il n existait que parce que le
+pre-enregistrement l exigeait.
+
+Sans lui, le verdict aurait ete « la sortie en deux etages est mauvaise ». Avec
+lui, on voit autre chose : **B et C sont indiscernables**. Sur la fenetre de
+confirmation, l ecart B - C vaut **-0,60 $** sur ~10 000 $ perdus de part et
+d autre. Le bras C n a aucune sortie active, et il meurt deux jours plus tot.
+
+Donc la sortie en deux etages n est pas mauvaise *en tant que sortie* : elle
+est **sans effet**. Le compte meurt par la taille des lots avant que le niveau
+de sortie n ait la moindre importance. On ne mesurait pas une sortie, on
+mesurait la presence ou l absence d un frein.
+
+### 29.4 Les intervalles n excluent pas zero, et c est sans importance ici
+
+Bootstrap sur 10 000 tirages de journees entieres, fenetre de confirmation :
+
+| ecart | observe | IC 95 % |
+|---|---|---|
+| B - A | -7 914,32 $ | [-22 413 ; +4 582] |
+| B - C | -0,60 $ | [-14 631 ; +14 733] |
+
+Les deux incluent zero. **Cela ne rehabilite pas B.** Un intervalle large sur
+une serie qui se termine par la ruine ne dit pas « peut-etre que ca marche » :
+il dit que la distribution est dominee par quelques journees catastrophiques,
+ce qui est la signature meme d une martingale. Le critere qui tranche ici n est
+pas l intervalle, c est le recul de 99,81 % — une quantite qui ne peut pas
+etre compensee par une bonne journee, parce qu il n y a plus de compte apres.
+
+### 29.5 Le biais du banc allait dans le sens de B
+
+Ecrit d avance dans le pre-enregistrement : le testeur ignore le slippage reel
+et le swap de nuit, tous deux payes davantage par un bras qui garde ses
+positions plus longtemps. B garde mecaniquement ses 20 % plus longtemps que A.
+**Le banc favorisait donc B, et B perd tout de meme la totalite du depot.**
+
+Deuxieme limite ecrite d avance et toujours valable : les trois bras ne voient
+pas les memes transactions, puisque la sortie change l etat de la grille donc
+les renforts. L ecart ne se lit pas comme l effet propre de la sortie sur une
+transaction donnee.
+
+### 29.6 Ce que cette mesure ne dit pas
+
+Elle ne dit pas que A est bonne. Sur la fenetre de confirmation, A perd
+**2 064,84 $** avec un PF de 0,33. A survit, elle ne gagne pas. Aucun des trois
+bras n est un EA rentable sur cette periode.
+
+Elle ne dit pas non plus que l idee de l utilisateur est mauvaise. Elle dit
+qu elle est **intestable tant que `InpLotMult = 3,0`** : la martingale domine
+tout ce qu on voudrait mesurer. Pour tester la sortie en deux etages il
+faudrait d abord plafonner `InpMaxParSens` ou ramener `InpLotMult` a 1,0, et
+c est une mesure distincte, non faite a ce jour.
+
+### 29.7 Un defaut d outil, corrige le jour meme
+
+La premiere version de `compare_sorties_csg.py` imprimait le recul **en
+dollars** sous une colonne intitulee « recul % ». Elle affichait donc 1128,15
+et 10413,00 la ou il fallait lire 10,29 % et 99,20 %. Le premier tableau etait
+illisible et j ai failli le lire comme une perte ordinaire au lieu d une ruine.
+Corrige par l ajout d un `pourcent()` distinct de `nombre()`.
+
+### 29.8 Statut
+
+**Sortie en deux etages : REFUTEE** sur BTCUSD, deux fenetres, ticks reels.
+Elle reste chargee sur le compte demo ...399 au moment ou ces lignes sont
+ecrites, dans l attente de la decision de l utilisateur. Le journal du 399
+montre la deuxieme marche de l echelle prise a 16:36:26 (0,06 BTC apres
+0,01 BTC).
+
+## 30. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
@@ -2483,3 +2605,7 @@ glissement reel a l ouverture de New York.
 3. **Ecrire l EA correspondant** a cette cellule et le mesurer en ticks reels.
 4. Toute mesure d un EA de l utilisateur part desormais de **ses** reglages,
    extraits du graphique, et non des defauts du code (24.1).
+5. **Remesurer la sortie en deux etages avec un frein** : `InpLotMult = 1,0`,
+   ou `InpMaxParSens` plafonne sous la marche a 4,05. Tant que la martingale
+   atteint 14,58 BTC, elle domine tout ce qu on voudrait mesurer et la
+   question de la sortie reste intestable (section 29.6).

@@ -71,6 +71,15 @@ def nombre(s):
     return float(m.group(0)) if m else float('nan')
 
 
+def pourcent(s):
+    """MT5 ecrit le recul '10 413.00 (99.20%)' : le pourcentage est ce qui
+    compte, et c est lui qui dit si le compte a survecu. La premiere version
+    de ce fichier imprimait le montant en dollars sous une colonne intitulee
+    'recul %', ce qui rendait 1128.15 illisible."""
+    m = re.search(r'\(([\d.]+)%\)', s or '')
+    return float(m.group(1)) if m else float('nan')
+
+
 def par_journee(t):
     """{date: net} sur les transactions de SORTIE, swap et commission inclus.
 
@@ -161,7 +170,7 @@ def main():
                 nom, cell, int(nombre(s.get('Total Trades', '0'))),
                 nombre(s.get('Total Net Profit', 'nan')),
                 nombre(s.get('Profit Factor', 'nan')),
-                nombre(s.get('Balance Drawdown Maximal', 'nan')),
+                pourcent(s.get('Balance Drawdown Maximal', 'nan')),
                 len(j)))
 
     # --- les deux comparaisons pre-enregistrees ---------------------------
