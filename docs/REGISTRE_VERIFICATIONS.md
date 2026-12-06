@@ -2798,7 +2798,96 @@ l appel de marge arrive avant la fin de l histoire. Son PF vaut 1,01 a 1,08.
 chercher ce qui, dans 0,75 / 3,0, evite le mur ou sa voisine le heurte --
 question ouverte, non mesuree.
 
-## 32. Ce qui reste a prouver
+## 32. POURQUOI 0,75 SURVIT LA OU 0,50 MEURT : la geometrie de l echelle
+
+Suite de 31.4. Question : a un quart de point d ecart, pourquoi
+`InpEcartMinAtr = 0,75` est-il positif 3 fois sur 3 pendant que 0,50 se ruine
+3 fois sur 3, avec le meme multiplicateur x3,0 ?
+
+### 32.1 Ce que ce N EST PAS : la profondeur de l echelle
+
+L explication evidente -- « 0,50 declenche plus de renforts, donc monte plus
+haut dans l echelle » -- est **fausse**. Part des ouvertures faites sur la
+marche haute (>= 4 BTC) :
+
+| cellule | calibrage | confirmation | t3 |
+|---|---|---|---|
+| 0,50 / x3 | 12,6 % | 11,7 % | 10,6 % |
+| 0,75 / x3 | 12,3 % | 10,4 % | 10,5 % |
+| 1,00 / x3 | 11,4 % | 8,3 % | 8,7 % |
+
+Les trois cellules atteignent la marche haute dans les memes proportions. La
+frequence n explique rien.
+
+### 32.2 Ce que c EST : le cout d une journee profonde
+
+Net moyen des journees ou la marche haute est atteinte :
+
+| cellule | calibrage | confirmation | t3 |
+|---|---|---|---|
+| 0,50 / x3 | -327,25 $ | -328,11 $ | -539,80 $ |
+| **0,75 / x3** | **-143,98 $** | **-124,19 $** | **-11,09 $** |
+| 1,00 / x3 | -660,91 $ | -427,32 $ | -188,38 $ |
+
+**0,75 est le moins cher des trois, sur les trois fenetres**, et ses deux
+voisines sont plus cheres **des deux cotes**. C est un optimum interieur, pas
+un bord de grille -- l inverse de la premiere signature de surajustement
+(section 27).
+
+Consequence directe sur la pire journee de chaque fenetre :
+
+| cellule | pires journees | survie |
+|---|---|---|
+| 0,50 / x3 | -4 031 / -3 495 / -4 065 $ | **meurt 3 fois sur 3** (16 juil., 15 nov., 6 fev.) |
+| 0,75 / x3 | -2 925 / -2 903 / -3 035 $ | **va au bout 3 fois sur 3** |
+| 1,00 / x3 | -2 181 / -2 850 / -3 036 $ | meurt 1 fois sur 3 |
+
+Sur un depot de 10 000 $, l ecart entre -3 000 et -4 000 $ sur une journee est
+la difference entre vivre et mourir. **Ce n est pas la frequence des echelles
+profondes qui tue, c est leur cout unitaire.**
+
+### 32.3 Le mecanisme geometrique
+
+Etalement en points entre la premiere et la derniere marche :
+
+| cellule | calibrage | confirmation | t3 |
+|---|---|---|---|
+| 0,50 / x3 | 419 | 440 | 521 |
+| 0,75 / x3 | 506 | 615 | 655 |
+| 1,00 / x3 | 725 | 796 | 817 |
+
+Avec `InpLotMult = 3,0`, la derniere marche pese 4,05 des 5,47 BTC du panier,
+soit **74 % du volume**. L entree moyenne ponderee est donc collee a la
+DERNIERE marche.
+
+- **Trop serre (0,50)** : l echelle tient dans 420-520 points. L entree
+  moyenne reste pres de la PREMIERE marche, loin du prix courant. Une
+  excursion qui continue laisse tout le panier profondement sous l eau.
+- **Trop large (1,00)** : l echelle s etale sur 725-820 points. La marche
+  haute ne se declenche que sur un mouvement deja violent, donc plus
+  susceptible de continuer. Moins d echelles profondes, mais chacune prise
+  dans une tendance forte.
+- **0,75** : assez large pour que l entree moyenne suive le mouvement, assez
+  serre pour que la marche haute ne soit pas reservee aux tendances brutales.
+
+### 32.4 Les reserves, qui restent lourdes
+
+1. **Trois points de grille.** Un optimum interieur sur trois valeurs est
+   suggestif, pas etabli. Il faudrait 0,6 / 0,7 / 0,8 / 0,9 pour savoir si le
+   creux est large ou pointu.
+2. **Echantillon tronque pour 0,50.** Cette cellule meurt tot dans chaque
+   fenetre, donc ses journees profondes sont comptees jusqu a sa mort --
+   c est-a-dire jusqu au pire moment. Le biais joue contre elle.
+3. **Le recul reste de 39 a 81 %** meme pour 0,75. Rien de tout cela n est
+   exploitable sur un compte reel : l appel de marge arrive avant la fin.
+4. **Un seul actif, une seule annee.** Le regime domine (31.3).
+
+**Statut : mecanisme identifie et coherent sur trois fenetres, rien de
+deployable.** La suite utile ne serait pas d exploiter 0,75, mais de verifier
+si l entree moyenne ponderee qui « suit le mouvement » est generalisable --
+c est une propriete du couple (ecart, multiplicateur), pas d une valeur.
+
+## 33. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
