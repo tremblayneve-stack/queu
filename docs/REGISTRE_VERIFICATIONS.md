@@ -2969,7 +2969,71 @@ valeur particuliere n y est defendable.**
 - Rien de deployable, toujours. La meilleure cellule de cette grille garde un
   recul de 28 a 55 %.
 
-## 34. Ce qui reste a prouver
+## 34. UNE OU DEUX ENTREES PAR BOUGIE : le plancher tient, et 1 bat 2
+
+Critere pre-enregistre et commite avant la mesure : le plancher de la section
+33 TIENT si, a deux entrees par bougie, l ecart 0,50 meurt encore sur les
+trois fenetres ; il TOMBE si 0,50 survit ne serait-ce qu une fois.
+
+### 34.1 Pourquoi cette mesure etait necessaire
+
+Tout le plancher de la section 33 a ete etabli a `InpEntreesParBougie = 1`,
+valeur demandee par l utilisateur le 5 decembre. La valeur de base du banc est
+2. Si le plancher disparaissait a 2, ce n etait pas une propriete de l EA mais
+un effet de la limite par bougie -- et je l avais ecrit comme une propriete
+generale. C est l utilisateur qui a pose la question.
+
+### 34.2 Le plancher tient
+
+| ecart | par bougie | cal 06-09 | conf 09-12 | t3 01-06 | survie |
+|---|---|---|---|---|---|
+| 0,50 | 1 | -10 259 | -10 069 | -10 078 | **0/3** |
+| 0,50 | 2 | -10 011 | -9 918 | -9 546 | **0/3** |
+
+Six cellules de plus, six morts. Avec les mesures precedentes, l ecart 0,50
+tue le compte dans **12 cellules sur 12**, toutes fenetres et toutes limites
+par bougie confondues. Le plancher de la section 33 est confirme.
+
+### 34.3 Un resultat nouveau : 1 par bougie bat 2, partout
+
+| ecart 0,80 | cal | conf | t3 |
+|---|---|---|---|
+| 1 par bougie | **+5 124** (recul 55 %) | **+16 654** (29 %) | **+4 407** (50 %) |
+| 2 par bougie | -6 707 (85 %) | +4 501 (78 %) | -10 049 (100 %) |
+
+**1 bat 2 sur les trois fenetres, sur le net ET sur le recul.** Le nombre de
+transactions monte (703 -> 1 181, 925 -> 1 041, 1 551 -> 1 667).
+
+Ce resultat est qualitativement different de celui de l ecart (section 31).
+L ecart poussait le net **vers zero** : il remontait les fenetres perdantes et
+rabotait la fenetre gagnante. Ici, passer de 2 a 1 ameliore le net **dans les
+trois fenetres, y compris la gagnante** (t3 : -10 049 -> +4 407). Ce n est
+donc pas une simple reduction d exposition.
+
+### 34.4 La limite de ce resultat, qui est serieuse
+
+La comparaison 1 contre 2 n a ete faite qu a **deux valeurs d ecart** : 0,50,
+ou tout meurt des deux cotes et qui ne discrimine rien, et 0,80.
+
+Or 0,80 est precisement la valeur dont la section 33 dit qu elle n est pas
+defendable : elle se trouve sur une dent de scie ou un dixieme de point fait
+varier le net de 15 000 $. **La conclusion « 1 bat 2 » repose donc sur un seul
+point d ecart, et ce point est choisi sur une surface instable.**
+
+Elle n est pas etablie tant qu elle n a pas ete rejouee a 0,70 et 0,90. Non
+fait a ce jour.
+
+Je n avance aucune explication mecanique du « pourquoi 1 bat 2 ». La section
+33.2 vient de montrer ce que vaut une explication construite apres coup sur un
+motif : elle tenait debout sur trois fenetres et elle etait fausse.
+
+### 34.5 Statut
+
+- Plancher a 0,65 : **CONFIRME**, 12 cellules sur 12.
+- « 1 par bougie bat 2 » : **cohérent 3 fois sur 3, mais a un seul ecart**,
+  situe sur une zone instable. A rejouer avant d y croire.
+
+## 35. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
