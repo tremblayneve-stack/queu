@@ -19,7 +19,7 @@
       powershell -File tools\mesure_sortie_csg.ps1 -Fenetre confirmation
 #>
 param(
-  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3')]
+  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3')]
   [string] $Fenetre = 'calibrage',
   [string] $Install = 'C:\MT5_Demo3',
   [string] $Symbole = 'BTCUSD',
@@ -45,6 +45,9 @@ $periodes = @{
   # adjacentes dans le temps et peuvent partager un meme regime de marche.
   # Celle-ci est separee de la fenetre de calibrage, donc moins complaisante.
   ecart_t3     = @{ Du = '2026.01.01'; Au = '2026.06.01' }
+  fin          = @{ Du = '2026.06.01'; Au = '2026.09.01' }
+  fin_conf     = @{ Du = '2026.09.01'; Au = '2026.12.01' }
+  fin_t3       = @{ Du = '2026.01.01'; Au = '2026.06.01' }
 }
 
 # --- ECART x MULTIPLICATEUR (5 decembre 2026) ------------------------------
@@ -201,6 +204,37 @@ $sensibilite = @(
   'InpCloseVert     = false'
 )
 
+# --- LE CREUX EST-IL LARGE OU POINTU ? (6 decembre 2026) ------------------
+# La section 32 a montre que 0,75 est un optimum INTERIEUR : ses deux voisines
+# a 0,50 et 1,00 sont plus cheres des deux cotes, sur trois fenetres. Mais
+# trois points de grille ne disent pas si le creux est large ou pointu.
+#
+# CRITERE ECRIT AVANT DE LANCER :
+#   - creux LARGE  : au moins 3 des 4 valeurs (0,6 0,7 0,8 0,9) survivent aux
+#                    TROIS fenetres. La propriete est reelle et c est une
+#                    plage, pas un nombre.
+#   - creux POINTU : 0,75 reste isole, ses voisines immediates meurent. Alors
+#                    le resultat de la section 32 etait un pic de grille et il
+#                    doit etre abandonne, malgre ses trois fenetres.
+#
+# Un seul multiplicateur ici, x3,0 : c est la seule colonne ou la question se
+# pose, puisque c est la seule ou l on meurt.
+$affine = [ordered]@{
+  'F_creux' = @(
+    'InpEcartMinAtr      = 0.6 0.7 0.8 0.9'
+    'InpLotMult          = 3.0'
+    'InpMaxParSens       = 5'
+    'InpEntreesParBougie = 1'
+    'InpTracePaquets     = true'
+    'InpSortieSimple     = true'
+    'InpSortiePartMed    = 80.0'
+    'InpVerrouDeclUSD    = 800.0'
+    'InpFermTousVerts    = false'
+    'InpTrailDollar      = 0.0'
+    'InpCloseVert        = false'
+  )
+}
+
 $p = $periodes[$Fenetre]
 $lots = switch ($Fenetre) {
   'sensibilite' { [ordered]@{ 'S_part_mediane' = $sensibilite } }
@@ -211,6 +245,9 @@ $lots = switch ($Fenetre) {
   'ecart'       { $ecarts }
   'ecart_conf'  { $ecarts }
   'ecart_t3'    { $ecarts }
+  'fin'         { $affine }
+  'fin_conf'    { $affine }
+  'fin_t3'      { $affine }
   default       { $bras }
 }
 
