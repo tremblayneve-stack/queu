@@ -2800,6 +2800,14 @@ question ouverte, non mesuree.
 
 ## 32. POURQUOI 0,75 SURVIT LA OU 0,50 MEURT : la geometrie de l echelle
 
+> **ABANDONNEE le 2026-12-06 par la section 33.** Un pas de grille plus fin
+> (0,6 / 0,7 / 0,8 / 0,9) montre une dent de scie, pas un creux : entre 0,80
+> et 0,90 le net passe de +5 124 $ a -9 916 $. L optimum interieur decrit
+> ci-dessous etait un artefact des trois seuls points mesures. Le mecanisme
+> geometrique de 32.3 est une explication construite apres coup sur un
+> artefact. La section est gardee telle quelle, barree, parce que l erreur
+> vaut d etre lue.
+
 Suite de 31.4. Question : a un quart de point d ecart, pourquoi
 `InpEcartMinAtr = 0,75` est-il positif 3 fois sur 3 pendant que 0,50 se ruine
 3 fois sur 3, avec le meme multiplicateur x3,0 ?
@@ -2887,7 +2895,81 @@ deployable.** La suite utile ne serait pas d exploiter 0,75, mais de verifier
 si l entree moyenne ponderee qui « suit le mouvement » est generalisable --
 c est une propriete du couple (ecart, multiplicateur), pas d une valeur.
 
-## 33. Ce qui reste a prouver
+## 33. LE CREUX EST UNE DENT DE SCIE : la section 32 est ABANDONNEE
+
+Critere pre-enregistre et commite avant la mesure (voir l en-tete de
+`tools/mesure_sortie_csg.ps1`) : creux LARGE si au moins **3 des 4** valeurs
+0,6 / 0,7 / 0,8 / 0,9 survivent aux trois fenetres ; creux POINTU sinon, et
+dans ce cas la section 32 doit etre abandonnee.
+
+**Resultat : 1 sur 4.** Le critere n est pas rempli.
+
+| ecart | cal 06-09 | conf 09-12 | t3 01-06 | survie |
+|---|---|---|---|---|
+| 0,60 | -9 656 | -10 002 | -9 996 | **0/3** |
+| 0,70 | -9 656 | +948 | +10 738 | 2/3 |
+| 0,80 | +5 124 | +16 654 | +4 407 | 3/3 |
+| 0,90 | -9 916 | +13 322 | +11 604 | 2/3 |
+
+### 33.1 La dent de scie, en clair
+
+Toutes les valeurs mesurees a `InpLotMult = 3,0`, fenetre de calibrage :
+
+| ecart | 0,50 | 0,60 | 0,70 | 0,75 | 0,80 | 0,90 | 1,00 |
+|---|---|---|---|---|---|---|---|
+| net | -10 259 | -9 656 | -9 656 | **+442** | **+5 124** | -9 916 | -9 979 |
+
+Entre 0,80 et 0,90, un dixieme de point fait passer de **+5 124 $ a
+-9 916 $** : un ecart de 15 040 $. Ce n est pas un creux, c est une dent de
+scie. L « optimum interieur » de la section 32 etait un artefact de grille :
+en ne mesurant que 0,50 / 0,75 / 1,00, je suis tombe par hasard sur un point
+haut entoure de deux points bas, et j y ai lu une structure.
+
+### 33.2 Ce que l explication geometrique valait
+
+Rien, et c est la lecon.
+
+J avais construit en 32.3 un mecanisme coherent : la derniere marche pese
+74 % du volume, donc l entree moyenne est collee a elle, donc un etalement
+intermediaire fait suivre le prix a l entree moyenne. L explication tenait
+debout, elle etait quantifiee sur trois fenetres, et elle etait **fausse** --
+ou du moins elle n expliquait pas ce que je croyais.
+
+**Un mecanisme plausible qui explique un resultat n est pas une preuve que le
+resultat est reel.** Une explication se construit apres coup sur a peu pres
+n importe quel motif. Ici elle a survecu trois fenetres et n a pas survecu a
+un pas de grille plus fin.
+
+### 33.3 Ce qui reste, et qui est solide
+
+Un seul fait tient, et il est plus grossier que tout ce que j ai raconte
+depuis hier soir :
+
+**En dessous de 0,65 d ecart, le compte meurt a coup sur.**
+
+| ecart | cal | conf | t3 |
+|---|---|---|---|
+| 0,50 | -10 259 | -10 069 | -10 078 |
+| 0,60 | -9 656 | -10 002 | -9 996 |
+
+Six cellules sur six, les trois fenetres, toujours le meme mur a environ
+-10 000 $ sur un depot de 10 000 $. C est reproductible, c est monotone en ce
+sens qu aucune exception n apparait, et cela ne depend pas d un reglage fin.
+
+Au-dessus de 0,65, le resultat est erratique et depend de la fenetre. **Aucune
+valeur particuliere n y est defendable.**
+
+### 33.4 Statut
+
+- Section 32 : **ABANDONNEE**. Son optimum interieur etait un point de grille.
+- Ce qui la remplace : un **plancher** a ~0,65, en dessous duquel la ruine est
+  certaine. Pas un reglage a exploiter, une zone a ne pas franchir.
+- `InpLotMult = 3,0` reste la cause premiere : c est la seule colonne ou la
+  question de la survie se pose (section 30.2).
+- Rien de deployable, toujours. La meilleure cellule de cette grille garde un
+  recul de 28 a 55 %.
+
+## 34. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
