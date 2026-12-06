@@ -19,7 +19,7 @@
       powershell -File tools\mesure_sortie_csg.ps1 -Fenetre confirmation
 #>
 param(
-  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3')]
+  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3','bougie','bougie_conf','bougie_t3')]
   [string] $Fenetre = 'calibrage',
   [string] $Install = 'C:\MT5_Demo3',
   [string] $Symbole = 'BTCUSD',
@@ -48,6 +48,9 @@ $periodes = @{
   fin          = @{ Du = '2026.06.01'; Au = '2026.09.01' }
   fin_conf     = @{ Du = '2026.09.01'; Au = '2026.12.01' }
   fin_t3       = @{ Du = '2026.01.01'; Au = '2026.06.01' }
+  bougie       = @{ Du = '2026.06.01'; Au = '2026.09.01' }
+  bougie_conf  = @{ Du = '2026.09.01'; Au = '2026.12.01' }
+  bougie_t3    = @{ Du = '2026.01.01'; Au = '2026.06.01' }
 }
 
 # --- ECART x MULTIPLICATEUR (5 decembre 2026) ------------------------------
@@ -235,6 +238,39 @@ $affine = [ordered]@{
   )
 }
 
+# --- UNE OU DEUX ENTREES PAR BOUGIE (6 decembre 2026) ---------------------
+# Toutes les grilles depuis `entrees` tournent a InpEntreesParBougie = 1, la
+# valeur demandee par l utilisateur. La valeur de base du banc est 2, et les
+# deux n ont JAMAIS ete comparees toutes choses egales.
+#
+# L enjeu n est pas le reglage mais la validite de la section 33 : le plancher
+# « en dessous de 0,65 d ecart, le compte meurt a coup sur » a ete etabli
+# entierement a 1 entree par bougie. Si le plancher disparait a 2, ce n est
+# pas un plancher, c est un effet de la limite par bougie.
+#
+# Deux ecarts : 0,50 sous le plancher (mort certaine attendue), 0,80 au-dessus
+# (la seule valeur survivante 3/3). Multiplicateur a 3,0, la seule colonne ou
+# la survie se joue.
+#
+# CRITERE ECRIT AVANT DE LANCER : le plancher de la section 33 TIENT si, a
+# 2 entrees par bougie, l ecart 0,50 meurt encore sur les trois fenetres. Il
+# TOMBE si 0,50 survit ne serait-ce qu une fois.
+$bougies = [ordered]@{
+  'H_bougie' = @(
+    'InpEcartMinAtr      = 0.5 0.8'
+    'InpEntreesParBougie = 1 2'
+    'InpLotMult          = 3.0'
+    'InpMaxParSens       = 5'
+    'InpTracePaquets     = true'
+    'InpSortieSimple     = true'
+    'InpSortiePartMed    = 80.0'
+    'InpVerrouDeclUSD    = 800.0'
+    'InpFermTousVerts    = false'
+    'InpTrailDollar      = 0.0'
+    'InpCloseVert        = false'
+  )
+}
+
 $p = $periodes[$Fenetre]
 $lots = switch ($Fenetre) {
   'sensibilite' { [ordered]@{ 'S_part_mediane' = $sensibilite } }
@@ -248,6 +284,9 @@ $lots = switch ($Fenetre) {
   'fin'         { $affine }
   'fin_conf'    { $affine }
   'fin_t3'      { $affine }
+  'bougie'      { $bougies }
+  'bougie_conf' { $bougies }
+  'bougie_t3'   { $bougies }
   default       { $bras }
 }
 
