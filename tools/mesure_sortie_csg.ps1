@@ -19,7 +19,7 @@
       powershell -File tools\mesure_sortie_csg.ps1 -Fenetre confirmation
 #>
 param(
-  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3','bougie','bougie_conf','bougie_t3','bg2','bg2_conf','bg2_t3','tf','tf_conf','tf_t3','canal','canal_conf','canal_t3','verif_passif','sortie','sortie_conf','sortie_t3')]
+  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3','bougie','bougie_conf','bougie_t3','bg2','bg2_conf','bg2_t3','tf','tf_conf','tf_t3','canal','canal_conf','canal_t3','verif_passif','sortie','sortie_conf','sortie_t3','dev','dev_conf','dev_t3')]
   [string] $Fenetre = 'calibrage',
   [string] $Install = 'C:\MT5_Demo3',
   [string] $Symbole = 'BTCUSD',
@@ -66,6 +66,9 @@ $periodes = @{
   sortie       = @{ Du = '2026.06.01'; Au = '2026.09.01' }
   sortie_conf  = @{ Du = '2026.09.01'; Au = '2026.12.01' }
   sortie_t3    = @{ Du = '2026.01.01'; Au = '2026.06.01' }
+  dev          = @{ Du = '2026.06.01'; Au = '2026.09.01' }
+  dev_conf     = @{ Du = '2026.09.01'; Au = '2026.12.01' }
+  dev_t3       = @{ Du = '2026.01.01'; Au = '2026.06.01' }
 }
 
 # --- ECART x MULTIPLICATEUR (5 decembre 2026) ------------------------------
@@ -453,6 +456,38 @@ $verifPassif = [ordered]@{
   )
 }
 
+# --- LA LARGEUR DU CANAL (8 decembre 2026) --------------------------------
+# Pre-enregistre dans docs\PREENREGISTREMENT_CSG_LARGEUR_DU_CANAL.md.
+# L utilisateur observe que le prix touche la ligne basse sans que l EA bouge.
+# Verifie : sa bordure basse est a 2 sigma, soit 165 $ sous la mediane, et le
+# prix a manque de 62 $. La geometrie est etablie ; que la resserrer soit
+# meilleur ne l est pas. InpCanalDev deplace les DEUX lignes -- celle qui fait
+# sortir et celle qui fait entrer -- donc un canal serre veut aussi dire plus
+# d entrees. A InpLotMult = 3,0 ce serait le mecanisme de ruine : on mesure
+# donc a 1,0, et le registre dira que ca ne decrit pas le compte en service.
+# Croise avec InpCanalPeriode, l autre moitie de la geometrie, comme 35.3 l exige.
+$largeur = [ordered]@{
+  'D_largeur' = @(
+    'InpCanalDev         = 1.0 1.5 2.0 2.5'
+    'InpCanalPeriode     = 120 200 300'
+    'InpCanalTF          = 1'
+    'InpTolAtr           = 0.15'
+    'InpEcartMinAtr      = 0.5'
+    'InpLotMult          = 1.0'
+    'InpMaxParSens       = 6'
+    'InpEntreesParBougie = 2'
+    'InpTracePaquets     = true'
+    'InpSortieAucune     = false'
+    'InpSortieSimple     = true'
+    'InpSortiePartMed    = 80.0'
+    'InpVerrouDeclUSD    = 0.0'
+    'InpStopPanierUSD    = 1000.0'
+    'InpFermTousVerts    = false'
+    'InpTrailDollar      = 0.0'
+    'InpCloseVert        = false'
+  )
+}
+
 $p = $periodes[$Fenetre]
 $lots = switch ($Fenetre) {
   'sensibilite' { [ordered]@{ 'S_part_mediane' = $sensibilite } }
@@ -482,6 +517,9 @@ $lots = switch ($Fenetre) {
   'sortie'      { $sorties }
   'sortie_conf' { $sorties }
   'sortie_t3'   { $sorties }
+  'dev'         { $largeur }
+  'dev_conf'    { $largeur }
+  'dev_t3'      { $largeur }
   default       { $bras }
 }
 
