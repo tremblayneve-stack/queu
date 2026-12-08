@@ -19,7 +19,7 @@
       powershell -File tools\mesure_sortie_csg.ps1 -Fenetre confirmation
 #>
 param(
-  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3','bougie','bougie_conf','bougie_t3','bg2','bg2_conf','bg2_t3','tf','tf_conf','tf_t3','canal','canal_conf','canal_t3')]
+  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3','bougie','bougie_conf','bougie_t3','bg2','bg2_conf','bg2_t3','tf','tf_conf','tf_t3','canal','canal_conf','canal_t3','verif_passif','sortie','sortie_conf','sortie_t3')]
   [string] $Fenetre = 'calibrage',
   [string] $Install = 'C:\MT5_Demo3',
   [string] $Symbole = 'BTCUSD',
@@ -60,6 +60,12 @@ $periodes = @{
   canal        = @{ Du = '2026.06.01'; Au = '2026.09.01' }
   canal_conf   = @{ Du = '2026.09.01'; Au = '2026.12.01' }
   canal_t3     = @{ Du = '2026.01.01'; Au = '2026.06.01' }
+  # Verification d inertie du temoin passif : un mois suffit, on ne lit pas
+  # le net mais les ETIQUETTES des paquets de sortie.
+  verif_passif = @{ Du = '2026.06.01'; Au = '2026.07.01' }
+  sortie       = @{ Du = '2026.06.01'; Au = '2026.09.01' }
+  sortie_conf  = @{ Du = '2026.09.01'; Au = '2026.12.01' }
+  sortie_t3    = @{ Du = '2026.01.01'; Au = '2026.06.01' }
 }
 
 # --- ECART x MULTIPLICATEUR (5 decembre 2026) ------------------------------
@@ -382,6 +388,71 @@ $parCanal = [ordered]@{
   )
 }
 
+# --- CE QUE LA SORTIE APPORTE, MARTINGALE DESARMEE (8 decembre 2026) ------
+# Registre section 37 point 5 : tant qu un vrai temoin SANS sortie n existe
+# pas, on ne sait pas ce que la sortie apporte, seulement ce que le frein
+# apporte. Le bras C de la section 29 croyait etre passif et executait en
+# fait l ancienne sortie mediane (29.3). L EA a donc recu, ce jour, un
+# InpSortieAucune qui coupe TOUTE sortie -- il ne reste que le plancher.
+#
+# Les quatre bras ne different QUE par la politique de sortie. Tout le reste
+# est identique, verrou COMPRIS : il est a 0 partout. Un verrou qui solde le
+# panier est lui-meme une sortie ; le laisser a 800 $ sur trois bras et a 0
+# sur le passif aurait remesure le verrou en croyant mesurer la sortie.
+#
+# InpLotMult = 1,0 PARTOUT : c est la condition pour que la question soit
+# posable (section 29.6). A 3,0 la martingale domine tout.
+#
+# Et le croisement avec trois ecarts applique la regle de 35.3 : un reglage
+# n est pas annonce meilleur avant d avoir ete vu a trois valeurs du
+# parametre le plus proche. 4 bras x 3 ecarts = 12 cellules par fenetre.
+$commun = @(
+  'InpEcartMinAtr      = 0.7 0.8 0.9'
+  'InpLotMult          = 1.0'
+  'InpMaxParSens       = 5'
+  'InpEntreesParBougie = 1'
+  'InpCanalTF          = 5'
+  'InpTracePaquets     = true'
+  'InpVerrouDeclUSD    = 0.0'
+  'InpFermTousVerts    = false'
+  'InpFermSiPositif    = false'
+  'InpTrailDollar      = 0.0'
+  'InpSLdollar         = 0.0'
+  'InpCloseVert        = false'
+  'InpIchiSortie       = 0'
+  'InpMedSiProfit      = false'
+  'InpModeSortie       = 0'
+)
+$sorties = [ordered]@{
+  # P : AUCUNE sortie. Seul le plancher de perte ferme. Le zero.
+  'P_passif'       = $commun + @('InpSortieAucune = true';  'InpSortieSimple = true';  'InpSortiePartMed = 0.0')
+  # Q : un seul etage, 100 % a la bordure opposee.
+  'Q_bordure'      = $commun + @('InpSortieAucune = false'; 'InpSortieSimple = true';  'InpSortiePartMed = 0.0')
+  # R : deux etages, 80 % a la mediane puis le reste a la bordure. Le reglage
+  #     de l utilisateur.
+  'R_deux_etages'  = $commun + @('InpSortieAucune = false'; 'InpSortieSimple = true';  'InpSortiePartMed = 80.0')
+  # S : l ancienne mecanique, pour reference.
+  'S_ancienne'     = $commun + @('InpSortieAucune = false'; 'InpSortieSimple = false'; 'InpPartMediane   = 80.0')
+}
+# Une seule cellule, un seul mois : on verifie l INERTIE du bras P, pas son net.
+$verifPassif = [ordered]@{
+  'P_passif' = @(
+    'InpEcartMinAtr      = 0.8'
+    'InpLotMult          = 1.0'
+    'InpMaxParSens       = 5'
+    'InpEntreesParBougie = 1'
+    'InpCanalTF          = 5'
+    'InpTracePaquets     = true'
+    'InpSortieAucune     = true'
+    'InpSortieSimple     = true'
+    'InpSortiePartMed    = 0.0'
+    'InpVerrouDeclUSD    = 0.0'
+    'InpFermTousVerts    = false'
+    'InpTrailDollar      = 0.0'
+    'InpCloseVert        = false'
+  )
+}
+
 $p = $periodes[$Fenetre]
 $lots = switch ($Fenetre) {
   'sensibilite' { [ordered]@{ 'S_part_mediane' = $sensibilite } }
@@ -407,6 +478,10 @@ $lots = switch ($Fenetre) {
   'canal'       { $parCanal }
   'canal_conf'  { $parCanal }
   'canal_t3'    { $parCanal }
+  'verif_passif'{ $verifPassif }
+  'sortie'      { $sorties }
+  'sortie_conf' { $sorties }
+  'sortie_t3'   { $sorties }
   default       { $bras }
 }
 

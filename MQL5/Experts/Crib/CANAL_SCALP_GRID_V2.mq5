@@ -213,6 +213,7 @@ input double InpTrailDollar  = 0.0;    // trailing, en $ par POSITION (0 = inact
 
 input group "SORTIE SIMPLE (4 decembre 2026)"
 input bool   InpSortieSimple      = false;  // true = UNE SEULE sortie : 100 % a la bordure opposee
+input bool   InpSortieAucune      = false;  // TEMOIN PASSIF : aucune sortie, seul le plancher ferme
 input double InpVerrouDeclUSD     = 300.0;  // profit du panier ou le verrou s arme, en $ (0 = inactif)
 input double InpVerrouPlancherUSD = 100.0;  // $ conserves a cet instant
 input double InpVerrouPente       = 0.75;   // part de chaque $ suivant qui est verrouillee
@@ -1099,6 +1100,22 @@ void OnTick()
         }
      }
 
+   // 1 ter. LE TEMOIN PASSIF (8 decembre 2026).
+   //   Ajoute parce que le bras "temoin" de la section 29 du registre n etait
+   //   PAS passif : avec InpModeSortie = 0 le code tombait dans le MODE C et
+   //   executait l ancienne sortie mediane sans que personne l ait demande.
+   //   Aucun reglage ne permettait de n avoir AUCUNE sortie. Desormais si.
+   //   A InpSortieAucune = true, plus rien ne ferme une position en dehors du
+   //   plancher de perte ci-dessus (InpStopPanierUSD) et des stops deja poses
+   //   sur le serveur. Ni mediane, ni bordure, ni verrou, ni Ichimoku, ni
+   //   "des que c est vert". C est le zero contre lequel toute sortie doit
+   //   etre mesuree.
+   //   ATTENTION, erreur commise et corrigee le jour meme : un `return`
+   //   ici coupait AUSSI les entrees, qui sont traitees plus bas dans la
+   //   meme fonction. Le bras temoin n ouvrait alors rien du tout et son
+   //   rapport annonçait 0 transaction. Chaque sortie est donc gardee une
+   //   a une ci-dessous, verrou compris, et les entrees restent intactes.
+
    // 2. SORTIES — trois mecaniques, selon InpModeSortie
    // 1 bis. LE VERROU PAR PALIERS, EN DOLLARS BRUTS (4 decembre 2026).
    //   Le profit du panier monte ; on retient un plancher qui ne redescend
@@ -1108,7 +1125,7 @@ void OnTick()
    //   sommet 500 -> 250. La respiration (sommet - plancher) passe donc de
    //   200 a 225 a 250 $ : elle s elargit, comme demande.
    if(nA + nV == 0) g_picNet = 0.0;
-   else if(InpSortieSimple && InpVerrouDeclUSD > 0.0)
+   else if(InpSortieSimple && InpVerrouDeclUSD > 0.0 && !InpSortieAucune)
      {
       if(netTot > g_picNet) g_picNet = netTot;
       if(g_picNet >= InpVerrouDeclUSD)
@@ -1139,7 +1156,7 @@ void OnTick()
    // traverse mediane et bordure d un coup, le reste part au tick suivant.
    // g_partielPris repasse a faux a chaque renfort, donc un panier renforce
    // rejoue son etage median sur sa nouvelle entree moyenne.
-   if(InpSortieSimple)
+   if(InpSortieSimple && !InpSortieAucune)
      {
       for(int s = 0; s < 2; s++)
         {
@@ -1170,7 +1187,7 @@ void OnTick()
 
    // L ANCIENNE MECANIQUE, INTACTE : elle n est simplement pas parcourue
    // quand InpSortieSimple est vrai. Rien n a ete supprime.
-   if(!InpSortieSimple)
+   if(!InpSortieSimple && !InpSortieAucune)
    for(int s = 0; s < 2; s++)
      {
       bool achat = (s == 0);
