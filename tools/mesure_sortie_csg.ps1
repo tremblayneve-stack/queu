@@ -19,7 +19,7 @@
       powershell -File tools\mesure_sortie_csg.ps1 -Fenetre confirmation
 #>
 param(
-  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3','bougie','bougie_conf','bougie_t3','bg2','bg2_conf','bg2_t3')]
+  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3','bougie','bougie_conf','bougie_t3','bg2','bg2_conf','bg2_t3','tf','tf_conf','tf_t3')]
   [string] $Fenetre = 'calibrage',
   [string] $Install = 'C:\MT5_Demo3',
   [string] $Symbole = 'BTCUSD',
@@ -54,6 +54,9 @@ $periodes = @{
   bg2          = @{ Du = '2026.06.01'; Au = '2026.09.01' }
   bg2_conf     = @{ Du = '2026.09.01'; Au = '2026.12.01' }
   bg2_t3       = @{ Du = '2026.01.01'; Au = '2026.06.01' }
+  tf           = @{ Du = '2026.06.01'; Au = '2026.09.01' }
+  tf_conf      = @{ Du = '2026.09.01'; Au = '2026.12.01' }
+  tf_t3        = @{ Du = '2026.01.01'; Au = '2026.06.01' }
 }
 
 # --- ECART x MULTIPLICATEUR (5 decembre 2026) ------------------------------
@@ -304,6 +307,44 @@ $bougies2 = [ordered]@{
   )
 }
 
+# --- L UNITE DE TEMPS DU GRAPHIQUE (8 decembre 2026) ----------------------
+# Tout ce qui precede a tourne en M5 (et les toutes premieres passes en M1),
+# sans que ce choix ait jamais ete justifie. L utilisateur demande de le
+# tester.
+#
+# Ce que l unite de temps change ICI, et ce qu elle ne change pas :
+#   - elle NE change PAS le canal : `InpCanalTF = 5` est fixe, la regression
+#     est calculee en M5 quelle que soit l unite du graphique ;
+#   - elle change le rythme des entrees, puisque `InpEntreesParBougie` compte
+#     les bougies du GRAPHIQUE. Une entree par bougie M30 est six fois plus
+#     lente qu une entree par bougie M5.
+# L unite de temps est donc surtout un second levier sur la vitesse de
+# remplissage de l echelle.
+#
+# TROIS ecarts par unite de temps, pas un seul. C est la regle tiree de la
+# section 35 : valider sur plusieurs fenetres teste la robustesse au temps,
+# pas au voisinage. Un effet d unite de temps vu a un seul ecart ne vaudrait
+# rien, exactement comme « 1 par bougie bat 2 ».
+#
+# CRITERE ECRIT AVANT DE LANCER : un effet d unite de temps ne sera annonce
+# que si le CLASSEMENT des unites par nombre de cellules ruinees est le MEME
+# sur les trois fenetres. Sinon : non tranche.
+$parTF = [ordered]@{
+  'J_tf' = @(
+    'InpEcartMinAtr      = 0.7 0.8 0.9'
+    'InpLotMult          = 3.0'
+    'InpEntreesParBougie = 1'
+    'InpMaxParSens       = 5'
+    'InpTracePaquets     = true'
+    'InpSortieSimple     = true'
+    'InpSortiePartMed    = 80.0'
+    'InpVerrouDeclUSD    = 800.0'
+    'InpFermTousVerts    = false'
+    'InpTrailDollar      = 0.0'
+    'InpCloseVert        = false'
+  )
+}
+
 $p = $periodes[$Fenetre]
 $lots = switch ($Fenetre) {
   'sensibilite' { [ordered]@{ 'S_part_mediane' = $sensibilite } }
@@ -323,6 +364,9 @@ $lots = switch ($Fenetre) {
   'bg2'         { $bougies2 }
   'bg2_conf'    { $bougies2 }
   'bg2_t3'      { $bougies2 }
+  'tf'          { $parTF }
+  'tf_conf'     { $parTF }
+  'tf_t3'       { $parTF }
   default       { $bras }
 }
 
