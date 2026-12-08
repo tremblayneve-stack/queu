@@ -3113,7 +3113,76 @@ echantillon sur plusieurs fenetres ne suffit pas : elle teste la robustesse au
 temps, pas la robustesse au voisinage. Les deux erreurs de ces trois jours ont
 passe le premier test et echoue le second.
 
-## 36. Ce qui reste a prouver
+## 36. `InpCanalTF = 15` : REJETE. Et la seule chose qui transfere
+
+Pre-enregistre le 2026-12-08 dans
+`docs/PREENREGISTREMENT_CSG_SORTIE_DEUX_ETAGES.md`, commit `ada3802`, AVANT
+les deux fenetres de controle. Balayage `InpCanalTF` = 1 / 5 / 15 / 30 croise
+avec `InpEcartMinAtr` = 0,7 / 0,8 / 0,9, soit 12 cellules par fenetre et 36 en
+tout, a `InpLotMult = 3,0`, une entree par bougie, sortie simple, verrou 800 $.
+
+### 36.1 Le critere ecrit d avance, et ce que les chiffres disent
+
+| condition pre-enregistree | resultat | verdict |
+|---|---|---|
+| 0 cellule ruinee sur 09-12 **et** sur 01-06, soit 0/6 | **3/6** (09-12 : 92,56 %, 99,88 %, 100,22 %) | **ECHOUE** |
+| net cumule positif sur chacune des deux fenetres | 09-12 : **-29 117 $** ; 01-06 : +33 001 $ | **ECHOUE** |
+| 15 en tete du classement sur les trois fenetres | tete au calibrage et sur 01-06, **dernier** sur 09-12 | **ECHOUE** |
+
+Les trois conditions manquent. `InpCanalTF = 15` **n est pas retenu**. C est la
+quatrieme affirmation de la semaine a tomber au controle, apres 32, 34.3 et la
+lecture initiale de 31, et elle tombe de la meme facon : un plateau propre la
+ou on l a trouve, absent ailleurs.
+
+### 36.2 Les 36 cellules
+
+Net cumule par valeur de `InpCanalTF`, les trois ecarts additionnes :
+
+| InpCanalTF | calibrage 06-09 | confirmation 09-12 | t3 01-06 | ruinees |
+|---|---|---|---|---|
+| 1 | -29 924 $ | -30 174 $ | -29 973 $ | **9/9** |
+| 5 | -14 448 $ | **+30 923 $** | +26 749 $ | 2/9 |
+| 15 | **+24 803 $** | -29 117 $ | **+33 001 $** | 3/9 |
+| 30 | -29 816 $ | +6 916 $ | -19 170 $ | 3/9 |
+
+**Aucune des quatre valeurs n est positive sur les trois fenetres.** 17 des 36
+cellules sont ruinees (recul >= 90 %), soit 47 % -- le meme taux que les 46
+cellules precedentes (43 %), a `InpLotMult = 3,0`.
+
+### 36.3 Ce qui transfere, et ce qui ne transfere pas
+
+Le classement des quatre valeurs, corrige par Spearman sur les trois paires de
+fenetres : **+1,00** (calibrage / t3), **+0,40** (calibrage / confirmation),
+**+0,40** (confirmation / t3). Le chiffre flatteur serait +1,00 ; il ne vaut
+rien seul.
+
+Et ces +0,40 sont portes par un seul fait : `InpCanalTF = 1` est dernier
+partout, 9 cellules ruinees sur 9. En retirant cette valeur, le classement des
+trois restantes entre calibrage et confirmation donne Spearman **-0,50** : il
+s inverse. Autrement dit :
+
+- **Ce qui transfere** : un canal calcule sur des bougies M1 ruine le compte,
+  sans exception, sur trois fenetres et trois ecarts. 9/9.
+- **Ce qui ne transfere pas** : tout choix entre 5, 15 et 30. L ordre des trois
+  change d une fenetre a l autre et le signe du net avec lui.
+
+### 36.4 La confusion declaree d avance, et pourquoi elle n a plus a etre levee
+
+`InpCanalPeriode = 200` compte des BOUGIES. Passer de 5 a 15 allonge donc
+simultanement l unite de calcul du canal **et** sa duree, de 1 000 a 3 000
+minutes. Le pre-enregistrement disait qu un succes de 15 ne dirait pas laquelle
+des deux choses agit. Il n y a pas de succes : le balayage a duree de canal
+constante (`InpCanalTF = 15` avec `InpCanalPeriode = 67`) n a plus d objet, il
+departagerait deux reglages dont aucun ne tient.
+
+### 36.5 La regle de 35.3 a fonctionne
+
+`InpCanalTF = 15` a ete mesure des le depart a trois valeurs de l ecart, comme
+35.3 l exige. C est ce qui a rendu l echec lisible : les trois cellules de 15
+meurent ensemble sur 09-12, ce n est pas une cellule isolee. La regle n a pas
+sauve l hypothese -- elle a evite d en publier une cinquieme.
+
+## 37. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
