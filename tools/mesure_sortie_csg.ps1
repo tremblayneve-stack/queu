@@ -19,7 +19,7 @@
       powershell -File tools\mesure_sortie_csg.ps1 -Fenetre confirmation
 #>
 param(
-  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3','bougie','bougie_conf','bougie_t3','bg2','bg2_conf','bg2_t3','tf','tf_conf','tf_t3')]
+  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3','bougie','bougie_conf','bougie_t3','bg2','bg2_conf','bg2_t3','tf','tf_conf','tf_t3','canal','canal_conf','canal_t3')]
   [string] $Fenetre = 'calibrage',
   [string] $Install = 'C:\MT5_Demo3',
   [string] $Symbole = 'BTCUSD',
@@ -57,6 +57,9 @@ $periodes = @{
   tf           = @{ Du = '2026.06.01'; Au = '2026.09.01' }
   tf_conf      = @{ Du = '2026.09.01'; Au = '2026.12.01' }
   tf_t3        = @{ Du = '2026.01.01'; Au = '2026.06.01' }
+  canal        = @{ Du = '2026.06.01'; Au = '2026.09.01' }
+  canal_conf   = @{ Du = '2026.09.01'; Au = '2026.12.01' }
+  canal_t3     = @{ Du = '2026.01.01'; Au = '2026.06.01' }
 }
 
 # --- ECART x MULTIPLICATEUR (5 decembre 2026) ------------------------------
@@ -345,6 +348,40 @@ $parTF = [ordered]@{
   )
 }
 
+# --- LA VRAIE UNITE DE TEMPS : InpCanalTF (8 decembre 2026) ---------------
+# Le balayage `tf` a donne QUATRE resultats identiques au centime pour M1, M5,
+# M15 et M30. Ce n etait pas un bug du banc : le liste.csv portait bien les
+# quatre unites et criblage.ps1 ecrit Period= dans le fichier du testeur.
+#
+# La cause est dans l EA. Ligne 1316 :
+#     datetime bt = iTime(_Symbol, Tf(InpCanalTF), 0);
+# le compteur de bougies tourne sur InpCanalTF, pas sur le graphique. Et
+# l EA ne contient AUCUNE occurrence de _Period ni de PERIOD_CURRENT.
+# L unite de temps du graphique est donc inerte : elle ne change rien.
+#
+# Le vrai levier est InpCanalTF, qui fixe a la fois la regression du canal et
+# le rythme des entrees. Attention : InpCanalPeriode = 200 est en BOUGIES, donc
+# passer de 5 a 30 allonge aussi le canal de 1 000 a 6 000 minutes. Les deux
+# effets sont confondus dans ce balayage et ne peuvent pas etre separes ici.
+#
+# Trois ecarts par valeur, comme l exige la section 35.
+$parCanal = [ordered]@{
+  'K_canal' = @(
+    'InpCanalTF          = 1 5 15 30'
+    'InpEcartMinAtr      = 0.7 0.8 0.9'
+    'InpLotMult          = 3.0'
+    'InpEntreesParBougie = 1'
+    'InpMaxParSens       = 5'
+    'InpTracePaquets     = true'
+    'InpSortieSimple     = true'
+    'InpSortiePartMed    = 80.0'
+    'InpVerrouDeclUSD    = 800.0'
+    'InpFermTousVerts    = false'
+    'InpTrailDollar      = 0.0'
+    'InpCloseVert        = false'
+  )
+}
+
 $p = $periodes[$Fenetre]
 $lots = switch ($Fenetre) {
   'sensibilite' { [ordered]@{ 'S_part_mediane' = $sensibilite } }
@@ -367,6 +404,9 @@ $lots = switch ($Fenetre) {
   'tf'          { $parTF }
   'tf_conf'     { $parTF }
   'tf_t3'       { $parTF }
+  'canal'       { $parCanal }
+  'canal_conf'  { $parCanal }
+  'canal_t3'    { $parCanal }
   default       { $bras }
 }
 
