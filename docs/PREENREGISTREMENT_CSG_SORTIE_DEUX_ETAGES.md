@@ -103,3 +103,42 @@ politique. La comparaison B - A, elle, reste valide.
 J ai ecrit les reglages du temoin d apres mon souvenir du code, sans relire le
 chemin qu ils empruntent. Le pre-enregistrement fige l intention ; il ne
 protege pas d une implementation fausse.
+
+---
+
+## PRE-ENREGISTREMENT DU 2026-12-08 : InpCanalTF = 15
+
+Le balayage de `InpCanalTF` sur la fenetre de CALIBRAGE donne, aux trois
+ecarts 0,7 / 0,8 / 0,9 :
+
+| InpCanalTF | cellules ruinees | net cumule | recul moyen |
+|---|---|---|---|
+| 1 | 3/3 | -29 924 $ | 100 % |
+| 5 | 2/3 | -14 448 $ | 84 % |
+| **15** | **0/3** | **+24 803 $** | **24 %** |
+| 30 | 3/3 | -29 816 $ | 99 % |
+
+C est la premiere fois qu une valeur de parametre donne un PLATEAU : les trois
+ecarts voisins passent tous, avec des PF de 1,36 a 1,51. Partout ailleurs
+depuis trois jours, une cellule gagnante etait entouree de cellules ruinees.
+
+**Le calibrage ne decide rien.** Critere fixe maintenant, avant de lancer les
+deux autres fenetres :
+
+`InpCanalTF = 15` est **RETENU** si et seulement si :
+
+1. zero cellule ruinee (recul < 90 %) sur la fenetre de confirmation
+   09-12 **et** sur la fenetre t3 01-06, soit **0/6** ;
+2. net cumule positif sur chacune des deux fenetres prises separement ;
+3. et le classement des quatre valeurs de `InpCanalTF` place 15 en tete sur
+   les trois fenetres.
+
+Si une seule des trois conditions manque, le resultat rejoint les autres
+motifs de cette semaine : coherent la ou on l a trouve, absent ailleurs.
+
+**Reserve de confusion, ecrite d avance.** `InpCanalPeriode = 200` est exprime
+en BOUGIES. Passer de 5 a 15 minutes allonge donc le canal de 1 000 a 3 000
+minutes en meme temps que le rythme change. Un succes de 15 ne dira PAS
+laquelle des deux choses agit. Separer les deux demanderait un balayage a
+duree de canal constante (`InpCanalTF = 15` avec `InpCanalPeriode = 67`), non
+fait a ce jour.
