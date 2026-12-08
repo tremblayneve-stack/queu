@@ -2996,6 +2996,10 @@ par bougie confondues. Le plancher de la section 33 est confirme.
 
 ### 34.3 Un resultat nouveau : 1 par bougie bat 2, partout
 
+> **REFUTEE le 2026-12-08 par la section 35.** Rejouee aux ecarts 0,70 et
+> 0,90, la regle ne gagne que 3 fois sur 6. Elle ne tenait qu a l ecart 0,80.
+> Gardee barree, l erreur vaut d etre lue.
+
 | ecart 0,80 | cal | conf | t3 |
 |---|---|---|---|
 | 1 par bougie | **+5 124** (recul 55 %) | **+16 654** (29 %) | **+4 407** (50 %) |
@@ -3033,7 +3037,83 @@ motif : elle tenait debout sur trois fenetres et elle etait fausse.
 - « 1 par bougie bat 2 » : **cohérent 3 fois sur 3, mais a un seul ecart**,
   situe sur une zone instable. A rejouer avant d y croire.
 
-## 35. Ce qui reste a prouver
+## 35. « 1 PAR BOUGIE BAT 2 » : REFUTEE. Et le bilan des 46 cellules
+
+Critere pre-enregistre (commit du 8 decembre, avant la mesure) : sur six
+comparaisons nouvelles aux ecarts 0,70 et 0,90, la regle est etablie a 5 ou 6
+succes, non tranchee a 4, **refutee a 3 ou moins**.
+
+**Resultat : 3 sur 6. REFUTEE.** La section 34.3 tombe.
+
+| fenetre | ecart | net 1/bougie | net 2/bougie | 1 gagne |
+|---|---|---|---|---|
+| cal | 0,70 | -9 656 | **-2 371** | non |
+| cal | 0,90 | -9 916 | **-8 877** | non |
+| conf | 0,70 | +948 | **+4 621** | non |
+| conf | 0,90 | **+13 322** | +6 129 | oui |
+| t3 | 0,70 | **+10 738** | -9 982 | oui |
+| t3 | 0,90 | **+11 604** | +2 498 | oui |
+
+Tous ecarts discriminants confondus (0,7 / 0,8 / 0,9), « 1 » l emporte **6
+fois sur 9** : a peine au-dessus du pile ou face. La conclusion du 6 decembre
+reposait entierement sur l ecart 0,80, qui gagnait 3 fois sur 3 -- et 0,80 est
+justement le point haut de la dent de scie.
+
+**Deuxieme fois en trois jours que le meme piege se referme** : un resultat
+coherent sur trois fenetres, mais mesure en un seul point d un parametre
+voisin, et qui s evapore des qu on bouge ce point. La coherence entre fenetres
+ne protege pas de la fragilite entre parametres. Ce sont deux axes distincts,
+et je n avais teste que le premier.
+
+### 35.1 Bilan de tout ce qui a ete mesure a `InpLotMult = 3,0`
+
+**46 cellules**, toutes fenetres, ecarts et limites par bougie confondus :
+
+| | |
+|---|---|
+| comptes ruines (recul >= 90 %) | **20, soit 43 %** |
+| nets positifs | 22, soit 48 % |
+| **recul median** | **88 %** |
+
+Un recul **median** de 88 % : la moitie des configurations perdent plus de
+huit dixiemes du compte en chemin. Le net positif d une cellule sur deux ne
+veut rien dire a ce niveau de recul -- sur un compte reel, l appel de marge
+arrive avant.
+
+Decoupe par le plancher de la section 33 :
+
+| zone | cellules | ruinees |
+|---|---|---|
+| ecart < 0,65 | 12 | **12 (100 %)** |
+| ecart >= 0,65 | 34 | 8 (24 %) |
+
+Le plancher reste le seul decoupage qui tienne : en dessous, la ruine est
+certaine ; au-dessus, elle frappe encore une fois sur quatre.
+
+### 35.2 Ce qui survit a trois jours de mesures
+
+Deux choses, et deux seulement :
+
+1. **`InpLotMult = 3,0` est la cause premiere.** Le ramener a 1,0 fait passer
+   le recul de 99 % a 3-21 % (section 30.2). C est le seul changement dont
+   l effet soit massif, reproductible et de meme signe partout.
+2. **En dessous de 0,65 d ecart, la ruine est certaine** : 12 cellules sur 12.
+
+Tout le reste -- la valeur exacte de l ecart, la limite par bougie, le choix
+de la sortie -- s est revele etre du bruit sur une dent de scie. Trois
+affirmations ont ete publiees puis retirees en trois jours (32, 34.3, et la
+lecture initiale de 31). Le point commun des trois : un motif coherent sur
+plusieurs fenetres, mesure en un seul point d un parametre voisin.
+
+### 35.3 La regle de methode qui en sort
+
+**Avant d annoncer qu un reglage est meilleur qu un autre, le verifier a au
+moins trois valeurs du parametre LE PLUS PROCHE.** La validation hors
+echantillon sur plusieurs fenetres ne suffit pas : elle teste la robustesse au
+temps, pas la robustesse au voisinage. Les deux erreurs de ces trois jours ont
+passe le premier test et echoue le second.
+
+## 36. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
