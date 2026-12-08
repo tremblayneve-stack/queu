@@ -19,7 +19,7 @@
       powershell -File tools\mesure_sortie_csg.ps1 -Fenetre confirmation
 #>
 param(
-  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3','bougie','bougie_conf','bougie_t3')]
+  [ValidateSet('calibrage','confirmation','sensibilite','frein','frein_conf','entrees','entrees_conf','ecart','ecart_conf','ecart_t3','fin','fin_conf','fin_t3','bougie','bougie_conf','bougie_t3','bg2','bg2_conf','bg2_t3')]
   [string] $Fenetre = 'calibrage',
   [string] $Install = 'C:\MT5_Demo3',
   [string] $Symbole = 'BTCUSD',
@@ -51,6 +51,9 @@ $periodes = @{
   bougie       = @{ Du = '2026.06.01'; Au = '2026.09.01' }
   bougie_conf  = @{ Du = '2026.09.01'; Au = '2026.12.01' }
   bougie_t3    = @{ Du = '2026.01.01'; Au = '2026.06.01' }
+  bg2          = @{ Du = '2026.06.01'; Au = '2026.09.01' }
+  bg2_conf     = @{ Du = '2026.09.01'; Au = '2026.12.01' }
+  bg2_t3       = @{ Du = '2026.01.01'; Au = '2026.06.01' }
 }
 
 # --- ECART x MULTIPLICATEUR (5 decembre 2026) ------------------------------
@@ -271,6 +274,36 @@ $bougies = [ordered]@{
   )
 }
 
+# --- 1 CONTRE 2 PAR BOUGIE, A D AUTRES ECARTS (8 decembre 2026) -----------
+# La section 34 conclut que 1 entree par bougie bat 2 sur les trois fenetres,
+# mais a UN SEUL ecart utile (0,80), lui-meme situe sur la dent de scie de la
+# section 33. Trois fenetres coherentes ne compensent pas un point unique pris
+# sur une surface instable : c est exactement la configuration qui avait
+# produit le faux optimum a 0,75.
+#
+# On rejoue donc a 0,70 et 0,90, de part et d autre de 0,80.
+#
+# CRITERE ECRIT AVANT DE LANCER. Six comparaisons nouvelles (2 ecarts x 3
+# fenetres), comptees sur le NET :
+#   - 5 ou 6 fois sur 6 pour 1    -> la regle est ETABLIE
+#   - 4 fois sur 6                -> NON TRANCHE
+#   - 3 fois ou moins             -> REFUTEE, et la section 34.3 tombe
+$bougies2 = [ordered]@{
+  'I_bougie2' = @(
+    'InpEcartMinAtr      = 0.7 0.9'
+    'InpEntreesParBougie = 1 2'
+    'InpLotMult          = 3.0'
+    'InpMaxParSens       = 5'
+    'InpTracePaquets     = true'
+    'InpSortieSimple     = true'
+    'InpSortiePartMed    = 80.0'
+    'InpVerrouDeclUSD    = 800.0'
+    'InpFermTousVerts    = false'
+    'InpTrailDollar      = 0.0'
+    'InpCloseVert        = false'
+  )
+}
+
 $p = $periodes[$Fenetre]
 $lots = switch ($Fenetre) {
   'sensibilite' { [ordered]@{ 'S_part_mediane' = $sensibilite } }
@@ -287,6 +320,9 @@ $lots = switch ($Fenetre) {
   'bougie'      { $bougies }
   'bougie_conf' { $bougies }
   'bougie_t3'   { $bougies }
+  'bg2'         { $bougies2 }
+  'bg2_conf'    { $bougies2 }
+  'bg2_t3'      { $bougies2 }
   default       { $bras }
 }
 
