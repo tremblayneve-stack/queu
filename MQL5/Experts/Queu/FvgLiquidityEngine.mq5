@@ -232,6 +232,7 @@ struct FVG
    int      state;        // FS_*
    int      touches;      // episodes de contact termines par un rejet
    datetime touchedAt;    // debut du contact en cours (fenetre d armement)
+   int      deadWhy;      // 0 vivant, 1 hauteur nulle, 2 perime, 3 cloture au-dela, 4 trop rempli
    double   fill;         // remplissage max (0..1)
    bool     used;         // a deja donne un trade
    bool     sweep;        // ne d'un sweep de liquidite oppose (Sweep + FVG)
@@ -964,10 +965,10 @@ int ApplyBar(FVG &f, const MqlRates &b, int tfSec)
       return 0;
    double h = f.top - f.bot;
    if(h <= 0)
-     { f.state = FS_DEAD; return 0; }
+     { f.state = FS_DEAD; f.deadWhy = 1; return 0; }
    long age = (long)(b.time - f.created) / tfSec;
    if(age > InpFvgMaxAgeBars)
-     { f.state = FS_DEAD; return 0; }
+     { f.state = FS_DEAD; f.deadWhy = 2; return 0; }
    bool inZone = (f.dir > 0) ? (b.low <= f.top) : (b.high >= f.bot);
    bool dead = (f.dir > 0) ? (b.close < f.bot) : (b.close > f.top);
    double fill = (f.dir > 0) ? (f.top - b.low) / h : (b.high - f.bot) / h;
@@ -980,7 +981,7 @@ int ApplyBar(FVG &f, const MqlRates &b, int tfSec)
    bool arme = (InpArmeMinutes > 0 && f.state == FS_TOUCHED && f.touchedAt > 0 &&
                 (long)(b.time - f.touchedAt) <= (long)InpArmeMinutes * 60);
    if((dead || f.fill * 100.0 > InpFvgMaxFillPct) && !arme)
-     { f.state = FS_DEAD; return 0; }
+     { f.state = FS_DEAD; f.deadWhy = dead ? 3 : 4; return 0; }
    if(f.state == FS_TOUCHED)
      {
       bool left = (f.dir > 0) ? (b.low > f.top) : (b.high < f.bot);   // reparti dans son sens
@@ -1036,6 +1037,7 @@ void DetectFVG(int i, datetime prev)
       f.c2time = c2.time;
       f.state = FS_FRESH;
       f.touchedAt = 0;
+      f.deadWhy = 0;
       f.touches = 0;
       f.fill = 0;
       f.used = false;
@@ -1838,7 +1840,11 @@ void ProcessCandidates(const MqlRates &b)
         {
          if(idx >= 0 && !g_fvg[idx].used)
             LogDec("REJET", g_cand[c].dir, LE_MTF, g_fvg[idx].bot, g_fvg[idx].top, -1, -1, "",
-                   "FVG invalide (cloture au-dela, trop rempli ou perime) avant confirmation");
+                   StringFormat("FVG invalide avant confirmation : %s",
+                      g_fvg[idx].deadWhy == 2 ? "perime (plus de " + (string)InpFvgMaxAgeBars + " bougies)" :
+                      g_fvg[idx].deadWhy == 3 ? "cloture AU-DELA de la zone" :
+                      g_fvg[idx].deadWhy == 4 ? StringFormat("rempli a plus de %.0f%%", InpFvgMaxFillPct) :
+                      "hauteur nulle"));
          g_cand[c].active = false;
          continue;
         }
@@ -1986,7 +1992,7 @@ void Panel()
                         "FVG %s vivants : %d | niveaux de liquidite : %d | OB : %d\n"
                         "Jour : %d trade(s), %d perte(s) consecutive(s)%s%s\nDernier : %s",
                         LE_VERSION, g_sym, InpTradeEnabled ? "TRADING ACTIF" : "SIGNAUX SEULEMENT",
-                        InpNYFirst2hOnly ? "NY 09:30-11:30 seulement" : "sessions choisies", prof, RequiredConfluences(),
+                        InpToutesHeures ? "TOUTE heure" : (InpNYFirst2hOnly ? "NY 09:30-11:30 seulement" : "sessions choisies"), prof, RequiredConfluences(),
                         RequiredScore(), TfStr(LE_MTF), live, ArraySize(g_pool), ArraySize(g_ob), g_dayTrades, g_dayConsec,
                         g_dayStop ? " | BLOQUE : " + g_dayStopWhy : "", g_ddPause ? " | PAUSE DRAWDOWN" : "", g_last));
   }
