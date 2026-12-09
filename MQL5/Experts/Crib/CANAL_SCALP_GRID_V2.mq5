@@ -69,6 +69,7 @@ input group "Sortie"
 input double InpPartMediane    = 80.0;   // % du panier ferme au retour a la mediane
 input bool   InpBEapresPartiel = true;   // stop des runners au break-even ensuite
 input double InpBEmargeAtr     = 0.05;   // marge du BE, en ATR
+input bool   InpSLmiChemin     = true;   // SL des runners a MI-CHEMIN entre l'entree moyenne et la mediane (au lieu du break-even)
 
 //--- MODE DE SORTIE (17 aout, chantier #4). Le diagnostic D1 a montre que
 //    l'EA ne raisonne JAMAIS en profit de panier : il solde 80 % du volume du
@@ -293,10 +294,11 @@ int OnInit()
    // sortie. Sans ca, on ne peut pas savoir depuis l exterieur si un reglage
    // change dans la fenetre des proprietes a bien ete pris : une fermeture
    // instantanee ressemble a un bug de code alors que c est un input reste faux.
-   PrintFormat("[CSG] sortie simple=%s | part mediane=%.0f%% | verrou %.0f$/%.0f$/%.2f "
+   PrintFormat("[CSG] sortie simple=%s | part mediane=%.0f%% | SL runners=%s | verrou %.0f$/%.0f$/%.2f "
                "|| ancienne mecanique : tous verts=%s, ferme si positif=%s, "
                "trail $=%.2f, SL $=%.2f, cible/unite=%.2f, close vert=%s",
                InpSortieSimple ? "OUI" : "non", InpSortiePartMed,
+               InpSLmiChemin ? "MI-CHEMIN entree/mediane" : "break-even",
                InpVerrouDeclUSD, InpVerrouPlancherUSD, InpVerrouPente,
                InpFermTousVerts ? "OUI" : "non", InpFermSiPositif ? "OUI" : "non",
                InpTrailDollar, InpSLdollar, InpCibleParUnite,
@@ -938,7 +940,15 @@ void BreakEven(bool achat)
    int n; double vol, moy, net;
    Cote(achat, n, vol, moy, net);
    if(n == 0 || moy <= 0.0) return;
-   double be = achat ? moy + InpBEmargeAtr * g_atr : moy - InpBEmargeAtr * g_atr;
+   double plancher = achat ? moy + InpBEmargeAtr * g_atr : moy - InpBEmargeAtr * g_atr;
+   double be = plancher;
+   if(InpSLmiChemin && g_xm > 0.0)
+     {
+      double mi = (moy + g_xm) / 2.0;
+      // jamais un stop PIRE que le break-even : si la mediane est du mauvais cote de
+      // l'entree moyenne (grille moyennee a la baisse), on garde le plancher.
+      be = achat ? MathMax(mi, plancher) : MathMin(mi, plancher);
+     }
    be = NormalizeDouble(be, _Digits);
    for(int i = PositionsTotal() - 1; i >= 0; i--)
      {
