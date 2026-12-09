@@ -164,6 +164,8 @@ input bool   InpTradeLondonOpen   = false;     // (si pas NY seulement) Londres 
 input bool   InpTradeNYOpen       = true;      // (si pas NY seulement) NY 09:30-11:30
 input bool   InpTradeOverlap      = true;      // (si pas NY seulement) chevauchement 08:00-11:00
 input bool   InpToutesHeures      = true;      // Trader a TOUTE heure (ignore les fenetres de session ; heures interdites, week-end et annonces restent actifs)
+input bool   InpEntreeLiquidite   = true;      // Trader aussi les NIVEAUX DE LIQUIDITE balayes (meme armement, meme re-sortie)
+input double InpLiqEpaisseurATR   = 0.25;      // Epaisseur de la zone fabriquee autour du niveau balaye (x ATR MTF)
 input int    InpArmeMinutes       = 30;        // Un FVG touche reste ARME ce nombre de minutes meme si le prix le traverse (0 = desactive)
 input bool   InpEntreeReSortie    = true;      // Entrer quand le prix RESSORT du FVG dans son sens (au lieu d attendre une bougie de reaction dedans)
 input bool   InpSessionAcquise    = true;      // C3 comptee acquise hors session volatile (sinon elle coute une confluence)
@@ -461,7 +463,7 @@ string ParamHash()
    k += StringFormat("|%d|%d|%d|%s|%d|%d|%d|%.2f|%d|%d", (int)InpTradeLondonOpen, (int)InpTradeNYOpen, (int)InpTradeOverlap + 2 * (int)InpToutesHeures + 4 * (int)InpSessionAcquise,
                      InpForbiddenHours, (int)InpNewsFilter, InpShadowBars, InpShadowRandomEvery, InpShadowRR,
                      InpMaxPerDirection, (int)InpFlatBeforeClose);
-   k += StringFormat("|%d|%d", InpArmeMinutes, (int)InpEntreeReSortie);
+   k += StringFormat("|%d|%d|%d|%.2f", InpArmeMinutes, (int)InpEntreeReSortie, (int)InpEntreeLiquidite, InpLiqEpaisseurATR);
    uint h = 2166136261;
    for(int i = 0; i < StringLen(k); i++)
      {
@@ -905,6 +907,7 @@ void BuildLiquidity()
             continue;
          g_pool[j].swept = true;
          g_pool[j].sweptAt = g_rb[m].r[k].time;
+         ZoneLiquidite(j, g_rb[m].r[k].time);
          bool back = (g_pool[j].side > 0) ? (g_rb[m].r[k].close < g_pool[j].level) : (g_rb[m].r[k].close > g_pool[j].level);
          if(back)
            {
@@ -1005,6 +1008,50 @@ int ApplyBar(FVG &f, const MqlRates &b, int tfSec)
       return 1;
      }
    return 0;
+  }
+
+// Fabrique une zone echangeable a partir d un niveau de liquidite balaye.
+// Elle est rangee dans le MEME tableau que les FVG, donc elle herite sans rien
+// dupliquer de l armement de 30 minutes, de l entree a la re-sortie, du compte
+// des confluences, du placement du stop et des deux TP partiels.
+// Demande du proprietaire du compte le 2026-12-09 : le graphique montrait 18
+// niveaux de liquidite et 0 FVG vivant, donc le moteur regardait une carte
+// vide pendant que le prix balayait des creux egaux et repartait.
+void ZoneLiquidite(int ip, datetime quand)
+  {
+   if(!InpEntreeLiquidite)
+      return;
+   double atr = g_tf[LE_MTF].atr;
+   if(atr <= 0.0 || InpLiqEpaisseurATR <= 0.0)
+      return;
+   // liquidite EN DESSOUS (side < 0) balayee -> on attend un retour vers le HAUT
+   int dir = (g_pool[ip].side > 0) ? -1 : 1;
+   double lvl = g_pool[ip].level, e = InpLiqEpaisseurATR * atr, top, bot;
+   if(dir > 0) { top = lvl; bot = lvl - e; }
+   else        { bot = lvl; top = lvl + e; }
+   if(FindFvg(LE_MTF, dir, quand) >= 0)
+      return;
+   FVG f;
+   f.tf = LE_MTF;
+   f.dir = dir;
+   f.top = top;
+   f.bot = bot;
+   f.created = quand;
+   f.c2time = quand;
+   f.state = FS_FRESH;
+   f.touchedAt = 0;
+   f.deadWhy = 0;
+   f.touches = 0;
+   f.fill = 0;
+   f.used = false;
+   f.sweep = true;            // nee d un balayage, par construction
+   f.atrAtBirth = atr;
+   int n = ArraySize(g_fvg);
+   ArrayResize(g_fvg, n + 1);
+   g_fvg[n] = f;
+   if(InpVerbose)
+      PrintFormat("[FVGLE] ZONE LIQUIDITE %s nee du balayage du niveau %.2f | zone %.2f-%.2f (%.2f ATR)",
+                  DirStr(dir), lvl, bot, top, InpLiqEpaisseurATR);
   }
 
 void DetectFVG(int i, datetime prev)
