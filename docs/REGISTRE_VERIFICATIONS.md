@@ -3182,7 +3182,98 @@ departagerait deux reglages dont aucun ne tient.
 meurent ensemble sur 09-12, ce n est pas une cellule isolee. La regle n a pas
 sauve l hypothese -- elle a evite d en publier une cinquieme.
 
-## 37. Ce qui reste a prouver
+## 37. CE QUE LA SORTIE APPORTE : le temoin passif est muet, et mon bras « ancienne mecanique » etait un doublon
+
+Pre-enregistre dans `docs/PREENREGISTREMENT_CSG_APPORT_DE_LA_SORTIE.md`,
+commit `30fe082`, AVANT la premiere passe. Quatre bras x trois ecarts
+(0,7 / 0,8 / 0,9) x trois fenetres, a `InpLotMult = 1,0`, verrou a zero.
+
+### 37.1 Deux defauts de conception, trouves dans les resultats
+
+**`S_ancienne` est le MEME bras que `R_deux_etages`.** Les listes de
+transactions sont identiques au hash pres sur les **neuf** cellules : 305/305,
+289/289, 289/289, 425/425, 401/401, 389/389, 393/393, 373/373, 357/357. Ce n
+est pas une coincidence, c est une faute de ma part. Mon bloc commun eteignait
+`InpIchiSortie`, `InpFermTousVerts`, `InpFermSiPositif`, `InpTrailDollar`,
+`InpSLdollar`, `InpCloseVert`, `InpModeSortie` et `InpMedSiProfit` -- c est-a-
+dire TOUT ce qui distingue l ancienne mecanique de la nouvelle. Il restait
+« 80 % a la mediane, break-even, puis 100 % a la bordure opposee », que les
+deux chemins de code executent a l identique. **C est la section 29.3 a l
+envers** : la-bas un bras cense etre passif executait une sortie ; ici un bras
+cense etre different execute la meme. Meme cause : avoir decide ce qu un bras
+fait en lisant les noms des parametres au lieu du chemin de code.
+
+**Le bras passif n a pas de structure journaliere.** Tout son resultat tient
+dans la liquidation de fin de passe :
+
+| fenetre | journees de cloture |
+|---|---|
+| calibrage | **une** : 2026.08.31, -494,97 $ |
+| confirmation | **une** : 2026.11.30, -577,61 $ |
+| t3 | deux : 2026.01.14 (-18,29) et 2026.05.31 (-863,14) |
+
+Le biais numero 1 du pre-enregistrement etait donc plus grave que prevu : avec
+une seule journee, la **condition 3 (bootstrap de `R - P` sur journees
+entieres) n est pas calculable**. Une regle de decision pre-enregistree peut
+etre inapplicable ; celle-la l etait, et c est a inscrire au passif de la
+methode, pas a contourner apres coup.
+
+### 37.2 Le critere, applique quand meme
+
+Net cumule sur les trois ecarts :
+
+| bras | calibrage | confirmation | t3 |
+|---|---|---|---|
+| `P_passif` | -1 189,00 | **-1 883,16** | -4 808,68 |
+| `Q_bordure` | -1 617,69 | -3 564,65 | -2 858,70 |
+| `R_deux_etages` | **-949,81** | -1 884,15 | **+1 824,69** |
+| `S_ancienne` | doublon de R | doublon de R | doublon de R |
+
+| condition pre-enregistree | resultat |
+|---|---|
+| 1. net de R > P, Q et S sur chaque fenetre de controle | **ECHOUE** : sur 09-12, R perd contre P de **0,99 $** |
+| 2. zero cellule ruinee | tenue (reculs de 1,04 a 8,55 %) |
+| 3. bootstrap `R - P` excluant zero | **NON CALCULABLE** (une journee) |
+| 4. R en tete sur les trois fenetres | **ECHOUE** : deuxieme sur 09-12 |
+
+**`R_deux_etages` n est pas retenue.** Mais l honnetete oblige a dire ce que ce
+verdict vaut : il se joue sur **0,99 $** d ecart, et le chiffre de P de ce
+cote-la est **un seul prix de liquidation**, celui du 30 novembre. Ce n est pas
+« le passif fait aussi bien que la sortie », c est « sur cette fenetre, le test
+ne dit rien ».
+
+### 37.3 Le seul resultat qui transfere, et ce qu il ne dit pas
+
+`R_deux_etages` bat `Q_bordure` sur **les neuf cellules**, sans exception :
+
+| ecart | calibrage | confirmation | t3 |
+|---|---|---|---|
+| 0,7 | -297,80 / -455,68 | -697,79 / -1 202,95 | +629,53 / -762,11 |
+| 0,8 | -333,78 / -576,40 | -588,94 / -1 173,66 | +700,08 / -956,02 |
+| 0,9 | -318,23 / -585,61 | -597,42 / -1 188,04 | +495,08 / -1 140,57 |
+
+Neuf sur neuf, trois fenetres, trois ecarts. C est le premier motif de la
+semaine qui ne s inverse nulle part. **Ce qu il ne dit pas** : `Q` differe de
+`R` par DEUX choses a la fois, l etage median (80 % contre 0 %) et le
+break-even pose sur le reliquat, qui n existe pas sans etage median. Cette
+mesure ne peut pas les departager et ne pretendra pas le faire.
+
+Et il faut garder la tete froide : **tous les bras perdent sur deux fenetres
+sur trois**. R n est positif que sur t3. « Mieux que Q » veut dire « perd
+moins », sauf sur 01-06.
+
+### 37.4 Ce qu il faudrait pour conclure vraiment
+
+1. Un vrai bras « ancienne mecanique », qui laisse vivre au moins une des
+   options que mon bloc commun a eteintes -- sinon la question « la nouvelle
+   sortie vaut-elle l ancienne ? » reste entiere.
+2. Separer l etage median du break-even : un bras `InpSortiePartMed = 80` avec
+   le BE desarme.
+3. Pour le bras passif, une regle de comparaison qui ne suppose pas une
+   structure journaliere, ou une liquidation a date fixe repetee sur beaucoup
+   de fenetres.
+
+## 38. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
