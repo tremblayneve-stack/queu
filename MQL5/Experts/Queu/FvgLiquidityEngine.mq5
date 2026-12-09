@@ -164,6 +164,7 @@ input bool   InpTradeLondonOpen   = false;     // (si pas NY seulement) Londres 
 input bool   InpTradeNYOpen       = true;      // (si pas NY seulement) NY 09:30-11:30
 input bool   InpTradeOverlap      = true;      // (si pas NY seulement) chevauchement 08:00-11:00
 input bool   InpToutesHeures      = true;      // Trader a TOUTE heure (ignore les fenetres de session ; heures interdites, week-end et annonces restent actifs)
+input bool   InpSensUnique        = true;      // JAMAIS long et short en meme temps : refuse une entree si une position opposee est ouverte
 input bool   InpEntreeFVG         = true;      // Trader les FVG (false = NE trader QUE les niveaux de liquidite)
 input bool   InpEntreeLiquidite   = true;      // Trader aussi les NIVEAUX DE LIQUIDITE balayes (meme armement, meme re-sortie)
 input double InpLiqEpaisseurATR   = 0.25;      // Epaisseur de la zone fabriquee autour du niveau balaye (x ATR MTF)
@@ -464,7 +465,7 @@ string ParamHash()
    k += StringFormat("|%d|%d|%d|%s|%d|%d|%d|%.2f|%d|%d", (int)InpTradeLondonOpen, (int)InpTradeNYOpen, (int)InpTradeOverlap + 2 * (int)InpToutesHeures + 4 * (int)InpSessionAcquise,
                      InpForbiddenHours, (int)InpNewsFilter, InpShadowBars, InpShadowRandomEvery, InpShadowRR,
                      InpMaxPerDirection, (int)InpFlatBeforeClose);
-   k += StringFormat("|%d|%d|%d|%.2f", InpArmeMinutes, (int)InpEntreeReSortie, (int)InpEntreeLiquidite + 2 * (int)InpEntreeFVG, InpLiqEpaisseurATR);
+   k += StringFormat("|%d|%d|%d|%.2f", InpArmeMinutes, (int)InpEntreeReSortie, (int)InpEntreeLiquidite + 2 * (int)InpEntreeFVG + 4 * (int)InpSensUnique, InpLiqEpaisseurATR);
    uint h = 2166136261;
    for(int i = 0; i < StringLen(k); i++)
      {
@@ -1493,6 +1494,13 @@ bool RiskGate(int dir, string &why)
    if(g_dayTrades >= InpMaxTradesDay)    { why = StringFormat("max trades du jour (%d)", InpMaxTradesDay); return false; }
    if(g_dayConsec >= InpMaxConsecLoss)   { why = StringFormat("max pertes consecutives (%d)", InpMaxConsecLoss); return false; }
    if(CountDir(dir) >= InpMaxPerDirection) { why = "deja une position dans ce sens"; return false; }
+   // Sens unique. Observe en direct le 2026-12-09 : vente 4,54 a 26874,00 a
+   // 16h34 puis achat 2,68 a 26876,90 a 16h40, soit deux spreads et deux
+   // commissions payes pour une exposition nette moindre, et deux stops
+   // opposes dont l un se fera prendre pendant que l autre court.
+   // InpMaxPerDirection ne voyait que le MEME sens.
+   if(InpSensUnique && CountDir(-dir) > 0)
+     { why = "position opposee deja ouverte (sens unique)"; return false; }
    return true;
   }
 
