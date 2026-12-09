@@ -3783,3 +3783,80 @@ positives sur la fenetre de choix, zero sur la fenetre neuve.
 - Avant d affirmer qu un reglage est meilleur, le verifier sur **au moins
   trois valeurs du parametre le plus proche** : une fenetre hors echantillon
   teste la robustesse au TEMPS, pas au VOISINAGE (35.3).
+
+## 45. Le FVGLE du 399 ouvert pour qu il trade : quatre verrous leves, contre la mesure
+
+Le 2026-12-09, sur instruction explicite et repetee du proprietaire du compte
+(« arrange toi pour qu il trade »), quatre verrous ont ete leves sur le FVGLE
+du 399. **Trois des quatre vont contre une mesure deja faite.** Cette section
+existe pour que le chiffre ne soit pas oublie le jour ou on lira la courbe.
+
+### 45.1 Pourquoi il ne tradait jamais : l entonnoir, mesure sur 6 jours de journaux
+
+L utilisateur affirmait zero trade, jamais. **C etait exact**, et ma premiere
+explication etait incomplete.
+
+```
+24 FVG nes
+-> 16 refuses A LA NAISSANCE, taille < InpFvgMinATR = 0,25 ATR
+   tailles observees : 0,01 0,02 0,02 0,02 0,07 0,09 0,09 0,10
+                       0,10 0,10 0,11 0,13 0,13 0,14 0,15 0,23
+   mediane 0,10 ATR, maximum 0,23 : les 16 sous le seuil
+->  8 ont atteint le contact
+->  6 refuses au contact : 4 confluences, 1 FVG invalide, 1 hors sessions
+->  0 entree
+```
+
+Le seuil de naissance vaut **2,5 fois la taille mediane observee**. Le gros du
+blocage est donc en AMONT des confluences et des heures, la ou je cherchais d
+abord.
+
+### 45.2 Les quatre verrous leves
+
+| verrou | avant | apres | mesure existante |
+|---|---|---|---|
+| `TradingWindow()` | 02:00-05:00 + 08:00-11:30 NY | toute heure (`InpToutesHeures`) | aucune : nouveau, §46 a venir |
+| C3 hors session | coute une confluence | acquise (`InpSessionAcquise`) | aucune : nouveau, §46 a venir |
+| `InpFvgMinATR` | 0,25 | **0,05** | **§38 : ne coute rien de mesurable** |
+| `InpForbiddenHours` | 15:00-16:10 | vide | aucune |
+
+### 45.3 Ce que le §38 disait des petits FVG, et qu on contredit ici
+
+Mesure pre-enregistree, quatre instruments, 495 jours, seuil de naissance
+deja abaisse a 0,05 exprès pour cette question :
+
+- `A_petit` au contact : **+0,002 / -0,001 / +0,003 / +0,009** -- le hasard.
+- Sur NAS100.s, l instrument concerne, `J_petit` est **la pire cellule du
+  tableau entier** : -0,060 R brut, **-0,135 R net**.
+- Conclusion ecrite a l epoque : « le filtre `InpFvgMinATR = 0,25` ne coute
+  rien de mesurable ».
+
+Donc abaisser ce seuil ne fait pas gagner des trades utiles : il fait gagner
+des trades **neutres au mieux, perdants nets sur NAS100.s**. A raison d un a
+trois trades par jour, c est une perte reguliere la ou il n y avait rien.
+
+### 45.4 L etat en service, pour que la suite soit lisible
+
+Empreinte des parametres a surveiller dans le fichier d ombre :
+
+| moment | empreinte | ce qui etait en service |
+|---|---|---|
+| avant le 2026-12-09 | `058DA143` | profil 0, conservateur |
+| 2026-12-09 08:45 | `7A380E6A` | profil 1, agressif |
+| 2026-12-09 14:38 | `B7C92824` | + `InpToutesHeures`, `InpSessionAcquise` |
+| 2026-12-09 15:02 | voir journal | + `InpFvgMinATR=0,05`, heures interdites vidées |
+
+Sauvegardes : `chart02.chr.avant_agressif_20261209_083848` et
+`chart02.chr.avant_trade_20261209_*`. Les verrous NON touches restent
+`InpNewsFilter=true`, `InpMaxDDPct=8,0`, `InpMaxPerDirection=1`,
+`InpProfile=1` (3 confluences, score 55), `InpFlatBeforeClose=true`.
+
+### 45.5 Ce que je m interdis de dire plus tard
+
+Si la courbe monte sur les prochaines semaines, ce ne sera **pas** une preuve
+que ces quatre leviers etaient bons : la mesure du §38 porte sur 495 jours et
+quatre instruments, une bonne quinzaine ne la renverse pas. Si elle descend,
+ce ne sera pas une surprise non plus. Le seul verdict qui comptera est celui
+du §46, pre-enregistre dans
+`docs/PREENREGISTREMENT_FVGLE_HEURES.md`, et il ne porte que sur les deux
+premiers leviers.
