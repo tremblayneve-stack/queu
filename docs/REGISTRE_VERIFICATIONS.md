@@ -3443,21 +3443,71 @@ confirmation (-6 477) et de loin la meilleure en t3 (+3 067). Un ecart de
 
 ## 40. Ce qui reste a prouver
 
-1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
-   hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
-   seule periode.
-2. **Exporter l historique long de NAS100.s et XAUUSD.s** et rejouer la cellule
-   pre-enregistree de la section 23 dessus. Le M5 de NAS100.s, SP500.s, DJ30.s
-   et GER40.s du 2025.01.02 au 2026.11.30 est desormais exporte
-   (`C:\MT5_work\bougies`, section 26.1) ; XAUUSD.s reste a faire.
-3. **Ecrire l EA correspondant** a cette cellule et le mesurer en ticks reels.
-4. Toute mesure d un EA de l utilisateur part desormais de **ses** reglages,
-   extraits du graphique, et non des defauts du code (24.1).
-5. **Refaire le bras temoin, et verifier qu il est bien passif** : le bras C
-   de la section 29 executait l ancienne sortie mediane sans le savoir (29.3).
-   Tant qu un vrai temoin sans sortie n existe pas, on ne sait pas ce que la
-   sortie apporte, seulement ce que le frein apporte.
-6. **Remesurer la sortie en deux etages avec un frein** : `InpLotMult = 1,0`,
-   ou `InpMaxParSens` plafonne sous la marche a 4,05. Tant que la martingale
-   atteint 14,58 BTC, elle domine tout ce qu on voudrait mesurer et la
-   question de la sortie reste intestable (section 29.6).
+Mise a jour du 2026-12-08. Les points 5 et 6 de la version precedente
+(construire un vrai temoin passif, remesurer la sortie avec un frein) ont ete
+faits dans la section 37 et sont retires. Le point 4 n etait pas une question
+ouverte mais une regle de methode : il est deplace en 40.4.
+
+### 40.1 Le seul resultat positif du depot, et il tient sur une seule fenetre
+
+**La monotonie de `InpEcartMinAtr` (section 24).** Quand l ecart minimum
+entre renforts passe de 0,25 a 3,00 ATR, le palier 6 tombe 8 -> 3 -> 2 -> 0 et
+le recul maximal 100,12 -> 61,08 -> 36,04 -> 35,63 -> 22,16 -> 10,90 -> 3,99 %.
+Une reponse monotone sur sept valeurs, c est le contraire de la signature de
+surajustement. **Mais elle n a ete mesuree que sur 2026-08..12.** Tant qu elle
+n est pas rejouee sur une seconde fenetre, « 3,00 » reste un reglage choisi
+sur une seule periode.
+
+C est le point le plus important de cette liste, parce que c est le seul
+endroit du depot ou quelque chose a eu l air reel. La section 39 vient de
+montrer ce qui arrive quand on ne verifie pas : douze cellules sur douze
+positives sur la fenetre de choix, zero sur la fenetre neuve.
+
+### 40.2 Ce que la section 37 n a pas pu separer
+
+2. **Separer l etage median du seuil de rentabilite.** `R_deux_etages` bat
+   `Q_bordure` sur les 9 cellules, sans une inversion. Mais Q differe de R par
+   DEUX choses a la fois, la sortie partielle a la mediane et le stop au seuil
+   de rentabilite. La mesure ne dit pas laquelle porte le resultat. Il faut un
+   bras `InpSortiePartMed = 80` avec le seuil desarme.
+3. **Construire un vrai bras « ancienne mecanique ».** Le bras `S_ancienne` de
+   la section 37 etait un doublon bit pour bit de `R_deux_etages` : listes de
+   transactions identiques sur les 9 paires de cellules. Mon bloc commun avait
+   eteint toutes les options qui distinguaient les deux mecanismes.
+4. **Trouver une regle de comparaison pour le bras passif.** `P_passif` n a qu
+   UNE journee de cloture par fenetre, toute sa P&L venant de la liquidation de
+   fin de passe. Le bootstrap par journees entieres y est degenere. La
+   condition 3 pre-enregistree de la section 37 etait incalculable, et c est
+   une erreur de conception du protocole, pas du resultat.
+
+### 40.3 Le test pre-enregistre que le depot a passe, et qui n est jamais devenu un robot
+
+5. **Exporter l historique long de XAUUSD.s.** Le M5 de NAS100.s, SP500.s,
+   DJ30.s et GER40.s du 2025.01.02 au 2026.11.30 est exporte
+   (`C:\MT5_workougies`, section 26.1) ; l or manque toujours.
+6. **Rejouer la cellule pre-enregistree de la section 23** sur cet historique.
+7. **Ecrire l EA correspondant a cette cellule et le mesurer en ticks reels.**
+   C est le seul test pre-enregistre que ce depot ait passe, et il n existe
+   encore que sous forme de cellule de banc.
+
+### 40.4 Les dettes de mesure
+
+8. **Le glissement reel de `BtcRetourMoyenne`.** Mesure au banc, jamais contre
+   des executions reelles.
+9. **La parite EA / simulateur sur douze mois.** Verifiee sur des fenetres
+   courtes seulement.
+10. **Les bougies NAS100.s du 2026-12-08.** MT5 verrouille ses `.hcc` sans
+    partage tant qu un terminal tourne : cette journee precise ne peut pas
+    etre rejouee avant que les terminaux soient fermes.
+
+### 40.5 Les regles de methode acquises, qui ne sont pas des questions ouvertes
+
+- Toute mesure d un EA de l utilisateur part de **ses** reglages, extraits du
+  graphique, et non des defauts du code (24.1).
+- Un parametre absent du `.set` de base est **silencieusement ignore** par
+  `batterie_ea.ps1` : le garde-fou ne detecte que les lignes en trop (37.2).
+- Un journal qui n enregistre que les **refus** ne prouve rien sur les
+  **acceptations** (38.2).
+- Avant d affirmer qu un reglage est meilleur, le verifier sur **au moins
+  trois valeurs du parametre le plus proche** : une fenetre hors echantillon
+  teste la robustesse au TEMPS, pas au VOISINAGE (35.3).
