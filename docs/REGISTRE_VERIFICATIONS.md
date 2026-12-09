@@ -3541,7 +3541,144 @@ pour comparaisons multiples sert a attraper.
   neuve, c est la meme hypothese repeinte. Le probleme n est pas le choix de
   la zone.
 
-## 42. Ce qui reste a prouver
+## 42. CONSERVATEUR CONTRE AGRESSIF : l exigence de confluences transfere, et elle va dans l autre sens
+
+Protocole fige d avance : `docs/PREENREGISTREMENT_FVGLE_PROFIL.md`.
+Outils : `tools/mesure_profil_fvgle.ps1`, `tools/lit_cellules.py`.
+NAS100.s M5, ticks reels, a partir des reglages du 399 (verifies identiques au
+fichier du banc hors options d affichage).
+
+### 42.1 D ou venait la question
+
+L utilisateur voulait que le FVGLE du 399 prenne **plus de trades**. Le seul
+levier est `InpProfile`, qui ecrase `InpMinConfluences` et `InpMinScore` :
+profil 0 = 4 confluences et score +10, profil 1 = 3 confluences et score nu.
+
+### 42.2 Le tableau
+
+Net en dollars, et nombre de transactions.
+
+| cellule | profil | MinScore | confluences | score effectif | calibrage | confirmation | t3 |
+|---|---|---|---|---|---|---|---|
+| c001 | 0 | 45 | 4 | 55 | +584,74 (172) | -779,09 (73) | -26,50 (244) |
+| c002 | 0 | 55 | 4 | 65 *(en service)* | +395,48 (153) | **+22,98** (126) | -124,16 (188) |
+| c003 | 0 | 65 | 4 | 75 | +722,68 (99) | **+188,83** (78) | -811,78 (110) |
+| c004 | 1 | 45 | 3 | 45 | +906,50 (316) | -754,75 (37) | -536,12 (114) |
+| c005 | 1 | 55 | 3 | 55 | +524,08 (284) | -716,67 (37) | -598,34 (106) |
+| c006 | 1 | 65 | 3 | 65 | -99,32 (241) | -443,97 (185) | -713,19 (245) |
+
+### 42.3 La regle de decision, appliquee
+
+Condition 1, `c005` mieux que `c001` **et** `c006` mieux que `c002`, sur
+chacune des deux fenetres de controle : **echouee**. `c006` perd 443,97 la ou
+`c002` gagne 22,98 a la confirmation, et -713,19 contre -124,16 en t3.
+
+Condition 2, facteur de profit >= 1,0 : **echouee**. Le profil agressif donne
+0,21 / 0,22 / 0,85 a la confirmation et 0,71 / 0,66 / 0,81 en t3.
+
+Condition 3, meme classement sur les trois fenetres : **echouee**.
+
+**Le profil Agressif n est pas retenu.**
+
+### 42.4 Le seul resultat qui transfere, et c est l inverse de ce qui etait demande
+
+Le croisement avait ete concu pour comparer 4 confluences contre 3 **a score
+effectif egal**. C est la seule partie de ce tableau qui dit quelque chose.
+
+| score effectif | 4 confluences | 3 confluences | calibrage | confirmation | t3 |
+|---|---|---|---|---|---|
+| 55 | c001 | c005 | 4 gagne | 3 gagne | 4 gagne |
+| 65 | c002 | c006 | 4 gagne | 4 gagne | 4 gagne |
+
+**Cinq appariements sur six favorisent 4 confluences, et a score 65 c est trois
+sur trois sans inversion.** L exigence de confluences supplementaire n est pas
+decorative : elle porte un effet qui traverse les trois fenetres. Demander plus
+de trades revient a retirer la seule contrainte de cet EA dont l utilite
+transfere.
+
+### 42.5 Un piege de lecture : les transactions ne sont PAS comparables
+
+A la confirmation, `c004` et `c005` (les reglages les PLUS permissifs)
+n affichent que **37 transactions**, contre 126 pour `c002` qui est plus
+severe. C est geometriquement impossible si l on croit que le compteur mesure
+la selectivite.
+
+L explication est dans le code : `InpMaxDDPct = 8,0` declenche `g_ddPause`
+(ligne 1358), « pause jusqu a remise a zero ». Les bras permissifs ont franchi
+les 8 % de recul tres tot et **ont ete eteints** pour le reste de la fenetre.
+Leurs 37 transactions ne sont pas de la selectivite, c est un arret d urgence.
+
+Consequence qu il faut dire dans le bon sens : **le garde-fou a FLATTE le
+profil agressif.** Ses pertes sont tronquees au moment ou l EA s est arrete. Il
+perd quand meme davantage que le conservateur. La conclusion n est donc pas
+fragilisee par ce piege, elle est renforcee.
+
+### 42.6 Ce qui n est PAS conclu
+
+- **Aucune cellule n est positive sur les trois fenetres.** `c003` est le
+  meilleur a la confirmation (+188,83) et le pire en t3 (-811,78). Le profil
+  conservateur n est pas « bon » : il est moins mauvais, de facon qui transfere.
+- **Rien n a ete applique au 399.** Le preset
+  `FVGLE_DEMO399_NAS100_M5_agressif.set` existe dans les presets de
+  l utilisateur et n a jamais ete charge.
+- **Le FvgLiquidityEngine reste refute** (section 28). Cette mesure compare
+  deux reglages d un EA refute ; elle ne le ressuscite pas.
+
+## 43. L ENTREE DIRECTE DANS LE FVG : la forme transfere, la rentabilite non
+
+`MQL5/Experts/Queu/FVG_ENTREE_DIRECTE.mq5`, ecrit a la demande de
+l utilisateur : des que le prix est dans la zone, on entre. Aucun score,
+aucune confluence, aucune confirmation, aucun filtre de taille ni de session.
+NAS100.s M5, ticks reels, 9 cellules par fenetre.
+
+### 43.1 Le tableau
+
+Net en dollars a 0,01 lot, et nombre de transactions.
+
+| RR | marge SL | calibrage | confirmation | t3 |
+|---|---|---|---|---|
+| 1,0 | 0,10 | -38,79 (2139) | -36,68 (1702) | -22,00 (2201) |
+| 1,0 | 0,20 | -47,70 (2091) | -35,80 (1664) | -27,15 (2186) |
+| 1,0 | 0,40 | -9,44 (1917) | -27,18 (1514) | -5,87 (2023) |
+| 2,0 | 0,10 | -16,85 (1916) | -15,00 (1485) | -2,33 (1954) |
+| 2,0 | 0,20 | -20,90 (1830) | -24,42 (1426) | +6,08 (1884) |
+| 2,0 | 0,40 | **+13,70** (1565) | -3,28 (1218) | **+23,64** (1642) |
+| 3,0 | 0,10 | +2,43 (1749) | -19,42 (1365) | +8,41 (1764) |
+| 3,0 | 0,20 | +13,35 (1597) | -19,65 (1271) | +5,88 (1665) |
+| 3,0 | 0,40 | +10,11 (1260) | -2,46 (1047) | **+25,14** (1378) |
+
+**Les neuf cellules sont negatives a la fenetre de confirmation.** La moins
+mauvaise, -2,46 $ sur 1 047 transactions, est indistinguable de zero.
+
+### 43.2 Ce qui transfere, et qui vaut d etre garde
+
+A la difference de tout le reste de cette soiree, **une forme traverse les
+trois fenetres** : a marge de stop egale, passer de RR 1,0 a RR 2,0 ameliore le
+net sur les trois ; et a RR egal, la marge 0,40 ATR est la meilleure des trois
+sur les trois fenetres, sans une inversion. La reponse n est pas en zigzag.
+
+Cela ne rend pas la regle rentable. Cela dit que **le stop trop serre est un
+cout reel et mesurable**, pas un reglage parmi d autres -- ce qui rejoint le
+constat geometrique de la section 41.5 sur l order block, obtenu par un chemin
+completement different. Deux mesures independantes disent la meme chose : dans
+ce depot, ce qui tue n est pas l entree, c est la distance au stop.
+
+### 43.3 Ce qui n est PAS conclu
+
+- **La rentabilite ne transfere pas.** Positif sur 4 cellules au calibrage et
+  5 en t3, **zero sur neuf** a la confirmation. Aucune cellule positive sur les
+  trois fenetres.
+- **Le volume n est pas un avantage.** L EA prend entre 1 000 et 2 200
+  transactions par fenetre, contre une centaine pour le FVGLE. Il voit
+  beaucoup plus de choses et n en tire rien.
+- **Ceci confirme le banc plutot que de le contredire.** L hypothese A du banc
+  fige donnait -0,028 R net sur NAS100.s. La mesure sur l EA reel, par un
+  chemin independant, retombe sur la meme chose : un resultat qui oscille
+  autour de zero et paie le spread.
+- `InpTradeEnabled` reste a **false** par defaut dans le code. Seul le fichier
+  du testeur l arme.
+
+## 44. Ce qui reste a prouver
 
 Mise a jour du 2026-12-08. Les points 5 et 6 de la version precedente
 (construire un vrai temoin passif, remesurer la sortie avec un frein) ont ete
