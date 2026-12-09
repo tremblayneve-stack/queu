@@ -1,0 +1,17 @@
+InpFvgTF=15
+InpSens=0
+InpTailleMinAtr=0.0
+InpTailleMaxAtr=0.0
+InpVieBougies=96
+InpAtrLen=14
+InpTradeEnabled=true
+InpLot=0.01
+InpMaxPositions=1
+InpUneParFvg=true
+InpSLbufferAtr=0.2
+InpRR=2.0
+InpMaxHoldBars=48
+InpMagic=20261208
+InpSlippage=30
+InpJournal=false
+InpDessiner=false
