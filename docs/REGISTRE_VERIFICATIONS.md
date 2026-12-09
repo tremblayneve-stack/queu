@@ -3441,7 +3441,107 @@ confirmation (-6 477) et de loin la meilleure en t3 (+3 067). Un ecart de
   faire a la place. Le canal rate reellement des touches de 61,72 $ ; la
   reponse n est simplement pas dans ce parametre.
 
-## 40. Ce qui reste a prouver
+## 41. L ORDER BLOCK CONTRE LE FVG : pire, et sur les quatre instruments
+
+Protocole fige d avance : `docs/PREENREGISTREMENT_OB_CONTRE_FVG.md`.
+Resultats bruts : `docs/resultats/ob_contre_fvg.md`. Outil : `tools/ob_banc.py`.
+
+### 41.1 Le rectangle n etait pas un order block
+
+L utilisateur a suppose un order block en voyant un rectangle orange / rose
+sur le NAS100. **L EA n en dessine jamais.** `g_ob` n apparait pas une seule
+fois dans `Draw()` : les order blocks ne servent qu a produire une etiquette
+de confluence (`OverlapsOB`, ligne 786). Les seuls `OBJ_RECTANGLE` sont les
+FVG, en IndianRed (M15) et Maroon (H1) pour les baissiers ; l orange de la
+ligne 1934 est un `OBJ_TREND`, une ligne de liquidite, pas un rectangle.
+
+La question de fond restait entiere, et n avait jamais ete mesuree : l EA
+calcule des order blocks sans jamais les traiter comme zone d entree.
+
+### 41.2 Ce qui a ete tenu identique
+
+La definition d order block est le **portage exact** de la boucle `BuildOB`
+de l EA, pas une invention. Order blocks et FVG ont ete deposes dans la meme
+liste et passent par le meme `apply()`, le meme `confirm()`, les memes stops,
+les memes sorties, le meme bootstrap par journees et la meme reference HASARD
+appariee en heure NY et en sens. **Seule la definition de la zone change.**
+
+Verification d inertie faite AVANT la mesure, suite a la lecon 29.3 et au
+doublon de la section 37 : 4 299 order blocks crees sur NAS100.s, 6 006
+contacts contre 6 496 pour les FVG, et **seulement 256 bougies de contact
+communes**. Les deux familles voient bien des evenements differents.
+
+### 41.3 Le tableau
+
+Ecart au hasard, en R, par instrument.
+
+| hypothese | NAS100.s | SP500.s | DJ30.s | GER40.s |
+|---|---|---|---|---|
+| `A_fvg` FVG frais, 1er contact | +0,019 | **+0,053** | +0,042 | +0,025 |
+| `A_ob` OB frais, 1er contact | **-0,005** | **-0,015** | **+0,014** | **+0,007** |
+| `J_fvg` FVG + confirmation | +0,009 | +0,038 | +0,002 | -0,006 |
+| `J_ob` OB + confirmation | +0,003 | -0,039 | +0,000 | +0,053 |
+| `E_ob` OB + tendance H1 | +0,044 | -0,023 | +0,055 | +0,040 |
+| `H_ob` OB + chasse opposee | +0,009 | +0,018 | +0,058 | -0,012 |
+| `Z_ob` controle a contresens | -0,023 | +0,001 | -0,007 | -0,016 |
+| `Z` controle FVG a contresens | -0,043 | -0,022 | +0,006 | -0,013 |
+
+### 41.4 La regle de decision, appliquee
+
+Condition 1, `A_ob` superieur a `A_fvg` **et** `J_ob` superieur a `J_fvg`, sur
+chacun des quatre instruments : **echouee**. `A_ob` est inferieur a `A_fvg`
+**sur les quatre**, sans exception. `J_ob` ne passe que sur GER40.s.
+
+Condition 3, esperance nette positive : **echouee**. `A_ob` fait -0,072 /
+-0,170 / -0,094 / -0,091.
+
+Condition 5, p-valeur de permutation du meilleur < 0,05 : **echouee** sur les
+quatre. 0,419 / 0,213 / 0,196 / 0,306.
+
+**L order block n est pas declare meilleur que le FVG. Il est mesurablement
+pire, et dans le meme sens sur les quatre instruments.**
+
+### 41.5 Les deux choses que ce tableau apprend vraiment
+
+**L order block paie plus de spread, parce que son stop est plus proche.**
+Le cout en R se lit en soustrayant la colonne nette de la colonne brute. Sur
+NAS100.s, `A_fvg` paie 0,056 R et `A_ob` 0,076 R ; sur SP500.s, 0,118 R
+contre 0,157 R. **L order block coute entre 33 et 36 % de spread en plus par
+trade**, sur les quatre instruments. C est une consequence geometrique de sa
+definition : la zone est le haut-bas d une seule bougie, donc l entree se fait
+plus pres du dernier swing, donc le R est plus petit et le spread pese plus.
+Ce n est pas un defaut de reglage, c est la forme de la zone.
+
+**Le seul IC qui exclut zero ne survit pas a la correction.** `A_fvg` sur
+SP500.s donne +0,053 R avec IC [+0,012 ; +0,098] et un ecart positif sur les
+deux moities -- le banc l affiche « MEILLEUR et stable ». Mais la p-valeur de
+permutation du meilleur des huit vaut **0,213** : un ecart de cette taille
+s obtient une fois sur cinq en tirant huit hypotheses au hasard. Et son
+esperance nette est **-0,066 R**. C est le cas d ecole de ce que la correction
+pour comparaisons multiples sert a attraper.
+
+### 41.6 Ce qui n est PAS conclu
+
+- **Les occurrences sont rapportees** : l order block se declenche moins
+  souvent que le FVG (3 123 contre 3 593 sur NAS100.s). Il n est donc pas
+  « plus selectif et meilleur » : il est plus rare ET moins bon.
+- **Les meilleures cellules du tableau sont `E_ob` et `H_ob`** (+0,055 et
+  +0,058 sur DJ30.s). Aucune n a d IC excluant zero, aucune ne passe la
+  permutation, et `E_ob` tombe a -0,023 sur SP500.s. Ce sont des meilleurs de
+  huit, pas des decouvertes.
+- **Deux desavantages de l order block avaient ete declares d avance** et
+  doivent etre rappeles : le banc lui impose la bande de taille
+  [0,25 ; 3,00] ATR et le plafond de remplissage de 75 % que l EA ne lui
+  impose pas, et une duree de vie de 96 bougies la ou l EA garde les siens sur
+  200. L ecart de 33 a 36 % sur le cout du spread, lui, ne depend d aucune de
+  ces deux bornes.
+- **Ce n est pas une raison d essayer un troisieme type de zone.** C etait
+  ecrit d avance dans le pre-enregistrement. Douze idees sont maintenant
+  tombees sur ce banc ; une autre forme de rectangle n est pas une hypothese
+  neuve, c est la meme hypothese repeinte. Le probleme n est pas le choix de
+  la zone.
+
+## 42. Ce qui reste a prouver
 
 Mise a jour du 2026-12-08. Les points 5 et 6 de la version precedente
 (construire un vrai temoin passif, remesurer la sortie avec un frein) ont ete
