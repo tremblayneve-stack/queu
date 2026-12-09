@@ -3624,6 +3624,41 @@ fragilisee par ce piege, elle est renforcee.
 - **Le FvgLiquidityEngine reste refute** (section 28). Cette mesure compare
   deux reglages d un EA refute ; elle ne le ressuscite pas.
 
+### 42.7 La courbe complete 2 / 3 / 4 confluences a score egal (ajout du 2026-12-09)
+
+Mesure lancee apres coup pour combler le trou : `InpProfile = 2`
+(Personnalise) avec `InpMinConfluences` = 2, 3, 4 et `InpMinScore = 65` fixe,
+donc **le score effectif est identique dans les trois cellules** et seule
+l exigence de confluences bouge.
+
+| confluences | calibrage | confirmation | t3 |
+|---|---|---|---|
+| 2 | +106,83 (262) | -752,09 (148) | -373,37 (287) |
+| 3 | -99,32 (241) | -443,97 (185) | -713,19 (245) |
+| **4** | **+395,48 (153)** | **+22,98 (126)** | **-124,16 (188)** |
+
+**4 confluences est premier sur les trois fenetres, sans exception.** C est le
+critere de transfert de classement que ce depot exige, et il est rempli. La
+section 42.4 le voyait deja sur cinq appariements sur six ; la courbe complete
+le confirme sur trois fenetres sur trois.
+
+Deux precisions qui limitent la portee du resultat, et qu il faut dire :
+
+- **La reponse n est PAS monotone entre 2 et 3.** 2 confluences bat 3 au
+  calibrage (+106,83 contre -99,32) et en t3 (-373,37 contre -713,19), et perd
+  a la confirmation. Entre ces deux valeurs, c est du bruit. Seul le passage a
+  4 produit un classement stable.
+- **4 confluences n est pas « bon », il est le moins mauvais.** Il reste
+  negatif en t3 (-124,16). Le FvgLiquidityEngine demeure refute (section 28).
+
+**Consequence pratique, enregistree ici parce qu elle a ete appliquee en
+direct :** le reglage pose sur le compte 399 le 2026-12-09 a 08:38
+(`InpProfile = 1`, soit 3 confluences) est, d apres cette mesure, **le pire des
+trois sur deux fenetres sur trois**. Il a ete pose a la demande explicite de
+l utilisateur, qui voulait plus de transactions, et apres que le cout mesure
+lui ait ete donne. La sauvegarde du fichier de graphique est conservee sous
+`chart02.chr.avant_agressif_20261209_083848`.
+
 ## 43. L ENTREE DIRECTE DANS LE FVG : la forme transfere, la rentabilite non
 
 `MQL5/Experts/Queu/FVG_ENTREE_DIRECTE.mq5`, ecrit a la demande de
