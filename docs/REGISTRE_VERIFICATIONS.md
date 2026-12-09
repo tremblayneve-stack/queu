@@ -3337,7 +3337,111 @@ section 27.
 comparaisons multiples, quelle que soit la taille de la liste d hypotheses. Le
 nombre est desormais celui de la liste reellement utilisee (six ici).
 
-## 39. Ce qui reste a prouver
+## 39. LA LARGEUR DU CANAL : REJETEE, et ce n est pas le bon coupable
+
+Protocole fige d avance : `docs/PREENREGISTREMENT_CSG_LARGEUR_DU_CANAL.md`.
+`InpCanalDev` = 1,0 / 1,5 / 2,0 / 2,5 croise avec `InpCanalPeriode` = 120 /
+200 / 300. Douze cellules, trois fenetres, BTCUSD M1, ticks reels,
+`InpLotMult = 1,0` pour que la martingale ne mange pas le signal.
+
+### 39.1 D ou venait la question
+
+L utilisateur a observe en direct, le 2026-12-08, que le prix du BTC avait
+touche la ligne basse du canal sur TradingView sans que le robot rouvre de
+LONG. Verification faite, la sortie a deux etages avait bien fonctionne
+(80 % ferme a la mediane a 18:06:48, stop au seuil de rentabilite sur le
+reste) ; le canal, lui, etait reellement trop large : recalcule exactement sur
+200 cloture M1, bord bas a 47 267 plus 4,92 de tolerance, contre un plus bas
+de 47 333 sur soixante-dix minutes. **Manque 61,72 $.** L hypothese a tester
+etait donc : un canal plus etroit vaut-il mieux.
+
+### 39.2 Le tableau
+
+Net en dollars. La fenetre de calibrage est 2026.06-09, les deux fenetres de
+controle sont 2026.09-12 et 2026.01-06.
+
+| dev | periode | calibrage | confirmation | t3 |
+|---|---|---|---|---|
+| 1,0 | 120 | +495,61 | -737,76 | -390,39 |
+| 1,0 | 200 | +53,05 | -1 522,10 | -6,17 |
+| 1,0 | 300 | +118,95 | -1 570,22 | +771,70 |
+| 1,5 | 120 | +706,65 | -786,89 | -477,71 |
+| 1,5 | 200 | +203,83 | -1 207,49 | -420,79 |
+| 1,5 | 300 | +357,84 | -1 631,65 | +885,87 |
+| 2,0 | 120 | +806,50 | -976,33 | -821,41 |
+| 2,0 | 200 | +385,82 | -996,49 | -2,23 |
+| 2,0 | 300 | +444,40 | -1 715,21 | +491,11 |
+| 2,5 | 120 | +637,23 | -845,16 | -795,24 |
+| 2,5 | 200 | +395,97 | -1 139,72 | -678,56 |
+| 2,5 | 300 | +293,36 | -1 559,61 | +918,68 |
+
+**Douze cellules positives sur douze au calibrage. Zero sur douze a la
+confirmation. Quatre sur douze en t3. Aucune cellule n est positive sur les
+trois fenetres.**
+
+### 39.3 La regle de decision, appliquee
+
+Condition 1, zero cellule ruinee : **tenue**, aucun recul de 90 % nulle part,
+a `InpLotMult = 1,0` la martingale ne peut plus vider le compte.
+
+Condition 2, net cumule positif sur chacune des deux fenetres de controle :
+**echouee pour les quatre valeurs**. A la confirmation elles perdent
+-3 830,08 / -3 626,03 / -3 688,03 / -3 544,49. L ecart entre la meilleure et
+la pire est de 7 %, c est-a-dire rien.
+
+Condition 3, en tete sur les trois fenetres : **echouee**. Le classement
+s inverse.
+
+| fenetre | dev 1,0 | dev 1,5 | dev 2,0 | dev 2,5 |
+|---|---|---|---|---|
+| calibrage | 4e | 3e | **1re** | 2e |
+| confirmation | 4e | 2e | 3e | **1re** |
+| t3 | **1re** | 2e | 3e | 4e |
+
+Transfert du classement sur les douze cellules (Spearman) : calibrage contre
+confirmation **+0,63**, calibrage contre t3 **-0,64**, confirmation contre t3
+**-0,72**. Deux des trois paires sont negatives.
+
+**Aucune valeur de `InpCanalDev` n est retenue.** La condition 2 suffit a
+elle seule a tout rejeter.
+
+### 39.4 Ce que ca dit vraiment, et qui est plus utile que le verdict
+
+**La largeur du canal n est pas le coupable.** C etait l hypothese de
+l utilisateur, et elle est fausse au sens ou la resserrer ne repare rien : sur
+la fenetre de confirmation les quatre largeurs perdent la meme chose a 7 %
+pres. Le reglage en service (dev 2,0) n est ni specialement bon ni
+specialement mauvais ; il est premier au calibrage, troisieme ailleurs.
+
+**Ce qui domine, c est la fenetre, pas le parametre.** Toutes les cellules
+sont positives en 06-09, toutes negatives en 09-12. Le niveau est fixe par la
+periode, et le parametre ne fait que le decorer. C est la forme la plus pure
+de la troisieme signature de surajustement de la section 27 qu on ait vue
+dans ce depot : **une part de cellules positives de 100 % sur la fenetre de
+choix et de 0 % sur la fenetre neuve.**
+
+**`InpCanalPeriode` s inverse aussi, et plus violemment.** Periode 120 est la
+meilleure au calibrage (+2 646) et a la confirmation (-3 346, la moins
+mauvaise) mais la pire en t3 (-2 485) ; periode 300 est la pire a la
+confirmation (-6 477) et de loin la meilleure en t3 (+3 067). Un ecart de
+9 544 $ entre deux fenetres pour le meme reglage.
+
+### 39.5 Ce qui n est PAS conclu
+
+- **Le nombre de transactions est rapporte** : les cellules gagnantes du
+  calibrage sont aussi les moins exposees (dev 2,0 periode 120 : 257
+  transactions contre 372 pour dev 1,0 periode 120). Sur la fenetre de choix,
+  « meilleure » voulait en partie dire « moins presente ». Cela ne sauve rien,
+  puisque rien ne passe la confirmation.
+- **L etape rejouee a `InpLotMult = 3,0` n aura pas lieu.** Elle etait declaree
+  d avance comme conditionnelle a ce qu une valeur passe les trois conditions.
+  Aucune ne passe. Elle est annulee, pas reportee.
+- **Rien ici ne justifie de toucher au 399.** La mesure dit que changer la
+  largeur ne reparerait pas ce que l utilisateur a vu ; elle ne dit pas quoi
+  faire a la place. Le canal rate reellement des touches de 61,72 $ ; la
+  reponse n est simplement pas dans ce parametre.
+
+## 40. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
