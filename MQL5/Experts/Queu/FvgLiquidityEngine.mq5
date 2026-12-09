@@ -164,6 +164,7 @@ input bool   InpTradeLondonOpen   = false;     // (si pas NY seulement) Londres 
 input bool   InpTradeNYOpen       = true;      // (si pas NY seulement) NY 09:30-11:30
 input bool   InpTradeOverlap      = true;      // (si pas NY seulement) chevauchement 08:00-11:00
 input bool   InpToutesHeures      = true;      // Trader a TOUTE heure (ignore les fenetres de session ; heures interdites, week-end et annonces restent actifs)
+input bool   InpEntreeFVG         = true;      // Trader les FVG (false = NE trader QUE les niveaux de liquidite)
 input bool   InpEntreeLiquidite   = true;      // Trader aussi les NIVEAUX DE LIQUIDITE balayes (meme armement, meme re-sortie)
 input double InpLiqEpaisseurATR   = 0.25;      // Epaisseur de la zone fabriquee autour du niveau balaye (x ATR MTF)
 input int    InpArmeMinutes       = 30;        // Un FVG touche reste ARME ce nombre de minutes meme si le prix le traverse (0 = desactive)
@@ -463,7 +464,7 @@ string ParamHash()
    k += StringFormat("|%d|%d|%d|%s|%d|%d|%d|%.2f|%d|%d", (int)InpTradeLondonOpen, (int)InpTradeNYOpen, (int)InpTradeOverlap + 2 * (int)InpToutesHeures + 4 * (int)InpSessionAcquise,
                      InpForbiddenHours, (int)InpNewsFilter, InpShadowBars, InpShadowRandomEvery, InpShadowRR,
                      InpMaxPerDirection, (int)InpFlatBeforeClose);
-   k += StringFormat("|%d|%d|%d|%.2f", InpArmeMinutes, (int)InpEntreeReSortie, (int)InpEntreeLiquidite, InpLiqEpaisseurATR);
+   k += StringFormat("|%d|%d|%d|%.2f", InpArmeMinutes, (int)InpEntreeReSortie, (int)InpEntreeLiquidite + 2 * (int)InpEntreeFVG, InpLiqEpaisseurATR);
    uint h = 2166136261;
    for(int i = 0; i < StringLen(k); i++)
      {
@@ -905,9 +906,16 @@ void BuildLiquidity()
          bool pierce = (g_pool[j].side > 0) ? (g_rb[m].r[k].high > g_pool[j].level) : (g_rb[m].r[k].low < g_pool[j].level);
          if(!pierce)
             continue;
+         // La zone n est fabriquee qu a la TRANSITION vers balaye. Sans ce
+         // garde, la boucle rejouant tout l historique a chaque bougie MTF
+         // refabriquait une zone a chaque passage pour les niveaux deja
+         // balayes : fuite observee en direct le 2026-12-09 a 16h25, le
+         // niveau 26814.40 naissant deux fois en sept minutes.
+         bool premier = !g_pool[j].swept;
          g_pool[j].swept = true;
          g_pool[j].sweptAt = g_rb[m].r[k].time;
-         ZoneLiquidite(j, g_rb[m].r[k].time);
+         if(premier)
+            ZoneLiquidite(j, g_rb[m].r[k].time);
          bool back = (g_pool[j].side > 0) ? (g_rb[m].r[k].close < g_pool[j].level) : (g_rb[m].r[k].close > g_pool[j].level);
          if(back)
            {
@@ -1056,6 +1064,8 @@ void ZoneLiquidite(int ip, datetime quand)
 
 void DetectFVG(int i, datetime prev)
   {
+   if(!InpEntreeFVG)
+      return;   // isolation : seules les zones de liquidite alimentent le moteur
    int n = g_tf[i].n, sec = TfSec(i);
    double atr = g_tf[i].atr;
    int maxK = MathMin(n - 3, InpFvgMaxAgeBars);
