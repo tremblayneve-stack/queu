@@ -3860,3 +3860,64 @@ ce ne sera pas une surprise non plus. Le seul verdict qui comptera est celui
 du §46, pre-enregistre dans
 `docs/PREENREGISTREMENT_FVGLE_HEURES.md`, et il ne porte que sur les deux
 premiers leviers.
+
+## 46. LE FVGLE N A PAS D AVANTAGE : 20 cellules, 2 fenetres, 0 positive
+
+Le 2026-12-09, apres une journee passee a desserrer les filtres du FVGLE a la
+demande du proprietaire du compte, la question est devenue : ce robot gagne-t-il
+quelque part ailleurs que sur la fenetre qui a servi a le regler ?
+
+### 46.1 Les trois fenetres
+
+| fenetre | role | cellules | positives |
+|---|---|---|---|
+| 2026.06.01 -> 2026.12.01 | **choix** | 4 puis 12 | oui, jusqu a +524 $ |
+| 2026.01.01 -> 2026.06.01 | hors echantillon | 12 | **0** |
+| 2025.06.01 -> 2026.01.01 | hors echantillon | 8 | **0** |
+
+Hors echantillon : vingt cellules, **zero positive**, de -417 $ a -800 $. Les
+vingt ont touche le coupe-circuit `InpMaxDDPct = 8 %`. Sur la fenetre de
+janvier, le robot s est fait couper le **17 mars** et n a plus rien fait
+pendant les deux mois et demi restants.
+
+### 46.2 Ce n est pas le desserrage du jour
+
+La cellule la plus proche du reglage d ORIGINE -- heures fermees, seuil de
+taille a 0,25, 3 confluences -- perd **740,86 $** sur janvier-juin et
+**713,91 $** sur la troisieme fenetre. Les quatre verrous leves le 9 decembre
+(section 45) n ont donc pas casse un robot qui marchait : ils ont fait trader
+davantage un robot qui ne marchait deja pas.
+
+### 46.3 La signature
+
+La performance n existe que dans la fenetre qui a servi a CHOISIR les
+reglages, et disparait sur les deux autres. Ce n est pas une strategie dont le
+regime a change : c est la definition meme du surajustement. Les +524 $ du
+calibrage et les +208 $ des trois semaines viennent tous deux de juin-decembre.
+
+Les donnees ont ete verifiees avant de conclure : ticks reels depuis
+2025.01.02, aucun avertissement de desynchronisation, de trou ou de barre
+manquante sur aucune des fenetres. Le massacre n est pas un artefact.
+
+### 46.4 Ce qui reste vrai malgre tout
+
+- L entonnoir de la section 45.1 reste exact : le robot refusait bien ses
+  setups pour les raisons qu il annonçait.
+- Le niveau de confluence a une reponse **monotone** sur la fenetre de choix
+  (-2,41 / -0,73 / +2,72 de gain moyen pour 2, 3, 4). Monotone ne veut pas
+  dire reel : la monotonie ne survit pas non plus hors echantillon.
+- Les trois correctifs de code du jour (fenetre d aplatissement, panneau
+  menteur, motif de rejet) sont des corrections de defauts, valables
+  independamment du sort du robot.
+
+### 46.5 Ce que je m interdis
+
+Ne pas optimiser les sorties de ce robot sur juin-decembre. Chercher un
+meilleur decoupage de TP sur la seule fenetre ou l avantage semble exister
+reviendrait a raffiner un reflet. Le pre-enregistrement
+`docs/PREENREGISTREMENT_FVGLE_SORTIES.md`, ecrit a 15h55 le meme jour, est
+donc **suspendu** : sa question n a plus de sens tant qu aucune entree n a d
+avantage demontre.
+
+**13e idee passee au banc, 13e qui tombe -- et cette fois c est le robot
+entier, pas un de ses reglages.**
