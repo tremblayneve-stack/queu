@@ -164,6 +164,8 @@ input bool   InpTradeLondonOpen   = false;     // (si pas NY seulement) Londres 
 input bool   InpTradeNYOpen       = true;      // (si pas NY seulement) NY 09:30-11:30
 input bool   InpTradeOverlap      = true;      // (si pas NY seulement) chevauchement 08:00-11:00
 input bool   InpToutesHeures      = true;      // Trader a TOUTE heure (ignore les fenetres de session ; heures interdites, week-end et annonces restent actifs)
+input int    InpArmeMinutes       = 30;        // Un FVG touche reste ARME ce nombre de minutes meme si le prix le traverse (0 = desactive)
+input bool   InpEntreeReSortie    = true;      // Entrer quand le prix RESSORT du FVG dans son sens (au lieu d attendre une bougie de reaction dedans)
 input bool   InpSessionAcquise    = true;      // C3 comptee acquise hors session volatile (sinon elle coute une confluence)
 input string InpForbiddenHours    = "";        // Heures interdites NY, ex. "12:00-13:00,15:50-16:10"
 input bool   InpNewsFilter        = true;      // Bloquer autour des annonces (fichier Common\Files)
@@ -229,6 +231,7 @@ struct FVG
    datetime c2time;       // ouverture de la bougie centrale (deplacement)
    int      state;        // FS_*
    int      touches;      // episodes de contact termines par un rejet
+   datetime touchedAt;    // debut du contact en cours (fenetre d armement)
    double   fill;         // remplissage max (0..1)
    bool     used;         // a deja donne un trade
    bool     sweep;        // ne d'un sweep de liquidite oppose (Sweep + FVG)
@@ -457,6 +460,7 @@ string ParamHash()
    k += StringFormat("|%d|%d|%d|%s|%d|%d|%d|%.2f|%d|%d", (int)InpTradeLondonOpen, (int)InpTradeNYOpen, (int)InpTradeOverlap + 2 * (int)InpToutesHeures + 4 * (int)InpSessionAcquise,
                      InpForbiddenHours, (int)InpNewsFilter, InpShadowBars, InpShadowRandomEvery, InpShadowRR,
                      InpMaxPerDirection, (int)InpFlatBeforeClose);
+   k += StringFormat("|%d|%d", InpArmeMinutes, (int)InpEntreeReSortie);
    uint h = 2166136261;
    for(int i = 0; i < StringLen(k); i++)
      {
@@ -969,18 +973,28 @@ int ApplyBar(FVG &f, const MqlRates &b, int tfSec)
    double fill = (f.dir > 0) ? (f.top - b.low) / h : (b.high - f.bot) / h;
    if(inZone)
       f.fill = MathMax(f.fill, Clamp(fill, 0, 1));
-   if(dead || f.fill * 100.0 > InpFvgMaxFillPct)
+   // Fenetre d armement : un FVG deja touche survit a la traversee pendant
+   // InpArmeMinutes. Sans ca, un prix qui plonge sous la zone et remonte tue
+   // le FVG avant d avoir pu en ressortir -- le cas observe le 9 decembre 2026
+   // a 15:25 (contact 15:20, score 76, mort 5 minutes plus tard).
+   bool arme = (InpArmeMinutes > 0 && f.state == FS_TOUCHED && f.touchedAt > 0 &&
+                (long)(b.time - f.touchedAt) <= (long)InpArmeMinutes * 60);
+   if((dead || f.fill * 100.0 > InpFvgMaxFillPct) && !arme)
      { f.state = FS_DEAD; return 0; }
    if(f.state == FS_TOUCHED)
      {
       bool left = (f.dir > 0) ? (b.low > f.top) : (b.high < f.bot);   // reparti dans son sens
       if(left)
-        { f.state = FS_REACTION; f.touches++; }
+        {
+         f.state = FS_REACTION; f.touches++; f.touchedAt = 0;
+         return 2;   // RE-SORTIE : la zone a tenu, le prix en est ressorti dans son sens
+        }
       return 0;
      }
    if(inZone && (f.state == FS_FRESH || f.state == FS_REACTION))
      {
       f.state = FS_TOUCHED;
+      f.touchedAt = b.time;
       return 1;
      }
    return 0;
@@ -1021,6 +1035,7 @@ void DetectFVG(int i, datetime prev)
       f.created = created;
       f.c2time = c2.time;
       f.state = FS_FRESH;
+      f.touchedAt = 0;
       f.touches = 0;
       f.fill = 0;
       f.used = false;
@@ -2007,6 +2022,8 @@ bool OnNewBar()
       int tch = ApplyBar(g_fvg[j], b, TfSec(g_fvg[j].tf));
       if(tch == 1 && g_fvg[j].tf == LE_MTF && !g_fvg[j].used && (g_fvg[j].touches == 0 || InpUseReactionFvg))
          OnTouch(j, b);
+      else if(tch == 2 && InpEntreeReSortie && g_fvg[j].tf == LE_MTF && !g_fvg[j].used)
+         Decide(j, true, "re-sortie", b);   // la re-sortie VAUT la confirmation C4
      }
    if(InpEntryMode == LE_ENTRY_MARKET || InpShadowOn)
       ProcessCandidates(b);
