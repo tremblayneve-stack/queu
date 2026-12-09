@@ -3484,7 +3484,7 @@ positives sur la fenetre de choix, zero sur la fenetre neuve.
 
 5. **Exporter l historique long de XAUUSD.s.** Le M5 de NAS100.s, SP500.s,
    DJ30.s et GER40.s du 2025.01.02 au 2026.11.30 est exporte
-   (`C:\MT5_workougies`, section 26.1) ; l or manque toujours.
+   (`C:\MT5_work\bougies`, section 26.1) ; l or manque toujours.
 6. **Rejouer la cellule pre-enregistree de la section 23** sur cet historique.
 7. **Ecrire l EA correspondant a cette cellule et le mesurer en ticks reels.**
    C est le seul test pre-enregistre que ce depot ait passe, et il n existe
