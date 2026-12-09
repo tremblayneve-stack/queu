@@ -88,3 +88,54 @@ banc ; dix sont tombees, et le FvgLiquidityEngine lui-meme est refute.
   petits FVG se comportent autrement que les grands. Departager demanderait de
   comparer `J_petit` a `A_petit`, ce que le banc imprime, et cette comparaison
   sera lue avant toute conclusion sur la meche.
+
+---
+
+## CORRECTION DU 2026-12-08, LE JOUR MEME
+
+**La premisse « aucun FVG n a jamais existe dans la memoire de l EA » est
+FAUSSE.** L utilisateur a insiste, j ai regarde le graphique du 399, et le
+bandeau de l EA affiche :
+
+    FVGLE-1.00, NAS100.s  TRADING ACTIF
+    sessions choisies | profil Conservateur : 4/5 confluences, score >= 65
+    FVG M15 vivants : 1 | niveaux de liquidite : 10 | OB : 10
+    Jour : 0 trade(s), 0 perte(s) consecutive(s)
+
+**`FVG M15 vivants : 1`.** Un FVG VENTE est bien enregistre, vivant, et dessine
+en rouge. Mon erreur vient d avoir lu le journal seul : il imprime les REJETS a
+la naissance, **jamais les acceptations**. Douze rejets ne veulent donc pas dire
+zero acceptation.
+
+Ce qui tient, verifie dans le code : `InpVerbose = true` sur l instance en
+service, donc `LogDec` imprime CHAQUE contact (`CONTACT`) et CHAQUE refus
+(`REJET`) avec sa raison. Le journal du jour n en contient **aucun**. Le prix n
+a donc pas atteint la zone : au moment du constat, son plancher est vers
+26 629, le prix est a 26 584 et les plus hauts recents plafonnent vers
+26 607-26 620.
+
+**Pourquoi le prix a l air d etre dedans.** `Draw()` trace le rectangle de l
+origine du FVG jusqu a `now + 6 * TfSec(LE_LTF)`, soit **trente minutes dans le
+futur**. La boite depasse donc toujours la bougie courante vers la droite : a l
+ecran les dernieres bougies sont DANS la boite horizontalement tout en etant
+EN DESSOUS verticalement.
+
+**Et une seconde porte attend derriere.** `InpProfile = 0` vaut
+`LE_CONSERVATIVE`, qui **ecrase** les valeurs du fichier de reglages :
+`RequiredConfluences()` renvoie 4 et non `InpMinConfluences = 3`, et
+`RequiredScore()` renvoie `InpMinScore + 10` = 65 et non 55. Les deux valeurs du
+preset sont mortes. Meme au contact, il faut 4 confluences sur 5 et un score de
+65.
+
+**Ce que la mesure en cours garde et ce qu elle perd.** La question mesuree --
+le rejet sur meche dans les FVG de moins de 0,25 ATR -- reste valide et les
+chiffres restent bons : elle ne dependait pas de la premisse fausse. Ce qui
+tombe, c est son MOTIF : elle n explique pas l episode du jour, puisque le FVG
+en cause a ete accepte, pas rejete pour sa taille. Elle sera rapportee comme ce
+qu elle est, une mesure du filtre de taille, et pas comme la reponse a l
+observation de l utilisateur.
+
+**Lecon de methode.** Un journal qui ne trace que les refus ne prouve rien sur
+les acceptations. J ai presente trois « preuves concordantes » qui partageaient
+toutes le meme angle mort. Verifier l etat affiche par le programme lui-meme
+avant de conclure sur ce qu il contient.
