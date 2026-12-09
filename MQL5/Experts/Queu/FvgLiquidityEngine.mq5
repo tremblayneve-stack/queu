@@ -163,6 +163,8 @@ input bool   InpNYFirst2hOnly     = true;      // Trader UNIQUEMENT 09:30-11:30 
 input bool   InpTradeLondonOpen   = false;     // (si pas NY seulement) Londres 02:00-05:00 NY
 input bool   InpTradeNYOpen       = true;      // (si pas NY seulement) NY 09:30-11:30
 input bool   InpTradeOverlap      = true;      // (si pas NY seulement) chevauchement 08:00-11:00
+input bool   InpToutesHeures      = true;      // Trader a TOUTE heure (ignore les fenetres de session ; heures interdites, week-end et annonces restent actifs)
+input bool   InpSessionAcquise    = true;      // C3 comptee acquise hors session volatile (sinon elle coute une confluence)
 input string InpForbiddenHours    = "";        // Heures interdites NY, ex. "12:00-13:00,15:50-16:10"
 input bool   InpNewsFilter        = true;      // Bloquer autour des annonces (fichier Common\Files)
 input string InpNewsFile          = "VMODEL22_news.csv"; // Meme format que les autres robots
@@ -452,7 +454,7 @@ string ParamHash()
                      InpPinWickPct, (int)InpEntryMode, InpLimitExpiryBars, (int)InpStopMode, InpStopBufferATR,
                      InpStopMinATR, InpStopMaxATR, InpTP1_R, InpTP1_Pct, InpTP2_R, InpTP2_Pct, (int)InpSmartBE,
                      (int)InpTrailAfterTP1, InpTrailBufferATR, InpMaxHoldBars, (int)InpNYFirst2hOnly);
-   k += StringFormat("|%d|%d|%d|%s|%d|%d|%d|%.2f|%d|%d", (int)InpTradeLondonOpen, (int)InpTradeNYOpen, (int)InpTradeOverlap,
+   k += StringFormat("|%d|%d|%d|%s|%d|%d|%d|%.2f|%d|%d", (int)InpTradeLondonOpen, (int)InpTradeNYOpen, (int)InpTradeOverlap + 2 * (int)InpToutesHeures + 4 * (int)InpSessionAcquise,
                      InpForbiddenHours, (int)InpNewsFilter, InpShadowBars, InpShadowRandomEvery, InpShadowRR,
                      InpMaxPerDirection, (int)InpFlatBeforeClose);
    uint h = 2166136261;
@@ -618,7 +620,9 @@ bool TradingWindow(datetime ny, string &why)
      { why = "week-end"; return false; }
    int m = NYMin(ny);
    bool ok;
-   if(InpNYFirst2hOnly)
+   if(InpToutesHeures)
+      ok = true;
+   else if(InpNYFirst2hOnly)
       ok = InRange(m, 570, 690);
    else
       ok = (InpTradeNYOpen && InRange(m, 570, 690)) || (InpTradeOverlap && InRange(m, 480, 660)) ||
@@ -1141,7 +1145,7 @@ void Evaluate(const FVG &f, datetime atTime, bool c4, Eval &e)
    string st = "", sw = "";
    e.c1 = (g_htfTrend == f.dir);
    e.c2 = ob || dl <= InpLiqZoneATR * atr || f.sweep;
-   e.c3 = InVolatileSession(ServerToNY(atTime), st);
+   e.c3 = InVolatileSession(ServerToNY(atTime), st) || InpSessionAcquise;
    e.c4 = c4;
    e.c5 = RecentSweep(f.dir, atTime, sw) || f.sweep;
    e.count = (int)e.c1 + (int)e.c2 + (int)e.c3 + (int)e.c4 + (int)e.c5;
