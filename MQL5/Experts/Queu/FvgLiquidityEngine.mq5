@@ -634,6 +634,12 @@ bool TradingWindow(datetime ny, string &why)
            (InpTradeLondonOpen && InRange(m, 120, 300));
    if(!ok)
      { why = InpNYFirst2hOnly ? "hors des 2 premieres heures de NY (09:30-11:30)" : "hors des sessions autorisees"; return false; }
+   // L aplatissement d avant cloture ferme TOUT entre InpFlatH et 17:00 NY.
+   // Ouvrir dans cette fenetre revient a payer un spread pour une position
+   // fermee dans la minute. Collision creee le 2026-12-09 par InpToutesHeures,
+   // impossible tant que la porte des heures s arretait a 11:30.
+   if(InpFlatBeforeClose && m >= InpFlatH * 60 + InpFlatM && m < 17 * 60)
+     { why = "fenetre d aplatissement d avant cloture"; return false; }
    if(InForbidden(ny))
      { why = "heure interdite"; return false; }
    string lab = "";
