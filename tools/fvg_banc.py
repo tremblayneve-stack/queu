@@ -664,7 +664,8 @@ def report(results):
               "atteint %s R une fois sur 20. **p-value du meilleur = %s** : %s" % (
                   fnum(R["best"]), fnum(R["null95"]), fnum(R["pbest"], 3).lstrip("+"),
                   "le meilleur ecart depasse ce que le hasard produit seul." if R["pbest"] < 0.05 else
-                  "le meilleur ecart est a la portee du hasard seul (14 essais) ; rien ici n'est une decouverte."), ""]
+                  "le meilleur ecart est a la portee du hasard seul (%d essais) ; rien ici n'est une decouverte."
+                  % len(HYPOTHESES)), ""]
     # verdict global
     L += ["## Verdict (regle ecrite avant les donnees)", "",
           "Une hypothese est RETENUE si, sur au moins 2 instruments : IC 95 % de l'ecart > 0, ecart positif sur "

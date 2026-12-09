@@ -3273,7 +3273,71 @@ moins », sauf sur 01-06.
    structure journaliere, ou une liquidation a date fixe repetee sur beaucoup
    de fenetres.
 
-## 38. Ce qui reste a prouver
+## 38. LE FILTRE DE TAILLE DES FVG : rien a gagner a l ouvrir
+
+Pre-enregistre dans `docs/PREENREGISTREMENT_FVG_PETITS_ECARTS.md`, commit
+`de38c2e`, avec une correction datee du jour meme (`3a4718b`) : la premisse de
+depart etait fausse, un FVG M15 etait bien vivant sur le 399 ; la question
+mesuree, elle, reste valide. Banc fige `tools/fvg_banc.py`, seuil de naissance
+abaisse de 0,25 a 0,05 ATR, six hypotheses, quatre instruments M5 sur 495
+jours.
+
+### 38.1 Le critere, applique
+
+`J_petit` -- rejet sur meche dans un FVG de moins de 0,25 ATR, le cas que l
+utilisateur decrivait :
+
+| instrument | n | ecart au hasard | IC 95 % | E nette | 1re / 2e moitie |
+|---|---|---|---|---|---|
+| NAS100.s | 460 | **-0,060** | [-0,174 ; +0,059] | **-0,135** | -0,112 / -0,011 |
+| SP500.s | 569 | -0,003 | [-0,105 ; +0,108] | **-0,173** | -0,045 / +0,040 |
+| DJ30.s | 591 | +0,113 | [-0,001 ; +0,231] | +0,004 | +0,211 / +0,005 |
+| GER40.s | 468 | +0,054 | [-0,076 ; +0,180] | -0,060 | +0,049 / +0,068 |
+
+| condition pre-enregistree | resultat |
+|---|---|
+| 1. IC 95 % excluant zero | **0/4** |
+| 2. esperance NETTE positive | **1/4** (DJ30, a +0,004) |
+| 3. p-value du meilleur < 0,05 | 1/4 (DJ30, 0,037) |
+| 4. meme signe sur les deux moities | 2/4 |
+| 5. sur au moins trois instruments | **non** |
+
+**`J_petit` n est pas retenue.** Quatre conditions sur cinq manquent.
+
+### 38.2 Le seul instrument qui passe la permutation est celui qui s effondre
+
+DJ30.s est le seul ou la p-value du meilleur descend sous 0,05 (0,037), et le
+meilleur y est justement `J_petit`. C est aussi celui dont l ecart passe de
+**+0,211 sur la premiere moitie a +0,005 sur la seconde**, et dont l IC touche
+zero a -0,001. Son esperance nette vaut +0,004 R, c est-a-dire rien. Un test
+de permutation qui passe sur l instrument ou l effet disparait hors
+echantillon n est pas une decouverte : c est la deuxieme signature de la
+section 27.
+
+### 38.3 Ce que ca dit du reglage en service
+
+- **Le filtre `InpFvgMinATR = 0,25` ne coute rien de mesurable.** Les petits
+  FVG ne valent pas mieux que le hasard au contact (`A_petit` : +0,002,
+  -0,001, +0,003, +0,009) et la meche n y ajoute rien.
+- **La regle de meche ne vaut rien non plus dans la bande actuelle.**
+  `J_grand` : +0,010, +0,040, +0,001, -0,005, et esperance nette negative
+  partout.
+- Sur NAS100.s, l instrument de l utilisateur, **`J_petit` est la pire cellule
+  du tableau entier** : -0,060 R brut, -0,135 R net.
+- La seule ligne dont l IC exclut zero dans tout le tableau est `A_grand` sur
+  SP500.s (+0,055 [+0,013 ; +0,099], stable sur les deux moities) -- mais la
+  p-value du meilleur y vaut 0,292, donc elle ne passe pas non plus la regle
+  ecrite d avance, et c est un seul instrument.
+
+**11e idee passee par ce banc, 11e qui tombe.**
+
+### 38.4 Corrige au passage
+
+`fvg_banc.py` annoncait « 14 essais » en dur dans la phrase de correction pour
+comparaisons multiples, quelle que soit la taille de la liste d hypotheses. Le
+nombre est desormais celui de la liste reellement utilisee (six ici).
+
+## 39. Ce qui reste a prouver
 
 1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
    hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
