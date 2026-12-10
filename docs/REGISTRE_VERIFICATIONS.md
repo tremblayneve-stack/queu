@@ -4113,3 +4113,50 @@ la mecanique est verifiee : le stop suit, se resserre, et coupe au niveau
 annonce.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+### 48.3 Les DEUX branches du stop suiveur, verifiees
+
+Le 2026-12-10 a 16h03, un panier ACHETEUR a verifie la branche que le panier
+vendeur de 15h01 laissait inexploree. `BreakEven` emploie `MathMax` pour les
+achats et `MathMin` pour les ventes : seule la seconde avait tourne.
+
+```
+VENTE  15:01:08   stop 47544,87 = (47600,02 + 47489,72) / 2    MathMin
+ACHAT  16:03:04   stop 47332,39 = (47305,38 + 47359,40) / 2    MathMax
+```
+
+Dans les deux cas, toutes les positions du cote sont sorties au MEME prix
+dans la MEME seconde -- signature du niveau unique execute cote courtier --
+et la mediane deduite de la formule colle au prix observe quelques minutes
+plus tot (47492 pour la vente, 47363 pour l achat).
+
+Panier acheteur : +24,15 $ au partiel, +1,89 $ au runner, soit +26,04 $.
+
+**La mecanique demandee est donc verifiee dans les deux sens.** Ce qui reste
+non mesure, et le restera jusqu a une batterie dediee : savoir si elle
+RAPPORTE plus que la sortie d avant. Deux paniers gagnants ne mesurent rien.
+
+### 48.4 Le runner n existe qu a partir du cran 3
+
+Mesure du 2026-12-10, consequence du lot minimum :
+
+```
+panier a 1 cran  0,01  ->  80 % = 0,0080  ->  sous le lot mini : TOUT ferme
+panier a 2 crans 0,07  ->  80 % = 0,0560  ->  0,06 ferme, runner 0,01
+panier a 3 crans 0,34  ->  80 % = 0,2720  ->  0,27 ferme, runner 0,07
+panier a 4 crans 1,42  ->  80 % = 1,1360  ->  1,13 ferme, runner 0,29
+```
+
+Avec `InpLotBase = 0,01`, qui est le lot MINIMUM du courtier, un panier d un
+seul cran ne peut pas laisser de reste negociable : le robot ferme tout. Le
+SL a mi-chemin et son suivi n agissent donc qu a partir du cran 3 en
+pratique, c est-a-dire seulement sur les paniers que le prix a forces a
+moyenner. Observe le 2026-12-10 : quatre paniers soldes sans aucun runner
+(1 ou 2 crans), deux paniers avec runner (3 et 4 crans).
+
+Ce n est pas un defaut mais une propriete a connaitre : la mecanique ne
+protege que les paniers reellement en risque. Pour qu elle agisse des le
+premier cran il faudrait `InpLotBase >= 0,02`, ce qui doublerait toute la
+grille (0,02 / 0,12 / 0,54 / 2,16) et n est pas mesure.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
