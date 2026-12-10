@@ -69,6 +69,7 @@ input group "Sortie"
 input double InpPartMediane    = 80.0;   // % du panier ferme au retour a la mediane
 input bool   InpBEapresPartiel = true;   // stop des runners au break-even ensuite
 input double InpBEmargeAtr     = 0.05;   // marge du BE, en ATR
+input bool   InpDessinCanal  = true;   // Dessiner les lignes du canal et les niveaux de declenchement
 input bool   InpSLmiChemin     = true;   // SL des runners a MI-CHEMIN entre l'entree moyenne et la mediane (au lieu du break-even)
 
 //--- MODE DE SORTIE (17 aout, chantier #4). Le diagnostic D1 a montre que
@@ -257,6 +258,9 @@ CTrade   trade;
 int      h_ichi = INVALID_HANDLE;
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
+// Parametres de la regression, conserves pour le dessin incline du canal.
+double   g_regA = 0, g_regB = 0, g_regSd = 0;
+int      g_regN = 0;
 double   g_penteBrute = 0;   // coefficient 'a' de la regression
 int      g_perCourante = 0;  // periode reellement utilisee (bascule)
 //--- niveaux EFFECTIFS des sorties : le canal vivant, ou celui fige a l'entree
@@ -315,6 +319,8 @@ int OnInit()
 void OnDeinit(const int raison)
   {
    if(h_ichi != INVALID_HANDLE) IndicatorRelease(h_ichi);
+   ObjectsDeleteAll(0, "CSG_c_");
+   ChartRedraw(0);
   }
 
 //--- GROUPE B : le prix est-il revenu SUR la Tenkan (1) ou la Kijun (2) ?
@@ -408,6 +414,58 @@ int PeriodeCourante()
   }
 
 //--- canal + ATR sur la TF du canal
+// Dessine le canal. Les lignes PLEINES sont les bornes du canal ; les lignes
+// POINTILLEES sont les vrais niveaux de declenchement, a InpTolAtr * ATR en
+// deca, car la touche est testee avec cette tolerance (toucheHaut/toucheBas).
+void DessineCanal()
+  {
+   if(!InpDessinCanal || MQLInfoInteger(MQL_OPTIMIZATION)) return;
+   if(g_regSd <= 0.0 || g_regN < 2 || g_atr <= 0.0) return;
+   ENUM_TIMEFRAMES tf = Tf(InpCanalTF);
+   // c[0] est la bougie la PLUS ANCIENNE de la periode, c[n-1] la courante.
+   datetime t1 = iTime(_Symbol, tf, g_regN - 1);   // debut de la regression
+   datetime t2 = iTime(_Symbol, tf, 0);            // bougie courante
+   if(t1 == 0 || t2 == 0 || t2 <= t1) return;
+   double dev = InpCanalDev * g_regSd;
+   double tol = InpTolAtr * g_atr;
+   double m1 = g_regB;                             // mediane au debut
+   double m2 = g_regA * (g_regN - 1) + g_regB;     // mediane maintenant
+   string nom[5] = {"CSG_c_haut", "CSG_c_med", "CSG_c_bas", "CSG_c_dv", "CSG_c_da"};
+   double p1[5]; double p2[5];
+   p1[0] = m1 + dev;       p2[0] = m2 + dev;        // borne haute
+   p1[1] = m1;             p2[1] = m2;              // mediane
+   p1[2] = m1 - dev;       p2[2] = m2 - dev;        // borne basse
+   p1[3] = m1 + dev - tol; p2[3] = m2 + dev - tol;  // declenchement VENTE
+   p1[4] = m1 - dev + tol; p2[4] = m2 - dev + tol;  // declenchement ACHAT
+   color  col[5] = {clrTomato, clrGray, clrMediumSeaGreen, clrTomato, clrMediumSeaGreen};
+   int    sty[5] = {STYLE_SOLID, STYLE_DASH, STYLE_SOLID, STYLE_DOT, STYLE_DOT};
+   int    lar[5] = {2, 1, 2, 1, 1};
+   string txt[5] = {"canal haut", "mediane de la regression", "canal bas",
+                    "niveau de declenchement VENTE", "niveau de declenchement ACHAT"};
+   for(int i = 0; i < 5; i++)
+     {
+      if(ObjectFind(0, nom[i]) < 0)
+        {
+         ObjectCreate(0, nom[i], OBJ_TREND, 0, t1, p1[i], t2, p2[i]);
+         ObjectSetInteger(0, nom[i], OBJPROP_COLOR, col[i]);
+         ObjectSetInteger(0, nom[i], OBJPROP_STYLE, sty[i]);
+         ObjectSetInteger(0, nom[i], OBJPROP_WIDTH, lar[i]);
+         ObjectSetInteger(0, nom[i], OBJPROP_BACK, true);
+         ObjectSetInteger(0, nom[i], OBJPROP_SELECTABLE, false);
+         ObjectSetInteger(0, nom[i], OBJPROP_HIDDEN, true);
+         ObjectSetInteger(0, nom[i], OBJPROP_RAY_LEFT, false);
+         ObjectSetInteger(0, nom[i], OBJPROP_RAY_RIGHT, true);  // prolonge a droite, comme TradingView
+         ObjectSetString(0, nom[i], OBJPROP_TOOLTIP, txt[i]);
+        }
+      else
+        {
+         ObjectMove(0, nom[i], 0, t1, p1[i]);
+         ObjectMove(0, nom[i], 1, t2, p2[i]);
+        }
+     }
+   ChartRedraw(0);
+  }
+
 bool MajCanal()
   {
    ENUM_TIMEFRAMES tf = Tf(InpCanalTF);
@@ -426,6 +484,7 @@ bool MajCanal()
    double sd = MathSqrt(s2 / n);
    if(sd <= 0.0) return(false);
    g_penteBrute = a;
+   g_regA = a; g_regB = b; g_regSd = sd; g_regN = n;
    g_med  = a * (n - 1) + b;
    g_haut = g_med + InpCanalDev * sd;
    g_bas  = g_med - InpCanalDev * sd;
@@ -437,6 +496,7 @@ bool MajCanal()
       s += MathMax(r[i].high - r[i].low,
            MathMax(MathAbs(r[i].high - r[i-1].close), MathAbs(r[i].low - r[i-1].close)));
    g_atr = s / InpAtrLen;
+   DessineCanal();
    return(g_atr > 0.0);
   }
 

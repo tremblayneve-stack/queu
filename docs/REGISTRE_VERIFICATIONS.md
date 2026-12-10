@@ -3921,3 +3921,68 @@ avantage demontre.
 
 **13e idee passee au banc, 13e qui tombe -- et cette fois c est le robot
 entier, pas un de ses reglages.**
+
+---
+
+## 47. Le piege du mauvais expert : une batterie qui mesure un AUTRE robot
+
+Le 2026-12-10, la passe 1 de la fouille profonde a rendu douze cellules
+**identiques** : 908 trades, net -5,26 $, recul 1,09 %, pour les douze. Trois
+parametres faisaient varier huit combinaisons et aucune ne bougeait d un cent.
+
+### La cause
+
+`batterie_ea.ps1` a DEUX champs pour l expert, et ils ne servent pas a la
+meme chose :
+
+| champ | role |
+|---|---|
+| `-EA` | nomme le fichier de reglages `CRIB_<EA>.set` ET le rapport `<EA>.htm` |
+| `-Relatif` | chemin REELLEMENT passe au testeur, ecrit en `Expert=` |
+
+`-Relatif` a une valeur par defaut : **`Crib\CANAL_SCALP_GRID_V2.mq5`**. En
+l omettant, la ligne envoyee au testeur devient :
+
+```
+hier (correct)  FvgLiquidityEngine;Queu\FvgLiquidityEngine.mq5;NAS100.s;M5
+la passe ratee  FvgLiquidityEngine;Crib\CANAL_SCALP_GRID_V2.mq5;NAS100.s;M5
+```
+
+La grille martingale du BTC a donc tourne sur NAS100.s en M5, douze fois, en
+lisant un fichier de reglages rempli de cles qu elle ignore. Et comme `-EA`
+nomme le rapport, le resultat s est appele `FvgLiquidityEngine.htm`.
+
+### Pourquoi ca ne s est pas vu tout seul
+
+Quatre signaux ont tous echoue a lever l alerte :
+
+1. Le script a imprime `ok` pour les douze cellules : le rapport EXISTE.
+2. Le rapport porte le nom du bon EA.
+3. Les 908 trades et le net de -5 $ sont plausibles pour un robot de NAS.
+4. L empreinte `ParamHash()` ne protege de rien ici : elle est imprimee par
+   le FVGLE, qui n a jamais tourne.
+
+Seule l identite parfaite des douze cellules a trahi la chose -- le meme
+signal qui, le 2026-12-09, avait revele un binaire perime (section 45.2).
+**Deux causes differentes, une seule signature.** D ou la regle.
+
+### La regle, desormais
+
+Toute batterie se verifie sur `liste.csv` AVANT de lire un seul chiffre :
+`cat <sortie>\liste.csv` doit montrer le bon chemin en deuxieme champ. C est
+une ligne de texte et elle coute une seconde.
+
+Et le diagnostic d identite devient obligatoire : si deux cellules d une
+batterie rendent le meme net au cent, la batterie est fausse jusqu a preuve
+du contraire. On ne cherche pas l interpretation, on cherche la panne.
+
+### Ce que cette passe ne dit PAS
+
+Rien. Aucun chiffre de `passe1_aveugle1` n a de valeur, ni sur le FVGLE ni
+sur le CSG : le CSG a tourne sur le mauvais instrument, la mauvaise unite de
+temps et des reglages qui ne sont pas les siens. Le dossier est conserve
+comme piece a conviction, pas comme mesure.
+
+La passe est relancee en `passe1b_aveugle1` avec `-Relatif` explicite.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
