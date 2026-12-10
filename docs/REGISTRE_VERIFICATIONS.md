@@ -4050,3 +4050,66 @@ mais rien ne dit que le quatrieme l aurait ete. Le defaut est une entrave
 mecanique averee, pas une perte chiffree.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+### 48.1 Le correctif, prouve en direct
+
+Le 2026-12-10 a 15h06, la preuve que la section 48 laissait ouverte est
+tombee. Trois conditions reunies, toutes trois verifiables dans le journal :
+
+1. **La sortie est passee par un STOP, pas par `ToutFermer`.** Les trois
+   positions restantes du panier vendeur se sont fermees au MEME prix,
+   47544,87, en trois millisecondes (15:01:08.476, .478, .479). C est la
+   signature d un stop execute cote courtier : `BreakEven` pose un seul
+   niveau pour tout le cote. `ToutFermer` ferme au marche position par
+   position et donnerait des prix differents.
+   Donc `ToutFermer` n a pas ete appele, et n a pas remis la memoire a zero.
+
+2. **Aucun redemarrage entre les deux.** Zero ligne de terminal, de login ou
+   de rechargement d expert entre 15:01:08 et 15:06:06. Le redemarrage, qui
+   remet `g_dernierAjout` a zero de son cote, est donc exclu.
+
+3. **La nouvelle entree est PLUS BASSE que l ancien engagement.**
+
+```
+dernier engagement vendeur du panier precedent : 47630,93 (cran V4)
+nouvelle entree vendeuse a 15:06:06            : 47622,27
+ecart                                          : -8,66 points
+```
+
+Sous l ancien code il fallait `bid >= 47630,93 + 0,5 ATR`. Avec un prix
+8,66 points PLUS BAS, le refus etait garanti, quel que soit l ATR.
+
+**Seul le correctif explique cette entree.** C est la premiere fois de la
+session qu un correctif est prouve par le direct plutot que par le banc.
+
+### 48.2 Le SL a mi-chemin, verifie par son niveau de sortie
+
+Le meme panier valide la mecanique demandee le 2026-12-09 et rendue
+suiveuse le 2026-12-10 :
+
+```
+14:49 -> 14:53  quatre crans : 0,01 / 0,06 / 0,27 / 1,08 a 47551 -> 47630
+                1,42 BTC vendeur, entree moyenne 47623,84
+14:55:08        80 % pris a la mediane : 1,13 ferme (79,6 %), +155,38 $
+                runner 0,29 BTC, entree moyenne 47600,02
+15:01:08        stop suiveur a 47544,87, les 3 positions, +15,99 $
+                TOTAL du panier : +171,38 $
+```
+
+Le niveau de sortie verifie la formule au centieme :
+
+```
+47544,87 = (47600,02 + mediane) / 2   ->   mediane = 47489,72
+```
+
+Le prix avait touche 47492 au plus bas quelques minutes plus tot : une
+mediane de canal a 47490 est exactement coherente. Le stop etait donc bien
+a mi-chemin entre l entree moyenne et le milieu du canal, et il s etait
+deplace avec le canal pendant les six minutes du runner.
+
+**Ce qui n est PAS prouve** : que cette sortie rapporte plus que l ancienne.
+Un panier gagnant ne mesure rien, pas plus que les cinq trades du NAS. Seule
+la mecanique est verifiee : le stop suit, se resserre, et coupe au niveau
+annonce.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
