@@ -4240,3 +4240,77 @@ sauvent pas ce robot, pas plus que les entrees. Le plancher de bruit du banc
 est de 0,05 R ; la meilleure cellule perd 167 $ sur cinq mois.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 51. Le verrou de sens unique : l effet change de signe, et ma section 50 tombe
+
+Passes 5 et 6 (EXPLORATION) : `InpSensUnique` false/true x `InpTP1_R`
+1,0/1,5/2,0, sur les deux fenetres aveugles. Objet : tester l explication
+avancee en section 50, selon laquelle l amelioration apparente des sorties
+venait du verrou bloquant les entrees opposees.
+
+```
+sensUniq TP1_R   AVEUGLE 1 (trades, net, R/tr)  AVEUGLE 2 (trades, net, R/tr)
+false    1,0       255   -371   -0,0024            136   -772   -0,0092
+false    1,5       303   -223   -0,0012             95   -803   -0,0137
+false    2,0       287    -85   -0,0005             91   -798   -0,0142
+true     1,0       148   -334   -0,0037             82   -739   -0,0146
+true     1,5       159   -267   -0,0027            104   -512   -0,0080
+true     2,0        86   -203   -0,0038            126   -285   -0,0037
+```
+
+**Sur l aveugle 1**, sans verrou, le gain par trade s ameliore proprement
+avec la largeur du TP1 et la meilleure cellule tombe a -0,0005 R, soit 105
+fois SOUS le plancher de bruit de 0,05 R : indistinguable de zero, sur 287
+trades. J y ai vu la premiere configuration de la session qui ne perdait pas
+de facon mesurable.
+
+**Sur l aveugle 2, tout s inverse.** Sans verrou, un TP1 plus large donne un
+resultat PIRE (-0,0092 -> -0,0142), et la meilleure cellule des six est
+celle AVEC le verrou a TP1 2,0 (-0,0037) -- exactement la pire sur
+l aveugle 1.
+
+**Regle 2 : zero cellule sur six.**
+
+Et le mecanisme lui-meme ne se reproduit pas. En section 50 j avais etabli
+que le verrou coupait les trades, coupe grandissant avec la largeur du TP1
+(-107, -144, -201 sur l aveugle 1). Sur l aveugle 2 :
+
+```
+TP1 1,0 : -54 trades    TP1 1,5 : +9 trades    TP1 2,0 : +35 trades
+```
+
+Il en AJOUTE a TP1 1,5 et 2,0. Donc meme la mecanique que je croyais avoir
+etablie sur une fenetre ne tient pas sur l autre. La section 50 est a
+considerer comme refutee dans ses deux moities : ni l explication par le
+verrou, ni l effet monotone du TP1.
+
+**Troisieme fois dans la meme journee** qu un effet « net sur six paires »
+ou « monotone sur trois valeurs » s inverse d une fenetre a l autre : C1
+(section 49), les sorties (section 50), le verrou (ici). Ce n est pas une
+malchance, c est la signature d un robot sans avantage : quand l esperance
+vraie est nulle, chaque decoupage produit des motifs qui ne survivent pas.
+
+**Bilan des six passes : 77 cellules, zero positive par la regle 2.**
+
+Le verrou reste `true` en direct : l utilisateur l a demande le 2026-12-09
+(« ya pas le droit de prendre un long et un short en meme temps »), et
+aucune de ces mesures ne donne de raison de revenir sur ce choix -- sur
+l aveugle 2 il est meme du bon cote.
+
+### 51.1 Ce que l exploration par reglages ne peut plus donner
+
+Six passes, quatre axes (entree, sortie, plafonds, verrou), deux fenetres
+aveugles, 77 cellules : aucune configuration ne depasse le plancher de bruit
+du banc. La section 46 l avait conclu sur 20 cellules ; 57 de plus n ont
+rien change.
+
+Continuer a faire varier les reglages de ce robot n est plus de la
+recherche : c est du dragage. Chaque nouvelle grille produira des motifs
+nets sur une fenetre, qui s inverseront sur l autre -- trois demonstrations
+aujourd hui. Ce qui resterait a faire differe en NATURE, pas en finesse :
+changer d instrument, changer d unite de temps, ou accepter que le signal
+« FVG + liquidite » n existe pas sur NAS100 en M5.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
