@@ -70,6 +70,8 @@ input double InpPartMediane    = 80.0;   // % du panier ferme au retour a la med
 input bool   InpBEapresPartiel = true;   // stop des runners au break-even ensuite
 input double InpBEmargeAtr     = 0.05;   // marge du BE, en ATR
 input bool   InpDessinCanal  = true;   // Dessiner les lignes du canal et les niveaux de declenchement
+input bool   InpSLsuiviCanal = true;   // SL a mi-chemin : le recalculer a chaque tick pour suivre le canal
+input double InpSLsuiviPasAtr= 0.05;   // pas mini avant de redeplacer le SL, en ATR (evite le mitraillage)
 input bool   InpSLmiChemin     = true;   // SL des runners a MI-CHEMIN entre l'entree moyenne et la mediane (au lieu du break-even)
 
 //--- MODE DE SORTIE (17 aout, chantier #4). Le diagnostic D1 a montre que
@@ -298,11 +300,12 @@ int OnInit()
    // sortie. Sans ca, on ne peut pas savoir depuis l exterieur si un reglage
    // change dans la fenetre des proprietes a bien ete pris : une fermeture
    // instantanee ressemble a un bug de code alors que c est un input reste faux.
-   PrintFormat("[CSG] sortie simple=%s | part mediane=%.0f%% | SL runners=%s | verrou %.0f$/%.0f$/%.2f "
+   PrintFormat("[CSG] sortie simple=%s | part mediane=%.0f%% | SL runners=%s | suivi canal=%s (pas %.2f ATR) | verrou %.0f$/%.0f$/%.2f "
                "|| ancienne mecanique : tous verts=%s, ferme si positif=%s, "
                "trail $=%.2f, SL $=%.2f, cible/unite=%.2f, close vert=%s",
                InpSortieSimple ? "OUI" : "non", InpSortiePartMed,
                InpSLmiChemin ? "MI-CHEMIN entree/mediane" : "break-even",
+               (InpSLsuiviCanal && InpSLmiChemin) ? "OUI" : "non", InpSLsuiviPasAtr,
                InpVerrouDeclUSD, InpVerrouPlancherUSD, InpVerrouPente,
                InpFermTousVerts ? "OUI" : "non", InpFermSiPositif ? "OUI" : "non",
                InpTrailDollar, InpSLdollar, InpCibleParUnite,
@@ -1019,7 +1022,11 @@ void BreakEven(bool achat)
       bool a = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
       if(a != achat) continue;
       double sl = PositionGetDouble(POSITION_SL);
-      if((a && (sl == 0.0 || be > sl)) || (!a && (sl == 0.0 || be < sl)))
+      // Le stop ne bouge que dans le BON sens, et seulement si le gain depasse
+      // InpSLsuiviPasAtr * ATR : sans ce pas, un recalcul a chaque tick enverrait
+      // des centaines de modifications par minute au courtier.
+      double pas = (InpSLsuiviPasAtr > 0.0 ? InpSLsuiviPasAtr * g_atr : 0.0);
+      if((a && (sl == 0.0 || be > sl + pas)) || (!a && (sl == 0.0 || be < sl - pas)))
          trade.PositionModify(t, be, PositionGetDouble(POSITION_TP));
      }
   }
@@ -1089,6 +1096,20 @@ void OnTick()
    g_xh = fige ? gf_haut : g_haut;
    g_xb = fige ? gf_bas  : g_bas;
    g_xm = fige ? gf_med  : g_med;
+
+   // SUIVI DU SL A MI-CHEMIN (2026-12-10, demande du proprietaire).
+   // BreakEven() n etait appele qu AU MOMENT du partiel : le stop etait pose
+   // une fois contre la mediane de cet instant, puis ne bougeait plus, alors
+   // que le canal continuait de se deplacer. On le recalcule donc a chaque
+   // tick pour tout cote dont les 80 % sont deja pris. Le garde-fou de
+   // BreakEven ne deplace le stop que dans le sens favorable, donc c est un
+   // vrai suivi : il se resserre quand le canal va dans notre sens et reste
+   // ou il est quand le canal revient contre nous.
+   if(InpSLsuiviCanal && InpSLmiChemin)
+     {
+      if(nA > 0 && g_partielPris[0]) BreakEven(true);
+      if(nV > 0 && g_partielPris[1]) BreakEven(false);
+     }
 
    // --- suivi de l'episode : du premier ouvert au retour a plat
    int ntot = nA + nV;
