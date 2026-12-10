@@ -4160,3 +4160,83 @@ premier cran il faudrait `InpLotBase >= 0,02`, ce qui doublerait toute la
 grille (0,02 / 0,12 / 0,54 / 2,16) et n est pas mesure.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 49. L effet C1 change de signe : la question reste ouverte
+
+Les passes 1b et 2 ont teste `InpC1Obligatoire` (la tendance H1 devient un
+filtre dur au lieu d une confluence parmi cinq) sur les deux fenetres
+aveugles, croise avec le seuil de confluences et l entree par liquidite.
+Douze cellules par fenetre, hachages de parametres differents entre c001 et
+c007 : le parametre s appliquait bien.
+
+```
+                    AVEUGLE 1 (2026.01->06)   AVEUGLE 2 (2025.06->2026.01)
+C1 libre, mediane          -464 $                    -517 $
+C1 dur,   mediane          -670 $                    -455 $
+paires ou C1 dur gagne      0 sur 6                   4 sur 6
+```
+
+**L effet s inverse d une fenetre a l autre.** Par la regle 2 du
+pre-enregistrement, c est du bruit : la question posee le 2026-12-09
+(« il est rentre short quand la tendance 1h affiche haussier ? ») n a pas
+de reponse mesurable. `InpC1Obligatoire` reste a `false` parce que c est le
+comportement d origine, PAS parce qu il serait meilleur.
+
+Lecon de methode : apres la passe 1b j avais annonce « le resultat le plus
+net que j aie obtenu sur ce robot » sur la foi de 6 paires sur 6. La passe 2
+l a retourne en une heure. Six paires concordantes sur une seule fenetre ne
+valent rien ; c est exactement ce que la regle 2 existe pour empecher.
+
+Zero cellule positive sur 12, sur les deux fenetres.
+
+---
+
+## 50. Les sorties : le net s ameliore, le gain par trade non
+
+Passe 3 (pre-enregistree) : `InpTP1_R` 0,5/1,0/1,5 x `InpTP2_R` 2,0/3,0 x
+`InpTrailAfterTP1`, aveugle 1. Passe 4 (EXPLORATION, nee d un resultat deja
+vu) : grille elargie, `InpTP1_R` 1,5/2,0/2,5 x `InpTP2_R` 3,0/4,0/5,0, suivi
+fige a vrai.
+
+Deux signaux apparents sur la passe 3 :
+- un TP1 plus large donne un net moins mauvais, de facon monotone ;
+- le suivi des TP1 gagne dans les 6 paires sur 6 (de +23 a +183 $).
+
+La passe 4 a d abord leve la premiere signature de surajustement : la
+meilleure cellule de la passe 3 etait au BORD de la grille sur les deux axes
+a la fois. Elargie, l optimum tombe a l interieur -- TP1 2,0 et TP2 4,0,
+net -167 $ -- donc le bord n etait pas l optimum.
+
+**Mais le net est le mauvais indicateur ici.** Gain PAR TRADE, les deux
+passes reunies, suivi des TP1 a vrai :
+
+```
+TP1_R   trades    net $    $/trade
+0,5        265  -1333,00   -5,030
+1,0        305   -704,68   -2,310
+1,5        791  -1241,42   -1,569
+2,0        259   -570,18   -2,201
+2,5        278   -528,44   -1,901
+```
+
+La monotonie disparait apres 1,5 R : 2,0 est PIRE que 1,5 par trade, et 2,5
+ne fait pas mieux. Et le nombre de trades s effondre, de ~155 par cellule a
+TP1 1,5 a ~86 a TP1 2,0.
+
+**Cause la plus plausible : `InpSensUnique`.** Un TP1 plus large garde la
+position ouverte plus longtemps ; le verrou de sens unique pose le
+2026-12-09 bloque alors les entrees opposees. Le robot ne gagne pas mieux,
+il **trade moins**. Un net moins mauvais obtenu en tradant moins n est pas
+un avantage : c est une reduction d activite.
+
+Non verifie : cette explication. L EA n imprime pas ses refus dans le
+testeur, seulement sa banniere. Pour la trancher il faudrait une passe avec
+`InpSensUnique=false`, qui n est pas pre-enregistree.
+
+**Bilan des quatre passes : 65 cellules, zero positive.** Les sorties ne
+sauvent pas ce robot, pas plus que les entrees. Le plancher de bruit du banc
+est de 0,05 R ; la meilleure cellule perd 167 $ sur cinq mois.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
