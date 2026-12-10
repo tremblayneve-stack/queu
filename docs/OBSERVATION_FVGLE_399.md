@@ -65,3 +65,73 @@ section 44 depuis des mois.
 2. Rejouer au banc **exactement** ces deux journees avec l empreinte
    `103924C1`, et comparer trade par trade.
 3. Ne tirer aucune conclusion sur la rentabilite.
+
+---
+
+## Interruption du 2026-12-10 : l observation repart a zero
+
+Vers 11h26, sept terminaux MT5 se sont ouverts ensemble (restauration de
+session Windows, aucune tache planifiee ni entree de demarrage trouvee). Celui
+du 399 affichait un titre corrompu : un compte inexistant a 18 chiffres et
+« Netting » alors que le compte est en Hedge.
+
+### Ce qui a ete casse, et par quoi
+
+| degat | cause | preuve |
+|---|---|---|
+| identifiant perdu | `accounts.dat` reecrit pendant la fermeture groupee que j ai lancee | authentification OK a 11:24:37, fichier reecrit a 11:29:17, plus aucune tentative ensuite ; taille passee a 4635 o, la signature d un fichier vide (les installs qui marchent font 6544 o) |
+| liste de serveurs amputee | la corruption de 11h26 | le terminal connaissait `PUPrime-Demo` mais ne composait JAMAIS : aucune erreur reseau, aucune tentative. Remplacee par celle de Demo3, meme courtier -> connexion immediate |
+| les deux graphiques vides | MT5 ecrit les `.chr` depuis la MEMOIRE a la fermeture ; les EA avaient ete retires par un delai de synchronisation | apres la fermeture de 11:47 : `EA=` vide, `0 parametres`. Restaures depuis une copie faite 30 secondes plus tot |
+| 6 reglages BTC remplaces par les defauts d usine | le CSG recharge avec ses defauts compilees pendant les cycles de retrait, puis graves par une fermeture | 5 des 6 valeurs sont exactement celles de la source : `InpCanalPeriode=120`, `InpLotMult=1.0`, `InpMaxParSens=20`, `InpNetGlobal=false`, `InpSortieSimple=false`. **Reperage par le proprietaire du compte, pas par moi.** Restaures depuis la sauvegarde de 11:47 |
+
+### La regle que j en tire
+
+**Copier les `.chr` AVANT chaque fermeture de MT5, sans attendre un probleme.**
+La fermeture de 11:47 a vide les deux fichiers ; seule une copie faite par
+hasard trente secondes plus tot a sauve 164 parametres. Copies desormais en
+double : dans le dossier MT5 et dans `sauvegardes_charts/`.
+
+Et : ne pas conclure depuis un fichier chiffre. Mes tests sur `accounts.dat` et
+`servers.dat` ont rendu « compte absent » et « PUPrime absent » pour les
+installs qui fonctionnaient parfaitement. Trois conclusions tirees puis
+retirees dans la meme heure, dont une sur un `strings` qui n existe pas sur
+cette machine et dont l echec silencieux a ete lu comme un zero.
+
+### Etat au 2026-12-10 12h10, nouveau depart de l observation
+
+BTC : les reglages du 9 decembre, `InpSLmiChemin=true`, `InpSortieSimple=true`,
+`InpPartMediane=80`, `InpLotMult=3.0`, `InpMaxParSens=6`, canal 150.
+
+NAS : empreinte **`D3D06C77`**. Resserrage demande par le proprietaire pour
+alleger le graphique (97 objets sauvegardes par MT5 a la fermeture de 12h06) :
+
+| reglage | avant | apres | nature |
+|---|---|---|---|
+| `InpFvgMinATR` | 0,05 | 0,15 | mi-chemin vers l original 0,25 |
+| `InpFvgMaxATR` | 10,0 | 3,0 | retour a l origine |
+| `InpFvgMaxDistATR` | 10,0 | 4,0 | retour a l origine |
+| `InpFvgMaxFillPct` | 100,0 | 75,0 | retour a l origine |
+| `InpEqTolATR` | 0,10 | 0,07 | moins de sommets « egaux » |
+| `InpEqLookbackMTF` | 64 | 32 | moitie de la profondeur |
+
+**Effet mesure, et il est faible** : 8 zones de liquidite nees contre 9 avant,
+0 evenement FVG contre 2. Deux evenements ne permettent aucune conclusion ; ce
+resserrage n est pas mesure, il est esthetique.
+
+### Les 5 trades NAS clos du 9 au 10 decembre
+
+```
+SL     VENTE   -613,08  (-1,00 R)
+TRAIL  VENTE  +1488,18  (+2,43 R)   TP1 + TP2 + suivi
+TRAIL  VENTE   +906,91  (+1,45 R)   TP1 + TP2 + suivi
+SL     VENTE   -628,06  (-1,00 R)
+DUREE  ACHAT   -334,24  (-0,53 R)   sortie forcee a 6 h
+              ---------
+               +819,71  (+1,35 R)
+```
+
+La sortie en trois etages a fonctionne comme prevu sur les deux gagnants.
+**Cela ne valide rien** : la section 46 a mesure 20 cellules perdantes sur deux
+fenetres aveugles, et 5 trades ne renversent pas cela. L engagement du
+2026-12-09 tient : une courbe qui monte sur quelques jours ne sera pas
+presentee comme une preuve que les leviers desserres etaient bons.
