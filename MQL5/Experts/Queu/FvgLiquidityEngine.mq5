@@ -164,6 +164,7 @@ input bool   InpTradeLondonOpen   = false;     // (si pas NY seulement) Londres 
 input bool   InpTradeNYOpen       = true;      // (si pas NY seulement) NY 09:30-11:30
 input bool   InpTradeOverlap      = true;      // (si pas NY seulement) chevauchement 08:00-11:00
 input bool   InpToutesHeures      = true;      // Trader a TOUTE heure (ignore les fenetres de session ; heures interdites, week-end et annonces restent actifs)
+input bool   InpC1Obligatoire     = false;     // C1 (tendance HTF alignee) devient un FILTRE DUR : aucun trade si elle manque
 input bool   InpSensUnique        = true;      // JAMAIS long et short en meme temps : refuse une entree si une position opposee est ouverte
 input bool   InpEntreeFVG         = true;      // Trader les FVG (false = NE trader QUE les niveaux de liquidite)
 input bool   InpEntreeLiquidite   = true;      // Trader aussi les NIVEAUX DE LIQUIDITE balayes (meme armement, meme re-sortie)
@@ -292,6 +293,7 @@ struct Eval
    double   score;
    double   sSize, sAge, sStruct, sLiq, sState, sCascade, sSweep;
    bool     c1, c2, c3, c4, c5;
+   bool     c1dur;
    int      count;
    string   liqTag;
    string   reason;
@@ -465,7 +467,7 @@ string ParamHash()
    k += StringFormat("|%d|%d|%d|%s|%d|%d|%d|%.2f|%d|%d", (int)InpTradeLondonOpen, (int)InpTradeNYOpen, (int)InpTradeOverlap + 2 * (int)InpToutesHeures + 4 * (int)InpSessionAcquise,
                      InpForbiddenHours, (int)InpNewsFilter, InpShadowBars, InpShadowRandomEvery, InpShadowRR,
                      InpMaxPerDirection, (int)InpFlatBeforeClose);
-   k += StringFormat("|%d|%d|%d|%.2f", InpArmeMinutes, (int)InpEntreeReSortie, (int)InpEntreeLiquidite + 2 * (int)InpEntreeFVG + 4 * (int)InpSensUnique, InpLiqEpaisseurATR);
+   k += StringFormat("|%d|%d|%d|%.2f", InpArmeMinutes, (int)InpEntreeReSortie, (int)InpEntreeLiquidite + 2 * (int)InpEntreeFVG + 4 * (int)InpSensUnique + 8 * (int)InpC1Obligatoire, InpLiqEpaisseurATR);
    uint h = 2166136261;
    for(int i = 0; i < StringLen(k); i++)
      {
@@ -1230,6 +1232,11 @@ void Evaluate(const FVG &f, datetime atTime, bool c4, Eval &e)
    e.c4 = c4;
    e.c5 = RecentSweep(f.dir, atTime, sw) || f.sweep;
    e.count = (int)e.c1 + (int)e.c2 + (int)e.c3 + (int)e.c4 + (int)e.c5;
+   // C1 en filtre dur. Par defaut faux : les 5 trades clos du 2026-12-09/10
+   // montrent que les 2 gagnants (+2,43 R et +1,45 R) etaient des VENTES sans
+   // C1, et que le seul trade AVEC C1 a perdu (-0,53 R). 5 trades ne prouvent
+   // rien : ce drapeau existe pour MESURER la question, pas pour la trancher.
+   e.c1dur = (InpC1Obligatoire && !e.c1);
    e.reason = StringFormat("score %.0f (taille %.0f, age %.0f, structure %.0f, liquidite %.0f [%s], etat %.0f, cascade %.0f%s, sweep %.0f)",
                            e.score, e.sSize, e.sAge, e.sStruct, e.sLiq, e.liqTag, e.sState, e.sCascade,
                            ct == "" ? "" : " [" + ct + "]", e.sSweep);
@@ -1853,9 +1860,10 @@ void Decide(int idx, bool c4, string c4tag, const MqlRates &b)
    string flags = Flags(e);
    string txt = StringFormat("%d/5 confluences (requis %d) [%s%s], %s, tendance HTF %d", e.count, req, flags,
                              c4 ? " ; C4 = " + c4tag : "", e.reason, g_htfTrend);
-   if(e.count < req || e.score < rs)
+   if(e.count < req || e.score < rs || e.c1dur)
      {
-      string pourquoi = (e.count < req) ? StringFormat("confluences %d < %d", e.count, req)
+      string pourquoi = e.c1dur ? "C1 obligatoire : tendance HTF non alignee"
+                      : (e.count < req) ? StringFormat("confluences %d < %d", e.count, req)
                                         : StringFormat("score %.0f < %d", e.score, rs);
       LogDec("REJET", dir, LE_MTF, g_fvg[idx].bot, g_fvg[idx].top, e.score, e.count, flags, pourquoi + " | " + txt);
       return;
@@ -1959,7 +1967,7 @@ void ScanLimit(const MqlRates &b)
          continue;
       Eval e;
       Evaluate(g_fvg[j], at, false, e);
-      if(e.count >= RequiredConfluences() && e.score >= RequiredScore() && e.score > eb.score)
+      if(e.count >= RequiredConfluences() && e.score >= RequiredScore() && !e.c1dur && e.score > eb.score)
         { best = j; eb = e; }
      }
    if(best < 0)
