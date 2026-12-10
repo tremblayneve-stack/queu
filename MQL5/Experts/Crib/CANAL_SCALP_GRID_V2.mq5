@@ -1058,6 +1058,29 @@ void OnTick()
    Cote(true,  nA, volA, moyA, netA);
    Cote(false, nV, volV, moyV, netV);
 
+   // DEFAUT CORRIGE (2026-12-10, observe en direct par le proprietaire).
+   // g_dernierAjout ne retombait a zero que dans ToutFermer() : cible
+   // atteinte, coupe-circuit, verrou ou panier vert. Un cote vide par un
+   // STOP gardait donc son prix de dernier engagement pour toujours, et
+   // la condition d ecartement (InpEcartMinAtr) interdisait de rouvrir
+   // tant que le prix n avait pas depasse ce vieux niveau de 0,5 ATR.
+   // Mesure du 2026-12-10 : panier vendeur ouvert a 47673 puis 47700,74,
+   // 80 % fermes a la mediane, runner solde par le SL a mi-chemin. La
+   // memoire restait a 47700,74 et le robot a refuse toutes les touches
+   // suivantes du haut du canal, le prix etant redescendu vers 47500.
+   // InpSLmiChemin rend ce piege FREQUENT, puisqu il solde les runners
+   // par stop au lieu de passer par ToutFermer.
+   // Un cote sans aucune position n a pas de dernier engagement : on
+   // remet son etat a neuf, comme le fait ToutFermer pour les deux.
+   if(nA == 0 && g_dernierAjout[0] != 0.0)
+     { g_dernierAjout[0] = 0.0; g_partielPris[0] = false; g_medPartiel[0] = 0.0;
+       g_vertPyr[0] = 0; g_vertClose[0] = 0;
+       if(InpJournal) Print("cote ACHAT vide : memoire d ecartement remise a zero"); }
+   if(nV == 0 && g_dernierAjout[1] != 0.0)
+     { g_dernierAjout[1] = 0.0; g_partielPris[1] = false; g_medPartiel[1] = 0.0;
+       g_vertPyr[1] = 0; g_vertClose[1] = 0;
+       if(InpJournal) Print("cote VENTE vide : memoire d ecartement remise a zero"); }
+
    //--- LE GEL : photographie du canal au premier tick ou le cycle existe.
    if(nA + nV == 0) gf_actif = false;
    else if(!gf_actif)

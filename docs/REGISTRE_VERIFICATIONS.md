@@ -3986,3 +3986,67 @@ comme piece a conviction, pas comme mesure.
 La passe est relancee en `passe1b_aveugle1` avec `-Relatif` explicite.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 48. La memoire d ecartement qui survit au panier
+
+Le 2026-12-10 vers 14h10, le proprietaire observe le prix toucher le haut du
+canal sans qu aucune vente ne s ouvre. Quatre minutes plus tard il le signale.
+Le robot avait pourtant vendu trois fois dans l heure precedente.
+
+### Le mecanisme
+
+`g_dernierAjout[s]` retient le prix du dernier engagement du cote `s`, et la
+condition d entree exige un ecart de `InpEcartMinAtr * ATR` depuis ce prix :
+
+```c
+if(g_dernierAjout[1] == 0.0 || (bid - g_dernierAjout[1]) >= InpEcartMinAtr * g_atr)
+```
+
+Or cette memoire ne retombait a zero que dans **`ToutFermer()`**, appele sur
+quatre evenements seulement : cible proportionnelle atteinte, coupe-circuit,
+verrou, panier vert confirme. **Un cote vide par un STOP ne passe jamais la.**
+
+### La sequence mesuree
+
+```
+13:19:28  sell 0.01 @ 47673.00   cran V1
+13:22:03  sell 0.06 @ 47700.74   cran V2  (LotBase 0,01 + incr 0,01, mult 3,0)
+13:25:57  buy  0.06 @ 47577.64   80 % fermes a la mediane
+13:40:01  buy  0.01 @ 47367.71   runner solde par le SL a mi-chemin
+```
+
+`ToutFermer` n a pas ete appele : la memoire est restee a **47700,74**. Le
+prix etant redescendu vers 47500, `bid - 47700,74` est NEGATIF, et toute
+touche du haut du canal a ete refusee en silence.
+
+### Ma part : le correctif de la veille a rendu le piege frequent
+
+`InpSLmiChemin`, pose le 2026-12-09 a la demande du proprietaire, solde
+precisement les runners par STOP au lieu de passer par `ToutFermer`. Avant
+lui, les paniers se terminaient plus souvent sur une cible atteinte, donc la
+memoire se remettait a zero d elle-meme. **Un defaut rare est devenu la
+regle, et je ne l avais pas vu.** Aucun backtest agrege ne le montre : il
+faut regarder une touche refusee en direct, ce que le proprietaire a fait.
+
+C est le deuxieme defaut de cette session trouve par l observation et non par
+le banc, apres le long-et-short simultane du 2026-12-09 (section 45).
+
+### Le correctif
+
+Dans `OnTick`, juste apres le comptage par cote : un cote sans aucune
+position n a pas de dernier engagement, on remet son etat a neuf exactement
+comme `ToutFermer` le fait pour les deux (memoire d ecartement, drapeau de
+partiel, mediane de partiel, compteurs de pyramide).
+
+Compile 0 erreur 0 avertissement, 83 786 o a 14:16:19, charge a 14:17:26.
+
+### Ce qui n est PAS prouve
+
+Que ce blocage ait coute de l argent. Un panier refuse n est pas un panier
+perdu : les trois paniers vendeurs de l heure precedente etaient gagnants,
+mais rien ne dit que le quatrieme l aurait ete. Le defaut est une entrave
+mecanique averee, pas une perte chiffree.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
