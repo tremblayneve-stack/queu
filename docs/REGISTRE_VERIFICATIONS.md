@@ -5030,3 +5030,57 @@ mecanique fonctionner sur un panier GAGNANT, ou le niveau est valide. Elle ne
 fait rien sur les paniers perdants, et les relance 400 fois chacun.
 
 Non corrige a sa demande.
+
+---
+
+## 56. Ta grille ne survit a aucune quinzaine de 2026, et monte d abord
+
+### La question du proprietaire
+
+Le 11 decembre : "je sait deja que ces pas faite pour survivre longtemps. je
+te l'ai dit! je veux savoir sur ces 7 la j'usqua combien le compte a monter
+en partant de 10 000$ avant de tout perdre?"
+
+### Les 7 quinzaines, grille en service (20.05 BTC, SL panier 3000 $)
+
+Depot 10 000 \$, 100 %% ticks reels, sortie 80/20 + SL mi-chemin suiveur.
+Graphique de test en M5, canal en M1/80 comme sur le 399 -- l EA ne lit JAMAIS
+l unite de temps du graphique (0 occurrence de PERIOD_CURRENT ni de _Period),
+il lit explicitement Tf(InpCanalTF) ou PERIOD_M1. Le M5 du test ne compte donc
+que les bougies du rapport, il ne change pas le canal.
+
+| quinzaine | sommet \$ | gain max | fin \$ | tenue |
+|---|---|---|---|---|
+| 2026.01.01 | 10 990 | +9.9 % | 376 | 1.4 j |
+| 2026.01.15 | 17 537 | +75.4 % | 426 | 8.0 j |
+| 2026.01.29 | 14 776 | +47.8 % | 359 | 2.5 j |
+| 2026.02.12 | 20 151 | +101.5 % | 245 | 4.5 j |
+| 2026.02.26 | 22 590 | +125.9 % | 220 | 10.3 j |
+| 2026.03.12 | 13 988 | +39.9 % | 135 | 3.1 j |
+| 2026.03.26 | 10 006 | +0.1 % | -128 | 14.0 j |
+
+**7 sur 7 montent avant de mourir.** Sommet moyen +57.2 %, le meilleur +125.9 %
+-- le compte a plus que double avant d etre liquide. Tenue moyenne 6.3 jours,
+de 1.4 a 14.0.
+
+C est exactement la forme que le proprietaire decrivait le 11 decembre :
+deposer, retirer du profit quelques jours, puis tout perdre. La mesure lui
+donne raison sur la forme, et chiffre les deux cotes.
+
+### Comment le sommet est obtenu, et ce qui manque
+
+sommet = perte maximale / (pourcentage / 100), les deux publies par MT5 pour
+le drawdown de solde. C est donc un nombre DERIVE, pas lu directement.
+
+Ce qui manque : QUAND le sommet arrive. Une premiere tentative de
+reconstruction de la courbe a donne des sommets de 89 083 et 97 428 \$ --
+c etaient les PRIX du BTC, mon analyseur avait attrape la mauvaise colonne.
+Resultat jete. Le moment du sommet reste inconnu, et c est pourtant la donnee
+qui dirait s il faut retirer au 2e jour ou au 6e.
+
+### Ce que ces 7 quinzaines ne disent PAS
+
+Elles portent sur le premier trimestre 2026. Elles ne predisent pas decembre.
+Et le 10 decembre en direct a rapporte +2 936 \$ sur la journee : reel, compte
+deal par deal, mais une journee, avec quinze paniers gagnants sur seize dont
+un seul pese plus que les dix precedents.
