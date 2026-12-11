@@ -5084,3 +5084,93 @@ Elles portent sur le premier trimestre 2026. Elles ne predisent pas decembre.
 Et le 10 decembre en direct a rapporte +2 936 \$ sur la journee : reel, compte
 deal par deal, mais une journee, avec quinze paniers gagnants sur seize dont
 un seul pese plus que les dix precedents.
+
+---
+
+## 57. La matrice : sorties x lots x protections, sur les 7 quinzaines
+
+**Pre-enregistre le 2026-12-11 a 16h28, avant d avoir vu un seul resultat.**
+
+### Ce que le proprietaire a demande
+
+Trois choses d un coup : le meme tableau de la section 56 mais en fermant
+100 %% a la bordure opposee et 100 %% a la mediane ; le meme tableau avec les
+quatre echelles de lots ; puis croiser avec les protections de GitHub, "pas
+juste une bougie avec 3 fois la moyene", en cherchant de quelle maniere on
+aurait pu ameliorer le rendu.
+
+### Pourquoi trois etages et pas un croisement complet
+
+Croiser 3 sorties x 4 echelles x 8 protections ferait 96 configurations et
+672 passes, dont aucune ne serait attribuable a une cause unique. Trois
+etages, chacun ne faisant varier QU UNE dimension :
+
+| etage | ce qui varie | ce qui est fige | cellules |
+|---|---|---|---|
+| A | la sortie | grille et protections, sur ce qui tourne | 3 |
+| B | l echelle de lots | sortie et protections | 4 |
+| C | la protection, une par une | grille et sortie | 8 |
+
+`A_e8020` est la configuration EN SERVICE sur le 399. Elle est le temoin des
+trois etages a la fois, puisque `B_x3_6` et chaque `C_*` n en different que
+par une dimension. 15 cellules x 7 quinzaines = 105 passes.
+
+### Le critere, fige d avance
+
+L objectif du proprietaire n est pas la survie -- il l a dit deux fois. Son
+objectif est de monter assez haut, assez longtemps, pour retirer. Le critere
+est donc :
+
+> une cellule BAT le temoin si son sommet median sur les 7 quinzaines est
+> plus haut ET sa tenue mediane n est pas plus courte.
+
+Une cellule qui monte plus haut en mourant plus vite ne compte pas : elle
+deplace le risque, elle ne l ameliore pas. Le net final et le facteur de
+profit sont rapportes mais ne decident rien.
+
+### Le SL panier est cale, sauf sur la grille en service
+
+3000 \$ sur 20.05 BTC valent 150 points de course adverse. Les cellules de
+l etage B portent donc un SL panier cale sur ces memes 150 points :
+
+| cellule | BTC | SL panier |
+|---|---|---|
+| B_x3_6 (temoin) | 20.05 | 3 000.00 \$ |
+| B_fixD | 2.06 | 308.23 \$ |
+| B_tienne | 1.13 | 169.08 \$ |
+| B_x2_4 | 0.49 | 73.32 \$ |
+
+Sans ce calage, un SL en dollars absolus ne mord plus du tout sur une grille
+dix-huit fois plus legere (section 49).
+
+### Le plafond d exposition est regle pour MORDRE
+
+`C_expo` met `InpExpoMaxLots` a 5.01 BTC, soit 25 %% du total de la grille, ce
+qui bloque les crans 5 et 6. La batterie du 11 decembre au matin l avait
+laisse a une valeur qui ne mordait pas, et il affichait 100.44 %% de drawdown :
+un bon mecanisme mal regle ressemble a un mauvais mecanisme.
+
+### Le piege de la section 44 s est declenche sur moi
+
+Le generateur a trouve **8 cles absentes** du `.set` de base de Demo3 :
+`InpDDUrgencePct`, `InpExpoMaxLots`, `InpIchiFiltre`, `InpIchiFiltre1re`,
+`InpMultAdaptAtr`, `InpPicPauseMin`, `InpRenfortsVol`, `InpVerrouBascule`.
+
+Sans le garde que j avais pose, **six des huit protections de l etage C
+auraient tourne en silence** avec leur valeur compilee, c est-a-dire
+eteintes, et j aurais rapporte huit cellules identiques au temoin en les
+presentant comme huit protections mesurees. Les cles sont maintenant ajoutees
+a chaque cellule, et le binaire du banc les declare toutes une fois chacune
+(0 erreur, 109 280 octets, 16h26).
+
+### Ce que cette matrice ne peut PAS etablir
+
+Les 7 quinzaines sont toutes dans le premier trimestre 2026, et le sommet de
+chacune a deja ete regarde (section 56). Elles sont **brulees**. Une cellule
+qui gagne ici a gagne sur des donnees deja vues : c est de l EXPLORATION, pas
+une confirmation. Rien n en sortira de retenu avant un rejeu sur un trimestre
+jamais regarde.
+
+Elle ne dit rien non plus du MOMENT du sommet, qui reste inconnu depuis la
+section 56 -- et c est pourtant la donnee qui dirait s il faut retirer au 2e
+jour ou au 6e.
