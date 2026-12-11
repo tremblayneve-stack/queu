@@ -622,14 +622,24 @@ void Encaisser()
    g_paqNb++;
   }
 
+//--- Date de la PREMIERE entree de chaque cote, pour la duree du panier.
+//    Le proprietaire a precise le 11 decembre que son argument sur un stop
+//    serre ne porte pas sur le panier suivant mais sur le TEMPS : perdre
+//    500 $ deux fois en une heure vaut mieux que bloquer le capital cinq
+//    heures pour perdre 3000 $. La duree est donc la quantite a mesurer.
+datetime g_paqDebut[2] = {0, 0};
+
 void PaquetDebut() { g_paqPnl = 0.0; g_paqVol = 0.0; g_paqNb = 0; }
 
 void PaquetFin(string type, bool achat)
   {
    if(g_paqNb == 0) return;
+   int sp = (achat ? 0 : 1);
+   long duree = (g_paqDebut[sp] > 0 ? (long)(TimeCurrent() - g_paqDebut[sp]) : -1);
    if(InpTracePaquets)
-      PrintFormat("PAQUET %s sens=%s n=%d vol=%.2f pnl=%.2f",
-                  type, (achat ? "A" : "V"), g_paqNb, g_paqVol, g_paqPnl);
+      PrintFormat("PAQUET %s sens=%s n=%d vol=%.2f pnl=%.2f min=%d",
+                  type, (achat ? "A" : "V"), g_paqNb, g_paqVol, g_paqPnl,
+                  (int)(duree >= 0 ? duree / 60 : -1));
   }
 
 //--- "23.6,38.2" -> tableau de doubles
@@ -1410,6 +1420,20 @@ void OnTick()
    Cote(false, nV, volV, moyV, netV);
 
    //--- LE GEL : photographie du canal au premier tick ou le cycle existe.
+   //--- Section 48, portee depuis la V2 le 11 decembre. Un cote vide n a pas
+   //    de dernier engagement : sa memoire d ecartement doit repartir a neuf.
+   //    Sans ca, un panier solde par le SL a mi-chemin -- qui ne passe PAS par
+   //    ToutFermer -- laisse la memoire bloquee et interdit toute reentree de
+   //    ce cote. La V2G etait derivee d avant ce correctif, donc toute
+   //    cellule e1med etait penalisee face a e2bord.
+   if(nA == 0 && g_dernierAjout[0] != 0.0)
+     { g_dernierAjout[0] = 0.0; g_partielPris[0] = false; g_medPartiel[0] = 0.0; }
+   if(nV == 0 && g_dernierAjout[1] != 0.0)
+     { g_dernierAjout[1] = 0.0; g_partielPris[1] = false; g_medPartiel[1] = 0.0; }
+   if(nA > 0 && g_paqDebut[0] == 0) g_paqDebut[0] = TimeCurrent();
+   if(nV > 0 && g_paqDebut[1] == 0) g_paqDebut[1] = TimeCurrent();
+   if(nA == 0) g_paqDebut[0] = 0;
+   if(nV == 0) g_paqDebut[1] = 0;
    if(nA + nV == 0) gf_actif = false;
    else if(!gf_actif)
      { gf_actif = true; gf_haut = g_haut; gf_bas = g_bas; gf_med = g_med; }

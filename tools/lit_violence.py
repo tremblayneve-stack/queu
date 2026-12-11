@@ -151,6 +151,55 @@ def resultats(c, sd, H, n=50):
     return Z
 
 
+def resultats_vol(c, sd, H, n=50):
+    """V(k, H) : la volatilite A VENIR, divisee par celle du passe.
+
+    Z et V separent les deux explications, et c est tout l enjeu de la
+    remarque du proprietaire le 11 decembre : il sait que l effet vient
+    probablement de la volatilite, et il veut l exploiter.
+
+      V > 1  la volatilite s etend. C est une GRAPPE de volatilite, et elle
+             s exploite par la TAILLE (reduire les lots) et par l ABSTENTION
+             (ne pas renforcer), jamais par la direction.
+
+      Z > normal  la course a venir depasse ce que la volatilite PASSEE
+             predisait. C est une information en PLUS de la volatilite,
+             puisque Z est deja divise par sigma du passe.
+
+    Un drapeau qui ne predit que V dit "ca va bouger", sans dire ou. Un
+    drapeau qui predit Z dit "ca va partir plus loin que la volatilite ne
+    le laissait croire" -- et c est seulement celui-la qui justifierait de
+    s abstenir de renforcer.
+    """
+    N = len(c)
+    V = [None] * N
+    for i in range(n, N - H - 1):
+        if sd[i] is None or sd[i] <= 0:
+            continue
+        r = [c[i + j] - c[i + j - 1] for j in range(1, H + 1)]
+        m = sum(r) / H
+        s = math.sqrt(sum((x - m) ** 2 for x in r) / H)
+        V[i] = s / sd[i]
+    return V
+
+
+def persistance(sd, H, n=50):
+    """La volatilite est-elle previsible ? Correlation passe / avenir."""
+    xs, ys = [], []
+    N = len(sd)
+    for i in range(n, N - H - 1, max(1, H // 2)):
+        if sd[i] is None or sd[i] <= 0 or sd[i + H] is None or sd[i + H] <= 0:
+            continue
+        xs.append(math.log(sd[i])); ys.append(math.log(sd[i + H]))
+    if len(xs) < 50:
+        return None, 0
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    num = sum((a - mx) * (b - my) for a, b in zip(xs, ys))
+    dx = math.sqrt(sum((a - mx) ** 2 for a in xs))
+    dy = math.sqrt(sum((b - my) ** 2 for b in ys))
+    return (num / (dx * dy) if dx and dy else None), len(xs)
+
+
 def moy(v):
     return sum(v) / len(v) if v else float('nan')
 
@@ -203,20 +252,29 @@ def main(argv=None):
         print('  pas assez de bougies'); return 3
     D, sd = drapeaux(h, b, c)
     rng = random.Random(a.graine)
-    n_tests = len(D) * len(HORIZONS)
+    n_tests = len(D) * len(HORIZONS) * 2   # deux resultats : Z et V
     seuil = ALPHA / n_tests
-    print('  %d drapeaux x %d horizons = %d tests  ->  seuil de Bonferroni %.5f'
+    print('  %d drapeaux x %d horizons x 2 resultats = %d tests  ->  Bonferroni %.6f'
           % (len(D), len(HORIZONS), n_tests, seuil))
+    print()
+    print('  === la volatilite est-elle previsible ? (contexte, pas un test) ===')
+    for H in HORIZONS:
+        r, nn = persistance(sd, H)
+        print('      sur %3d bougies : correlation log-sigma passe/avenir %s  (n = %d)'
+              % (H, ('%+.3f' % r) if r is not None else 'n/a', nn))
+    print('      une correlation forte = grappes de volatilite = exploitable par la')
+    print('      TAILLE et par l ABSTENTION, jamais par la direction.')
     print()
     verdicts = []
     for H in HORIZONS:
-        Z = resultats(c, sd, H)
+      for res_nom, res_fn in (('Z course', resultats), ('V volatilite', resultats_vol)):
+        Z = res_fn(c, sd, H)
         valides = [i for i in range(len(Z)) if Z[i] is not None]
         mi = len(valides) // 2
         moities = (valides[:mi], valides[mi:])
-        print('  ===== horizon %d bougies M1 =====' % H)
+        print('  ===== horizon %d bougies M1 | resultat %s =====' % (H, res_nom))
         print('  %-14s %8s %8s %8s %8s %9s %9s %7s %9s'
-              % ('drapeau', 'n leve', '% leve', 'Z leve', 'Z non', 'ecart Z', 'P(Z>2.5)', 'rapport', 'p decal.'))
+              % ('drapeau', 'n leve', '% leve', 'moy leve', 'moy non', 'ecart', 'P(>2.5)', 'rapport', 'p decal.'))
         print('  ' + '-' * 92)
         for nom in sorted(D):
             F = D[nom]
@@ -234,30 +292,37 @@ def main(argv=None):
                 om = ecart_observe(F, Z, mo)
                 dm.append(om['diff'] if om else None)
             tient = all(x is not None and x > 0 for x in dm) or all(x is not None and x < 0 for x in dm)
-            verdicts.append({'nom': nom, 'H': H, 'diff': o['diff'], 'p': p, 'rap': rap,
+            verdicts.append({'nom': nom, 'H': H, 'res': res_nom, 'diff': o['diff'], 'p': p, 'rap': rap,
                              'moities': dm, 'meme_signe': tient,
                              'retenu': bool(p and p < seuil and tient)})
         print()
     print('  ===== verdict, regle figee d avance =====')
     print('  retenu = p < %.5f (Bonferroni) ET meme signe sur les deux moities' % seuil)
     print()
-    print('  %-14s %3s %+9s %9s %7s %22s %s' % ('drapeau', 'H', 'ecart Z', 'p decal.', 'rapport', 'moities', 'verdict'))
+    print('  %-14s %3s %-13s %+9s %9s %7s %20s %s' % ('drapeau', 'H', 'resultat', 'ecart', 'p decal.', 'rapport', 'moities', 'verdict'))
     print('  ' + '-' * 92)
     for v in sorted(verdicts, key=lambda x: (not x['retenu'], x['p'] or 1)):
         mo = ' / '.join(('%+.3f' % x) if x is not None else '  n/a' for x in v['moities'])
-        print('  %-14s %3d %+9.3f %9s %7.2f %22s %s'
-              % (v['nom'], v['H'], v['diff'], ('%.4f' % v['p']) if v['p'] else 'n/a', v['rap'], mo,
+        print('  %-14s %3d %-13s %+9.3f %9s %7.2f %20s %s'
+              % (v['nom'], v['H'], v['res'], v['diff'], ('%.4f' % v['p']) if v['p'] else 'n/a', v['rap'], mo,
                  'RETENU' if v['retenu'] else ('une seule moitie' if v['p'] and v['p'] < seuil else 'non')))
     ret = [v for v in verdicts if v['retenu']]
     print()
     print('  %d drapeau(x) retenu(s) sur %d.' % (len(ret), len(verdicts)))
     if not ret:
-        print('  Aucun : la violence du prix ne dit rien de la course a venir,')
-        print('  et s abstenir de renforcer sur ce critere n a aucune base mesuree.')
+        print('  Aucun : la violence du prix ne dit rien de la suite, ni en course')
+        print('  ni en volatilite, et s abstenir de renforcer sur ce critere n a')
+        print('  aucune base mesuree.')
     else:
-        print('  Attention : un drapeau retenu dit que la course a venir est plus')
-        print('  GRANDE, pas qu un panier ouvert la aurait perdu. Le lien au')
-        print('  coupe-circuit reste a etablir sur les evenements reels.')
+        rz = [v for v in ret if v['res'].startswith('Z')]
+        rv = [v for v in ret if v['res'].startswith('V')]
+        print('      %d sur la COURSE (Z) : une information EN PLUS de la volatilite.' % len(rz))
+        print('      %d sur la VOLATILITE (V) : une grappe, donc "ca va bouger",' % len(rv))
+        print('      sans dire ou. S exploite par la taille et l abstention.')
+        print()
+        print('  Et dans les deux cas : un drapeau retenu dit que la suite est plus')
+        print('  grande, PAS qu un panier ouvert la aurait perdu. Le lien au')
+        print('  coupe-circuit reste a etablir sur les evenements reels de Demo5.')
     return 0
 
 

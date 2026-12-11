@@ -4640,3 +4640,63 @@ gachees par ce defaut en une seule journee.
 
 La batterie grilles x sorties a ete arretee et relancee avec les seuils cales.
 Ses chiffres d avant le correctif ne valent rien et ont ete effaces.
+
+---
+
+## 50. Les 14 coupe-circuits, et ce qu ils coutent
+
+Le 11 decembre, avec InpTracePaquets=true sur la grille EN SERVICE (x3, six
+crans, canal M1/80, coupe-circuit 3000 $), fenetre 2026.04-08, ticks reels.
+
+| etiquette      | paniers | total $  | moyen $  | pire $   |
+|----------------|---------|----------|----------|----------|
+| MEDIANE        |     123 |  +18 276 |   +148.6 |   -222.3 |
+| VERROU         |      19 |  +14 150 |   +744.8 |    -56.3 |
+| RESTE_BORDURE  |      29 |     +620 |    +21.4 |    -35.0 |
+| STOP           |      14 |  -42 258 | -3 018.4 | -3 083.6 |
+
+**185 paniers. 171 rapportent +33 046 $. Les 14 autres coutent 42 258 $.**
+
+Le robot n a pas un probleme de signal : il a un probleme de queue. Son
+mecanisme normal gagne 148 $ par panier, 123 fois de suite, et son verrou de
+gain ajoute 744 $ par declenchement. Tout cela est efface par 14 evenements.
+
+### Ce que ca corrige dans mes propres dires
+
+J avais BORNE le nombre de coupe-circuits a 17 au plus, par la perte brute.
+La vraie valeur est 14, donc la borne tenait. Mais j avais aussi deduit de la
+serie de 18 pertes consecutives qu il y avait eu deux declenchements dos a
+dos : avec 14 stops a -3018 $ en moyenne, une serie de -6408 $ vaut bien deux
+stops plus un petit perdant. L inference tenait, par chance.
+
+### La seconde fenetre n a pas pu etre lue
+
+Son journal a atteint le plafond de 64 Mio et aucune ligne PAQUET n y est
+analysable. A refaire avec un filtre, ou fenetre par fenetre.
+
+## 51. La V2G n avait pas le correctif de la section 48
+
+En ajoutant la duree des paniers, j ai constate que la V2G ne contient pas la
+remise a zero de la memoire d ecartement, portee dans la V2 le 10 decembre.
+
+Le chemin du STOP de panier passe par ToutFermer, donc il est propre. Mais le
+SL a mi-chemin des runners ne passe PAS par ToutFermer : il solde la position
+cote serveur. Donc toute cellule e1med -- celle qui porte le 80/20 et son SL
+suiveur -- laissait sa memoire bloquee apres chaque runner stoppe, et
+s interdisait de reentrer de ce cote.
+
+**La comparaison e1med contre e2bord etait donc biaisee CONTRE e1med**, et
+d autant plus que e1med est la seule des deux a produire des runners.
+
+Porte le 11 decembre. Les deux batteries en cours -- grilles x sorties et
+largeur du coupe-circuit -- ont ete arretees, leurs resultats effaces, et
+relancees avec le binaire corrige. C est la troisieme batterie gachee en une
+journee par un defaut de portage.
+
+### La duree, desormais tracee
+
+Le proprietaire a precise que son argument sur un stop serre ne porte pas sur
+le panier suivant mais sur le TEMPS : perdre 500 $ deux fois en une heure
+vaut mieux que bloquer le capital cinq heures pour perdre 3000 $. La trace
+imprime maintenant min= pour chaque panier, donc ce compromis devient
+mesurable au lieu d etre discute.
