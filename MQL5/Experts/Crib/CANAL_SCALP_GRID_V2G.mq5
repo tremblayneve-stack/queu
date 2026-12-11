@@ -20,6 +20,7 @@
 //|   5. arret d'urgence sur drawdown d'equity                       |
 //|   6. verrou de bascule : le canal passe de baissier a haussier   |
 //|      -> achats seulement pendant 1 h (et l'inverse)              |
+//|   7. multiplicateur variable selon le drawdown d'equity           |
 //|  Ces garde-fous REDUISENT le risque ; ils ne creent pas          |
 //|  d'avantage (registre, sections 24 et 25 : la grille perd).      |
 //+------------------------------------------------------------------+
@@ -280,6 +281,12 @@ input bool   InpDDReprise      = false;  //    true UNE fois pour relancer apres
 input bool   InpVerrouBascule  = false;  // 6. verrou de bascule du canal
 input double InpVerrouHeures   = 1.0;    //    duree du verrou, en heures
 input double InpVerrouSeuilDeg = 0.0;    //    zone morte autour de 0, en degres
+// 7. MULTIPLICATEUR SELON LE DRAWDOWN. Drawdown d'equity depuis le sommet :
+// a 0 % le multiplicateur vaut InpLotMult ; il baisse en ligne droite et vaut
+// 1,0 (lots sans effet de levier) a InpMultDDPct % et au-dela. Se combine avec
+// le 1 : on garde le plus PETIT des deux multiplicateurs.
+input bool   InpMultDD         = false;  // 7. multiplicateur variable selon le drawdown
+input double InpMultDDPct      = 10.0;   //    drawdown (%) ou le multiplicateur tombe a 1,0
 
 //--- INSTRUMENTATION (15 aout) : mesurer ce qui doit dimensionner le SL de
 //    panier — a quelle frequence le plafond de renforts est atteint, et
@@ -1060,6 +1067,7 @@ bool InitGardeFous()
       ech += StringFormat("%s%d:%.2f", (k > 0 ? " " : ""), k + 1, l);
      }
    PrintFormat("V2G : lots par cran [%s] ; total si les %d crans d'un sens sont ouverts = %.2f lots", ech, InpMaxParSens, cumul);
+   PrintFormat("V2G : multiplicateur selon le drawdown=%s (x%.2f a 0 %%, x1 a %.1f %%)", InpMultDD ? "oui" : "non", InpLotMult, InpMultDDPct);
    PrintFormat("V2G : verrou de bascule=%s (%.1f h, zone morte %.1f deg)", InpVerrouBascule ? "oui" : "non", InpVerrouHeures, InpVerrouSeuilDeg);
    PrintFormat("V2G : garde-fous  mult.ATR=%s  renforts/vol=%s  Ichimoku M%d=%s  expo max=%s  urgence DD=%s%s",
                InpMultAdaptAtr ? "oui" : "non", InpRenfortsVol ? "oui" : "non", InpIchiFiltreTF,
@@ -1096,9 +1104,29 @@ void MajVolatilite()
 //--- 1. multiplicateur effectif : jamais au-dessus de InpLotMult
 double MultEffectif()
   {
-   if(!InpMultAdaptAtr || InpLotMult <= 1.0 || g_volRatio <= 1.0) return(InpLotMult);
-   double m = 1.0 + (InpLotMult - 1.0) / g_volRatio;
-   return(MathMin(InpLotMult, MathMax(m, MathMax(1.0, InpMultMin))));
+   if((!InpMultAdaptAtr && !InpMultDD) || InpLotMult <= 1.0) return(InpLotMult);
+   double plancher = MathMin(InpLotMult, MathMax(1.0, InpMultMin));
+   double m = InpLotMult;
+   if(InpMultAdaptAtr && g_volRatio > 1.0)                       // 1. selon l'ATR
+      m = MathMin(m, MathMax(1.0 + (InpLotMult - 1.0) / g_volRatio, plancher));
+   if(InpMultDD && InpMultDDPct > 0.0)                           // 7. selon le drawdown
+     {
+      double f = MathMax(0.0, 1.0 - DDequite() / InpMultDDPct);
+      m = MathMin(m, MathMax(1.0 + (InpLotMult - 1.0) * f, plancher));
+     }
+   return(MathMin(InpLotMult, m));
+  }
+
+//--- sommet d'equity (suivi a chaque tick, sert au 5 et au 7) et drawdown en %
+void MajPicEquite()
+  {
+   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+   if(eq > g_eqPic) g_eqPic = eq;
+  }
+double DDequite()
+  {
+   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+   return(g_eqPic > 0.0 ? MathMax(0.0, 100.0 * (g_eqPic - eq) / g_eqPic) : 0.0);
   }
 
 //--- 2. positions max par sens : jamais au-dessus de InpMaxParSens
@@ -1233,7 +1261,7 @@ bool ControleUrgence()
       if(VolumeTotal() > 0.0) ToutFermer("arret d'urgence (positions restantes)");
       return(true);
      }
-   if(eq > g_eqPic)
+   if(eq >= g_eqPic)
      {
       g_eqPic = eq;
       if(direct) GlobalVariableSet(GVcsg("pic"), g_eqPic);
@@ -1252,6 +1280,7 @@ bool ControleUrgence()
 
 void OnTick()
   {
+   MajPicEquite();
    if(ControleUrgence()) return;      // 5. avant tout le reste, meme sans canal
    if(!MajCanal()) return;
    MajVolatilite();

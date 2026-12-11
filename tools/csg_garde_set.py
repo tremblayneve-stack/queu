@@ -5,7 +5,7 @@
 Entree : le .set des reglages REELS de l utilisateur, fabrique depuis son
 graphique par `tools/set_depuis_graphique.py --source .../CANAL_SCALP_GRID_V2.mq5`.
 
-Sortie : huit .set pour la V2G, identiques a la config de l utilisateur sauf
+Sortie : dix .set pour la V2G, identiques a la config de l utilisateur sauf
 les garde-fous :
   *_0_sans.set      aucun garde-fou   (doit reproduire la V2 a l identique)
   *_1_mult.set      1. multiplicateur adaptatif selon l ATR
@@ -16,6 +16,11 @@ les garde-fous :
   *_6_tous.set      les cinq ensemble
   *_7_verrou.set    6. verrou de bascule seul : apres un changement de sens du
                     canal, 1 h d entrees dans le nouveau sens seulement
+  *_8_B_moderee.set   VERSION B : x2, 4 positions par sens, sortie 80/20,
+                      filtre ATR adaptatif (garde-fous 1 et 2)
+  *_9_C_optimisee.set VERSION C : x2 au plus, baisse avec le drawdown (x1 a
+                      10 %), renforts seulement si l Ichimoku M5 ne s y oppose
+                      pas, plafond = 4 crans de C, sortie 80/20
 
 Les valeurs sont ECRITES ICI, avant de voir le moindre resultat, et ne se
 reglent pas ensuite : regler un garde-fou sur la periode qu on mesure revient
@@ -39,7 +44,18 @@ GARDE = {
     'InpIchiFiltre': 'false', 'InpIchiFiltreTF': '5', 'InpIchiFiltre1re': 'false',
     'InpExpoMaxLots': '0.0', 'InpDDUrgencePct': '0.0', 'InpDDReprise': 'false',
     'InpVerrouBascule': 'false', 'InpVerrouHeures': '1.0', 'InpVerrouSeuilDeg': '0.0',
+    'InpMultDD': 'false', 'InpMultDDPct': '10.0',
 }
+# Sortie 80/20 : 80 % du cote ferme au retour a la mediane, 20 % de runner au
+# break-even (mode 0 de la V2). Les sorties qui la remplaceraient sont coupees.
+SORTIE_80_20 = {'InpModeSortie': '0', 'InpPartMediane': '80.0', 'InpBEapresPartiel': 'true',
+                'InpSortieSimple': 'false', 'InpIchiSortie': '0'}
+# Versions B et C (demande du 11 decembre). C garde la base de B (x2, 4
+# positions) pour que l ecart B / C ne vienne QUE des filtres.
+VERSION_B = dict(SORTIE_80_20, InpLotMult='2.0', InpMaxParSens='4',
+                 InpMultAdaptAtr='true', InpRenfortsVol='true')
+VERSION_C = dict(SORTIE_80_20, InpLotMult='2.0', InpMaxParSens='4',
+                 InpMultDD='true', InpIchiFiltre='true')
 DD_URGENCE = 10.0
 CRANS_EXPO = 4
 
@@ -90,6 +106,10 @@ def variantes(cfg):
     un['6_tous'] = tous
     # demande du 11 decembre : apres une bascule du canal, une heure dans le nouveau sens seulement
     un['7_verrou'] = {'InpVerrouBascule': 'true'}
+    un['8_B_moderee'] = dict(VERSION_B)
+    c = dict(VERSION_C)
+    c['InpExpoMaxLots'] = '%.2f' % plafond_expo(dict(cfg, **VERSION_C))
+    un['9_C_optimisee'] = c
     return un
 
 
@@ -114,8 +134,16 @@ def main(argv=None):
     print('  plafond d exposition fige = %d premiers crans = %.2f lots' % (min(CRANS_EXPO, n), plafond_expo(cfg)))
     for nom, d in variantes(cfg).items():
         g = dict(GARDE)
-        g.update(d)
-        lignes = ['%s=%s' % kv for kv in paires] + ['%s=%s' % (k, g[k]) for k in GARDE]
+        g.update((k, v) for k, v in d.items() if k in GARDE)
+        base = dict((k, v) for k, v in d.items() if k not in GARDE)
+        inconnus = [k for k in base if k not in cfg]
+        if inconnus:
+            print('REFUSE : %s absent(s) des reglages de la V2.' % ', '.join(inconnus))
+            return 1
+        lignes = ['%s=%s' % (k, base.get(k, v)) for k, v in paires] + ['%s=%s' % (k, g[k]) for k in GARDE]
+        for k in sorted(base):
+            if base[k] != cfg[k]:
+                print('    %s : %s  ->  %s' % (k, cfg[k], base[k]))
         p = '%s_%s.set' % (a.sortie, nom)
         io.open(p, 'w', encoding='ascii', errors='replace', newline='\r\n').write('\n'.join(lignes) + '\n')
         print('  ECRIT %s  %s' % (os.path.basename(p), ', '.join('%s=%s' % kv for kv in d.items()) or '(aucun garde-fou)'))

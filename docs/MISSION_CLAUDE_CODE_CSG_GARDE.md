@@ -19,6 +19,8 @@ de `tools/set_depuis_graphique.py` restent valables.
 
 | 6 | Verrou de bascule (demande du 11 decembre) | `InpVerrouBascule`, `InpVerrouHeures`, `InpVerrouSeuilDeg` | sens du canal = signe de son inclinaison, relu a chaque bougie de la TF du canal. Baissier -> haussier : **achats seulement** pendant `InpVerrouHeures` (1 h). Haussier -> baissier : **ventes seulement**. Les positions deja ouvertes sont gerees normalement. Zone morte optionnelle autour de 0 degre |
 
+| 7 | Multiplicateur selon le drawdown | `InpMultDD`, `InpMultDDPct` | a 0 % de drawdown d equity : `InpLotMult` ; baisse en ligne droite jusqu a x1,0 a `InpMultDDPct` (10 %). Avec le 1, on garde le plus petit des deux |
+
 Tous sont **eteints par defaut** : sans eux, la V2G doit faire exactement ce que fait la V2.
 Numero magique par defaut **970610** (la V2 : 970600).
 
@@ -45,16 +47,32 @@ python tools\set_depuis_graphique.py --graphique <son chartNN.chr> --source MQL5
 ```
 Il doit dire « les deux versions concordent ». Sinon : s arreter et le dire.
 
+## Les deux versions demandees le 11 decembre (en plus de l original)
+
+| | Original (variante 0) | **Version B moderee** (variante 8) | **Version C optimisee** (variante 9) |
+|---|---|---|---|
+| multiplicateur | le sien (x3) | **x2** | **x2 au plus**, baisse avec le drawdown (x1 a 10 %) |
+| positions max par sens | les siennes (6) | **4** | **4** |
+| sortie | la sienne | **80/20** : 80 % a la mediane, 20 % de runner au break-even | **80/20** |
+| filtre | aucun | **ATR adaptatif** : multiplicateur et nombre de renforts reduits quand l ATR depasse sa moyenne (garde-fous 1 et 2) | **tendance M5** : pas de renfort contre une tendance Ichimoku M5 forte (garde-fou 3) |
+| exposition max | aucune | aucune | **0,49 lot** = les 4 crans de C |
+
+« 80/20 » = `InpModeSortie=0`, `InpPartMediane=80`, `InpBEapresPartiel=true`, et les sorties qui la
+remplaceraient coupees (`InpSortieSimple=false`, `InpIchiSortie=0`). Tous les autres reglages restent
+ceux de l utilisateur : `csg_garde_set.py` affiche chaque reglage change (avant -> apres) ; recopier
+ces lignes dans le registre. C garde la base de B (x2, 4 positions) pour que l ecart B / C ne vienne
+que des filtres.
+
 ## Etape 3 : les passes (valeurs FIGEES, ne pas les regler)
 
 ```powershell
 powershell -File tools\csg_garde.ps1
 ```
-Il fabrique 8 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
-les cinq ensemble, et le verrou de bascule seul. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
+Il fabrique 10 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
+les cinq ensemble, le verrou de bascule seul, la version B et la version C. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
 1,0, renforts minimum 2, Ichimoku M5 sur les renforts seulement, plafond = les 4 premiers crans d un sens,
 arret d urgence a 10 %, verrou de bascule 1 h sans zone morte. BTCUSD M5, ticks reels, fenetres
-2026.04.01-08.01 et 2026.08.01-12.01 : 16 passes. Pour le verrou, noter aussi la ligne
+2026.04.01-08.01 et 2026.08.01-12.01 : 20 passes. Pour le verrou, noter aussi la ligne
 `V2G : N bascule(s) du canal` en fin de journal : si le canal bascule des dizaines de fois par jour, le
 verrou ne bloque presque rien d utile, et il faut le dire.
 
@@ -68,12 +86,14 @@ python tools\lit_csg_garde.py C:\MT5_work\resultats\v2g_garde
 ```
 1. **Controle d abord** : la ligne « aucun (controle) » de la fenetre 2026.08-12 doit rendre **-5 964 $**
    comme la V2 (registre 24.2). Sinon : ne rien conclure, chercher la difference, la corriger.
-2. Un garde-fou est **utile** s il baisse le drawdown en equity sur **les deux** fenetres.
-3. Dire clairement si le net reste negatif.
-4. Verifier dans le journal du testeur la ligne `V2G : lots par cran [...]` et, pour la passe 5, la
+2. Comparer **original / B / C** sur les deux fenetres : net, drawdown en equity, PF, entrees.
+   B ou C ne « bat » l original que si c est vrai sur **les deux** fenetres.
+3. Un garde-fou est **utile** s il baisse le drawdown en equity sur **les deux** fenetres.
+4. Dire clairement si le net reste negatif.
+5. Verifier dans le journal du testeur la ligne `V2G : lots par cran [...]` et, pour la passe 5, la
    ligne `ARRET D URGENCE` si le seuil a ete touche.
 
-Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 16 passes, controle,
+Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 20 passes, controle,
 verdict), puis commit et push sur la branche de travail.
 
 ## Interdits

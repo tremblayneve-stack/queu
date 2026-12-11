@@ -54,14 +54,16 @@ class TestV2G(unittest.TestCase):
         self.assertEqual(nouveaux, set(cg.GARDE))
         for k, v in cg.GARDE.items():
             self.assertEqual(b[k], v, k)
-        for k in ('InpMultAdaptAtr', 'InpRenfortsVol', 'InpIchiFiltre', 'InpDDReprise', 'InpVerrouBascule'):
+        for k in ('InpMultAdaptAtr', 'InpRenfortsVol', 'InpIchiFiltre', 'InpDDReprise', 'InpVerrouBascule', 'InpMultDD'):
             self.assertEqual(b[k], 'false')
         self.assertEqual(float(b['InpExpoMaxLots']), 0.0)
         self.assertEqual(float(b['InpDDUrgencePct']), 0.0)
 
     def test_eteints_rendent_la_valeur_v2(self):
         self.assertIn('return(InpLotMult)', corps(self.g, 'double MultEffectif()'))
-        self.assertIn('!InpMultAdaptAtr', corps(self.g, 'double MultEffectif()'))
+        me = corps(self.g, 'double MultEffectif()')
+        self.assertIn('if((!InpMultAdaptAtr && !InpMultDD) || InpLotMult <= 1.0) return(InpLotMult);', me)
+        self.assertIn('1.0 - DDequite() / InpMultDDPct', me)
         mr = corps(self.g, 'int MaxRenforts()')
         self.assertIn('!InpRenfortsVol', mr)
         self.assertIn('return(InpMaxParSens)', mr)
@@ -135,6 +137,21 @@ class TestV2G(unittest.TestCase):
             self.assertEqual(tous['InpDDUrgencePct'], '10.0')
             self.assertEqual(sans['InpIchiFiltre'], 'false')
             self.assertEqual(sans['InpLotMult'], '3.0')
+            # versions B et C
+            b = dict(cg.lire_set(os.path.join(t, 'g_8_B_moderee.set')))
+            c = dict(cg.lire_set(os.path.join(t, 'g_9_C_optimisee.set')))
+            for v in (b, c):
+                self.assertEqual((v['InpLotMult'], v['InpMaxParSens']), ('2.0', '4'))
+                self.assertEqual((v['InpModeSortie'], v['InpPartMediane'], v['InpSortieSimple']), ('0', '80.0', 'false'))
+                self.assertEqual(set(v), set(entrees(self.g)))
+            self.assertEqual((b['InpMultAdaptAtr'], b['InpRenfortsVol'], b['InpMultDD'], b['InpIchiFiltre']),
+                             ('true', 'true', 'false', 'false'))
+            self.assertEqual((c['InpMultAdaptAtr'], c['InpRenfortsVol'], c['InpMultDD'], c['InpIchiFiltre']),
+                             ('false', 'false', 'true', 'true'))
+            self.assertEqual(c['InpExpoMaxLots'], '0.49')   # 0.01 + 0.04 + 0.12 + 0.32
+            self.assertEqual(b['InpExpoMaxLots'], '0.0')
+            # les autres reglages de l utilisateur ne bougent pas
+            self.assertEqual(b['InpEcartMinAtr'], sans['InpEcartMinAtr'])
             # refuse de repartir d un .set qui contient deja des garde-fous
             self.assertEqual(cg.main(['--set', os.path.join(t, 'g_6_tous.set'), '--sortie', os.path.join(t, 'h')]), 1)
 

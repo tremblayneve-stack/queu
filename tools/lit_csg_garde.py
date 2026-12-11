@@ -18,7 +18,8 @@ from lit_balayage_ecart import lis  # noqa: E402
 EA = 'CANAL_SCALP_GRID_V2G'
 NOMS = {'0_sans': 'aucun (controle)', '1_mult': '1. mult. ATR', '2_renforts': '2. renforts / vol.',
         '3_ichi': '3. Ichimoku M5', '4_expo': '4. plafond expo', '5_urgence': '5. arret urgence',
-        '6_tous': 'les cinq', '7_verrou': '6. verrou bascule'}
+        '6_tous': 'les cinq', '7_verrou': '6. verrou bascule',
+        '8_B_moderee': 'VERSION B moderee', '9_C_optimisee': 'VERSION C optimisee'}
 CONTROLE_V2 = {'20260801': -5964.0}
 
 

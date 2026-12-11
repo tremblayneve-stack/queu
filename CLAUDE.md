@@ -35,6 +35,6 @@ Quant Markov Floor (`tools/markov_floor/`, Python, marches Polymarket BTC Up/Dow
 suivre **`docs/MISSION_CLAUDE_CODE_MARKOV_FLOOR.md`** (fichier autonome) ;
 tests : `python -m pytest tools/tests/test_markov_floor.py -q`.
 
-Grille de Jeremy avec garde-fous (`MQL5/Experts/Crib/CANAL_SCALP_GRID_V2G.mq5` = V2 + 5 garde-fous des renforts + verrou de bascule du canal,
+Grille de Jeremy avec garde-fous (`MQL5/Experts/Crib/CANAL_SCALP_GRID_V2G.mq5` = V2 + garde-fous des renforts, verrou de bascule, versions B et C,
 tous eteints par defaut, magic 970610) : suivre **`docs/MISSION_CLAUDE_CODE_CSG_GARDE.md`** (fichier autonome) ;
 tests : `python -m pytest tools/tests/test_csg_garde.py -q`. Ne pas modifier `CANAL_SCALP_GRID_V2.mq5`.
