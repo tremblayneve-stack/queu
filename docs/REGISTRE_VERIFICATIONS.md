@@ -5505,3 +5505,76 @@ et a ferme le reste a 46794.32, soit les 2 $ de gain par BTC prevus. Le gain du
 correctif est la propriete du carnet d ordres et la visibilite, pas le rendement.
 Compile au banc, 0 erreur, 0 avertissement. **Pas encore en service sur le 399 :**
 il faut une fermeture et une reouverture de MT5 pour cela.
+
+---
+
+## 62. La matrice complete : deux cellules battent le temoin, et le critere est aveugle
+
+105 passes finies, 15 cellules x 7 quinzaines de 2026, ticks reels, depot 10 000 $.
+Critere fige au pre-enregistrement de la section 57 : **sommet median plus haut ET
+tenue mediane pas plus courte**.
+
+    cellule       sommet m.  gain max  tenue m.  net med.  PF    verdict
+    A_e8020           15293   +52.9 %     3.0 j     -9672  0.81  TEMOIN
+    A_ebord           14776   +47.8 %     4.5 j     -9755  0.77  -
+    A_emed            16662   +66.6 %     4.1 j    -10024  0.78  BAT
+    B_fixD            10967    +9.7 %    14.0 j     -7062  0.75  -
+    B_tienne          10535    +5.3 %    14.0 j     -4125  0.77  -
+    B_x2_4            10206    +2.1 %    14.0 j     -3195  0.77  -
+    B_x3_6            15293   +52.9 %     3.0 j     -9672  0.81  -
+    C_bascule         13514   +35.1 %     3.2 j     -9980  0.54  -
+    C_cool            15038   +50.4 %     1.7 j     -9539  0.69  -
+    C_ddurg           10508    +5.1 %    14.0 j     -1225  0.41  -
+    C_expo            11725   +17.3 %    14.0 j     -6271  0.81  -
+    C_ichi            15507   +55.1 %     4.3 j    -10063  0.76  BAT
+    C_mult            13680   +36.8 %     1.5 j     -9694  0.68  -
+    C_pic             14907   +49.1 %     5.7 j     -9705  0.67  -
+    C_renvol          14015   +40.1 %     3.2 j     -9789  0.71  -
+
+`B_x3_6` est identique au temoin au dollar et a la bougie : c est la meme cellule par
+construction, et c est le controle de coherence de l etage B. Il passe.
+
+### Le resultat que je n attendais pas : la section 60 se confirme par un autre chemin
+
+`C_ichi` -- le filtre directionnel d Ichimoku -- est l une des deux cellules qui
+battent le temoin. La section 60 avait designe le garde **directionnel** comme le seul
+plausible contre les 14 SL panier, a partir des etiquettes seules (14 acheteurs sur 14,
+p = 0,00017) et sans toucher au rendement. Deux methodes independantes, meme designe.
+
+Et `C_pic`, l idee du proprietaire, allonge la tenue mediane de 3,0 a **5,7 jours**, la
+meilleure de tout l etage C, sans ameliorer le sommet. Coherent avec la section 59 :
+rappel de 14 %, donc un filtre partiel qui retarde la mort sans l empecher.
+
+### Ce que le critere fige ne voit pas, et c est grave
+
+**Les deux gagnantes detruisent la seule quinzaine rentable.**
+
+    quinzaine 2026.03.12       net        PF
+    A_e8020 (temoin)        +22 027      1.10
+    A_emed                  +13 820      1.06
+    C_ichi                  -10 162      0.80
+
+C est la seule des 7 qui finit en gain, et le critere -- construit sur des **medianes**,
+justement pour resister aux valeurs extremes -- ne la voit pas. Ici la valeur extreme
+EST le prix. `C_ichi` gagne sur le sommet dans 5 quinzaines sur 7 et perd celle qui
+rapporte ; `A_emed` gagne dans 3 sur 7 et ampute celle-la d un tiers.
+
+Le critere a ete fige d avance, donc je publie son verdict tel quel. Mais il mesure la
+mauvaise chose pour l objectif que le proprietaire a enonce deux fois -- monter assez
+haut assez longtemps pour retirer. Un critere honnete devrait regarder la **distribution
+entiere**, pas sa mediane.
+
+### L autre enseignement, net
+
+Quatre cellules survivent les 14 jours sur les 7 quinzaines : `B_fixD`, `B_tienne`,
+`B_x2_4`, `C_ddurg`, plus `C_expo`. Toutes ont un sommet de +2 a +17 % seulement.
+`C_ddurg` ne perd que 1 225 $ median contre 9 672 $, et ne monte que de 5,1 %.
+**La grille qui ne meurt pas ne monte pas.** C est le meme echange sur toute la matrice,
+et aucune cellule n y echappe.
+
+### Ce que cette section n etablit pas
+
+Ces 7 quinzaines sont **brulees** : leur sommet a ete regarde en section 56 avant que
+ces cellules soient choisies. Rien ici ne vaut avant rejeu sur un trimestre jamais
+regarde. Le sommet reste un **plancher** deduit, pas un moment ou l on aurait pu retirer.
+Et une seule quinzaine rentable sur 7 ne permet aucune conclusion sur ce qui la protege.
