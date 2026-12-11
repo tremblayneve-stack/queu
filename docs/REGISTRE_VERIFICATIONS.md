@@ -5578,3 +5578,78 @@ Ces 7 quinzaines sont **brulees** : leur sommet a ete regarde en section 56 avan
 ces cellules soient choisies. Rien ici ne vaut avant rejeu sur un trimestre jamais
 regarde. Le sommet reste un **plancher** deduit, pas un moment ou l on aurait pu retirer.
 Et une seule quinzaine rentable sur 7 ne permet aucune conclusion sur ce qui la protege.
+
+---
+
+## 63. Pre-enregistrement : la confirmation sur deux trimestres vierges
+
+Ecrit **avant** le premier backtest, le 2026-12-11 a 18h20. La section 62 a donne
+deux gagnantes sur 7 quinzaines **brulees**. Celles-ci ne valent rien tant qu elles
+ne survivent pas a des donnees jamais regardees. Voici ce que je teste, comment je
+decide, et ce que je refuse de conclure.
+
+### Les cinq cellules
+
+    A_e8020     le TEMOIN : la configuration en service sur le 399, inchangee
+    A_emed      InpPartMediane=100.0                  (sortie 100 % a la mediane)
+    C_ichi      InpIchiFiltre=true, InpIchiFiltre1re=true   (filtre directionnel)
+    C_pic       InpPicAtrMult=3.0, InpPicPauseMin=30   (coupe-circuit de pic)
+    C_pic200    idem + InpPicRefBars=200               (le correctif de la section 59)
+
+Chaque candidate ne differe du temoin que par **sa seule dimension** -- verifie cle
+par cle, encodage normalise, aucun doublon. Les quatre premieres sont les fichiers
+de la matrice **au bit pres** (md5 identiques), donc rien n a bouge entre les deux
+mesures.
+
+`C_pic200` est neuve : elle applique la correction que la section 59 a trouvee, la
+fenetre de reference portee de 50 a 200 bougies, qui faisait passer la qualite de
+detection de 1,49 a 2,54 hors echantillon. **Question ouverte : un meilleur detecteur
+donne-t-il un meilleur robot ?** Rien ne le garantit -- un detecteur peut etre plus
+juste et declencher au mauvais moment pour une grille.
+
+Note sur le piege de la section 44 : `InpPicRefBars` etait **absente** du modele, donc
+la `C_pic` de la matrice tournait avec le defaut compile de 50. C est bien la valeur
+que j ai annoncee, mais par chance et non par construction. La cle est maintenant
+ecrite explicitement dans `C_pic200`.
+
+### Les deux fenetres, jamais regardees
+
+    AVEUGLE 1   2026.05.01 -> 2026.07.24    6 quinzaines
+    AVEUGLE 2   2026.09.01 -> 2026.11.24    6 quinzaines
+
+Aucune n a jamais servi : la matrice et la section 56 ont pris janvier a avril, le
+journal trace avril, la courbe de pic avril et aout. Aout et decembre sont donc
+exclus. 5 cellules x 12 quinzaines = **60 passes**, ticks reels, depot 10 000 $.
+
+Reserve honnete : l analyse de detection de la section 59 a juge sur des bougies M1
+de 2026, mai a juillet comprises. Elle ne mesurait que la geometrie du prix, sans
+robot, sans lot et sans sortie, et ni `A_emed` ni `C_ichi` n en sont sortis. Pour
+`C_pic200` en revanche, la fenetre de 200 bougies vient de cette mesure : son
+aveugle 1 est donc **partiellement brule** et son aveugle 2 ne l est pas. Les deux
+seront lus separement.
+
+### La regle de decision, figee maintenant
+
+Une cellule n est retenue que si, **sur chacun des deux trimestres pris separement** :
+
+1. son **sommet median** depasse celui du temoin, et
+2. sa **tenue mediane** n est pas plus courte que celle du temoin.
+
+Jamais sur les 12 quinzaines additionnees. Une cellule qui gagne sur un trimestre et
+perd sur l autre est **refusee**, sans exception et sans recherche d explication.
+
+### Le defaut de la section 62 que je corrige ici
+
+La mediane avait cache que les deux gagnantes **detruisaient la seule quinzaine
+rentable** (2026.03.12 : +22 027 $ au temoin, +13 820 $ chez A_emed, -10 162 $ chez
+C_ichi). Je publierai donc, en plus du critere, **le detail des 12 quinzaines** pour
+chaque cellule, et le compte des quinzaines rentables. Si une cellule passe le critere
+en tuant les quinzaines rentables, je le dirai et le critere ne suffira pas.
+
+### Ce que cette batterie ne pourra PAS etablir
+
+Elle ne dit rien du **moment** du sommet, donc rien sur quand retirer -- la
+reconstruction de la courbe de solde a echoue deux fois. Le sommet reste un
+**plancher deduit**, pas un passage ou l on aurait pu sortir sans risque. Elle ne dit
+rien du compte a 500 $, ni du direct. Et douze quinzaines restent douze observations :
+un ecart de moins de 10 % sur le sommet median ne sera pas traite comme un signal.
