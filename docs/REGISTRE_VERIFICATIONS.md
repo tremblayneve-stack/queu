@@ -4469,3 +4469,61 @@ cet EA n est plus de la recherche. Ce qui reste a essayer differe en nature
 pre-enregistree ; elles demandent une decision, pas une batterie de plus.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 54. Arret du FvgLiquidityEngine sur NAS100
+
+**Decision de l utilisateur, 2026-12-10 vers 20h35 : « On arrete le NAS ».**
+
+Elle cloture la question posee a la fin de la section 53.2, apres les cinq
+passes pre-enregistrees : autre instrument, autre unite de temps, ou arret.
+
+### 54.1 Ce sur quoi la decision repose
+
+```
+BANC    95 cellules, cinq axes, deux fenetres aveugles  ->  0 positive
+        quatre effets « nets » sur une fenetre, quatre inversions
+DIRECT  8 trades clos les 2026-12-09 et 10  ->  -1023,47 $  (-1,65 R)
+        dont 4 stops pleins sur les 5 derniers
+```
+
+Le direct et le banc concordent, ce qui n etait pas le cas ce matin : a 11h
+le direct affichait +819,71 $ et j avais refuse d y voir une validation. A
+19h il affichait -1023,47 $. La bascule de 1843 $ en huit trades illustre
+mieux que tout tableau pourquoi un petit echantillon ne prouve rien --
+dans un sens comme dans l autre.
+
+### 54.2 Comment l arret est pose
+
+`InpTradeEnabled = false` (defaut compile de l EA, remis a sa valeur
+d origine). Verifie dans le code avant de le proposer :
+
+- ligne 1785, dans la fonction d entree : `if(!InpTradeEnabled)` marque le
+  FVG comme utilise, incremente le compteur du jour et sort SANS envoyer
+  d ordre. Donc aucune entree nouvelle.
+- ligne 2261, dans `OnTick` : `ManageAll(newBar)` est appele SANS condition,
+  et `ManageAll` appelle `TrackPositions` puis la gestion des sorties. Donc
+  la position ouverte de 6,28 lots continue d etre geree : TP1, TP2, suivi
+  structurel, duree maximale, et sa ligne BILAN au denouement.
+
+C est le comportement voulu : on arrete d ouvrir, on ne lache pas ce qui
+est ouvert. La banniere annoncera « SIGNAUX SEULEMENT » au prochain
+demarrage, ce qui rend l arret verifiable depuis le journal.
+
+L EA reste charge sur le graphique et continue de detecter, dessiner et
+journaliser ses FVG, zones de liquidite et contacts. Le flux de signaux
+reste donc disponible pour une etude ulterieure sans aucun risque.
+
+### 54.3 Ce qui n est PAS conclu
+
+Que le signal « FVG + liquidite » soit sans valeur en general. Ce qui est
+etabli est plus etroit : **aucune configuration de CET EA, sur NAS100 en M5,
+sur ces deux fenetres aveugles, ne depasse le plancher de bruit du banc.**
+Un autre instrument, une autre unite de temps ou une autre implementation
+restent des questions ouvertes -- non testees, donc sans reponse.
+
+Le CSG sur BTCUSD n est pas concerne par cette decision et continue de
+tourner.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
