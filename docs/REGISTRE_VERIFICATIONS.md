@@ -4314,3 +4314,77 @@ changer d instrument, changer d unite de temps, ou accepter que le signal
 « FVG + liquidite » n existe pas sur NAS100 en M5.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 52. La martingale, mesuree en une seule soiree
+
+Le 2026-12-10, de 14h49 a 19h47, le CSG a fait onze paniers sur BTCUSD en
+direct, compte 700140399, reglages du 2026-12-09 (canal 150, LotMult 3,0,
+MaxParSens 6, part mediane 80 %, SL a mi-chemin suiveur, StopPanierUSD 3000).
+
+```
+14h49  vendeur   1,42 BTC   +171,38
+15h51  acheteur  0,34       +26,04
+16h10  vendeur   0,07        +9,78
+16h29  vendeur  20,05      +874,43   grille pleine
+17h37  (deux petits paniers)  -10,18
+17h45  acheteur 20,05      +883,42   grille pleine
+18h00  acheteur  1,42      +297,61
+19h28  vendeur  20,05     -3067,33   grille pleine, STOP DE PANIER
+                          ---------
+                 onze paniers         -814,85
+```
+
+**Dix paniers gagnants cumulaient +2252,48 $. Le onzieme en a reprit 136 %.**
+
+C est le profil de la martingale, mesure et non raisonne : une longue serie
+de petits gains, puis une perte qui efface tout. Pas une simulation, pas une
+fenetre aveugle -- cinq heures de direct sur un compte demo.
+
+### 52.1 Ce qui a declenche la perte
+
+Le stop de panier a `InpStopPanierUSD = 3000` etait calcule a 47218 ; le
+prix a touche 47221,03. La perte reelle est de 3067,33 $, un peu PLUS que
+3000 parce que le robot ferme au marche des que le seuil est franchi, pas
+exactement a 3000.
+
+Les trois grilles pleines de la journee avaient toutes la meme geometrie :
+
+```
+16h29   13 a 43 points pour le vert   150 points pour -3000 $
+17h45   22 points                     150 points
+19h28   13 points                     150 points
+```
+
+Deux fois le prix a rendu les 13-43 points, une fois il a pris les 150.
+**Le rapport est d environ 1 pour 7** : il faut sept paniers gagnants pour
+payer un perdant. Onze paniers n ont pas suffi.
+
+### 52.2 Le stop de panier a fait exactement son travail
+
+Sans `InpStopPanierUSD`, la position de 20,05 BTC serait restee ouverte. A
+47400 elle aurait perdu 6655 $, a 47600 : 10 665 $. Le reglage que
+l utilisateur a pose lui-meme ce matin (section du 2026-12-10, 3000 $) a
+borne la perte a ce qu il avait choisi.
+
+**Ce n est donc pas une defaillance, c est le fonctionnement nominal.** Le
+robot a perdu ce que son proprietaire avait accepte de perdre.
+
+### 52.3 Ce que cette soiree ne dit pas
+
+Un jour ne mesure pas une esperance. Onze paniers, c est un echantillon
+minuscule : le ratio 1-pour-7 observe ici pourrait etre 1-pour-20 ou
+1-pour-3 sur un mois. Ce qui est etabli est plus etroit et plus solide :
+
+- la geometrie du risque (13 points de gain contre 150 de perte a grille
+  pleine) est une propriete MECANIQUE des reglages, pas un aleas ;
+- le stop de panier borne effectivement la perte ;
+- et un seul panier perdant peut effacer dix gagnants.
+
+Le registre notait depuis des mois que retirer la sortie moche ruinait le
+compte en 22 jours. Cette soiree montre l autre moitie : meme AVEC la sortie
+moche et le stop de panier, la journee finit negative des qu un panier plein
+va au bout.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
