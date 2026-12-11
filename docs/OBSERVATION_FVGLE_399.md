@@ -135,3 +135,66 @@ La sortie en trois etages a fonctionne comme prevu sur les deux gagnants.
 fenetres aveugles, et 5 trades ne renversent pas cela. L engagement du
 2026-12-09 tient : une courbe qui monte sur quelques jours ne sera pas
 presentee comme une preuve que les leviers desserres etaient bons.
+
+---
+
+## La journee du 2026-12-10, close a 23h
+
+### NAS100.s -- FvgLiquidityEngine
+
+```
+9 trades clos            -1624,21 $   (-2,65 R)
+  dont 5 stops pleins d affilee entre 12h39 et 20h41
+10e trade : TP1 (1,08 R) + TP2 (2,00 R)   +639,49 $
+                         ----------
+realise                   -984,72 $
+ouvert : 3,20 lot acheteur, stop au break-even -> ne peut plus perdre
+```
+
+Le 10e trade est le PREMIER de la journee a parcourir toute sa mecanique de
+sortie. Les neuf autres sont sortis par stop (6), par suivi (2) ou par duree
+maximale (1) -- aucun n avait touche une cible.
+
+Ce 10e trade est aussi celui que l utilisateur avait demande d empecher : il
+est entre a 21h54, apres sa decision d arreter le NAS, parce que l arret
+exige une fermeture de MT5 qui n a pas eu lieu. Note ici pour que le dossier
+soit complet, non comme un argument : il ne pese pas contre les 95 cellules
+de la section 53.
+
+### BTCUSD -- CANAL_SCALP_GRID_V2
+
+```
+les dix premiers paniers  +2252,48 $
+le stop de panier (19h47) -3067,33 $
+les six suivants          +4736,43 $
+                          ----------
+realise                   +3921,58 $
+ouvert : 0,30 BTC vendeur, SL a mi-chemin suiveur chez le courtier
+```
+
+Seize paniers, quinze gagnants. Le seul perdant pese plus que les dix qui le
+precedent, et le panier suivant (20h55, +3617,88 $) l efface a lui seul.
+C est la variance d une martingale, pas une esperance : la section 52.3 le
+dit, et rien aujourd hui ne la modifie.
+
+### Les mecaniques posees aujourd hui, et ce qu on en sait
+
+| mecanique | section | etat |
+|---|---|---|
+| verrou de sens unique (FVGLE) | -- | pose, jamais declenche en direct |
+| memoire d ecartement remise a zero | 48 | prouvee en direct (3 conditions) |
+| SL a mi-chemin, les deux sens | 48.2 / 48.3 | verifie 4 fois par son niveau |
+| SL suiveur du canal | -- | a sorti un runner par le HAUT a 22h13, +27,39 $ |
+| dessin du canal facon TradingView | -- | pose |
+| un panier est NU si MT5 ferme | 55 | prouve dans le code |
+
+Aucune de ces mecaniques n a de rentabilite mesuree. Elles font ce qui leur
+est demande ; c est tout ce qui est etabli.
+
+### Ce qui attend
+
+L arret du NAS (`InpTradeEnabled=false`) est pret et consigne en section 54.
+Il exige une fermeture de MT5. Les graphiques sont sauvegardes en double
+sous `BON_20261210_203651`.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
