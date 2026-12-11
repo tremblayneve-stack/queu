@@ -4858,6 +4858,34 @@ drapeaux annoncent LA RUINE DU PANIER et pas seulement du mouvement.
 
 ---
 
+## 53 bis. LE VOCABULAIRE, fixe par le proprietaire le 11 decembre
+
+J ai appele "coupe-circuit" le InpStopPanierUSD pendant toute la journee, et
+j ai cru un instant qu il demandait de le retirer. Il a corrige : pour lui, un
+coupe-circuit BLOQUE LES TRANSACTIONS, il ne ferme rien. Ce que j appelais
+coupe-circuit, c est un SL panier. La confusion etait la mienne.
+
+| son mot | le reglage | ce qu il fait | son etat |
+|---|---|---|---|
+| **SL panier** | InpStopPanierUSD | FERME le panier a -3000 $ | **garde** |
+| **verrou** | InpVerrouDeclUSD / Plancher / Pente | FERME en gain | **garde** |
+| **coupe-circuit** | InpPicAtrMult, InpCooldownH | BLOQUE les entrees, ne ferme rien | a ajouter |
+
+Ce qu il veut, dit dans ses mots : "le seul coupe circuit que je veux ces
+quand on detecte un mouvement trop fort et ces pas un vrai coupe circuit on
+rajoute seulement pas re renfort et on ouvre pas de nouvelle position pour x
+nombre de temps (pas trop enorme de 30m a 1h)".
+
+Donc : tous les mecanismes de FERMETURE restent, et on ajoute un seul
+mecanisme de BLOCAGE. La batterie sans SL panier, generee par erreur sur ma
+mauvaise lecture, a ete abandonnee avant d etre lancee.
+
+Et le verrou vaut d etre garde pour une raison chiffree : 19 declenchements a
++744 $ en moyenne, 14 150 $ sur la fenetre 2026.04-08 (section 50). C est le
+deuxieme mecanisme le plus rentable du robot.
+
+---
+
 ## 54. Le garde-fou de pic, et pourquoi je n ai PAS supprime les trois reglages
 
 ### La question du proprietaire
