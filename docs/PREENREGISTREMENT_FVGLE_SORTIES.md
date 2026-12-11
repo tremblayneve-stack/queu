@@ -56,3 +56,74 @@ rien (section 27, deuxieme signature).
 Rien sur le placement du stop, rien sur la sortie a 72 bougies, rien sur l
 aplatissement a 16:00 NY, rien sur les pourcentages 40/30. Ces reglages
 restent figes et tout resultat ci-dessous ne vaut que POUR EUX.
+
+---
+
+# Pre-enregistrement : le petit compte et les sept garde-fous du CSG
+
+Ecrit le 2026-12-11, AVANT d avoir vu un seul resultat de ces deux batteries.
+
+## Ce qui a change dans la question
+
+Le proprietaire l a dite lui-meme le 11 decembre : il ne cherche pas un robot
+rentable pendant quatre mois. Il depose 500 $, veut retirer du profit pendant
+quelques jours, et accepte de tout perdre ensuite. Et il sait que ses lots
+actuels ne tiennent pas dans 500 $.
+
+Mesurer un net sur quatre mois ne repond donc pas a sa question, et c est ce
+que faisaient les 22 passes du 11 decembre au matin : toutes les onze
+variantes finissaient entre 90 et 102 % de drawdown, compte liquide, avec des
+passes de 9 a 65 s parce que le robot mourait avant la fin de la fenetre.
+
+On mesure donc une DISTRIBUTION sur des fenetres courtes, pas une moyenne.
+Sur une martingale la moyenne est tiree par la queue et ne dit rien d utile.
+
+## Batterie 1 : les echelles de lots (en cours)
+
+Six echelles, de 0,06 a 0,40 BTC d exposition totale, contre 20,05 BTC pour
+la grille x3 actuelle qui demanderait 19 fois le depot en marge. Tout le reste
+de ses reglages est conserve : canal M1/80, sortie simple, partiel a 80 %, SL
+a mi-chemin suiveur. 23 fenetres de 14 jours, 2026.01.01 -> 2026.12.01,
+depot 500 $, ticks reels. 138 passes.
+
+Ce qu on en tire : le pourcentage de quinzaines gagnantes, le gain median des
+seules gagnantes (ce qui est retirable), et le pourcentage de quinzaines ou
+le drawdown depasse 50 % (le compte n est plus exploitable).
+
+## Batterie 2 : les sept garde-fous, sur l echelle retenue
+
+Le 8e garde-fou de la V2G, les lots fixes, n est pas teste : il EST la base.
+Les sept autres sont des filtres ou des plafonds qui se posent par-dessus.
+Sept cellules, plus une cellule "tous" et une cellule de base : 9 x 23 = 207.
+
+Le garde-fou 6, le verrou de bascule, est exactement ce que le proprietaire a
+propose le 11 decembre : apres une bascule du canal, une heure dans le nouveau
+sens seulement. Il est deja code (InpVerrouBascule, InpVerrouHeures=1,0), et
+sa mesure du matin ne vaut rien pour la raison ci-dessus.
+
+Le plafond d exposition est fixe a 60 % du total de l echelle, pour qu il
+morde sans dependre d un chiffre choisi apres coup.
+
+## La regle de decision, figee
+
+COMPARAISONS MULTIPLES : sept tests sur les memes donnees. En retenant
+simplement "celui qui gagne", on retient du bruit environ une fois sur trois.
+
+Un garde-fou n est RETENU que s il bat la base -- mediane superieure ET pas
+davantage de fenetres ruinees -- sur les DEUX moities disjointes de la
+periode, chacune jugee a part. Un garde-fou qui ne passe que sur une moitie
+est ecrit "une seule" et compte comme du bruit, pas comme un demi-succes.
+
+C est la cinquieme inversion de signe de cette session qui justifie cette
+severite : sur le FVGLE comme sur le CSG, quatre axes sur quatre ont change
+de signe d une fenetre a l autre. Un effet "net" sur une seule fenetre est le
+comportement attendu du bruit, pas un indice.
+
+## Ce que ces deux batteries ne peuvent PAS etablir
+
+Elles ne diront pas si le robot est rentable : la question n est plus la.
+Elles ne diront pas combien de jours il survit en direct -- le testeur n est
+pas le direct, et le registre compte deja neuf facons dont ils divergent.
+Elles ne diront rien du spread ni du swap reels de son courtier sur BTCUSD.
+Et un pourcentage de quinzaines gagnantes mesure sur 2026 ne se transporte
+pas a 2027 : c est une description du passe, pas une prevision.
