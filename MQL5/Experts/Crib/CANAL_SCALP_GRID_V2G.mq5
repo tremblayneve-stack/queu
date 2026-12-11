@@ -288,6 +288,22 @@ input bool   InpDDReprise      = false;  //    true UNE fois pour relancer apres
 input bool   InpVerrouBascule  = false;  // 6. verrou de bascule du canal
 input double InpVerrouHeures   = 1.0;    //    duree du verrou, en heures
 input double InpVerrouSeuilDeg = 0.0;    //    zone morte autour de 0, en degres
+
+//--- 9. GARDE-FOU DE PIC (11 decembre 2026, idee du proprietaire).
+//    La section 53 a mesure, sur 190 506 bougies M1 et avec temoin par
+//    decalage circulaire, qu apres une bougie dont l etendue depasse trois
+//    fois la moyenne des cinquante precedentes :
+//      - la probabilite d une expansion de volatilite est multipliee par 12,2
+//      - celle d une course de plus de 2,5 ecarts-type par 3,5
+//    Ce drapeau ne se leve que 2,1 % du temps, donc s abstenir dessus coute
+//    presque aucune occasion. Il bloque TOUTE entree -- premier cran comme
+//    renfort -- pendant InpPicPauseMin minutes.
+//    ATTENTION : la section 53 etablit que la SUITE est plus grande, PAS que
+//    le panier aurait perdu. Ce garde-fou est donc une HYPOTHESE a mesurer,
+//    pas un resultat. Eteint par defaut.
+input double InpPicAtrMult      = 0.0;   // 9. pic : etendue / moyenne 50 qui bloque (0 = inactif)
+input int    InpPicPauseMin     = 30;    //    duree du blocage, en minutes
+input int    InpPicRefBars      = 50;    //    bougies de reference pour la moyenne
 // 7. MULTIPLICATEUR SELON LE DRAWDOWN. Drawdown d'equity depuis le sommet :
 // a 0 % le multiplicateur vaut InpLotMult ; il baisse en ligne droite et vaut
 // 1,0 (lots sans effet de levier) a InpMultDDPct % et au-dela. Se combine avec
@@ -628,6 +644,11 @@ void Encaisser()
 //    500 $ deux fois en une heure vaut mieux que bloquer le capital cinq
 //    heures pour perdre 3000 $. La duree est donc la quantite a mesurer.
 datetime g_paqDebut[2] = {0, 0};
+
+//--- garde-fou de pic : jusqu a quand toute entree est refusee
+datetime g_picJusqua = 0;
+datetime g_picBar    = 0;
+double   g_picRatio  = 0.0;   // le dernier ratio observe, pour la trace
 
 void PaquetDebut() { g_paqPnl = 0.0; g_paqVol = 0.0; g_paqNb = 0; }
 
@@ -1127,6 +1148,22 @@ string GVcsg(string k) { return "CSG_" + _Symbol + "_" + IntegerToString(InpMagi
 
 bool InitGardeFous()
   {
+   //--- Section 52 bis : les reglages exprimes en ARGENT ABSOLU cessent de
+   //    vouloir dire la meme chose des que la taille change. Le proprietaire
+   //    a trouve ce defaut sur le coupe-circuit le 11 decembre, et l audit a
+   //    montre que trois autres portent le meme piege. Ils valent 0 partout,
+   //    donc ce refus ne change rien aujourd hui -- il rend le piege
+   //    IMPOSSIBLE demain. Les mettre a l echelle de l exposition, ou les
+   //    exprimer en ATR ou en pourcentage, avant de les activer.
+   if(InpSLdollar > 0.0 || InpTrailDollar > 0.0 || InpCibleNetPanierUSD > 0.0)
+     {
+      Print("V2G : REFUS -- InpSLdollar, InpTrailDollar et InpCibleNetPanierUSD");
+      Print("V2G : sont en dollars ABSOLUS et ne sont pas mis a l echelle de");
+      Print("V2G : l exposition. Sur une grille plus legere ils ne declenchent");
+      Print("V2G : jamais, sur une plus lourde ils declenchent tout de suite.");
+      Print("V2G : les remettre a 0, ou les caler comme InpStopPanierUSD.");
+      return(false);
+     }
    g_volRatio = 1.0; g_volBar = 0; g_ichiTend = 0; g_ichiBar = 0; g_dernierBlocage = "";
    g_canalSens = 0; g_canalBar = 0; g_verrouSens = 0; g_verrouFin = 0; g_nbBascules = 0;
    g_eqPic = AccountInfoDouble(ACCOUNT_EQUITY);
@@ -1190,6 +1227,8 @@ bool InitGardeFous()
                InpSLmiChemin ? "MI-CHEMIN entree/mediane" : "break-even",
                (InpSLsuiviCanal && InpSLmiChemin) ? "OUI" : "non", InpSLsuiviPasAtr,
                InpSortieAucune ? "OUI" : "non");
+   PrintFormat("V2G : garde-fou de pic=%s (etendue > x%.2f de la moyenne %d, pause %d min)",
+               InpPicAtrMult > 0.0 ? "OUI" : "non", InpPicAtrMult, InpPicRefBars, InpPicPauseMin);
    PrintFormat("V2G : garde-fous  mult.ATR=%s  renforts/vol=%s  Ichimoku M%d=%s  expo max=%s  urgence DD=%s%s",
                InpMultAdaptAtr ? "oui" : "non", InpRenfortsVol ? "oui" : "non", InpIchiFiltreTF,
                InpIchiFiltre ? "oui" : "non",
@@ -1200,6 +1239,32 @@ bool InitGardeFous()
   }
 
 //--- volatilite relative, sur bougies FERMEES de la TF du canal, une fois par bougie
+//--- Detecte un pic d etendue sur la DERNIERE bougie M1 FERMEE, et arme le
+//    blocage. Une seule evaluation par bougie : pas de recalcul par tick.
+void MajPic()
+  {
+   if(InpPicAtrMult <= 0.0) return;
+   datetime b = iTime(_Symbol, PERIOD_M1, 0);
+   if(b == g_picBar) return;
+   g_picBar = b;
+   int n = MathMax(InpPicRefBars, 5);
+   MqlRates r[];
+   int m = CopyRates(_Symbol, PERIOD_M1, 1, n + 1, r);   // r[m-1] = la plus recente fermee
+   if(m < n + 1) return;
+   double s = 0.0;
+   for(int i = 0; i < m - 1; i++) s += (r[i].high - r[i].low);
+   double moy = s / (m - 1);
+   if(moy <= 0.0) return;
+   double et = r[m - 1].high - r[m - 1].low;
+   g_picRatio = et / moy;
+   if(g_picRatio >= InpPicAtrMult)
+     {
+      g_picJusqua = TimeCurrent() + (datetime)(InpPicPauseMin * 60);
+      if(InpJournal)
+         PrintFormat("V2G : PIC etendue x%.2f (seuil x%.2f) -> aucune entree jusqu a %s",
+                     g_picRatio, InpPicAtrMult, TimeToString(g_picJusqua, TIME_MINUTES));
+     }
+  }
 void MajVolatilite()
   {
    if(!InpMultAdaptAtr && !InpRenfortsVol) return;
@@ -1347,6 +1412,14 @@ void MajVerrou()
 bool PeutRenforcer(bool achat, int k, double lot)
   {
    if(g_arretUrgence) return(false);
+   //--- 9. garde-fou de pic : bloque le PREMIER cran comme les renforts,
+   //    puisque PeutRenforcer est appele dans les deux cas.
+   if(InpPicAtrMult > 0.0 && g_picJusqua > 0 && TimeCurrent() < g_picJusqua)
+     {
+      NoteBlocage(StringFormat("cran %d refuse : pic d etendue, pause jusqu a %s",
+                               k + 1, TimeToString(g_picJusqua, TIME_MINUTES)));
+      return(false);
+     }
    if(InpVerrouBascule && g_verrouSens != 0 && TimeCurrent() < g_verrouFin)
      {
       if(achat && g_verrouSens < 0)
@@ -1407,6 +1480,7 @@ void OnTick()
    if(ControleUrgence()) return;      // 5. avant tout le reste, meme sans canal
    if(!MajCanal()) return;
    MajVolatilite();
+   MajPic();
    MajIchiFiltre();
    MajVerrou();
 

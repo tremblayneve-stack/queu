@@ -4855,3 +4855,68 @@ les evenements reels et non sur une correlation.
 Mesurer Z et V aux 14 instants de coupe-circuit de la section 50, contre une
 ligne de base tiree au hasard. C est la seule mesure qui etablirait que ces
 drapeaux annoncent LA RUINE DU PANIER et pas seulement du mouvement.
+
+---
+
+## 54. Le garde-fou de pic, et pourquoi je n ai PAS supprime les trois reglages
+
+### La question du proprietaire
+
+Le 11 decembre, apres la section 53 : peut-on supprimer definitivement
+InpSLdollar, InpTrailDollar et InpCibleNetPanierUSD, et la regle du pic
+d etendue ameliorerait-elle le rendu si elle bloquait toute entree 30 minutes,
+de meme qu une pause apres un coupe-circuit ?
+
+### Pourquoi je ne les supprime pas
+
+Techniquement c est propre : 5, 5 et 2 occurrences, toutes localisees dans une
+fonction et un site d appel. Mais les supprimer de la V2G **augmenterait son
+ecart avec la V2**, et cet ecart est la premiere cause de defauts de la
+journee : la sortie d avant le 4 decembre (section 48 ter), le correctif de la
+section 48 absent (section 51), mon propre port incomplet (section 52 bis).
+Trois defauts sur quatre viennent de la divergence.
+
+Le piege de ces trois reglages est LATENT -- ils valent 0 partout, y compris
+sur le 399. La divergence, elle, est ACTIVE.
+
+**Donc : un refus au demarrage plutot qu une suppression.** InitGardeFous
+renvoie false et explique pourquoi si l un des trois est non nul. Zero
+divergence de comportement tant qu ils valent 0, c est-a-dire toujours, et le
+piege devient impossible a declencher par accident.
+
+La V2 en service, elle, n est pas modifiee : la mission l interdit, et ses
+trois reglages sont a 0 sur le 399, donc ils n ont aucun effet.
+
+### Le garde-fou de pic, implemente et en mesure
+
+InpPicAtrMult (0 = inactif), InpPicPauseMin, InpPicRefBars. Le garde est pose
+en tete de PeutRenforcer, qui est appelee pour le PREMIER cran comme pour les
+renforts : il bloque donc bien toute entree, comme demande. Detection une fois
+par bougie M1 fermee, jamais par tick. La banniere l annonce au demarrage.
+
+**Et un fait que la mesure a revele** : la pause apres coupe-circuit n existe
+pas sur le 399. InpCooldownH vaut 0.0 et InpSLavantPause vaut 100. Les deux
+branches de son idee sont donc neuves, pas des ajustements.
+
+### Pre-enregistrement de la batterie, avant lecture
+
+  pic      : aucun | etendue > x3.0 de la moyenne 50, pause 30 min
+  cooldown : aucun | 0.5 h apres un coupe-circuit
+  grilles  : la sienne (x3, 6 crans, 20.05 BTC) | lots fixes (2.06 BTC)
+
+8 cellules croisees, seuils cales selon la section 49, deux fenetres de quatre
+mois, ticks reels, depot 10 000 $. Croiser plutot que melanger permet de
+savoir LEQUEL des deux freins agit, et s ils s additionnent.
+
+Temoin : g*_pic0_cool0 doit reproduire le chiffre deja connu de sa grille.
+Sinon la batterie est cassee et aucune cellule ne compte.
+
+### Ce que cette batterie ne peut PAS etablir
+
+La section 53 montre que la suite d un pic est plus grande -- plus volatile, et
+plus loin que la volatilite passee ne le laissait croire. Elle ne montre PAS
+que le panier aurait perdu. Or la grille gagne precisement en encaissant des
+courses : 123 paniers a +148 $ contre 14 coupe-circuits a -3018 $. Il est donc
+parfaitement possible que ce garde-fou coupe plus de gains qu il n evite de
+pertes. C est exactement ce qui est mesure, et un resultat negatif sera
+consigne comme tel.
