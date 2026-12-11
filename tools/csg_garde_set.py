@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""REGLAGES DES GARDE-FOUS DE CANAL_SCALP_GRID_V2G, FIGES AVANT TOUT BACKTEST.
+
+Entree : le .set des reglages REELS de l utilisateur, fabrique depuis son
+graphique par `tools/set_depuis_graphique.py --source .../CANAL_SCALP_GRID_V2.mq5`.
+
+Sortie : sept .set pour la V2G, identiques a la config de l utilisateur sauf
+les garde-fous :
+  *_0_sans.set      aucun garde-fou   (doit reproduire la V2 a l identique)
+  *_1_mult.set      1. multiplicateur adaptatif selon l ATR
+  *_2_renforts.set  2. nombre de renforts limite selon la volatilite
+  *_3_ichi.set      3. filtre Ichimoku M5
+  *_4_expo.set      4. plafond d exposition totale
+  *_5_urgence.set   5. arret d urgence sur drawdown
+  *_6_tous.set      les cinq ensemble
+
+Les valeurs sont ECRITES ICI, avant de voir le moindre resultat, et ne se
+reglent pas ensuite : regler un garde-fou sur la periode qu on mesure revient
+a lui faire apprendre le passe.
+  - volatilite de reference : 500 bougies de la TF du canal
+  - multiplicateur plancher 1,0 ; renforts minimum 2
+  - Ichimoku 9/26/52 en M5, ne bloque que les renforts (pas la 1re position)
+  - plafond d exposition = somme des 4 premiers crans d UN sens
+  - arret d urgence a 10 % de drawdown d equity
+"""
+import argparse
+import io
+import math
+import os
+import sys
+
+GARDE = {
+    'InpMultAdaptAtr': 'false', 'InpVolRefBars': '500', 'InpMultMin': '1.0',
+    'InpRenfortsVol': 'false', 'InpRenfortsMin': '2',
+    'InpIchiFiltre': 'false', 'InpIchiFiltreTF': '5', 'InpIchiFiltre1re': 'false',
+    'InpExpoMaxLots': '0.0', 'InpDDUrgencePct': '0.0', 'InpDDReprise': 'false',
+}
+DD_URGENCE = 10.0
+CRANS_EXPO = 4
+
+
+def lire_set(p):
+    raw = open(p, 'rb').read()
+    if raw[:2] in (b'\xff\xfe', b'\xfe\xff'):
+        txt = raw.decode('utf-16')
+    else:
+        txt = raw.decode('utf-8-sig', errors='replace')
+    out = []
+    for ligne in txt.splitlines():
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith(';') or '=' not in ligne:
+            continue
+        k, v = ligne.split('=', 1)
+        out.append((k.strip(), v.split('||')[0].strip()))
+    return out
+
+
+def lot_cran(cfg, k):
+    """Meme formule que LotCran() a volatilite habituelle (pas de 0,01 lot)."""
+    base = float(cfg.get('InpLotBase', '0.01'))
+    inc = float(cfg.get('InpLotIncrement', '0.01'))
+    mult = float(cfg.get('InpLotMult', '1.0'))
+    lot = (base + inc * k) * mult ** k
+    return max(0.01, math.floor(lot / 0.01 + 1e-9) * 0.01)
+
+
+def plafond_expo(cfg):
+    n = min(CRANS_EXPO, int(float(cfg.get('InpMaxParSens', '20'))))
+    return round(sum(lot_cran(cfg, k) for k in range(n)), 2)
+
+
+def variantes(cfg):
+    expo = plafond_expo(cfg)
+    un = {
+        '0_sans': {},
+        '1_mult': {'InpMultAdaptAtr': 'true'},
+        '2_renforts': {'InpRenfortsVol': 'true'},
+        '3_ichi': {'InpIchiFiltre': 'true'},
+        '4_expo': {'InpExpoMaxLots': '%.2f' % expo},
+        '5_urgence': {'InpDDUrgencePct': '%.1f' % DD_URGENCE},
+    }
+    tous = {}
+    for d in un.values():
+        tous.update(d)
+    un['6_tous'] = tous
+    return un
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--set', required=True, help='.set des reglages reels (V2)')
+    ap.add_argument('--sortie', required=True, help='prefixe des .set a ecrire')
+    a = ap.parse_args(argv)
+    paires = lire_set(a.set)
+    cfg = dict(paires)
+    if 'InpMaxParSens' not in cfg or 'InpLotMult' not in cfg:
+        print('REFUSE : ce .set ne vient pas de CANAL_SCALP_GRID_V2 (InpMaxParSens / InpLotMult absents).')
+        return 1
+    for k in GARDE:
+        if k in cfg:
+            print('REFUSE : %s est deja dans le .set : il faut partir des reglages de la V2.' % k)
+            return 1
+    n = int(float(cfg['InpMaxParSens']))
+    print('Reglages de l utilisateur : mult %s, %d positions max par sens, ecart %s ATR'
+          % (cfg['InpLotMult'], n, cfg.get('InpEcartMinAtr', '?')))
+    print('  lots par cran : ' + ' '.join('%d:%.2f' % (k + 1, lot_cran(cfg, k)) for k in range(min(n, 12))))
+    print('  plafond d exposition fige = %d premiers crans = %.2f lots' % (min(CRANS_EXPO, n), plafond_expo(cfg)))
+    for nom, d in variantes(cfg).items():
+        g = dict(GARDE)
+        g.update(d)
+        lignes = ['%s=%s' % kv for kv in paires] + ['%s=%s' % (k, g[k]) for k in GARDE]
+        p = '%s_%s.set' % (a.sortie, nom)
+        io.open(p, 'w', encoding='ascii', errors='replace', newline='\r\n').write('\n'.join(lignes) + '\n')
+        print('  ECRIT %s  %s' % (os.path.basename(p), ', '.join('%s=%s' % kv for kv in d.items()) or '(aucun garde-fou)'))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

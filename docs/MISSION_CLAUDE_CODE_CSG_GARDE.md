@@ -1,0 +1,80 @@
+# Mission : mesurer les cinq garde-fous de CANAL_SCALP_GRID_V2G
+
+Fichier autonome. A suivre etape par etape sur le PC Windows de l utilisateur.
+Installation de test : **`C:\MT5_Demo3`** uniquement. **Jamais `C:\MT5_Demo2`** (un robot y tourne en reel).
+
+## Ce qu est la V2G
+
+`MQL5/Experts/Crib/CANAL_SCALP_GRID_V2G.mq5` = `CANAL_SCALP_GRID_V2` (la methode de grille de Jeremy)
+plus cinq garde-fous sur les renforts. **La V2 n est pas modifiee** : ses 64 reglages et le controle
+de `tools/set_depuis_graphique.py` restent valables.
+
+| # | Garde-fou | Reglage | Ce qu il fait |
+|---|---|---|---|
+| 1 | Multiplicateur adaptatif selon l ATR | `InpMultAdaptAtr` | multiplicateur = 1 + (`InpLotMult` - 1) / volatilite. Volatilite = ATR(`InpAtrLen`) / ATR de reference (`InpVolRefBars` bougies de la TF du canal, bougies fermees). Sous 1,0 : rien ne change. Jamais au-dessus de `InpLotMult` |
+| 2 | Renforts limites selon la volatilite | `InpRenfortsVol`, `InpRenfortsMin` | positions max par sens = `InpMaxParSens` / volatilite, jamais moins de `InpRenfortsMin`. Le SL de saturation et le coupe-circuit « grille pleine » suivent ce plafond reduit |
+| 3 | Filtre Ichimoku M5 | `InpIchiFiltre`, `InpIchiFiltreTF`, `InpIchiFiltre1re` | Ichimoku 9/26/52 calcule a la main sur la derniere bougie M5 fermee. Tendance haussiere forte = cloture au-dessus du nuage + Tenkan > Kijun + nuage haussier : plus de renfort VENDEUR. Miroir a la baisse. La 1re position n est bloquee que si `InpIchiFiltre1re` |
+| 4 | Plafond d exposition | `InpExpoMaxLots` | refuse tout ordre qui porterait le total des lots (achats + ventes, ce robot) au-dessus du plafond |
+| 5 | Arret d urgence | `InpDDUrgencePct`, `InpDDReprise` | drawdown d equity depuis le sommet >= seuil : tout est ferme et plus rien n entre. En reel, l arret survit a un redemarrage (variables globales `CSG_<symbole>_<magic>_pic/arret`). Relance : `InpDDReprise=true` une fois, puis le remettre a `false` |
+
+Tous sont **eteints par defaut** : sans eux, la V2G doit faire exactement ce que fait la V2.
+Numero magique par defaut **970610** (la V2 : 970600).
+
+**A dire a l utilisateur des le debut** : le registre (sections 24 et 25) montre qu aucune configuration de
+la V2 n est positive sur les deux fenetres. Ces garde-fous **limitent les degats** ; ils ne peuvent pas
+creer un avantage qui n existe pas.
+
+## Etape 1 : copier et compiler
+
+```powershell
+git pull
+Copy-Item MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5 C:\MT5_Demo3\MQL5\Experts\Crib\
+```
+Compiler avec MetaEditor de `C:\MT5_Demo3` : **0 erreur, 0 avertissement**. Toute erreur : la corriger
+dans le depot (commentaires sans accents), relancer `python -m pytest tools/tests/test_csg_garde.py -q`,
+pousser.
+
+## Etape 2 : les reglages reels de l utilisateur
+
+Si `C:\MT5_Demo3\MQL5\Profiles\Tester\CRIB_CANAL_SCALP_GRID_V2.set` n existe pas ou date d avant son
+dernier changement de reglages, le refaire depuis son graphique :
+```powershell
+python tools\set_depuis_graphique.py --graphique <son chartNN.chr> --source MQL5\Experts\Crib\CANAL_SCALP_GRID_V2.mq5 --sortie C:\MT5_Demo3\MQL5\Profiles\Tester\CRIB_CANAL_SCALP_GRID_V2.set
+```
+Il doit dire « les deux versions concordent ». Sinon : s arreter et le dire.
+
+## Etape 3 : les passes (valeurs FIGEES, ne pas les regler)
+
+```powershell
+powershell -File tools\csg_garde.ps1
+```
+Il fabrique 7 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun seul, les cinq
+ensemble. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
+1,0, renforts minimum 2, Ichimoku M5 sur les renforts seulement, plafond = les 4 premiers crans d un sens,
+arret d urgence a 10 %. BTCUSD M5, ticks reels, fenetres 2026.04.01-08.01 et 2026.08.01-12.01 :
+14 passes.
+
+**Ne pas** relancer avec d autres valeurs pour « trouver mieux » : sur deux fenetres, ce serait
+apprendre le passe.
+
+## Etape 4 : lire et rendre compte
+
+```powershell
+python tools\lit_csg_garde.py C:\MT5_work\resultats\v2g_garde
+```
+1. **Controle d abord** : la ligne « aucun (controle) » de la fenetre 2026.08-12 doit rendre **-5 964 $**
+   comme la V2 (registre 24.2). Sinon : ne rien conclure, chercher la difference, la corriger.
+2. Un garde-fou est **utile** s il baisse le drawdown en equity sur **les deux** fenetres.
+3. Dire clairement si le net reste negatif.
+4. Verifier dans le journal du testeur la ligne `V2G : lots par cran [...]` et, pour la passe 5, la
+   ligne `ARRET D URGENCE` si le seuil a ete touche.
+
+Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 14 passes, controle,
+verdict), puis commit et push sur la branche de travail.
+
+## Interdits
+
+- `InpTradeEnabled` n existe pas dans ce robot : il trade des qu il est pose sur un graphique.
+  **Ne jamais le poser sur un graphique de compte reel** sans l accord ecrit de l utilisateur.
+- Ne pas lancer la V2 et la V2G sur le meme symbole avec le meme numero magique.
+- Ne pas modifier `CANAL_SCALP_GRID_V2.mq5`.

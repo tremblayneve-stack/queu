@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Lit les passes de `tools/csg_garde.ps1` : un tableau par fenetre.
+
+Colonnes : net, drawdown en EQUITY, facteur de profit, entrees, palier max et
+nombre d entrees au palier max de l utilisateur. La ligne 0_sans est le
+controle : elle doit reproduire la V2 (fenetre 2026.08-12 : -5 964 $).
+"""
+import collections
+import glob
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lit_balayage_ecart import lis  # noqa: E402
+
+EA = 'CANAL_SCALP_GRID_V2G'
+NOMS = {'0_sans': 'aucun (controle)', '1_mult': '1. mult. ATR', '2_renforts': '2. renforts / vol.',
+        '3_ichi': '3. Ichimoku M5', '4_expo': '4. plafond expo', '5_urgence': '5. arret urgence',
+        '6_tous': 'les cinq'}
+CONTROLE_V2 = {'20260801': -5964.0}
+
+
+def main():
+    dos = sys.argv[1] if len(sys.argv) > 1 else r'C:\MT5_work\resultats\v2g_garde'
+    par = collections.OrderedDict()
+    for d in sorted(glob.glob(os.path.join(dos, 'f*_*_*'))):
+        m = re.match(r'^f(\d{8})_(\d_\w+)$', os.path.basename(d))
+        if m:
+            par.setdefault(m.group(1), []).append((m.group(2), lis(d, EA)))
+    if not par:
+        print('Aucune passe trouvee dans %s' % dos)
+        return 1
+    ok_controle = True
+    for f, rows in par.items():
+        print()
+        print('FENETRE depuis %s.%s.%s' % (f[:4], f[4:6], f[6:]))
+        print('  %-20s %10s %9s %6s %8s %8s %9s' % ('garde-fou', 'net $', 'DD eq. %', 'PF', 'entrees', 'pal.max', 'au max'))
+        for var, r in rows:
+            if r is None:
+                print('  %-20s  AUCUN RAPPORT' % NOMS.get(var, var))
+                continue
+            print('  %-20s %10.0f %9.2f %6.2f %8d %8d %9d'
+                  % (NOMS.get(var, var), r['net'], r['dd'], r['pf'], r['entrees'], r['pmax'],
+                     r['paliers'].get(r['pmax'], 0)))
+            if var == '0_sans' and f in CONTROLE_V2 and abs(r['net'] - CONTROLE_V2[f]) > 1.0:
+                ok_controle = False
+                print('    !! CONTROLE RATE : la V2 rendait %.0f $ sur cette fenetre.' % CONTROLE_V2[f])
+    print()
+    if not ok_controle:
+        print('VERDICT : NE RIEN CONCLURE. La V2G sans garde-fou ne reproduit pas la V2.')
+        return 2
+    print('Lecture : un garde-fou est UTILE s il baisse le drawdown sur LES DEUX fenetres')
+    print('sans retourner le net. Aucun garde-fou ne rend la grille rentable s il reste')
+    print('negatif : il limite les degats, il ne cree pas d avantage.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

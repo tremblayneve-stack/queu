@@ -1,0 +1,1629 @@
+﻿//+------------------------------------------------------------------+
+//|  CANAL_SCALP_GRID.mq5                                            |
+//|  Scalp du canal de regression, methode manuelle de Jeremy :       |
+//|    - vente sur la ligne HAUTE, achat sur la ligne BASSE           |
+//|    - si le prix continue contre soi : on AJOUTE dans le meme sens |
+//|      a chaque nouvelle touche, lot en progression DOUCE           |
+//|    - retour a la MEDIANE : on solde 80 % du panier                |
+//|    - les 20 % restants courent jusqu'a la ligne OPPOSEE           |
+//|    - une fois les 80 % pris, le stop des runners passe au BE      |
+//|    - plancher : si le panier perd InpStopPanierUSD, on solde tout |
+//+------------------------------------------------------------------+
+//|  V2G (11 decembre 2026) = V2 + CINQ GARDE-FOUS DES RENFORTS,     |
+//|  tous DESACTIVES par defaut : sans eux, la V2G fait EXACTEMENT   |
+//|  ce que fait la V2 (memes 64 reglages, memes ordres).            |
+//|   1. multiplicateur de lot adaptatif selon l'ATR                 |
+//|   2. nombre de renforts limite selon la volatilite               |
+//|   3. filtre Ichimoku M5 : pas de renfort contre une tendance     |
+//|      forte                                                       |
+//|   4. plafond d'exposition totale (lots)                          |
+//|   5. arret d'urgence sur drawdown d'equity                       |
+//|  Ces garde-fous REDUISENT le risque ; ils ne creent pas          |
+//|  d'avantage (registre, sections 24 et 25 : la grille perd).      |
+//+------------------------------------------------------------------+
+#property copyright "recherche EA"
+#property version   "1.10"
+#property strict
+#include <Trade/Trade.mqh>
+
+input group "General"
+input long   InpMagic          = 970610;   // V2G : distinct de la V2 (970600)
+input int    InpSlippage       = 100;
+
+input group "Canal de regression"
+input int    InpCanalTF        = 1;      // TF du canal, en MINUTES
+input int    InpCanalPeriode   = 120;    // barres de la regression
+input double InpCanalDev       = 2.0;    // demi-largeur, en ecarts-types
+input double InpTolAtr         = 0.15;   // tolerance de "touche", en ATR de la TF du canal
+
+input group "Grid d'ajout (moyenner dans l'adverse)"
+input double InpLotBase        = 0.01;   // lot de la premiere position
+input double InpLotIncrement   = 0.01;   // ajout FIXE de lot a chaque palier
+input double InpLotMult        = 1.0;    // multiplicateur en plus (1.0 = aucun)
+input int    InpMaxParSens     = 20;     // positions max d'un meme sens
+input double InpEcartMinAtr    = 0.5;    // ecart mini depuis le dernier ajout, en ATR
+//====== FILTRE D'INCLINAISON DU CANAL (19 aout, idee user) ==================
+// Le 19/08 le BTC est monte de 66 000 a 69 900 : le canal etait incline a
+// +55/+62 degres et la grille a vendu son sommet SIX fois, chargeant jusqu'au
+// cran 6 (2,43 lots) -> -6 670 $ en une journee. L'angle est mesure ainsi :
+//    angle = atan( montee sur toute la longueur / hauteur du canal )
+// definition INDEPENDANTE de l'echelle du graphique : 45 degres = le canal
+// monte exactement de sa propre hauteur sur sa longueur.
+// Au-dela de +InpPenteMaxDeg  : on n'ouvre plus de VENTE (pas de short du haut
+//                               d'un canal qui grimpe fort)
+// En dessous de -InpPenteMaxDeg : on n'ouvre plus d'ACHAT (idem canal rouge)
+// Le filtre s'applique AUX TROIS chemins d'entree, donc il bloque aussi les
+// crans suivants -- sinon la grille continue de charger dans la tendance une
+// fois lancee, ce qui est precisement ce qui coute cher.
+// 0 = filtre inactif (comportement d'origine inchange).
+input double InpPenteMaxDeg    = 0.0;    // 0 = inactif ; sinon seuil en degres
+//====== BASCULE DE PERIODE SELON L'INCLINAISON (19 aout, idee user) ========
+// Mesure sur 7 jours de trades REELS : au-dela de +30 deg (jauge commune p60),
+// le canal COURT gagne (+25 a +18 $/trade) et le canal LONG s'effondre
+// (-9 a -89 $/trade). En dessous, c'est l'inverse : le canal long domine
+// partout, y compris a plat. Rejeu : p120 seul -7 679, p30 seul +2 409,
+// bascule a +30 deg -> +4 363. Plateau stable de +20 a +35 deg.
+//
+// La jauge est une regression INDEPENDANTE (InpJaugePeriode) : sans elle, un
+// canal court et un canal long ne mesurent pas le meme angle sur le meme
+// marche (medianes +42,8 contre +13,3 deg), et le seuil ne voudrait rien dire.
+// 0 = bascule inactive, on garde InpCanalPeriode comme avant.
+input double InpBasculeDeg     = 0.0;    // 0 = inactif ; sinon seuil en degres
+input int    InpPeriodeRapide  = 30;     // periode au-DESSUS du seuil
+input int    InpPeriodeLente   = 120;    // periode en DESSOUS
+input int    InpJaugePeriode   = 60;     // periode de la jauge d'inclinaison
+input bool   InpBasculeSiPlat  = true;   // ne changer que si AUCUNE position ouverte
+input int    InpEntreesParBougie = 1;    // ajouts max DANS une meme bougie (la variante x3
+                                         // renforce en quelques secondes, pas en quelques
+                                         // minutes : il lui faut plus que 1)
+
+input group "Sortie"
+input double InpPartMediane    = 80.0;   // % du panier ferme au retour a la mediane
+input bool   InpBEapresPartiel = true;   // stop des runners au break-even ensuite
+input double InpBEmargeAtr     = 0.05;   // marge du BE, en ATR
+
+//--- MODE DE SORTIE (17 aout, chantier #4). Le diagnostic D1 a montre que
+//    l'EA ne raisonne JAMAIS en profit de panier : il solde 80 % du volume du
+//    cote des que le prix touche la mediane, quel que soit le net. Or la
+//    mediane est une regression GLISSANTE qui monte chercher le prix : sur le
+//    0970 le paquet du 16 aout 19:46 s'est solde a -334 $ parce que la mediane
+//    avait pris +160 points pendant que les ventes etaient ouvertes.
+//    Trois modes, pour departager par la mesure :
+//      0 = C, la mecanique actuelle : 80 % a la mediane + 20 % de runner
+//      1 = A, close PANIER pur : a la mediane on ne ferme QUE si le net est
+//          au-dessus de la cible, et alors on ferme TOUT le cote d'un coup
+//      2 = B, la regle de Jeremy : a la mediane la plus GROSSE et les PETITES
+//          ferment a 100 %, les MOYENNES a 80 %, et le stop du reste monte
+//          sur la premiere ligne de fibo du canal
+input int    InpModeSortie        = 0;
+input double InpCibleNetPanierUSD = 0.0;  // mode A : net minimal pour solder (0 = des que positif)
+input bool   InpNetGlobal         = false;// mode A : juger sur le net des DEUX cotes
+input int    InpBNbMoyennes       = 2;    // mode B : nb de rangs "moyens" apres la plus grosse
+input double InpBPartMoyennes     = 80.0; // mode B : % ferme sur les moyennes
+input string InpFiboNiveaux       = "23.6,38.2,50.0,61.8,78.6"; // mode B : fibos du canal
+input bool   InpTracePaquets      = false;// trace chaque paquet de sortie (mesure)
+
+//--- STOP SUIVEUR SUR FIBOS (17 aout, idee Jeremy). L'alternative douce au
+//    coupe-circuit : au lieu de solder brutalement le panier a -500 $, on
+//    borne chaque position par un stop pose a l'exterieur du canal (ecart
+//    ligne extreme -> 1re ligne de fibo) qui se resserre de niveau en niveau
+//    au fur et a mesure que le prix va dans le bon sens. Question mesuree :
+//    est-ce que ca fait baisser le pire flottant PORTE sans tuer le rendement.
+//--- CANAL FIGE A L'ENTREE (17 aout, idee Jeremy). Reponse directe au defaut
+//    D1 : la mediane est une regression GLISSANTE qui monte chercher le prix,
+//    si bien qu'un cycle se solde "au retour a la mediane" alors que le prix
+//    n'est jamais revenu (paquet du 16 aout a -334 $ sur le 0970). Ici on
+//    photographie le canal quand la 1re position du cycle s'ouvre, et toutes
+//    les SORTIES du cycle visent ces niveaux figes. Les ENTREES continuent de
+//    se decider sur le canal vivant.
+input bool   InpCanalFige    = false;
+//--- SL DUR A DISTANCE FIBO, ARME A SATURATION (17 aout, idee Jeremy).
+//    L'alternative au coupe-circuit : au lieu de solder le panier a -500 $,
+//    on pose un stop de marche au moment PRECIS ou le dernier renfort tombe
+//    (grille pleine). Les cycles normaux ne recoivent rien — seuls les cycles
+//    satures, qui sont toute la queue dangereuse, sont bornes.
+//    Distance = l'ecart entre la ligne extreme du canal et la Nieme ligne de
+//    fibo, reporte au-dela du dernier renfort.
+//      0 = desarme | 1 = distance de la 1re fibo | 2 = distance de la 2e
+input int    InpSLsatFibo    = 0;
+input bool   InpSLsuiveur    = false;
+input int    InpReculFibo    = 2;      // nb de niveaux de fibo de recul du stop
+//--- rang du placement INITIAL du stop suiveur, quand le prix n'a pas encore
+//    franchi assez de niveaux : 1 = ecart jusqu'a la 1re ligne de fibo,
+//    2 = jusqu'a la 2e. Reporte vers l'EXTERIEUR du canal.
+input int    InpSLinitFibo   = 1;
+
+//--- FAMILLE 2 (18 aout, idee Jeremy) : partiel 80 % a la mediane + runner
+//    avec ratchet. Trois briques, toutes desactivables :
+//      InpSLposeInit : pose un SL DUR a l'ouverture de chaque position, a
+//        l'ecart "ligne extreme -> Nieme fibo" reporte vers l'exterieur.
+//        0 = aucun (comportement actuel), 1 = 1re fibo, 2 = 2e fibo.
+//      InpRatchetMed : une fois les 80 % pris et le prix reparti au-dela de
+//        la mediane, des qu'il franchit la fibo suivante on remonte le stop
+//        du runner SUR LA MEDIANE — celle du moment du partiel, pas la
+//        courante, sinon le niveau derive avec le canal.
+//--- MECANISME D'ENTREE DES RENFORTS (18 aout, idee Jeremy).
+//    0 = actuel : chaque renfort attend une nouvelle TOUCHE de l'extremite
+//        du canal, avec l'ecart minimum InpEcartMinAtr depuis le dernier.
+//    1 = sur CLOTURE : la premiere position s'ouvre toujours sur la touche,
+//        mais chaque renfort suivant se pose des qu'une bougie M1 CLOTURE
+//        au-dela du dernier engagement, dans le sens adverse. C'est une
+//        confirmation par cloture plutot qu'un simple effleurement de ligne.
+//    2 = PYRAMIDAGE : l'inverse du moyennage. On n'ajoute pas quand ca perd,
+//        on ajoute quand ca GAGNE. Des que le declencheur de profit tient
+//        InpBougiesConfirm clotures M1 d'affilee, on ouvre TOUS les crans
+//        restants d'un coup, dans le sens du mouvement favorable.
+input int    InpModeRenfort  = 0;
+//--- le declencheur de profit, commun au pyramidage et a la sortie F3 :
+//      1 = T1, CHAQUE position du cote est individuellement dans le vert
+//      2 = T2, seul le NET du cote est positif
+input int    InpDeclProfit   = 1;
+input int    InpBougiesConfirm = 2;   // clotures M1 consecutives de confirmation
+//--- SORTIE F3 : solder tout le panier quand le declencheur de profit tient
+//    InpCloseVertBougies clotures d'affilee. Alternative au partiel median,
+//    qui vise un niveau de canal glissant au lieu d'un etat de profit reel.
+//--- CIBLE DE PROFIT PROPORTIONNELLE AU VOLUME (18 aout, idee Jeremy).
+//    On solde TOUT le panier des que le net atteint
+//        (volume total en lots / 0.01) x InpCibleParUnite
+//    Autrement dit : 1 $ vise par tranche de 0,01 lot engagee. Plus la grille
+//    grossit, plus la cible monte — elle suit l'exposition au lieu d'etre fixe.
+//    0 = desactive.
+input double InpCibleParUnite = 0.0;
+//--- TRAILING A DISTANCE FIXE (18 aout, idee Jeremy). Rien a voir avec les
+//    fibos : le stop suit simplement a InpTrailPoints unites de prix derriere,
+//    et ne recule jamais. Sur l'or, 5 = 5 dollars l'once.
+//    C'est un 7e dispositif de bornage par position ; les six precedents ont
+//    tous detruit le rendement. Mesure, pas pari.
+input double InpTrailPoints  = 0.0;
+input bool   InpCloseVert    = false;
+input int    InpCloseVertBougies = 2;
+//--- ARMEMENT DU STOP (18 aout) : le stop suiveur ne s'applique qu'a partir
+//    du PREMIER des deux evenements — grille saturee, ou cycle passe en
+//    profit. Pendant la construction de la grille, on ne borne pas.
+input bool   InpSLarmeProfit = false;
+input int    InpSLposeInit   = 0;
+input bool   InpRatchetMed   = false;
+input string InpFiboSL       = "23.6,38.2,50.0,61.8,78.6";
+
+//============ SORTIE ICHIMOKU (groupe B, 18 aout) =========================
+// Fermer 100 % du panier au RETOUR sur la Tenkan ou la Kijun, mesurees sur une
+// TF FINE (M1 ou M2). Le canal decide toujours l'ENTREE ; seule la sortie change.
+// 3 = DEUX ETAGES : InpIchiPart % au retour sur la TENKAN, le reste au retour
+//     sur la KIJUN. Idee de Jeremy : le prix touche la Tenkan bien avant que la
+//     mediane GLISSANTE ne soit rejointe, donc on encaisse plus tot et en profit,
+//     puis on laisse le reliquat viser la Kijun (plus lente, plus loin).
+input int    InpIchiSortie   = 0;      // 0=inactif, 1=Tenkan 100%, 2=Kijun 100%, 3=2 etages
+input int    InpIchiTF       = 1;      // TF en minutes de l'Ichimoku (1 ou 2)
+input int    InpIchiTenkanN  = 9;
+input int    InpIchiKijunN   = 26;
+input int    InpIchiSenkouN  = 52;
+input double InpIchiPart     = 80.0;   // mode 3 : % ferme sur la TENKAN
+input bool   InpIchiSiProfit = false;  // (18 aout) la sortie Ichimoku (1/2/3) ne
+                                        // ferme QUE si le cote est en profit
+input bool   InpFermSiPositif = false;
+input int    InpPauseVertMin  = 0;     // (24 aout) minutes de pause apres une
+                                        // fermeture "tous verts" -- sans elle la
+                                        // grille rouvre dans la seconde au meme
+                                        // endroit. 0 = pas de pause.
+input bool   InpFermTousVerts = false; // (19 aout) ferme 100% quand TOUTES les
+                                        // positions du cote sont vertes en meme
+                                        // temps (utilise InpDeclProfit=1) // (18 aout) ferme 100% du panier (achat ou
+                                        // vente) des que son net repasse positif
+
+//============ FERMER SEULEMENT EN PROFIT (groupe D, 18 aout) ==============
+// Le partiel au retour a la mediane ne part QUE si le panier est en profit.
+// Sinon on garde et on attend que le canal revienne favorable. La perte reste
+// bornee par le SL dur pose a l'ouverture (InpSLposeInit).
+input bool   InpMedSiProfit  = false;
+
+//============ SL DOLLAR + TRAILING DOLLAR, PAR POSITION (18 aout) ==========
+// Independant du SL fibo (InpSLposeInit/InpSLsuiveur). Chaque position de la
+// grille recoit SON PROPRE stop, calcule sur SON PROPRE volume (les crans
+// d'une grille x1,5 ou x3 n'ont pas le meme poids). Le stop ne recule jamais.
+input double InpSLdollar     = 0.0;    // SL initial, en $ par POSITION (0 = inactif)
+input double InpTrailDollar  = 0.0;    // trailing, en $ par POSITION (0 = inactif)
+
+input group "SORTIE SIMPLE (4 decembre 2026)"
+input bool   InpSortieSimple      = false;  // true = UNE SEULE sortie : 100 % a la bordure opposee
+input double InpVerrouDeclUSD     = 300.0;  // profit du panier ou le verrou s arme, en $ (0 = inactif)
+input double InpVerrouPlancherUSD = 100.0;  // $ conserves a cet instant
+input double InpVerrouPente       = 0.75;   // part de chaque $ suivant qui est verrouillee
+
+input group "Plancher"
+input double InpStopPanierUSD  = 20.0;   // perte totale qui solde tout (0 = aucun)
+//--- COUPE-CIRCUIT DE QUEUE (15 aout, idee Jeremy). Mesure : les episodes qui
+//    n'ont PAS sature la grille ne descendent jamais sous -111 $ (p30) ou
+//    -149 $ (p120) ; TOUTES les grosses pertes viennent d'episodes ou le
+//    plafond de renforts a ete atteint. Conditionner le stop a « grille pleine »
+//    capture donc la totalite de la queue sans toucher aux cycles normaux.
+//    Apres declenchement on observe un cooldown, le temps que le regime passe.
+input bool   InpDeclSLmaxRenfort = false; // n'armer le stop QUE si la grille est pleine
+input double InpCooldownH        = 24.0;  // pause apres declenchement, en heures
+//--- (19 aout) la pause ne part qu'apres N declenchements RAPPROCHES, pas des
+//    le premier. But : laisser passer un accident isole, mais se retirer quand
+//    la journee est structurellement mauvaise (19/08 : 6 coupe-circuits en une
+//    seance, -6 671 $). 1 = comportement d'origine.
+input int    InpSLavantPause     = 1;     // nb de coupe-circuits avant la pause
+input double InpFenetreSLh       = 4.0;   // fenetre glissante de comptage, en heures
+
+input group "Divers"
+input int    InpAtrLen         = 14;
+input bool   InpJournal        = false;
+
+//============ GARDE-FOUS DES RENFORTS (11 decembre 2026) ===================
+// Volatilite = ATR(InpAtrLen) / ATR de reference (moyenne des vrais ecarts
+// sur InpVolRefBars bougies), sur la TF du canal, bougies FERMEES, recalcule
+// une fois par bougie. 1,0 = volatilite habituelle ; 2,0 = deux fois plus
+// agite que d'habitude. Les garde-fous 1 et 2 ne font RIEN sous 1,0 : ils ne
+// rendent jamais la grille plus agressive que vos reglages.
+input group "GARDE-FOUS DES RENFORTS (V2G)"
+input bool   InpMultAdaptAtr   = false;  // 1. multiplicateur adaptatif : mult = 1 + (InpLotMult - 1) / volatilite
+input int    InpVolRefBars     = 500;    //    bougies de l'ATR de reference (TF du canal)
+input double InpMultMin        = 1.0;    //    plancher du multiplicateur adapte
+input bool   InpRenfortsVol    = false;  // 2. positions max par sens = InpMaxParSens / volatilite
+input int    InpRenfortsMin    = 2;      //    jamais moins de N positions par sens
+input bool   InpIchiFiltre     = false;  // 3. pas de renfort contre une tendance forte (Ichimoku 9/26/52)
+input int    InpIchiFiltreTF   = 5;      //    TF du filtre, en minutes (5 = M5)
+input bool   InpIchiFiltre1re  = false;  //    le filtre bloque aussi la PREMIERE position
+input double InpExpoMaxLots    = 0.0;    // 4. plafond d'exposition : lots totaux achats + ventes (0 = inactif)
+input double InpDDUrgencePct   = 0.0;    // 5. arret d'urgence : drawdown d'equity depuis le sommet, en % (0 = inactif)
+input bool   InpDDReprise      = false;  //    true UNE fois pour relancer apres un arret d'urgence
+
+//--- INSTRUMENTATION (15 aout) : mesurer ce qui doit dimensionner le SL de
+//    panier — a quelle frequence le plafond de renforts est atteint, et
+//    jusqu'ou le panier descend avant de se denouer.
+int      g_epMaxA = 0, g_epMaxV = 0;   // positions max par sens dans l'episode
+double   g_epPire = 0.0;               // pire net de l'episode, en devise
+double   g_epEqDeb = 0.0;              // equity au debut de l'episode
+bool     g_epActif = false;
+int      g_epNum = 0;
+double   g_picNet = 0.0;               // sommet du net du panier, pour le verrou
+datetime g_repriseApres = 0;   // fin du cooldown apres coupe-circuit
+datetime g_slDates[];          // horodatage des coupe-circuits recents
+
+CTrade   trade;
+int      h_ichi = INVALID_HANDLE;
+//--- garde-fous V2G
+double   g_volRatio = 1.0;      // ATR courant / ATR de reference
+datetime g_volBar = 0;
+int      g_ichiTend = 0;        // +1 tendance haussiere forte, -1 baissiere forte, 0 sinon
+datetime g_ichiBar = 0;
+double   g_eqPic = 0.0;         // sommet d'equity, pour l'arret d'urgence
+bool     g_arretUrgence = false;
+string   g_dernierBlocage = "";
+bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
+double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
+double   g_penteBrute = 0;   // coefficient 'a' de la regression
+int      g_perCourante = 0;  // periode reellement utilisee (bascule)
+//--- niveaux EFFECTIFS des sorties : le canal vivant, ou celui fige a l'entree
+double   g_xh = 0, g_xb = 0, g_xm = 0;
+double   gf_haut = 0, gf_bas = 0, gf_med = 0;
+bool     gf_actif = false;
+datetime g_bougie = 0;
+datetime g_bougieM1 = 0;   // derniere bougie M1 traitee pour les renforts sur cloture
+int      g_vertPyr[2];     // clotures consecutives ou le declencheur de profit tient
+int      g_vertClose[2];   // idem, pour la sortie F3
+int      g_entrees = 0;   // ajouts deja faits dans la bougie en cours
+double   g_dernierAjout[2];   // 0 = achat, 1 = vente : prix du dernier engagement
+bool     g_partielPris[2];    // 80 % deja soldes pour ce sens
+double   g_medPartiel[2];     // mediane figee a l'instant du partiel, pour le ratchet
+int      g_cycles = 0;
+
+//--- COMPTABILITE DE PAQUET : un « paquet » = toutes les clotures declenchees
+//    par un meme evenement (touche de la mediane, touche de la ligne opposee,
+//    coupe-circuit...). C'est l'unite qui interesse Jeremy : il veut savoir si
+//    un paquet se solde vert ou rouge, et ce que le runner rapporte ou coute.
+double   g_paqPnl = 0.0;
+double   g_paqVol = 0.0;
+int      g_paqNb  = 0;
+
+int OnInit()
+  {
+   trade.SetExpertMagicNumber(InpMagic);
+   trade.SetDeviationInPoints(InpSlippage);
+   trade.SetTypeFillingBySymbol(_Symbol);
+   ArrayInitialize(g_dernierAjout, 0.0);
+   g_partielPris[0] = false; g_partielPris[1] = false;
+   if(InpCanalPeriode < 20) { Print("InpCanalPeriode >= 20"); return(INIT_FAILED); }
+   if(!InitGardeFous()) return(INIT_FAILED);
+   if(InpIchiSortie > 0)
+     {
+      h_ichi = iIchimoku(_Symbol, Tf(InpIchiTF), InpIchiTenkanN,
+                         InpIchiKijunN, InpIchiSenkouN);
+      if(h_ichi == INVALID_HANDLE) { Print("iIchimoku impossible"); return(INIT_FAILED); }
+     }
+   return(INIT_SUCCEEDED);
+  }
+
+void OnDeinit(const int raison)
+  {
+   if(h_ichi != INVALID_HANDLE) IndicatorRelease(h_ichi);
+  }
+
+//--- GROUPE B : le prix est-il revenu SUR la Tenkan (1) ou la Kijun (2) ?
+//    Pour un panier ACHETEUR, "revenir" = le prix remonte jusqu'a la ligne.
+bool RetourLigne(bool achat, int buf, double ask, double bid)
+  {
+   if(h_ichi == INVALID_HANDLE) return(false);
+   double v[];
+   if(CopyBuffer(h_ichi, buf, 0, 1, v) != 1) return(false);
+   if(v[0] <= 0.0) return(false);
+   return(achat ? (bid >= v[0]) : (ask <= v[0]));
+  }
+bool RetourIchi(bool achat, double ask, double bid)
+  {
+   if(InpIchiSortie <= 0 || h_ichi == INVALID_HANDLE) return(false);
+   return(RetourLigne(achat, (InpIchiSortie == 1) ? 0 : 1, ask, bid));
+  }
+
+ENUM_TIMEFRAMES Tf(int m)
+  {
+   switch(m)
+     { case 1: return(PERIOD_M1);   case 2: return(PERIOD_M2);   case 3: return(PERIOD_M3);
+       case 4: return(PERIOD_M4);   case 5: return(PERIOD_M5);   case 6: return(PERIOD_M6);
+       case 10: return(PERIOD_M10); case 12: return(PERIOD_M12); case 15: return(PERIOD_M15);
+       // sans ce case 20 la cellule tf20 retombait sur M1 et redonnait, au
+       // trade pres, les chiffres du canal M1 : un doublon deguise en mesure
+       case 20: return(PERIOD_M20); case 30: return(PERIOD_M30); case 60: return(PERIOD_H1);
+       // 18 aout : 120 et 240 manquaient a leur tour et retombaient sur M1.
+       case 120: return(PERIOD_H2); case 240: return(PERIOD_H4); }
+   return(PERIOD_M1);
+  }
+
+//--- inclinaison du canal, en degres (voir InpPenteMaxDeg)
+double PenteDeg()
+  {
+   double h = g_haut - g_bas;
+   if(h <= 0.0) return(0.0);
+   int np_ = (g_perCourante > 0 ? g_perCourante : InpCanalPeriode);
+   return(MathArctan(g_penteBrute * (np_ - 1) / h) * 180.0 / M_PI);
+  }
+//--- true = cette entree est INTERDITE par l'inclinaison courante
+bool PenteBloque(bool achat)
+  {
+   if(InpPenteMaxDeg <= 0.0) return(false);
+   double d = PenteDeg();
+   if(!achat && d >  InpPenteMaxDeg) return(true);   // canal qui monte -> pas de vente
+   if( achat && d < -InpPenteMaxDeg) return(true);   // canal qui descend -> pas d'achat
+   return(false);
+  }
+
+//--- angle de la JAUGE : regression independante, sert uniquement a choisir
+//    la periode. Ne touche pas au canal de trading lui-meme.
+double AngleJauge()
+  {
+   int n = (InpJaugePeriode > 5 ? InpJaugePeriode : 60);
+   double c[];
+   if(CopyClose(_Symbol, Tf(InpCanalTF), 0, n, c) != n) return(0.0);
+   double sx=0, sy=0, sxx=0, sxy=0;
+   for(int i=0; i<n; i++){ sx+=i; sy+=c[i]; sxx+=(double)i*i; sxy+=(double)i*c[i]; }
+   double den = n*sxx - sx*sx;
+   if(MathAbs(den) < 1e-12) return(0.0);
+   double a = (n*sxy - sx*sy)/den;
+   double b = (sy - a*sx)/n;
+   double s2=0;
+   for(int i=0; i<n; i++){ double e=c[i]-(a*i+b); s2+=e*e; }
+   double sd = MathSqrt(s2/n);
+   if(sd <= 0.0) return(0.0);
+   return(MathArctan(a*(n-1)/(2.0*InpCanalDev*sd)) * 180.0 / M_PI);
+  }
+
+//--- periode a utiliser maintenant. InpBasculeSiPlat evite de changer le canal
+//    sous des positions deja ouvertes : leur cible de sortie se deplacerait
+//    brutalement, ce qui n'est pas ce qu'on veut mesurer.
+int PeriodeCourante()
+  {
+   if(InpBasculeDeg <= 0.0) return(InpCanalPeriode);
+   if(g_perCourante == 0) g_perCourante = InpCanalPeriode;
+   if(InpBasculeSiPlat && PositionsTotal() > 0)
+     {
+      for(int i = PositionsTotal()-1; i >= 0; i--)
+        {
+         ulong t = PositionGetTicket(i);
+         if(t == 0) continue;
+         if(PositionGetInteger(POSITION_MAGIC) == InpMagic
+            && PositionGetString(POSITION_SYMBOL) == _Symbol) return(g_perCourante);
+        }
+     }
+   double d = AngleJauge();
+   g_perCourante = (d >= InpBasculeDeg ? InpPeriodeRapide : InpPeriodeLente);
+   return(g_perCourante);
+  }
+
+//--- canal + ATR sur la TF du canal
+bool MajCanal()
+  {
+   ENUM_TIMEFRAMES tf = Tf(InpCanalTF);
+   int n = PeriodeCourante();
+   double c[];
+   if(CopyClose(_Symbol, tf, 0, n, c) != n) return(false);
+   double sx = 0, sy = 0, sxx = 0, sxy = 0;
+   for(int i = 0; i < n; i++)
+     { sx += i; sy += c[i]; sxx += (double)i * i; sxy += (double)i * c[i]; }
+   double den = n * sxx - sx * sx;
+   if(MathAbs(den) < 1e-12) return(false);
+   double a = (n * sxy - sx * sy) / den;
+   double b = (sy - a * sx) / n;
+   double s2 = 0;
+   for(int i = 0; i < n; i++) { double e = c[i] - (a * i + b); s2 += e * e; }
+   double sd = MathSqrt(s2 / n);
+   if(sd <= 0.0) return(false);
+   g_penteBrute = a;
+   g_med  = a * (n - 1) + b;
+   g_haut = g_med + InpCanalDev * sd;
+   g_bas  = g_med - InpCanalDev * sd;
+   MqlRates r[];
+   int m = CopyRates(_Symbol, tf, 0, InpAtrLen + 2, r);
+   if(m < InpAtrLen + 2) return(false);
+   double s = 0;
+   for(int i = m - InpAtrLen; i < m; i++)
+      s += MathMax(r[i].high - r[i].low,
+           MathMax(MathAbs(r[i].high - r[i-1].close), MathAbs(r[i].low - r[i-1].close)));
+   g_atr = s / InpAtrLen;
+   return(g_atr > 0.0);
+  }
+
+//--- etat d'un sens : nombre, volume, prix moyen, net
+void Cote(bool achat, int &n, double &vol, double &moy, double &net)
+  {
+   n = 0; vol = 0; moy = 0; net = 0;
+   double pv = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      bool a = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      if(a != achat) continue;
+      double v = PositionGetDouble(POSITION_VOLUME);
+      n++; vol += v; pv += v * PositionGetDouble(POSITION_PRICE_OPEN);
+      net += PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
+     }
+   if(vol > 0) moy = pv / vol;
+  }
+
+double NetTotal()
+  {
+   double s = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      s += PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
+     }
+   return(s);
+  }
+
+double LotNorme(double lot)
+  {
+   double mn = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+   double mx = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);
+   double st = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
+   if(st <= 0.0) st = mn;
+   lot = MathFloor(lot / st + 0.0000001) * st;
+   if(lot < mn) lot = mn;
+   if(lot > mx) lot = mx;
+   return(lot);
+  }
+
+//--- encaisse le resultat REEL du dernier ordre de cloture passe par `trade`
+void Encaisser()
+  {
+   ulong d = trade.ResultDeal();
+   if(d == 0) return;
+   if(!HistoryDealSelect(d))
+     {
+      // en backtest le deal peut ne pas etre encore dans le cache selectionne
+      HistorySelect(TimeCurrent() - 86400, TimeCurrent() + 60);
+      if(!HistoryDealSelect(d)) return;
+     }
+   g_paqPnl += HistoryDealGetDouble(d, DEAL_PROFIT) + HistoryDealGetDouble(d, DEAL_SWAP)
+             + HistoryDealGetDouble(d, DEAL_COMMISSION);
+   g_paqVol += HistoryDealGetDouble(d, DEAL_VOLUME);
+   g_paqNb++;
+  }
+
+void PaquetDebut() { g_paqPnl = 0.0; g_paqVol = 0.0; g_paqNb = 0; }
+
+void PaquetFin(string type, bool achat)
+  {
+   if(g_paqNb == 0) return;
+   if(InpTracePaquets)
+      PrintFormat("PAQUET %s sens=%s n=%d vol=%.2f pnl=%.2f",
+                  type, (achat ? "A" : "V"), g_paqNb, g_paqVol, g_paqPnl);
+  }
+
+//--- "23.6,38.2" -> tableau de doubles
+int ListeFibo(double &out[])
+  {
+   ArrayResize(out, 0);
+   string p[];
+   int n = StringSplit(InpFiboNiveaux, ',', p);
+   for(int i = 0; i < n; i++)
+     {
+      string s = p[i];
+      StringTrimLeft(s); StringTrimRight(s);
+      if(StringLen(s) == 0) continue;
+      double v = StringToDouble(s);
+      if(v <= 0.0 || v >= 100.0) continue;
+      int k = ArraySize(out);
+      ArrayResize(out, k + 1);
+      out[k] = v;
+     }
+   return(ArraySize(out));
+  }
+
+//--- MODE B : premiere ligne de fibo du canal au-dela du prix, dans le sens
+//    defensif. Les niveaux sont mesures sur la HAUTEUR du canal, 0 % = ligne
+//    basse, 100 % = ligne haute. Pour une vente le stop se pose sur le premier
+//    fibo AU-DESSUS du prix ; pour un achat, le premier EN DESSOUS.
+bool PremierFibo(bool achat, double prix, double &niveau)
+  {
+   double f[];
+   int n = ListeFibo(f);
+   if(n == 0) return(false);
+   double h = g_haut - g_bas;
+   if(h <= 0.0) return(false);
+   double best = 0.0; bool trouve = false;
+   for(int i = 0; i < n; i++)
+     {
+      double y = g_bas + h * f[i] / 100.0;
+      if(!achat && y > prix && (!trouve || y < best)) { best = y; trouve = true; }
+      if(achat  && y < prix && (!trouve || y > best)) { best = y; trouve = true; }
+     }
+   if(!trouve) return(false);
+   niveau = NormalizeDouble(best, _Digits);
+   return(true);
+  }
+
+//--- pose un stop absolu sur tout ce qui reste d'un sens (mode B)
+void StopSur(bool achat, double niveau)
+  {
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if((PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) != achat) continue;
+      trade.PositionModify(t, niveau, PositionGetDouble(POSITION_TP));
+     }
+  }
+
+//--- "23.6,38.2" -> tableau trie croissant (liste du stop suiveur)
+int ListeSL(double &out[])
+  {
+   ArrayResize(out, 0);
+   string p[];
+   int n = StringSplit(InpFiboSL, ',', p);
+   for(int i = 0; i < n; i++)
+     {
+      string s = p[i];
+      StringTrimLeft(s); StringTrimRight(s);
+      if(StringLen(s) == 0) continue;
+      double v = StringToDouble(s);
+      if(v <= 0.0) continue;
+      int k = ArraySize(out);
+      ArrayResize(out, k + 1);
+      out[k] = v;
+     }
+   ArraySort(out);
+   return(ArraySize(out));
+  }
+
+//--- niveau du stop suiveur : InpReculFibo crans DERRIERE le prix, du cote
+//    defensif. Tant que le prix n'a pas franchi assez de niveaux, le stop
+//    reste a l'exterieur du canal, a l'ecart "extremite -> 1re fibo".
+bool NiveauSLsuiveur(bool achat, double prix, double &niv)
+  {
+   double f[];
+   int n = ListeSL(f);
+   if(n == 0) return(false);
+   double h = g_xh - g_xb;
+   if(h <= 0.0) return(false);
+   double p = 100.0 * (prix - g_xb) / h;
+   int recul = MathMax(InpReculFibo, 1);
+   int ri = MathMax(1, MathMin(InpSLinitFibo, n));   // rang du placement initial
+   if(achat)
+     {
+      int k = -1;
+      for(int i = n - 1; i >= 0; i--) if(f[i] < p) { k = i; break; }
+      int c = k - (recul - 1);
+      if(k < 0 || c < 0) { niv = g_xb - h * f[ri - 1] / 100.0; return(true); }
+      niv = g_xb + h * f[c] / 100.0;
+     }
+   else
+     {
+      int k = -1;
+      for(int i = 0; i < n; i++) if(f[i] > p) { k = i; break; }
+      int c = k + (recul - 1);
+      if(k < 0 || c > n - 1) { niv = g_xh + h * (100.0 - f[n - ri]) / 100.0; return(true); }
+      niv = g_xb + h * f[c] / 100.0;
+     }
+   return(true);
+  }
+
+//--- SL DUR pose une seule fois, quand le cote vient de saturer.
+//    On mesure l'ecart sur la hauteur du canal AU MOMENT de la saturation,
+//    puis on le reporte au-dela du dernier renfort : c'est le point ou l'on
+//    accepte d'avoir eu tort.
+bool g_slSatPose[2] = {false, false};
+
+void PoserSLsaturation(bool achat, double ask, double bid)
+  {
+   int idx = achat ? 0 : 1;
+   if(g_slSatPose[idx]) return;
+   double f[];
+   int n = ListeSL(f);
+   if(n == 0) return;
+   int rang = MathMax(1, MathMin(InpSLsatFibo, n));
+   double h = g_haut - g_bas;
+   if(h <= 0.0) return;
+   // 1re fibo depuis le haut = 78.6 -> ecart 21.4 % ; depuis le bas = 23.6 %
+   double ecart = achat ? h * f[rang - 1] / 100.0
+                        : h * (100.0 - f[n - rang]) / 100.0;
+   double mini = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
+   double sp   = ask - bid;
+   double plancher = MathMax(mini + sp, 2.0 * sp);
+   if(ecart < plancher) ecart = plancher + _Point;
+   double niv = achat ? NormalizeDouble(bid - ecart, _Digits)
+                      : NormalizeDouble(ask + ecart, _Digits);
+   int pose = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if((PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) != achat) continue;
+      if(trade.PositionModify(tk, niv, PositionGetDouble(POSITION_TP))) pose++;
+     }
+   g_slSatPose[idx] = true;
+   if(InpJournal)
+      PrintFormat("SL SATURATION %s : %d position(s) bornees a %.2f (ecart %.2f)",
+                  (achat ? "achat" : "vente"), pose, niv, ecart);
+  }
+
+//--- niveau du SL DUR pose a l'ouverture : l'ecart entre la ligne extreme et
+//    la Nieme ligne de fibo, reporte VERS L'EXTERIEUR du canal.
+double NiveauSLpose(bool achat, double ask, double bid)
+  {
+   double f[];
+   int n = ListeSL(f);
+   if(n == 0) return(0.0);
+   int rg = MathMax(1, MathMin(InpSLposeInit, n));
+   double h = g_haut - g_bas;
+   if(h <= 0.0) return(0.0);
+   double ecart = achat ? h * f[rg - 1] / 100.0
+                        : h * (100.0 - f[n - rg]) / 100.0;
+   double mini = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
+   double sp = ask - bid;
+   double plancher = MathMax(mini + sp, 2.0 * sp);
+   if(ecart < plancher) ecart = plancher + _Point;
+   return(achat ? NormalizeDouble(g_bas - ecart, _Digits)
+                : NormalizeDouble(g_haut + ecart, _Digits));
+  }
+
+//--- RATCHET : apres le partiel, si le prix a franchi la premiere fibo
+//    au-dela de la mediane, on verrouille le runner sur la mediane du partiel.
+void Ratchet(bool achat, double ask, double bid)
+  {
+   int s = achat ? 0 : 1;
+   if(!g_partielPris[s] || g_medPartiel[s] <= 0.0) return;
+   double f[];
+   int n = ListeSL(f);
+   if(n == 0) return;
+   double h = g_xh - g_xb;
+   if(h <= 0.0) return;
+   double seuil = 0.0;
+   if(achat) { for(int i = 0; i < n; i++) if(f[i] > 50.0) { seuil = g_xb + h*f[i]/100.0; break; } }
+   else      { for(int i = n-1; i >= 0; i--) if(f[i] < 50.0) { seuil = g_xb + h*f[i]/100.0; break; } }
+   if(seuil <= 0.0) return;
+   bool franchi = achat ? (bid >= seuil) : (ask <= seuil);
+   if(franchi) StopSur(achat, NormalizeDouble(g_medPartiel[s], _Digits));
+  }
+
+//--- TRAILING FIXE : le stop se cale a InpTrailPoints derriere le prix, dans
+//    le sens defensif, et ne se desserre jamais.
+//--- valeur d'un point pour UN lot, et distance-prix pour `usd` $ sur `vol` lots
+double DollarParPoint()
+  {
+   double tv = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
+   double ts = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);
+   if(ts <= 0.0) return(0.0);
+   return(tv / ts);
+  }
+double DistanceDollar(double usd, double vol)
+  {
+   double dpp = DollarParPoint();
+   if(dpp <= 0.0 || vol <= 0.0) return(0.0);
+   return(usd / (vol * dpp));
+  }
+
+//--- SL + TRAILING EN DOLLARS, POSITION PAR POSITION. Chaque position garde
+//    son propre stop, calcule sur son propre volume. Ne recule jamais.
+void GererDollarGrille(double ask, double bid)
+  {
+   if(InpSLdollar <= 0.0 && InpTrailDollar <= 0.0) return;
+   double mini = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
+   double sp = ask - bid;
+   double plancher = MathMax(mini + sp, 2.0 * sp) + _Point;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      bool   achat = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      double vol   = PositionGetDouble(POSITION_VOLUME);
+      double ouv   = PositionGetDouble(POSITION_PRICE_OPEN);
+      double sl    = PositionGetDouble(POSITION_SL);
+      double prix  = achat ? bid : ask;
+      double niv   = 0.0;
+
+      if(InpSLdollar > 0.0)
+        {
+         double d = DistanceDollar(InpSLdollar, vol);
+         if(d > 0.0) niv = achat ? (ouv - d) : (ouv + d);
+        }
+      if(InpTrailDollar > 0.0)
+        {
+         double d = DistanceDollar(InpTrailDollar, vol);
+         if(d > 0.0)
+           {
+            double ns = achat ? (prix - d) : (prix + d);
+            if(niv == 0.0) niv = ns;
+            else if(achat ? (ns > niv) : (ns < niv)) niv = ns;
+           }
+        }
+      if(niv <= 0.0) continue;
+      if(achat  && niv > bid - plancher) niv = bid - plancher;
+      if(!achat && niv < ask + plancher) niv = ask + plancher;
+      niv = NormalizeDouble(niv, _Digits);
+      if(sl > 0.0 && (achat ? (niv <= sl) : (niv >= sl))) continue;
+      if(MathAbs(niv - sl) < _Point) continue;
+      trade.PositionModify(t, niv, PositionGetDouble(POSITION_TP));
+     }
+  }
+
+void TrailingFixe(double ask, double bid)
+  {
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      bool achat = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      double niv = achat ? NormalizeDouble(bid - InpTrailPoints, _Digits)
+                         : NormalizeDouble(ask + InpTrailPoints, _Digits);
+      double sl = PositionGetDouble(POSITION_SL);
+      bool mieux = achat ? (sl == 0.0 || niv > sl) : (sl == 0.0 || niv < sl);
+      bool valide = achat ? (niv < bid) : (niv > ask);
+      if(mieux && valide)
+         trade.PositionModify(t, niv, PositionGetDouble(POSITION_TP));
+     }
+  }
+
+//--- applique le stop suiveur a TOUTES les positions du magic
+void AppliquerSLsuiveur(double ask, double bid)
+  {
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      bool achat = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      double prix = achat ? bid : ask;
+      double niv;
+      if(!NiveauSLsuiveur(achat, prix, niv)) continue;
+      niv = NormalizeDouble(niv, _Digits);
+      double sl = PositionGetDouble(POSITION_SL);
+      bool mieux = achat ? (sl == 0.0 || niv > sl) : (sl == 0.0 || niv < sl);
+      bool valide = achat ? (niv < bid) : (niv > ask);
+      if(mieux && valide)
+         trade.PositionModify(t, niv, PositionGetDouble(POSITION_TP));
+     }
+  }
+
+//--- MODE A : solde TOUT un cote d'un coup, sans runner
+void FermerCote(bool achat)
+  {
+   for(int passe = 0; passe < 10; passe++)
+     {
+      int reste = 0;
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+        {
+         ulong t = PositionGetTicket(i);
+         if(t == 0) continue;
+         if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+         if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+         if((PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) != achat) continue;
+         if(trade.PositionClose(t, InpSlippage)) Encaisser(); else reste++;
+        }
+      if(reste == 0) break;
+     }
+  }
+
+//--- MODE B : la regle de Jeremy. On classe les positions du cote par volume
+//    DECROISSANT. Rang 0 = la plus grosse -> 100 %. Rangs 1..InpBNbMoyennes =
+//    les "moyennes" -> InpBPartMoyennes %. Tout le reste = les "petites" ->
+//    100 %, fermees EN MEME TEMPS que la grosse.
+void FermerModeB(bool achat)
+  {
+   ulong  tk[]; double vl[];
+   int n = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if((PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) != achat) continue;
+      ArrayResize(tk, n + 1); ArrayResize(vl, n + 1);
+      tk[n] = t; vl[n] = PositionGetDouble(POSITION_VOLUME); n++;
+     }
+   if(n == 0) return;
+   for(int i = 0; i < n - 1; i++)          // tri decroissant, n est petit
+      for(int j = i + 1; j < n; j++)
+         if(vl[j] > vl[i])
+           { double v = vl[i]; vl[i] = vl[j]; vl[j] = v;
+             ulong  u = tk[i]; tk[i] = tk[j]; tk[j] = u; }
+
+   double st = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
+   double mn = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+   if(st <= 0.0) st = mn;
+   int finMoy = MathMin(InpBNbMoyennes, n - 1);   // rangs 1..finMoy = moyennes
+   for(int i = 0; i < n; i++)
+     {
+      bool moyenne = (i >= 1 && i <= finMoy);
+      if(!moyenne)
+        { if(trade.PositionClose(tk[i], InpSlippage)) Encaisser(); continue; }
+      double part = MathFloor(vl[i] * InpBPartMoyennes / 100.0 / st) * st;
+      if(part < mn)                          // trop petite pour etre coupee
+         continue;                           // on la laisse courir entiere
+      if(part >= vl[i])
+        { if(trade.PositionClose(tk[i], InpSlippage)) Encaisser(); }
+      else if(trade.PositionClosePartial(tk[i], part, InpSlippage)) Encaisser();
+     }
+  }
+
+void ToutFermer(string raison)
+  {
+   for(int passe = 0; passe < 10; passe++)
+     {
+      int reste = 0;
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+        {
+         ulong t = PositionGetTicket(i);
+         if(t == 0) continue;
+         if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+         if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+         if(trade.PositionClose(t, InpSlippage)) Encaisser(); else reste++;
+        }
+      if(reste == 0) break;
+     }
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+     {
+      ulong t = OrderGetTicket(i);
+      if(t == 0) continue;
+      if(OrderGetInteger(ORDER_MAGIC) != InpMagic) continue;
+      if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+      trade.OrderDelete(t);
+     }
+   g_partielPris[0] = false; g_partielPris[1] = false;
+   g_medPartiel[0]  = 0.0;   g_medPartiel[1]  = 0.0;
+   g_vertPyr[0] = 0; g_vertPyr[1] = 0; g_vertClose[0] = 0; g_vertClose[1] = 0;
+   g_dernierAjout[0] = 0.0;  g_dernierAjout[1] = 0.0;
+   g_cycles++;
+   if(InpJournal) PrintFormat("cycle %d solde (%s)", g_cycles, raison);
+  }
+
+//--- ferme une FRACTION du volume d'un sens, en soldant les positions
+//    une a une puis en coupant partiellement la derniere
+void FermerFraction(bool achat, double pct)
+  {
+   int n; double vol, moy, net;
+   Cote(achat, n, vol, moy, net);
+   if(vol <= 0.0) return;
+   double cible = vol * pct / 100.0;
+   double st = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
+   double mn = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+   if(st <= 0.0) st = mn;
+   double faits = 0.0;
+   for(int i = PositionsTotal() - 1; i >= 0 && faits < cible - st / 2.0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      bool a = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      if(a != achat) continue;
+      double v = PositionGetDouble(POSITION_VOLUME);
+      double reste = cible - faits;
+      if(v <= reste + st / 2.0)
+        { if(trade.PositionClose(t, InpSlippage)) { faits += v; Encaisser(); } }
+      else
+        {
+         double part = MathFloor(reste / st) * st;
+         if(part >= mn && part < v && trade.PositionClosePartial(t, part, InpSlippage))
+           { faits += part; Encaisser(); }
+         break;
+        }
+     }
+  }
+
+//--- stop au break-even sur ce qui reste d'un sens
+void BreakEven(bool achat)
+  {
+   int n; double vol, moy, net;
+   Cote(achat, n, vol, moy, net);
+   if(n == 0 || moy <= 0.0) return;
+   double be = achat ? moy + InpBEmargeAtr * g_atr : moy - InpBEmargeAtr * g_atr;
+   be = NormalizeDouble(be, _Digits);
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      bool a = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      if(a != achat) continue;
+      double sl = PositionGetDouble(POSITION_SL);
+      if((a && (sl == 0.0 || be > sl)) || (!a && (sl == 0.0 || be < sl)))
+         trade.PositionModify(t, be, PositionGetDouble(POSITION_TP));
+     }
+  }
+
+//--- le declencheur de profit d'un cote : T1 = chaque position dans le vert,
+//    T2 = seul le net du cote est positif.
+bool DeclProfit(bool achat)
+  {
+   int n = 0;
+   double net = 0.0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if((PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) != achat) continue;
+      double p = PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
+      n++; net += p;
+      if(InpDeclProfit == 1 && p <= 0.0) return(false);   // T1 : une seule rouge suffit
+     }
+   if(n == 0) return(false);
+   return(InpDeclProfit == 1 ? true : net > 0.0);
+  }
+
+//+------------------------------------------------------------------+
+//| GARDE-FOUS DES RENFORTS (V2G, 11 decembre 2026)                   |
+//| Desactives, chaque fonction rend la valeur de la V2 : InpMaxParSens,|
+//| le lot (InpLotBase + InpLotIncrement*k) * InpLotMult^k, et "oui".  |
+//+------------------------------------------------------------------+
+string GVcsg(string k) { return "CSG_" + _Symbol + "_" + IntegerToString(InpMagic) + "_" + k; }
+
+bool InitGardeFous()
+  {
+   g_volRatio = 1.0; g_volBar = 0; g_ichiTend = 0; g_ichiBar = 0; g_dernierBlocage = "";
+   g_eqPic = AccountInfoDouble(ACCOUNT_EQUITY);
+   g_arretUrgence = false;
+   // en direct, le sommet et l'arret survivent a un redemarrage ; en testeur on part de zero
+   if(!MQLInfoInteger(MQL_TESTER) && !MQLInfoInteger(MQL_OPTIMIZATION))
+     {
+      if(GlobalVariableCheck(GVcsg("pic")))   g_eqPic = MathMax(g_eqPic, GlobalVariableGet(GVcsg("pic")));
+      if(GlobalVariableCheck(GVcsg("arret"))) g_arretUrgence = (GlobalVariableGet(GVcsg("arret")) > 0.5);
+     }
+   if(InpDDReprise)
+     {
+      g_arretUrgence = false;
+      g_eqPic = AccountInfoDouble(ACCOUNT_EQUITY);
+      Print("V2G : arret d'urgence leve, sommet remis a l'equite actuelle. Remettre InpDDReprise = false.");
+     }
+   if(InpDDUrgencePct > 0.0 && !MQLInfoInteger(MQL_TESTER))
+     {
+      GlobalVariableSet(GVcsg("pic"), g_eqPic);
+      GlobalVariableSet(GVcsg("arret"), g_arretUrgence ? 1.0 : 0.0);
+     }
+   if(InpVolRefBars < InpAtrLen + 1 && (InpMultAdaptAtr || InpRenfortsVol))
+     { Print("V2G : InpVolRefBars doit depasser InpAtrLen"); return(false); }
+   // echelle des lots telle que reglee (volatilite habituelle), pour verifier d'un coup d'oeil
+   string ech = "";
+   double cumul = 0.0;
+   for(int k = 0; k < InpMaxParSens && k < 30; k++)
+     {
+      double l = LotNorme((InpLotBase + InpLotIncrement * k) * MathPow(InpLotMult, (double)k));
+      cumul += l;
+      ech += StringFormat("%s%d:%.2f", (k > 0 ? " " : ""), k + 1, l);
+     }
+   PrintFormat("V2G : lots par cran [%s] ; total si les %d crans d'un sens sont ouverts = %.2f lots", ech, InpMaxParSens, cumul);
+   PrintFormat("V2G : garde-fous  mult.ATR=%s  renforts/vol=%s  Ichimoku M%d=%s  expo max=%s  urgence DD=%s%s",
+               InpMultAdaptAtr ? "oui" : "non", InpRenfortsVol ? "oui" : "non", InpIchiFiltreTF,
+               InpIchiFiltre ? "oui" : "non",
+               InpExpoMaxLots > 0.0 ? DoubleToString(InpExpoMaxLots, 2) + " lots" : "non",
+               InpDDUrgencePct > 0.0 ? DoubleToString(InpDDUrgencePct, 1) + " %" : "non",
+               g_arretUrgence ? "  ** ARRET D'URGENCE EN COURS : aucune entree **" : "");
+   return(true);
+  }
+
+//--- volatilite relative, sur bougies FERMEES de la TF du canal, une fois par bougie
+void MajVolatilite()
+  {
+   if(!InpMultAdaptAtr && !InpRenfortsVol) return;
+   datetime b = iTime(_Symbol, Tf(InpCanalTF), 0);
+   if(b == g_volBar) return;
+   int need = InpVolRefBars + 1;
+   MqlRates r[];
+   int m = CopyRates(_Symbol, Tf(InpCanalTF), 1, need, r);   // r[0] = la plus ancienne
+   if(m < need) return;                                      // nouvel essai au tick suivant
+   double sC = 0.0, sR = 0.0;
+   for(int i = 1; i < m; i++)
+     {
+      double tr = MathMax(r[i].high - r[i].low,
+                  MathMax(MathAbs(r[i].high - r[i-1].close), MathAbs(r[i].low - r[i-1].close)));
+      sR += tr;
+      if(i >= m - InpAtrLen) sC += tr;
+     }
+   double court = sC / InpAtrLen, ref = sR / (m - 1);
+   g_volRatio = (ref > 0.0 ? court / ref : 1.0);
+   g_volBar = b;
+  }
+
+//--- 1. multiplicateur effectif : jamais au-dessus de InpLotMult
+double MultEffectif()
+  {
+   if(!InpMultAdaptAtr || InpLotMult <= 1.0 || g_volRatio <= 1.0) return(InpLotMult);
+   double m = 1.0 + (InpLotMult - 1.0) / g_volRatio;
+   return(MathMin(InpLotMult, MathMax(m, MathMax(1.0, InpMultMin))));
+  }
+
+//--- 2. positions max par sens : jamais au-dessus de InpMaxParSens
+int MaxRenforts()
+  {
+   if(!InpRenfortsVol || g_volRatio <= 1.0) return(InpMaxParSens);
+   int m = (int)MathFloor(InpMaxParSens / g_volRatio);
+   int plancher = MathMax(1, MathMin(InpRenfortsMin, InpMaxParSens));
+   return(MathMin(InpMaxParSens, MathMax(plancher, m)));
+  }
+
+//--- lot du cran k (k = 0 pour la 1re position)
+double LotCran(int k)
+  {
+   return(LotNorme((InpLotBase + InpLotIncrement * k) * MathPow(MultEffectif(), (double)k)));
+  }
+
+//--- 3. Ichimoku 9/26/52 calcule A LA MAIN sur bougies fermees de InpIchiFiltreTF
+//    (pas de iIchimoku : son nuage est decale de 26 bougies vers l'avant et la
+//    lecture de ce decalage est une source d'erreur classique). Le nuage SOUS
+//    la bougie 1 est celui calcule 26 bougies plus tot.
+//    Tendance haussiere forte : cloture au-dessus du nuage, Tenkan > Kijun,
+//    nuage haussier (Senkou A > Senkou B). Baissiere forte : le miroir.
+double MiHL(const MqlRates &r[], int debut, int n)
+  {
+   double h = r[debut].high, l = r[debut].low;
+   for(int i = debut + 1; i < debut + n; i++) { h = MathMax(h, r[i].high); l = MathMin(l, r[i].low); }
+   return((h + l) / 2.0);
+  }
+
+void MajIchiFiltre()
+  {
+   if(!InpIchiFiltre) { g_ichiTend = 0; return; }
+   ENUM_TIMEFRAMES tf = Tf(InpIchiFiltreTF);
+   datetime b = iTime(_Symbol, tf, 0);
+   if(b == g_ichiBar) return;
+   MqlRates r[];
+   ArraySetAsSeries(r, true);
+   if(CopyRates(_Symbol, tf, 1, 80, r) < 80) return;          // r[0] = derniere bougie fermee
+   double tenkan = MiHL(r, 0, 9), kijun = MiHL(r, 0, 26);
+   double spanA = (MiHL(r, 26, 9) + MiHL(r, 26, 26)) / 2.0;
+   double spanB = MiHL(r, 26, 52);
+   double c = r[0].close;
+   if(c > MathMax(spanA, spanB) && tenkan > kijun && spanA > spanB)      g_ichiTend = 1;
+   else if(c < MathMin(spanA, spanB) && tenkan < kijun && spanA < spanB) g_ichiTend = -1;
+   else                                                                  g_ichiTend = 0;
+   g_ichiBar = b;
+  }
+
+double VolumeTotal()
+  {
+   double v = 0.0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      v += PositionGetDouble(POSITION_VOLUME);
+     }
+   return(v);
+  }
+
+void NoteBlocage(string m)
+  {
+   if(InpJournal && m != g_dernierBlocage) Print("V2G : " + m);
+   g_dernierBlocage = m;
+  }
+
+//--- 3 et 4 : cette position (cran k, lot) peut-elle s'ouvrir ?
+bool PeutRenforcer(bool achat, int k, double lot)
+  {
+   if(g_arretUrgence) return(false);
+   if(InpIchiFiltre && (k >= 1 || InpIchiFiltre1re))
+     {
+      if(!achat && g_ichiTend > 0)
+        { NoteBlocage(StringFormat("vente cran %d refusee : tendance haussiere forte (Ichimoku M%d)", k + 1, InpIchiFiltreTF)); return(false); }
+      if(achat && g_ichiTend < 0)
+        { NoteBlocage(StringFormat("achat cran %d refuse : tendance baissiere forte (Ichimoku M%d)", k + 1, InpIchiFiltreTF)); return(false); }
+     }
+   if(InpExpoMaxLots > 0.0)
+     {
+      double v = VolumeTotal();
+      if(v + lot > InpExpoMaxLots + 1e-9)
+        { NoteBlocage(StringFormat("%s cran %d refuse : exposition %.2f + %.2f > plafond %.2f lots",
+                                   achat ? "achat" : "vente", k + 1, v, lot, InpExpoMaxLots)); return(false); }
+     }
+   return(true);
+  }
+
+//--- 5. arret d'urgence : drawdown d'equity depuis le sommet. Ferme tout, bloque
+//    toute entree jusqu'a InpDDReprise = true. Le compte entier est mesure :
+//    c'est un frein de secours, pas une regle de trading.
+bool ControleUrgence()
+  {
+   if(InpDDUrgencePct <= 0.0) return(false);
+   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+   bool direct = !MQLInfoInteger(MQL_TESTER) && !MQLInfoInteger(MQL_OPTIMIZATION);
+   if(g_arretUrgence)
+     {
+      if(VolumeTotal() > 0.0) ToutFermer("arret d'urgence (positions restantes)");
+      return(true);
+     }
+   if(eq > g_eqPic)
+     {
+      g_eqPic = eq;
+      if(direct) GlobalVariableSet(GVcsg("pic"), g_eqPic);
+     }
+   double dd = (g_eqPic > 0.0 ? 100.0 * (g_eqPic - eq) / g_eqPic : 0.0);
+   if(dd < InpDDUrgencePct) return(false);
+   g_arretUrgence = true;
+   if(direct) GlobalVariableSet(GVcsg("arret"), 1.0);
+   PrintFormat("V2G : ARRET D'URGENCE  drawdown %.2f %% (sommet %.2f, equite %.2f) : tout est ferme, "
+               "plus aucune entree jusqu'a InpDDReprise = true", dd, g_eqPic, eq);
+   PaquetDebut();
+   ToutFermer("arret d'urgence");
+   PaquetFin("URGENCE", true);
+   return(true);
+  }
+
+void OnTick()
+  {
+   if(ControleUrgence()) return;      // 5. avant tout le reste, meme sans canal
+   if(!MajCanal()) return;
+   MajVolatilite();
+   MajIchiFiltre();
+
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   if(ask <= 0.0 || bid <= 0.0) return;
+   double tol = InpTolAtr * g_atr;
+
+   int nA, nV; double volA, volV, moyA, moyV, netA, netV;
+   Cote(true,  nA, volA, moyA, netA);
+   Cote(false, nV, volV, moyV, netV);
+
+   //--- LE GEL : photographie du canal au premier tick ou le cycle existe.
+   if(nA + nV == 0) gf_actif = false;
+   else if(!gf_actif)
+     { gf_actif = true; gf_haut = g_haut; gf_bas = g_bas; gf_med = g_med; }
+   bool fige = (InpCanalFige && gf_actif);
+   g_xh = fige ? gf_haut : g_haut;
+   g_xb = fige ? gf_bas  : g_bas;
+   g_xm = fige ? gf_med  : g_med;
+
+   // --- suivi de l'episode : du premier ouvert au retour a plat
+   int ntot = nA + nV;
+   double netTot = netA + netV;
+   if(ntot > 0)
+     {
+      if(!g_epActif)
+        {
+         g_epActif = true; g_epMaxA = 0; g_epMaxV = 0; g_epPire = 0.0;
+         g_epEqDeb = AccountInfoDouble(ACCOUNT_EQUITY);
+        }
+      if(nA > g_epMaxA) g_epMaxA = nA;
+      if(nV > g_epMaxV) g_epMaxV = nV;
+      if(netTot < g_epPire) g_epPire = netTot;
+     }
+   else if(g_epActif)
+     {
+      g_epActif = false; g_epNum++;
+      if(InpJournal)
+         PrintFormat("EPISODE %d  maxA=%d  maxV=%d  plafond=%s  pireNet=%.2f  pirePctEq=%.3f",
+                     g_epNum, g_epMaxA, g_epMaxV,
+                     ((g_epMaxA >= MaxRenforts() || g_epMaxV >= MaxRenforts()) ? "OUI" : "non"),
+                     g_epPire, (g_epEqDeb > 0 ? 100.0 * g_epPire / g_epEqDeb : 0.0));
+     }
+
+   // 0 ter. LE SL DUR DE SATURATION. On le pose au tick ou le cote atteint
+   //        son plafond de renforts, et une seule fois par cycle.
+   if(InpSLsatFibo > 0 && !InpSortieSimple)
+     {
+      if(nA == 0) g_slSatPose[0] = false;
+      if(nV == 0) g_slSatPose[1] = false;
+      if(nA >= MaxRenforts()) PoserSLsaturation(true,  ask, bid);
+      if(nV >= MaxRenforts()) PoserSLsaturation(false, ask, bid);
+     }
+
+   // 0 bis A. SL + TRAILING EN DOLLARS, par position (18 aout, independant du
+   //          reste : peut cohabiter avec le SL fibo si les deux sont actifs,
+   //          mais dans les tests on desactive l'un ou l'autre pour comparer).
+   if((InpSLdollar > 0.0 || InpTrailDollar > 0.0) && !InpSortieSimple && (nA + nV) > 0)
+      GererDollarGrille(ask, bid);
+
+   // 0 bis. LE STOP SUIVEUR, applique avant tout le reste : il borne chaque
+   //        position par un stop qui se resserre de fibo en fibo.
+   if(InpSLsuiveur && !InpSortieSimple && (nA + nV) > 0)
+     {
+      // AJOUT 1 : on n'arme qu'au premier des deux evenements — grille pleine,
+      // ou cycle deja dans le vert. Sinon on borne pendant la construction.
+      bool armeA = (!InpSLarmeProfit) || (nA >= MaxRenforts()) || (netA > 0.0);
+      bool armeV = (!InpSLarmeProfit) || (nV >= MaxRenforts()) || (netV > 0.0);
+      if(armeA || armeV) AppliquerSLsuiveur(ask, bid);
+     }
+
+   // 0 ter bis. LE TRAILING A DISTANCE FIXE
+   if(InpTrailPoints > 0.0 && !InpSortieSimple && (nA + nV) > 0) TrailingFixe(ask, bid);
+
+   // 0 quater. LA CIBLE PROPORTIONNELLE : des que le net vaut 1 $ par tranche
+   //           de 0,01 lot engagee, on solde le panier entier.
+   if(InpCibleParUnite > 0.0 && !InpSortieSimple && (nA + nV) > 0)
+     {
+      double volTot = volA + volV;
+      double cible  = (volTot / 0.01) * InpCibleParUnite;
+      if((netA + netV) >= cible)
+        {
+         PaquetDebut();
+         ToutFermer("cible proportionnelle atteinte");
+         PaquetFin("CIBLE", true);
+         return;
+        }
+     }
+
+   // 1. LE COUPE-CIRCUIT. Deux modes :
+   //    - classique : des que le net tombe sous le seuil ;
+   //    - conditionnel : seulement si la grille est PLEINE, ce qui laisse
+   //      passer tous les cycles normaux et ne coupe que les accidents.
+   //    Dans les deux cas, on observe ensuite un cooldown.
+   if(InpStopPanierUSD > 0.0 && (nA + nV) > 0)
+     {
+      double netTotal = netA + netV;
+      bool pleine = (nA >= MaxRenforts() || nV >= MaxRenforts());
+      if(netTotal <= -InpStopPanierUSD && (!InpDeclSLmaxRenfort || pleine))
+        {
+         PaquetDebut();
+         ToutFermer(pleine ? "coupe-circuit grille pleine" : "plancher de perte");
+         PaquetFin("STOP", true);
+         // on note ce declenchement, puis on ne compte que ceux qui tombent
+         // dans la fenetre glissante -- les plus vieux sont oublies.
+         int nsl = ArraySize(g_slDates);
+         ArrayResize(g_slDates, nsl + 1);
+         g_slDates[nsl] = TimeCurrent();
+         int recents = 0;
+         datetime limite = TimeCurrent() - (datetime)(InpFenetreSLh * 3600.0);
+         for(int z = ArraySize(g_slDates) - 1; z >= 0; z--)
+            if(g_slDates[z] >= limite) recents++;
+         if(InpCooldownH > 0.0 && recents >= MathMax(InpSLavantPause, 1))
+           {
+            g_repriseApres = TimeCurrent() + (datetime)(InpCooldownH * 3600.0);
+            if(InpJournal)
+               PrintFormat("COUPE-CIRCUIT  net=%.2f  maxA=%d maxV=%d  (%d en %.1f h)  pause jusqu'a %s",
+                           netTotal, nA, nV, recents, InpFenetreSLh, TimeToString(g_repriseApres));
+           }
+         return;
+        }
+     }
+
+   // 2. SORTIES — trois mecaniques, selon InpModeSortie
+   // 1 bis. LE VERROU PAR PALIERS, EN DOLLARS BRUTS (4 decembre 2026).
+   //   Le profit du panier monte ; on retient un plancher qui ne redescend
+   //   JAMAIS. A InpVerrouDeclUSD de sommet on garde InpVerrouPlancherUSD,
+   //   puis chaque dollar suivant en verrouille InpVerrouPente. Avec
+   //   300 / 100 / 0,75 : sommet 300 -> plancher 100, sommet 400 -> 175,
+   //   sommet 500 -> 250. La respiration (sommet - plancher) passe donc de
+   //   200 a 225 a 250 $ : elle s elargit, comme demande.
+   if(nA + nV == 0) g_picNet = 0.0;
+   else if(InpSortieSimple && InpVerrouDeclUSD > 0.0)
+     {
+      if(netTot > g_picNet) g_picNet = netTot;
+      if(g_picNet >= InpVerrouDeclUSD)
+        {
+         double verrou = InpVerrouPlancherUSD
+                       + InpVerrouPente * (g_picNet - InpVerrouDeclUSD);
+         if(netTot <= verrou)
+           {
+            PaquetDebut();
+            ToutFermer(StringFormat("verrou %.2f $ (sommet %.2f $)", verrou, g_picNet));
+            PaquetFin("VERROU", true);
+            g_picNet = 0.0;
+            return;
+           }
+        }
+     }
+
+   // 2 bis. LA SORTIE SIMPLE (4 decembre 2026) : UNE SEULE REGLE.
+   //   100 % du cote est ferme quand le prix atteint la bordure OPPOSEE du
+   //   canal, celle par laquelle on n est PAS entre. Rien d autre ne ferme :
+   //   ni mediane, ni partiel, ni Ichimoku, ni "des que c est vert". Seuls
+   //   subsistent le plancher de perte (InpStopPanierUSD) et le verrou.
+   if(InpSortieSimple)
+     {
+      for(int s = 0; s < 2; s++)
+        {
+         bool ach2 = (s == 0);
+         if((ach2 ? nA : nV) <= 0) continue;
+         bool opp2 = ach2 ? (bid >= g_xh - tol) : (ask <= g_xb + tol);
+         if(!opp2) continue;
+         PaquetDebut();
+         FermerFraction(ach2, 100.0);
+         PaquetFin("BORDURE_OPPOSEE", ach2);
+         g_partielPris[s] = false;
+         g_ichiEtage1[s]  = false;
+        }
+     }
+
+   // L ANCIENNE MECANIQUE, INTACTE : elle n est simplement pas parcourue
+   // quand InpSortieSimple est vrai. Rien n a ete supprime.
+   if(!InpSortieSimple)
+   for(int s = 0; s < 2; s++)
+     {
+      bool achat = (s == 0);
+      int    nc   = achat ? nA : nV;
+      double netc = achat ? netA : netV;
+      if(nc <= 0) continue;
+      if(InpRatchetMed) Ratchet(achat, ask, bid);
+
+      //--- (18 aout) FERMETURE TOTALE DU PANIER des qu'il repasse positif.
+      // "toutes les positions au vert" implique le net du cote positif : la
+      // seule condition qui compte est donc netc>0 (elle couvre les deux cas
+      // demandes -- tout vert, ou simplement le total qui repasse positif).
+      // (19 aout) fermeture quand TOUTES les positions du cote sont vertes
+      // EN MEME TEMPS. Plus strict que le net positif : avec la martingale, les
+      // gros crans recents peuvent etre largement verts pendant que le 1er cran
+      // est encore rouge. DeclProfit(InpDeclProfit=1) renvoie faux des qu'une
+      // seule est rouge. Immediat, SANS les bougies de confirmation de
+      // InpCloseVert -- cette confirmation rendait la sortie catastrophique
+      // (-5 196 a 1 bougie sur l'ecran du 7-14 aout).
+      if(InpFermTousVerts && DeclProfit(achat))
+        {
+         PaquetDebut();
+         FermerFraction(achat, 100.0);
+         PaquetFin("TOUS_VERTS", achat);
+         g_partielPris[s] = false;
+         g_ichiEtage1[s] = false;
+         if(InpPauseVertMin > 0)
+            g_repriseApres = TimeCurrent() + (datetime)(InpPauseVertMin * 60);
+         continue;
+        }
+
+      if(InpFermSiPositif && netc > 0.0)
+        {
+         PaquetDebut();
+         FermerFraction(achat, 100.0);
+         PaquetFin("PANIER_POSITIF", achat);
+         g_partielPris[s] = false;
+         g_ichiEtage1[s] = false;
+         continue;
+        }
+
+      //--- GROUPE B : sortie sur retour Tenkan / Kijun
+      if(InpIchiSortie == 3)
+        {
+         // etage 1 : InpIchiPart % sur la TENKAN (buffer 0)
+         if(!g_ichiEtage1[s] && RetourLigne(achat, 0, ask, bid) && (!InpIchiSiProfit || netc > 0.0))
+           {
+            PaquetDebut();
+            FermerFraction(achat, InpIchiPart);
+            PaquetFin("TENKAN_1", achat);
+            g_ichiEtage1[s] = true;
+            continue;
+           }
+         // etage 2 : le reliquat sur la KIJUN (buffer 1)
+         if(g_ichiEtage1[s] && RetourLigne(achat, 1, ask, bid) && (!InpIchiSiProfit || netc > 0.0))
+           {
+            PaquetDebut();
+            FermerFraction(achat, 100.0);
+            PaquetFin("KIJUN_2", achat);
+            g_ichiEtage1[s] = false; g_partielPris[s] = false;
+            continue;
+           }
+        }
+      else if(InpIchiSortie > 0 && RetourIchi(achat, ask, bid) && (!InpIchiSiProfit || netc > 0.0))
+        {
+         PaquetDebut();
+         FermerFraction(achat, 100.0);
+         PaquetFin(InpIchiSortie == 1 ? "TENKAN" : "KIJUN", achat);
+         g_partielPris[s] = false;
+         continue;
+        }
+
+      // "le prix est revenu a la mediane", et "il a atteint la ligne opposee"
+      bool mediane = achat ? (bid >= g_xm) : (ask <= g_xm);
+      bool oppose  = achat ? (bid >= g_xh - tol) : (ask <= g_xb + tol);
+
+      //--- MODE A : rien ne se ferme tant que le panier n'est pas dans le vert.
+      //    On ne solde pas un cote a perte parce que la mediane est montee le
+      //    chercher : on attend qu'il vaille la cible, puis on prend TOUT.
+      if(InpModeSortie == 1)
+        {
+         if(!mediane) continue;
+         double juge = (InpNetGlobal ? (netA + netV) : netc);
+         if(juge <= InpCibleNetPanierUSD) continue;
+         PaquetDebut();
+         if(InpNetGlobal) { FermerCote(true); FermerCote(false); }
+         else               FermerCote(achat);
+         PaquetFin("PANIER", achat);
+         g_partielPris[s] = false;
+         if(InpNetGlobal) break;      // les deux cotes sont soldes
+         continue;
+        }
+
+      //--- MODE B : la grosse et les petites a 100 %, les moyennes a 80 %,
+      //    puis le stop du reste sur la premiere ligne de fibo du canal.
+      if(InpModeSortie == 2)
+        {
+         if(!g_partielPris[s] && mediane)
+           {
+            PaquetDebut();
+            FermerModeB(achat);
+            PaquetFin("MEDIANE_B", achat);
+            g_partielPris[s] = true;
+            double niv;
+            if(PremierFibo(achat, achat ? bid : ask, niv)) StopSur(achat, niv);
+            else if(InpBEapresPartiel)                     BreakEven(achat);
+           }
+         else if(g_partielPris[s] && oppose)
+           {
+            PaquetDebut();
+            FermerFraction(achat, 100.0);
+            PaquetFin("RUNNER", achat);
+           }
+         continue;
+        }
+
+      //--- GROUPE D : ne solder le 80 % QUE si le cote est dans le vert.
+      //    Sinon on garde : le canal glissant finit souvent par revenir
+      //    favorable. La perte reste bornee par le SL dur d'ouverture.
+      if(InpMedSiProfit && mediane && netc <= 0.0) continue;
+
+      //--- MODE C : la mecanique actuelle, inchangee (reference)
+      if(!g_partielPris[s] && mediane)
+        {
+         PaquetDebut();
+         FermerFraction(achat, InpPartMediane);
+         PaquetFin("MEDIANE", achat);
+         g_partielPris[s] = true;
+         g_medPartiel[s] = g_xm;          // la mediane du moment, figee pour le ratchet
+         if(InpBEapresPartiel) BreakEven(achat);
+        }
+      else if(g_partielPris[s] && oppose)
+        {
+         PaquetDebut();
+         FermerFraction(achat, 100.0);
+         PaquetFin("RUNNER", achat);
+        }
+     }
+
+   // 3. ENTREES — rien tant que le cooldown court
+   if(g_repriseApres > 0 && TimeCurrent() < g_repriseApres) return;
+   // quota d'ajouts par bougie de la TF du canal
+   datetime bt = iTime(_Symbol, Tf(InpCanalTF), 0);
+   if(bt != g_bougie) { g_bougie = bt; g_entrees = 0; }
+   if(g_entrees >= (InpEntreesParBougie > 0 ? InpEntreesParBougie : 1)) return;
+
+   //--- SORTIE F3 et ENTREE E3 : tout se joue sur CLOTURE de bougie M1.
+   if((InpCloseVert && !InpSortieSimple) || InpModeRenfort == 2)
+     {
+      datetime btv = iTime(_Symbol, PERIOD_M1, 0);
+      if(btv != g_bougieM1)
+        {
+         g_bougieM1 = btv;
+         for(int s = 0; s < 2; s++)
+           {
+            bool ach = (s == 0);
+            int nc = ach ? nA : nV;
+            if(nc <= 0) { g_vertPyr[s] = 0; g_vertClose[s] = 0; continue; }
+            bool vert = DeclProfit(ach);
+            g_vertPyr[s]   = vert ? g_vertPyr[s] + 1   : 0;
+            g_vertClose[s] = vert ? g_vertClose[s] + 1 : 0;
+            // F3 : le panier est confirme vert -> on solde TOUT
+            if(InpCloseVert && !InpSortieSimple && g_vertClose[s] >= MathMax(InpCloseVertBougies, 1))
+              {
+               PaquetDebut();
+               ToutFermer("panier vert confirme");
+               PaquetFin("VERT", ach);
+               g_vertPyr[0] = g_vertPyr[1] = 0;
+               g_vertClose[0] = g_vertClose[1] = 0;
+               return;
+              }
+            // E3 : on presse le gagnant — tous les crans restants d'un coup
+            if(InpModeRenfort == 2 && nc < MaxRenforts() && !PenteBloque(ach)
+               && g_vertPyr[s] >= MathMax(InpBougiesConfirm, 1))
+              {
+               for(int k = nc; k < MaxRenforts(); k++)
+                 {
+                  double lp = LotCran(k);
+                  if(!PeutRenforcer(ach, k, lp)) break;
+                  double sp2 = (InpSLposeInit > 0 ? NiveauSLpose(ach, ask, bid) : 0.0);
+                  bool okp = ach ? trade.Buy(lp, _Symbol, 0.0, sp2, 0.0, "CSG A" + IntegerToString(k + 1))
+                                 : trade.Sell(lp, _Symbol, 0.0, sp2, 0.0, "CSG V" + IntegerToString(k + 1));
+                  if(!okp) break;
+                  g_dernierAjout[s] = ach ? ask : bid;
+                 }
+               g_vertPyr[s] = 0;
+              }
+           }
+        }
+     }
+
+   //--- MODE 1 : les renforts se posent sur CLOTURE de bougie M1 au-dela du
+   //    dernier engagement. Un seul par bougie, par construction.
+   if(InpModeRenfort == 1)
+     {
+      datetime bt1 = iTime(_Symbol, PERIOD_M1, 0);
+      if(bt1 != g_bougieM1)
+        {
+         g_bougieM1 = bt1;
+         double cl[];
+         if(CopyClose(_Symbol, PERIOD_M1, 1, 1, cl) == 1)
+           {
+            if(nV > 0 && nV < MaxRenforts() && !PenteBloque(false) && g_dernierAjout[1] > 0.0
+               && cl[0] > g_dernierAjout[1])
+              {
+               double lv = LotCran(nV);
+               double sv = (InpSLposeInit > 0 ? NiveauSLpose(false, ask, bid) : 0.0);
+               if(PeutRenforcer(false, nV, lv) && trade.Sell(lv, _Symbol, 0.0, sv, 0.0, "CSG V" + IntegerToString(nV + 1)))
+                 { g_dernierAjout[1] = bid; g_partielPris[1] = false; }
+              }
+            if(nA > 0 && nA < MaxRenforts() && !PenteBloque(true) && g_dernierAjout[0] > 0.0
+               && cl[0] < g_dernierAjout[0])
+              {
+               double la = LotCran(nA);
+               double sa = (InpSLposeInit > 0 ? NiveauSLpose(true, ask, bid) : 0.0);
+               if(PeutRenforcer(true, nA, la) && trade.Buy(la, _Symbol, 0.0, sa, 0.0, "CSG A" + IntegerToString(nA + 1)))
+                 { g_dernierAjout[0] = ask; g_partielPris[0] = false; }
+              }
+           }
+        }
+     }
+
+   bool toucheHaut = (bid >= g_haut - tol);
+   bool toucheBas  = (ask <= g_bas  + tol);
+
+   // vente sur la ligne haute (en mode 1, la touche n'ouvre que le PREMIER cran)
+   if(toucheHaut && !PenteBloque(false) && (InpModeRenfort == 0 ? nV < MaxRenforts() : nV == 0))
+     {
+      if(g_dernierAjout[1] == 0.0 || (bid - g_dernierAjout[1]) >= InpEcartMinAtr * g_atr)
+        {
+         double lot = LotCran(nV);
+         double sl0 = (InpSLposeInit > 0 ? NiveauSLpose(false, ask, bid) : 0.0);
+         if(PeutRenforcer(false, nV, lot) && trade.Sell(lot, _Symbol, 0.0, sl0, 0.0, "CSG V" + IntegerToString(nV + 1)))
+           { g_dernierAjout[1] = bid; g_partielPris[1] = false; g_entrees++; }
+        }
+     }
+   // achat sur la ligne basse (idem)
+   if(toucheBas && !PenteBloque(true) && (InpModeRenfort == 0 ? nA < MaxRenforts() : nA == 0))
+     {
+      if(g_dernierAjout[0] == 0.0 || (g_dernierAjout[0] - ask) >= InpEcartMinAtr * g_atr)
+        {
+         double lot = LotCran(nA);
+         double sl0 = (InpSLposeInit > 0 ? NiveauSLpose(true, ask, bid) : 0.0);
+         if(PeutRenforcer(true, nA, lot) && trade.Buy(lot, _Symbol, 0.0, sl0, 0.0, "CSG A" + IntegerToString(nA + 1)))
+           { g_dernierAjout[0] = ask; g_partielPris[0] = false; g_entrees++; }
+        }
+     }
+  }
+//+------------------------------------------------------------------+
