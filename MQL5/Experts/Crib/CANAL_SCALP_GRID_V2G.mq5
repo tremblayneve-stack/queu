@@ -1427,9 +1427,13 @@ void OnTick()
    //    ce cote. La V2G etait derivee d avant ce correctif, donc toute
    //    cellule e1med etait penalisee face a e2bord.
    if(nA == 0 && g_dernierAjout[0] != 0.0)
-     { g_dernierAjout[0] = 0.0; g_partielPris[0] = false; g_medPartiel[0] = 0.0; }
+     { g_dernierAjout[0] = 0.0; g_partielPris[0] = false; g_medPartiel[0] = 0.0;
+       g_vertPyr[0] = 0; g_vertClose[0] = 0;
+       if(InpJournal) Print("cote ACHAT vide : memoire d ecartement remise a zero"); }
    if(nV == 0 && g_dernierAjout[1] != 0.0)
-     { g_dernierAjout[1] = 0.0; g_partielPris[1] = false; g_medPartiel[1] = 0.0; }
+     { g_dernierAjout[1] = 0.0; g_partielPris[1] = false; g_medPartiel[1] = 0.0;
+       g_vertPyr[1] = 0; g_vertClose[1] = 0;
+       if(InpJournal) Print("cote VENTE vide : memoire d ecartement remise a zero"); }
    if(nA > 0 && g_paqDebut[0] == 0) g_paqDebut[0] = TimeCurrent();
    if(nV > 0 && g_paqDebut[1] == 0) g_paqDebut[1] = TimeCurrent();
    if(nA == 0) g_paqDebut[0] = 0;

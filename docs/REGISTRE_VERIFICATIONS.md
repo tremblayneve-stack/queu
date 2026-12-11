@@ -4700,3 +4700,77 @@ le panier suivant mais sur le TEMPS : perdre 500 $ deux fois en une heure
 vaut mieux que bloquer le capital cinq heures pour perdre 3000 $. La trace
 imprime maintenant min= pour chaque panier, donc ce compromis devient
 mesurable au lieu d etre discute.
+
+---
+
+## 52 bis. L audit qui manquait, fait le 11 decembre a la demande du proprietaire
+
+Il a fait remarquer, a juste titre, que plusieurs defauts avaient ete trouves
+grace a SES remarques alors qu il avait demande un examen en profondeur. Mon
+audit du matin verifiait que les bons reglages etaient appliques et que les
+rapports etaient reels. Il ne verifiait ni que la V2G SE COMPORTE comme la
+V2, ni que les reglages veulent dire la meme chose a des tailles differentes.
+Les trois defauts sont passes exactement par ces deux trous.
+
+### Audit 1 : comparaison fonction par fonction, V2 contre V2G
+
+| resultat                                  | compte |
+|-------------------------------------------|--------|
+| fonctions de la V2 absentes de la V2G     | **0**  |
+| fonctions propres a la V2G (garde-fous)   | 15     |
+| fonctions communes au corps different     | 4      |
+
+Les 4 differentes sont OnInit, OnTick, OnDeinit et PaquetFin. Diff ligne par
+ligne : la V2G remplace InpMaxParSens par MaxRenforts(), la formule des lots
+par LotCran() et ajoute les gardes PeutRenforcer(). Tout cela est voulu.
+
+**Un seul vrai defaut trouve** : mon port de la section 48, pose le matin
+meme, etait INCOMPLET. La V2 remet aussi g_vertPyr et g_vertClose a zero, et
+journalise la remise a neuf. Complete, verifie : 4 lignes sur 4 presentes.
+
+Effet sur les batteries en cours : **aucun**. Ces deux compteurs ne sont lus
+que dans le bloc garde par (InpCloseVert && !InpSortieSimple) ||
+InpModeRenfort == 2, et toutes les cellules en cours ont InpSortieSimple=true
+et InpModeRenfort=0. Les batteries n ont donc PAS ete relancees une
+quatrieme fois.
+
+**Et une suspicion de ma part qui etait FAUSSE** : j avais cru que la V2G ne
+publiait pas sa banniere de sortie, donc qu elle ne pouvait pas me
+contredire. Elle la publie, dans InitGardeFous(), avec les six reglages. Mon
+diff ligne par ligne l avait signalee parce que son texte differe.
+
+### Audit 2 : invariance d echelle des 76 reglages
+
+Un reglage dont la valeur a un sens ABSOLU -- dollars, lots, points -- cesse
+de vouloir dire la meme chose des que la taille ou le prix change. C est le
+defaut que le proprietaire a trouve sur le coupe-circuit. Generalise :
+
+| classe                               | compte | verdict |
+|--------------------------------------|--------|---------|
+| en dollars, en lots ou en points     |  9     | fragiles |
+| en pourcentage, en ATR ou en ratio   | 21     | robustes |
+| compteurs, booleens, durees          | 46     | sans objet |
+
+Des 9 fragiles, **6 sont inactifs par defaut ou mal classes** par mon filtre :
+InpCibleNetPanierUSD, InpSLdollar et InpTrailDollar sont a 0 ; InpVerrouPente
+est une fraction et InpMedSiProfit un booleen ; InpExpoMaxLots est a 0 par
+defaut et deja mis a l echelle dans la batterie des garde-fous.
+
+**Les 3 restants sont exactement ceux que le correctif de la section 49
+met a l echelle** : InpStopPanierUSD, InpVerrouDeclUSD, InpVerrouPlancherUSD.
+
+Donc la couverture est complete pour la configuration actuelle. Mais le piege
+revient intact si InpSLdollar, InpTrailDollar ou InpCibleNetPanierUSD sont un
+jour actives : ils devront etre mis a l echelle au meme moment.
+
+### La lecon de methode
+
+Un audit qui verifie que la mesure a bien tourne ne verifie pas qu elle
+MESURE CE QU ON CROIT. Il faut, en plus :
+1. comparer le binaire mesure a sa reference, fonction par fonction ;
+2. classer chaque reglage par invariance d echelle ;
+3. chercher les metriques circulaires, liees par definition au parametre
+   balaye -- comme le drawdown de l arret d urgence (section 48 bis) ;
+4. verifier quelles fenetres ont deja servi a choisir.
+
+Les trois premiers points n existaient pas dans l audit du matin.
