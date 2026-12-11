@@ -4388,3 +4388,84 @@ moche et le stop de panier, la journee finit negative des qu un panier plein
 va au bout.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 53. Les plafonds quotidiens : quatrieme inversion, et le pre-enregistrement est epuise
+
+Passes 7 et 8 (passe 5 du pre-enregistrement du 2026-12-10, la derniere des
+cinq annoncees) : `InpMaxTradesDay` 4/8/16 x `InpMaxConsecLoss` 3/4/6, sur
+les deux fenetres aveugles.
+
+```
+tradesJ pertesC   AVEUGLE 1 (trades, net, R/tr)  AVEUGLE 2 (trades, net, R/tr)
+4       3            87  -594  -0,0111              104  -778  -0,0121
+4       4            92  -599  -0,0106              105  -701  -0,0108
+4       6            92  -599  -0,0106              105  -701  -0,0108
+8       3           182  -532  -0,0047               88  -767  -0,0141
+8       4           157  -371  -0,0038               91  -725  -0,0129
+8       6           158  -396  -0,0041               92  -725  -0,0128
+16      3           190  -520  -0,0044              112  -726  -0,0105
+16      4           165  -385  -0,0038              112  -738  -0,0107
+16      6           161  -370  -0,0037              114  -741  -0,0105
+```
+
+Medianes par plafond de trades :
+
+```
+              AVEUGLE 1     AVEUGLE 2
+4  / jour       -599,33       -701,14
+8  / jour       -395,82       -725,00
+16 / jour       -385,45       -738,25
+```
+
+**Quatrieme inversion de la journee.** Sur l aveugle 1, relever le plafond
+ameliore nettement (-599 -> -396 -> -385), avec un palier a 8. Sur
+l aveugle 2, relever le plafond DEGRADE, de facon monotone elle aussi
+(-701 -> -725 -> -738).
+
+**Regle 2 : zero cellule sur neuf.**
+
+Correction a porter : le 2026-12-10 vers 19h50 j ai annonce a l utilisateur
+que son choix de 8 trades/jour etait « pile au palier » et qu il avait
+« pris tout le benefice disponible ». **C est refute.** Le palier n existe
+que sur une fenetre. Sur l autre, 8 est deja pire que 4. Le choix de 8 reste
+raisonnable -- il n est pas mesurablement mauvais -- mais pas pour la raison
+que j avais donnee.
+
+### 53.1 Bilan de la fouille : 86 cellules, zero positive
+
+| passe | axe | cellules | positives (regle 2) |
+|---|---|---|---|
+| 1b + 2 | C1 dur x confluences x liquidite | 24 | 0 |
+| 3 | TP1 x TP2 x suivi | 12 | 0 |
+| 4 | grille elargie des TP | 9 | 0 |
+| 5 + 6 | verrou de sens unique x TP1 | 12 | 0 |
+| 7 + 8 | plafonds quotidiens | 18 | 0 |
+| (section 46, anterieure) | entrees | 20 | 0 |
+| **total** | | **95** | **0** |
+
+Quatre axes independants, deux fenetres aveugles, quatre inversions de
+signe. Chaque axe a produit au moins un effet « net » sur une fenetre :
+C1 dur perdant 6 paires sur 6, le TP1 monotone sur trois valeurs, le verrou
+coupant 107 a 201 trades, le plafond avec son palier a 8. Les quatre se sont
+inverses.
+
+**C est la signature statistique d une esperance nulle.** Quand il n y a
+rien a trouver, un decoupage en 9 ou 12 cellules produit toujours des motifs
+ordonnes -- et ils ne se reproduisent pas. Le pre-enregistrement de ce matin
+annoncait d avance ~6 faux positifs par fenetre sur 12 cellules et ~3 sur
+les deux : nous en avons eu 0, ce qui est meme en dessous du hasard.
+
+### 53.2 Le plan annonce d avance est termine
+
+Les cinq passes du pre-enregistrement du 2026-12-10 ont toutes tourne, et
+toutes sur les deux fenetres aveugles. Rien n a survecu.
+
+Conformement a la section 51.1 : continuer a faire varier les reglages de
+cet EA n est plus de la recherche. Ce qui reste a essayer differe en nature
+-- autre instrument, autre unite de temps, ou abandon du signal
+« FVG + liquidite » sur NAS100 M5. Aucune de ces trois voies n est
+pre-enregistree ; elles demandent une decision, pas une batterie de plus.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
