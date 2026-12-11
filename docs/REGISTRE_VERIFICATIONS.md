@@ -5653,3 +5653,52 @@ reconstruction de la courbe de solde a echoue deux fois. Le sommet reste un
 **plancher deduit**, pas un passage ou l on aurait pu sortir sans risque. Elle ne dit
 rien du compte a 500 $, ni du direct. Et douze quinzaines restent douze observations :
 un ecart de moins de 10 % sur le sommet median ne sera pas traite comme un signal.
+
+---
+
+## 64. L ecart est DEJA absorbe cote par cote, et je m etais trompe ce matin
+
+Le proprietaire demande que la ligne centrale absorbe les 17 $ d ecart des deux cotes,
+chacun selon son cote. J ai lu les quatre tests de touche du robot. **C est deja le
+cas, et sur les quatre, pas seulement sur la mediane.**
+
+    ENTREES
+    1946   toucheHaut = (bid >= g_haut - tol)              -> une VENTE, ouverte au BID
+    1947   toucheBas  = (ask - EcartPrix() <= g_bas + tol)  -> un ACHAT, ouvert a l ASK
+
+    SORTIES A LA MEDIANE
+    1797   achat ? (bid >= g_xm)                           -> l achat se solde au BID
+           vente ? (ask - EcartPrix() <= g_xm)             -> la vente se solde a l ASK
+    1698   idem pour la sortie du second paquet
+
+`EcartPrix()` vaut **0** quand `InpTolEcart` est faux, et il est faux sur le 399. Donc
+chaque test interroge exactement le prix que ce cote-la obtient reellement. L achat
+doit voir le BID atteindre la ligne, la vente doit voir l ASK l atteindre.
+Economiquement, l ecart est deja paye par celui qui le paie.
+
+### Ce que j avais dit ce matin, et qui etait faux
+
+J avais ecrit, apres le diagnostic de 13h43 : « Les ventes partent tot, les achats
+partent tard. C est ce que tu as vu deux fois aujourd hui, et ce n etait pas une
+impression. » **La conclusion economique etait fausse.** Ce qui est vrai, et
+uniquement cela :
+
+> Le graphique dessine le **BID**. Une vente declenchee sur `bid >= haut` part donc
+> pile sur la ligne dessinee, tandis qu un achat declenche sur `ask <= bas` part
+> quand le bid visible est 17 $ **sous** la ligne. Les deux sont corrects pour le
+> portefeuille ; un seul des deux coincide avec ce que l oeil voit.
+
+C est une asymetrie **d affichage**, pas de traitement. Le proprietaire voyait bien
+quelque chose de reel, mais pas ce que j en avais conclu.
+
+### Ce que `InpTolEcart=true` fait vraiment
+
+Il ramene les tests des deux cotes sur le BID. Pour l achat, rien ne change. Pour la
+vente, `ask - 17 <= g_xm` revient a `bid <= g_xm` : **la vente se solderait un ecart
+entier plus tot**, donc 17 $ plus cher a chaque sortie. C est l inverse d une
+absorption. Je ne le recommande pas -- mais je le **mesure** plutot que de le
+soutenir sur parole : la cellule `D_ecart` est ajoutee a la batterie de la section 63,
+qui passe de 5 a 6 cellules et de 60 a 72 passes.
+
+Si `D_ecart` battait le temoin sur les deux trimestres, c est ma lecture du code qui
+serait a revoir, pas le resultat.
