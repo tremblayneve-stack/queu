@@ -53,7 +53,7 @@ class TestV2G(unittest.TestCase):
         nouveaux = set(b) - set(entrees(self.v2))
         self.assertEqual(nouveaux, set(cg.GARDE))
         for k, v in cg.GARDE.items():
-            self.assertEqual(b[k], v, k)
+            self.assertEqual(b[k].strip('"'), v, k)
         for k in ('InpMultAdaptAtr', 'InpRenfortsVol', 'InpIchiFiltre', 'InpDDReprise', 'InpVerrouBascule', 'InpMultDD'):
             self.assertEqual(b[k], 'false')
         self.assertEqual(float(b['InpExpoMaxLots']), 0.0)
@@ -84,6 +84,11 @@ class TestV2G(unittest.TestCase):
         # aucune reference restante a InpMaxParSens dans OnTick : tout passe par MaxRenforts()
         self.assertNotIn('InpMaxParSens', self.g[self.g.index('void OnTick()'):])
         self.assertEqual(self.v2.count('InpMaxParSens') - 1, self.g.count('MaxRenforts()') - 1)
+
+    def test_lots_fixes(self):
+        lc = corps(self.g, 'double LotCran(int k)')
+        self.assertIn('if(nf > 0) return(LotNorme(g_lotsFixes[MathMin(k, nf - 1)]));', lc)
+        self.assertIn('StringSplit(lf', corps(self.g, 'bool InitGardeFous()'))
 
     def test_verrou_de_bascule(self):
         mv = corps(self.g, 'void MajVerrou()')
@@ -152,6 +157,13 @@ class TestV2G(unittest.TestCase):
             self.assertEqual(b['InpExpoMaxLots'], '0.0')
             # les autres reglages de l utilisateur ne bougent pas
             self.assertEqual(b['InpEcartMinAtr'], sans['InpEcartMinAtr'])
+            # version D : lots fixes par cran, le reste = l original
+            d = dict(cg.lire_set(os.path.join(t, 'g_10_D_lots_fixes.set')))
+            self.assertEqual(d['InpLotsFixes'], '0.01,0.05,0.1,0.3,0.6,1')
+            self.assertEqual(d['InpMaxParSens'], '6')
+            self.assertEqual(d['InpLotMult'], '3.0')
+            self.assertEqual(d['InpMultAdaptAtr'], 'false')
+            self.assertEqual(sans['InpLotsFixes'], '')
             # refuse de repartir d un .set qui contient deja des garde-fous
             self.assertEqual(cg.main(['--set', os.path.join(t, 'g_6_tous.set'), '--sortie', os.path.join(t, 'h')]), 1)
 

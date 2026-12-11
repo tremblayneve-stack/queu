@@ -5,7 +5,7 @@
 Entree : le .set des reglages REELS de l utilisateur, fabrique depuis son
 graphique par `tools/set_depuis_graphique.py --source .../CANAL_SCALP_GRID_V2.mq5`.
 
-Sortie : dix .set pour la V2G, identiques a la config de l utilisateur sauf
+Sortie : onze .set pour la V2G, identiques a la config de l utilisateur sauf
 les garde-fous :
   *_0_sans.set      aucun garde-fou   (doit reproduire la V2 a l identique)
   *_1_mult.set      1. multiplicateur adaptatif selon l ATR
@@ -21,6 +21,8 @@ les garde-fous :
   *_9_C_optimisee.set VERSION C : x2 au plus, baisse avec le drawdown (x1 a
                       10 %), renforts seulement si l Ichimoku M5 ne s y oppose
                       pas, plafond = 4 crans de C, sortie 80/20
+  *_10_D_lots_fixes.set VERSION D : l original avec des lots fixes par cran
+                      0,01 / 0,05 / 0,1 / 0,3 / 0,6 / 1 (6 positions par sens)
 
 Les valeurs sont ECRITES ICI, avant de voir le moindre resultat, et ne se
 reglent pas ensuite : regler un garde-fou sur la periode qu on mesure revient
@@ -45,6 +47,7 @@ GARDE = {
     'InpExpoMaxLots': '0.0', 'InpDDUrgencePct': '0.0', 'InpDDReprise': 'false',
     'InpVerrouBascule': 'false', 'InpVerrouHeures': '1.0', 'InpVerrouSeuilDeg': '0.0',
     'InpMultDD': 'false', 'InpMultDDPct': '10.0',
+    'InpLotsFixes': '',
 }
 # Sortie 80/20 : 80 % du cote ferme au retour a la mediane, 20 % de runner au
 # break-even (mode 0 de la V2). Les sorties qui la remplaceraient sont coupees.
@@ -56,6 +59,9 @@ VERSION_B = dict(SORTIE_80_20, InpLotMult='2.0', InpMaxParSens='4',
                  InpMultAdaptAtr='true', InpRenfortsVol='true')
 VERSION_C = dict(SORTIE_80_20, InpLotMult='2.0', InpMaxParSens='4',
                  InpMultDD='true', InpIchiFiltre='true')
+# Version D (demande du 11 decembre) : l original, mais des lots FIXES par cran.
+LOTS_D = '0.01,0.05,0.1,0.3,0.6,1'
+VERSION_D = dict(InpLotsFixes=LOTS_D, InpMaxParSens=str(len(LOTS_D.split(','))))
 DD_URGENCE = 10.0
 CRANS_EXPO = 4
 
@@ -110,6 +116,7 @@ def variantes(cfg):
     c = dict(VERSION_C)
     c['InpExpoMaxLots'] = '%.2f' % plafond_expo(dict(cfg, **VERSION_C))
     un['9_C_optimisee'] = c
+    un['10_D_lots_fixes'] = dict(VERSION_D)
     return un
 
 

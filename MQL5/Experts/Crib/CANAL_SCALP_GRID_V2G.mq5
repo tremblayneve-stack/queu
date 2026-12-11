@@ -21,6 +21,7 @@
 //|   6. verrou de bascule : le canal passe de baissier a haussier   |
 //|      -> achats seulement pendant 1 h (et l'inverse)              |
 //|   7. multiplicateur variable selon le drawdown d'equity           |
+//|   8. lots FIXES par cran (liste), au lieu de la formule          |
 //|  Ces garde-fous REDUISENT le risque ; ils ne creent pas          |
 //|  d'avantage (registre, sections 24 et 25 : la grille perd).      |
 //+------------------------------------------------------------------+
@@ -287,6 +288,12 @@ input double InpVerrouSeuilDeg = 0.0;    //    zone morte autour de 0, en degres
 // le 1 : on garde le plus PETIT des deux multiplicateurs.
 input bool   InpMultDD         = false;  // 7. multiplicateur variable selon le drawdown
 input double InpMultDDPct      = 10.0;   //    drawdown (%) ou le multiplicateur tombe a 1,0
+// 8. LOTS FIXES PAR CRAN. Liste separee par des virgules, ex. "0.01,0.05,0.1,0.3,0.6,1" :
+// 1re position 0,01, 1er renfort 0,05, etc. Vide = la formule de la V2
+// (InpLotBase, InpLotIncrement, InpLotMult). Quand la liste est remplie, le
+// multiplicateur (et donc les garde-fous 1 et 7) n'a plus d'effet ; au-dela du
+// dernier cran on reprend le dernier lot. Regler InpMaxParSens = nombre de lots.
+input string InpLotsFixes      = "";     // 8. lots fixes par cran (vide = formule)
 
 //--- INSTRUMENTATION (15 aout) : mesurer ce qui doit dimensionner le SL de
 //    panier — a quelle frequence le plafond de renforts est atteint, et
@@ -315,6 +322,7 @@ datetime g_canalBar = 0;
 int      g_verrouSens = 0;      // +1 achats seulement, -1 ventes seulement
 datetime g_verrouFin = 0;
 int      g_nbBascules = 0;
+double   g_lotsFixes[];         // 8. liste lue au demarrage (vide = formule)
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
 double   g_penteBrute = 0;   // coefficient 'a' de la regression
@@ -1057,12 +1065,33 @@ bool InitGardeFous()
      }
    if(InpVolRefBars < InpAtrLen + 1 && (InpMultAdaptAtr || InpRenfortsVol))
      { Print("V2G : InpVolRefBars doit depasser InpAtrLen"); return(false); }
+   // 8. lots fixes
+   ArrayResize(g_lotsFixes, 0);
+   string lf = InpLotsFixes;
+   StringTrim(lf);
+   if(lf != "")
+     {
+      string morceaux[];
+      int nm = StringSplit(lf, ',', morceaux);
+      for(int i = 0; i < nm; i++)
+        {
+         StringTrim(morceaux[i]);
+         double v = StringToDouble(morceaux[i]);
+         if(v <= 0.0) { PrintFormat("V2G : InpLotsFixes illisible (\"%s\")", morceaux[i]); return(false); }
+         int z = ArraySize(g_lotsFixes);
+         ArrayResize(g_lotsFixes, z + 1);
+         g_lotsFixes[z] = v;
+        }
+      if(ArraySize(g_lotsFixes) != InpMaxParSens)
+         PrintFormat("V2G : ATTENTION %d lots fixes pour InpMaxParSens = %d", ArraySize(g_lotsFixes), InpMaxParSens);
+     }
    // echelle des lots telle que reglee (volatilite habituelle), pour verifier d'un coup d'oeil
    string ech = "";
    double cumul = 0.0;
    for(int k = 0; k < InpMaxParSens && k < 30; k++)
      {
-      double l = LotNorme((InpLotBase + InpLotIncrement * k) * MathPow(InpLotMult, (double)k));
+      double l = (ArraySize(g_lotsFixes) > 0 ? LotNorme(g_lotsFixes[MathMin(k, ArraySize(g_lotsFixes) - 1)])
+                  : LotNorme((InpLotBase + InpLotIncrement * k) * MathPow(InpLotMult, (double)k)));
       cumul += l;
       ech += StringFormat("%s%d:%.2f", (k > 0 ? " " : ""), k + 1, l);
      }
@@ -1141,6 +1170,8 @@ int MaxRenforts()
 //--- lot du cran k (k = 0 pour la 1re position)
 double LotCran(int k)
   {
+   int nf = ArraySize(g_lotsFixes);
+   if(nf > 0) return(LotNorme(g_lotsFixes[MathMin(k, nf - 1)]));
    return(LotNorme((InpLotBase + InpLotIncrement * k) * MathPow(MultEffectif(), (double)k)));
   }
 

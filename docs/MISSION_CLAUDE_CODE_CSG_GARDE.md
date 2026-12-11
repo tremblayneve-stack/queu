@@ -20,6 +20,7 @@ de `tools/set_depuis_graphique.py` restent valables.
 | 6 | Verrou de bascule (demande du 11 decembre) | `InpVerrouBascule`, `InpVerrouHeures`, `InpVerrouSeuilDeg` | sens du canal = signe de son inclinaison, relu a chaque bougie de la TF du canal. Baissier -> haussier : **achats seulement** pendant `InpVerrouHeures` (1 h). Haussier -> baissier : **ventes seulement**. Les positions deja ouvertes sont gerees normalement. Zone morte optionnelle autour de 0 degre |
 
 | 7 | Multiplicateur selon le drawdown | `InpMultDD`, `InpMultDDPct` | a 0 % de drawdown d equity : `InpLotMult` ; baisse en ligne droite jusqu a x1,0 a `InpMultDDPct` (10 %). Avec le 1, on garde le plus petit des deux |
+| 8 | Lots fixes par cran | `InpLotsFixes` | liste separee par des virgules (1re position, 1er renfort, ...). Vide = la formule de la V2. Remplie, le multiplicateur n a plus d effet |
 
 Tous sont **eteints par defaut** : sans eux, la V2G doit faire exactement ce que fait la V2.
 Numero magique par defaut **970610** (la V2 : 970600).
@@ -57,6 +58,10 @@ Il doit dire « les deux versions concordent ». Sinon : s arreter et le dire.
 | filtre | aucun | **ATR adaptatif** : multiplicateur et nombre de renforts reduits quand l ATR depasse sa moyenne (garde-fous 1 et 2) | **tendance M5** : pas de renfort contre une tendance Ichimoku M5 forte (garde-fou 3) |
 | exposition max | aucune | aucune | **0,49 lot** = les 4 crans de C |
 
+**Version D lots fixes** (variante 10) : l original en tout, sauf les lots : **0,01 / 0,05 / 0,1 / 0,3 /
+0,6 / 1** pour les positions 1 a 6 (`InpLotsFixes`, `InpMaxParSens=6`), soit 2,06 lots si un cote est
+plein, contre 20,05 avec la formule x3 de l utilisateur.
+
 « 80/20 » = `InpModeSortie=0`, `InpPartMediane=80`, `InpBEapresPartiel=true`, et les sorties qui la
 remplaceraient coupees (`InpSortieSimple=false`, `InpIchiSortie=0`). Tous les autres reglages restent
 ceux de l utilisateur : `csg_garde_set.py` affiche chaque reglage change (avant -> apres) ; recopier
@@ -68,11 +73,11 @@ que des filtres.
 ```powershell
 powershell -File tools\csg_garde.ps1
 ```
-Il fabrique 10 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
-les cinq ensemble, le verrou de bascule seul, la version B et la version C. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
+Il fabrique 11 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
+les cinq ensemble, le verrou de bascule seul, et les versions B, C et D. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
 1,0, renforts minimum 2, Ichimoku M5 sur les renforts seulement, plafond = les 4 premiers crans d un sens,
 arret d urgence a 10 %, verrou de bascule 1 h sans zone morte. BTCUSD M5, ticks reels, fenetres
-2026.04.01-08.01 et 2026.08.01-12.01 : 20 passes. Pour le verrou, noter aussi la ligne
+2026.04.01-08.01 et 2026.08.01-12.01 : 22 passes. Pour le verrou, noter aussi la ligne
 `V2G : N bascule(s) du canal` en fin de journal : si le canal bascule des dizaines de fois par jour, le
 verrou ne bloque presque rien d utile, et il faut le dire.
 
@@ -86,14 +91,14 @@ python tools\lit_csg_garde.py C:\MT5_work\resultats\v2g_garde
 ```
 1. **Controle d abord** : la ligne « aucun (controle) » de la fenetre 2026.08-12 doit rendre **-5 964 $**
    comme la V2 (registre 24.2). Sinon : ne rien conclure, chercher la difference, la corriger.
-2. Comparer **original / B / C** sur les deux fenetres : net, drawdown en equity, PF, entrees.
-   B ou C ne « bat » l original que si c est vrai sur **les deux** fenetres.
+2. Comparer **original / B / C / D** sur les deux fenetres : net, drawdown en equity, PF, entrees.
+   B, C ou D ne « bat » l original que si c est vrai sur **les deux** fenetres.
 3. Un garde-fou est **utile** s il baisse le drawdown en equity sur **les deux** fenetres.
 4. Dire clairement si le net reste negatif.
 5. Verifier dans le journal du testeur la ligne `V2G : lots par cran [...]` et, pour la passe 5, la
    ligne `ARRET D URGENCE` si le seuil a ete touche.
 
-Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 20 passes, controle,
+Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 22 passes, controle,
 verdict), puis commit et push sur la branche de travail.
 
 ## Interdits

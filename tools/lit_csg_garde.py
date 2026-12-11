@@ -19,7 +19,8 @@ EA = 'CANAL_SCALP_GRID_V2G'
 NOMS = {'0_sans': 'aucun (controle)', '1_mult': '1. mult. ATR', '2_renforts': '2. renforts / vol.',
         '3_ichi': '3. Ichimoku M5', '4_expo': '4. plafond expo', '5_urgence': '5. arret urgence',
         '6_tous': 'les cinq', '7_verrou': '6. verrou bascule',
-        '8_B_moderee': 'VERSION B moderee', '9_C_optimisee': 'VERSION C optimisee'}
+        '8_B_moderee': 'VERSION B moderee', '9_C_optimisee': 'VERSION C optimisee',
+        '10_D_lots_fixes': 'VERSION D lots fixes'}
 CONTROLE_V2 = {'20260801': -5964.0}
 
 
@@ -27,7 +28,7 @@ def main():
     dos = sys.argv[1] if len(sys.argv) > 1 else r'C:\MT5_work\resultats\v2g_garde'
     par = collections.OrderedDict()
     for d in sorted(glob.glob(os.path.join(dos, 'f*_*_*'))):
-        m = re.match(r'^f(\d{8})_(\d_\w+)$', os.path.basename(d))
+        m = re.match(r'^f(\d{8})_(\d+_\w+)$', os.path.basename(d))
         if m:
             par.setdefault(m.group(1), []).append((m.group(2), lis(d, EA)))
     if not par:
@@ -38,6 +39,7 @@ def main():
         print()
         print('FENETRE depuis %s.%s.%s' % (f[:4], f[4:6], f[6:]))
         print('  %-20s %10s %9s %6s %8s %8s %9s' % ('garde-fou', 'net $', 'DD eq. %', 'PF', 'entrees', 'pal.max', 'au max'))
+        rows.sort(key=lambda x: int(x[0].split('_')[0]))
         for var, r in rows:
             if r is None:
                 print('  %-20s  AUCUN RAPPORT' % NOMS.get(var, var))
