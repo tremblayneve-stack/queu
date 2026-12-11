@@ -2006,18 +2006,28 @@ bool CanDraw()
 
 void Draw()
   {
+   //--- 11 decembre, 19h : le proprietaire ne voit ni les zones ni le panneau
+   // apres un rechargement. L analyse statique ne suffit plus : ce compteur dit
+   // ce que Draw() a REELLEMENT pose, et pourquoi quand il ne pose rien.
    if(!CanDraw())
+     {
+      PrintFormat("[FVGLE] DESSIN REFUSE : g_sym=%s _Symbol=%s tester=%d optim=%d",
+                  g_sym, _Symbol, (int)MQLInfoInteger(MQL_TESTER), (int)MQLInfoInteger(MQL_OPTIMIZATION));
       return;
+     }
    ObjectsDeleteAll(0, "FVGLE_z_");
+   int nFvg = 0, nMort = 0, nLtf = 0, nLoin = 0, nPose = 0;
    datetime now = TimeCurrent(), right = now + 6 * TfSec(LE_LTF);
    double atr = g_tf[LE_MTF].atr, px = Bid();
    if(InpDrawFVG)
       for(int j = 0; j < ArraySize(g_fvg); j++)
         {
-         if(g_fvg[j].state == FS_DEAD || g_fvg[j].tf == LE_LTF)
-            continue;
+         nFvg++;
+         if(g_fvg[j].state == FS_DEAD) { nMort++; continue; }
+         if(g_fvg[j].tf == LE_LTF)     { nLtf++;  continue; }
          if(MathMin(MathAbs(px - g_fvg[j].top), MathAbs(px - g_fvg[j].bot)) > 3 * InpFvgMaxDistATR * atr)
-            continue;
+           { nLoin++; continue; }
+         nPose++;
          string nm = StringFormat("FVGLE_z_fvg_%d_%d_%I64d", g_fvg[j].tf, g_fvg[j].dir, (long)g_fvg[j].created);
          color cl = g_fvg[j].dir > 0 ? (g_fvg[j].tf == LE_HTF ? clrDarkGreen : clrMediumSeaGreen)
                                      : (g_fvg[j].tf == LE_HTF ? clrMaroon : clrIndianRed);
@@ -2056,6 +2066,9 @@ void Draw()
                       g_htfTrend > 0 ? "HAUSSIER" : (g_htfTrend < 0 ? "BAISSIER" : "NEUTRE"),
                       g_htfHH > 0 ? " (HH/HL)" : (g_htfHH < 0 ? " (LH/LL)" : "")));
      }
+   PrintFormat("[FVGLE] DESSIN : %d FVG dans le tableau -> %d poses (%d morts, %d en M5, %d trop loin) | %d niveau(x) de liquidite | biais %s | atr M15 %.2f",
+               nFvg, nPose, nMort, nLtf, nLoin, ArraySize(g_pool),
+               InpDrawBias ? "oui" : "non", atr);
    ChartRedraw(0);
   }
 
@@ -2249,6 +2262,7 @@ int OnInit()
    // M5 suivante, soit jusqu a cinq minutes. Le proprietaire l a constate a 18:43.
    // Un seul appel ici suffit : les zones reviennent a l instant.
    Draw();
+   Panel();
    return INIT_SUCCEEDED;
   }
 
