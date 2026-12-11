@@ -127,3 +127,53 @@ pas le direct, et le registre compte deja neuf facons dont ils divergent.
 Elles ne diront rien du spread ni du swap reels de son courtier sur BTCUSD.
 Et un pourcentage de quinzaines gagnantes mesure sur 2026 ne se transporte
 pas a 2027 : c est une description du passe, pas une prevision.
+
+---
+
+# Pre-enregistrement : trois grilles x deux sorties (11 decembre 2026)
+
+Ecrit AVANT d avoir lu un seul resultat de cette batterie.
+
+## Pourquoi elle existe
+
+Le proprietaire a demande deux choses le 11 decembre : relancer avec la V2G
+corrigee -- celle du commit 57f277b, qui declare enfin ses six reglages -- et
+mettre a l epreuve une idee de son cru : garder le panier JUSQU A LA BORDURE
+OPPOSEE vaut-il mieux que son 80 / 20 a la mediane ?
+
+Les 22 passes du matin ne pouvaient pas y repondre. Le binaire d alors ne
+declarait pas InpSortiePartMed, et MT5 ignore en silence une cle qu un EA ne
+connait pas. Les onze variantes tournaient donc TOUTES avec la meme sortie,
+100 % a la bordure opposee, y compris celles censees porter son 80 / 20.
+
+## Le plan, fige
+
+  grilles (exposition totale)       sorties
+    g1x3   x3 sur 6 crans  20.05      e1med   80 % mediane, reste bordure,
+    g2x2   x2 sur 4 crans   0.49              SL a mi-chemin suiveur
+    g3fix  lots fixes       2.06      e2bord  100 % bordure, pas de partiel,
+                                              donc pas de runner
+
+Six cellules croisees, plus refB et refC telles que publiees. Canal identique
+partout : TF1, periode 80, dev 2.0, coupe-circuit 3000 $. Depot 10 000 $,
+ticks reels, deux fenetres de quatre mois.
+
+L ecart e1 - e2 a grille identique est attribuable a la SORTIE SEULE. C est
+la seule quantite que cette batterie etablit proprement.
+
+## Regle de decision, figee d avance
+
+Une sortie n est retenue que si elle bat l autre sur les DEUX fenetres, sur le
+net ET sans aggraver le drawdown. Celle qui ne gagne que sur une fenetre est
+marquee du bruit, pas un demi-succes.
+
+## Ce que cette batterie ne peut PAS etablir
+
+1. Une confirmation hors echantillon complete. 2026.08-12 est BRULEE : c est
+   la fenetre des sections 24 et 25, ou vivent le -5964 $ et l optimum c010.
+   Une cellule positive sur les deux n aura ete confirmee qu UNE fois.
+2. Une rentabilite. Les 95 cellules precedentes donnent 0 positive sur deux
+   fenetres aveugles. Rien ici ne change cette base.
+3. L effet de refB et refC. Elles changent trois couches a la fois -- lots,
+   sortie, filtres -- donc elles ne sont comparables qu entre elles.
+4. Un transfert a 2027. Deux fenetres de 2026 ne disent rien d une autre annee.
