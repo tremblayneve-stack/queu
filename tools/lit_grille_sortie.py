@@ -20,7 +20,8 @@ EA = 'CANAL_SCALP_GRID_V2G'
 GRILLES = (('g1x3', 'x3 sur 6 crans (la sienne)', 20.05),
            ('g2x2', 'x2 sur 4 crans (base B/C)', 0.49),
            ('g3fix', 'lots fixes (version D)', 2.06))
-SORTIES = (('e1med', '80 % mediane + runner'), ('e2bord', '100 % bordure opposee'))
+SORTIES = (('e1med', '80 % mediane + runner'), ('e2bord', '100 % bordure opposee'),
+           ('e3med100', '100 % a la mediane'))
 REFS = (('refB', 'version B publiee'), ('refC', 'version C publiee'))
 
 
@@ -84,7 +85,11 @@ def main(argv=None):
                           % ('%s / %s' % (gn, en), r['net'], r['dd'] or 0, r['pf'] or 0, r['tr'], r['gag']))
                 else:
                     print('  %-28s %s' % ('%s / %s' % (gn, en), 'MANQUANTE'))
-            A, B = got.get('e1med'), got.get('e2bord')
+            A, B, C = got.get('e1med'), got.get('e2bord'), got.get('e3med100')
+            if A and C:
+                print('  %-28s %+10.0f %8.2f %7s %7d   <- ECART e1 moins e3 (mediane 100 %%)'
+                      % ('  e1 moins e3', A['net'] - C['net'], (A['dd'] or 0) - (C['dd'] or 0),
+                         '', A['tr'] - C['tr']))
             if A and B:
                 print('  %-28s %+10.0f %8.2f %7s %7d   <- ECART de la SORTIE (%s, %.2f BTC)'
                       % ('  e1 moins e2', A['net'] - B['net'], (A['dd'] or 0) - (B['dd'] or 0),

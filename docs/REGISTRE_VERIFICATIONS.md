@@ -4774,3 +4774,84 @@ MESURE CE QU ON CROIT. Il faut, en plus :
 4. verifier quelles fenetres ont deja servi a choisir.
 
 Les trois premiers points n existaient pas dans l audit du matin.
+
+---
+
+## 53. La volatilite du BTC se predit. Sa direction, non.
+
+Mesure du 11 decembre, sur 190 506 bougies M1 de BTCUSD, du 2025.08.16 au
+2026.01.01 -- une periode qu AUCUNE batterie de ce depot n a jamais touchee.
+Une bougie sur dix retenue, pour decorreler les fenetres qui se chevauchent.
+
+### Le fait brut
+
+| ce qu on predit | horizon | r | r2 |
+|---|---|---|---|
+| la VOLATILITE a venir | 5 bougies | +0.679 | 46.1 % |
+| la VOLATILITE a venir | 20 bougies | **+0.783** | **61.4 %** |
+| la VOLATILITE a venir | 60 bougies | +0.782 | 61.2 % |
+| la VOLATILITE a venir | 240 bougies | +0.685 | 46.9 % |
+| la DIRECTION a venir | 5 bougies | +0.042 | 0.17 % |
+| la DIRECTION a venir | 20 bougies | -0.010 | 0.01 % |
+| la DIRECTION a venir | 60 bougies | +0.006 | 0.004 % |
+
+**Les 50 dernieres bougies expliquent 61 % de la variance de la volatilite
+des 20 suivantes, et 0.01 % de celle de la direction.**
+
+Le proprietaire avait raison de dire que la volatilite est la qualite
+exploitable du BTC, et il avait raison de deviner que l effet hors
+echantillon du canal (section 52 ter) vient probablement de la. C est
+desormais mesure, pas suppose.
+
+### Les sept drapeaux de violence
+
+Son exemple -- cinq bougies M1 d affilee plus fortes que la moyenne des
+cinquante -- plus six autres. Resultat compare a un temoin par DECALAGE
+CIRCULAIRE (2000 decalages), qui garde l autocorrelation des deux series et
+ne detruit que leur alignement. Bonferroni sur 28 tests : seuil 0.001786.
+Jugement separe sur les deux moities.
+
+**26 retenus sur 28.** 12 sur la course (Z), 14 sur la volatilite (V).
+
+Les plus forts, a l horizon 20 :
+
+| drapeau | % du temps | rapport sur V | rapport sur Z |
+|---|---|---|---|
+| C_pic3x (etendue > 3x la moyenne) | 2.1 % | **12.2** | 3.5 |
+| D_somme5 (somme des 5 > 2x l attendu) | 4.1 % | 6.2 | 2.3 |
+| G_etendue2x (etendue > 2x la moyenne) | 8.1 % | 5.5 | 2.2 |
+| E_depl5 (deplacement net > 2 sigma) | 6.0 % | 5.0 | 2.2 |
+| B_3memesens (3 corps meme sens) | 1.9 % | 3.8 | 1.9 |
+| F_atr5sur50 (ATR5 > 2x ATR50) | 2.5 % | 3.5 | 2.0 |
+| **A_5etendues (SON exemple)** | **4.9 %** | **1.9** | **1.7** |
+
+Apres un pic d etendue, la probabilite d une expansion de volatilite est
+multipliee par 12, et celle d une course de plus de 2.5 sigma par 3.5.
+
+### Ce que ca autorise, et ce que ca n autorise pas
+
+Z est DEJA divise par la volatilite passee. Un drapeau qui predit Z apporte
+donc une information EN PLUS de la volatilite : ca part plus loin que la
+volatilite ne le laissait croire. Les 12 Z retenus justifient donc bien de
+s abstenir de renforcer.
+
+Mais rien ici ne dit QUE LE PANIER AURAIT PERDU. Une course de 2.5 sigma
+n est pas un coupe-circuit, et la grille gagne precisement en encaissant des
+courses. Le lien aux 14 coupe-circuits de la section 50 reste a etablir, sur
+les evenements reels et non sur une correlation.
+
+### Les trois reserves
+
+1. **Une seule periode.** 2025.08 -> 2026.01. Les deux moities tiennent,
+   mais ce sont deux moities du MEME intervalle. A refaire sur 2026.
+2. **Les p valent 0.0005, le plancher du test** (1 / 2001). On ne distingue
+   pas 0.0005 de 1e-10 : les effets sont simplement plus grands que les 2000
+   decalages, tous.
+3. **Le prix etait a 117 000 $**, contre 47 500 $ aujourd hui. Z et V sont
+   sans echelle, donc en principe transportables, mais le regime differe.
+
+### La suite, dans l ordre
+
+Mesurer Z et V aux 14 instants de coupe-circuit de la section 50, contre une
+ligne de base tiree au hasard. C est la seule mesure qui etablirait que ces
+drapeaux annoncent LA RUINE DU PANIER et pas seulement du mouvement.
