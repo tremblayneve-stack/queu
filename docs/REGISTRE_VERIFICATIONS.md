@@ -4527,3 +4527,55 @@ Le CSG sur BTCUSD n est pas concerne par cette decision et continue de
 tourner.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 55. Un panier du CSG est NU quand MT5 est ferme
+
+Decouvert le 2026-12-10 vers 20h47, en verifiant -- pour une fois avant
+d agir -- ce qu une fermeture de MT5 ferait a un panier ouvert.
+
+```c
+input int InpSLposeInit = 0;                      // valeur en service
+double sa = (InpSLposeInit > 0 ? NiveauSLpose(true, ask, bid) : 0.0);
+trade.Buy(la, _Symbol, 0.0, sa, 0.0, "CSG A...");
+                             ^^ le stop loss envoye : 0.0
+```
+
+**Aucune protection ne survit a l arret du terminal :**
+
+| protection | ou elle vit | survit a MT5 ferme ? |
+|---|---|---|
+| SL de position | non pose (`InpSLposeInit = 0`) | il n y en a pas |
+| stop de panier `InpStopPanierUSD` | calcule par l EA a chaque tick | NON |
+| partiel a 80 % a la mediane | EA | NON |
+| SL a mi-chemin + suivi | EA, pose APRES le partiel | seul ce SL-la est chez le courtier |
+
+Donc un panier avant son partiel est entierement nu : terminal ferme, il
+reste ouvert sans aucun garde-fou. Seul un runner (apres le partiel) porte
+un vrai stop serveur.
+
+### 55.1 La portee du risque, mesuree
+
+A 20h51 le panier etait plein, 20,05 BTC acheteur a 47046,55 :
+
+```
+46900  ->   -2 938 $      46500  ->  -10 958 $
+46800  ->   -4 943 $      46000  ->  -20 983 $
+```
+
+Le stop de panier aurait coupe a 46897, soit -3000 $. Sans l EA pour le
+calculer, rien n arrete la perte.
+
+### 55.2 Ce que cela change dans la facon de travailler
+
+**Toutes les fermetures de MT5 du 2026-12-09 et du 2026-12-10 ont ete faites
+sans cette verification.** Elles sont passees parce que le BTC etait a plat
+a ce moment-la -- par chance, pas par controle. Une seule aurait suffi a
+laisser un panier plein nu toute une nuit.
+
+Regle a appliquer desormais : **avant toute fermeture de MT5, verifier que
+le CSG est a plat**, et le dire a l utilisateur quand il ne l est pas. Une
+position de grille sans son EA n est pas une position protegee.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
