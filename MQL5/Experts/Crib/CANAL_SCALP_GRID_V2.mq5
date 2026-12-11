@@ -1526,6 +1526,29 @@ void OnTick()
    bool toucheHaut = (bid >= g_haut - tol);
    bool toucheBas  = (ask <= g_bas  + tol);
 
+   //--- DIAGNOSTIC (11 decembre) : le proprietaire constate que le prix touche la
+   //    ligne basse sans qu un achat parte. Le graphique dessine le BID, mais la
+   //    touche acheteuse est testee sur l ASK, donc le BID doit descendre un ecart
+   //    complet SOUS la ligne visible. Cette ligne, une par bougie du canal,
+   //    donne les nombres pour le prouver ou le refuter. Elle n agit sur rien.
+   if(InpJournal)
+     {
+      static datetime derDiag = 0;
+      datetime bDiag = iTime(_Symbol, Tf(InpCanalTF), 0);
+      if(bDiag != derDiag)
+        {
+         derDiag = bDiag;
+         double ecDiag = ask - bid;
+         PrintFormat("TOUCHE bas=%s haut=%s | bid=%.2f ask=%.2f ecart=%.2f | "
+                     "canal bas=%.2f med=%.2f haut=%.2f | tol=%.2f (%.2f x ATR %.2f) | "
+                     "bid-bas=%+.2f marge achat=%+.2f | nA=%d nV=%d",
+                     toucheBas ? "OUI" : "non", toucheHaut ? "OUI" : "non",
+                     bid, ask, ecDiag, g_bas, g_med, g_haut,
+                     tol, InpTolAtr, g_atr,
+                     bid - g_bas, (g_bas + tol) - ask, nA, nV);
+        }
+     }
+
    // vente sur la ligne haute (en mode 1, la touche n'ouvre que le PREMIER cran)
    if(toucheHaut && !PenteBloque(false) && (InpModeRenfort == 0 ? nV < InpMaxParSens : nV == 0))
      {

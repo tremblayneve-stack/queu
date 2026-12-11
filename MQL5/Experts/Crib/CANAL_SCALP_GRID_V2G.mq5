@@ -39,6 +39,16 @@ input int    InpCanalTF        = 1;      // TF du canal, en MINUTES
 input int    InpCanalPeriode   = 120;    // barres de la regression
 input double InpCanalDev       = 2.0;    // demi-largeur, en ecarts-types
 input double InpTolAtr         = 0.15;   // tolerance de "touche", en ATR de la TF du canal
+//--- Le graphique dessine le BID. Or les tests du cote VENDEUR sont faits sur
+//    l ASK, qui vaut bid + ecart (17 $ sur BTCUSD chez PUPrime). Un achat a la
+//    ligne basse exige donc que le BID descende un ecart complet SOUS la ligne
+//    visible, et une sortie vendeuse a la mediane exige un ecart de plus. Les
+//    ventes partent a l heure, les achats partent tard : une asymetrie de 17 $,
+//    constatee en direct le 11 decembre.
+//    A true, chaque test est ramene sur le BID -- le prix que tu vois. Toucher
+//    une ligne, meme a peine, suffit alors a entrer, et toucher la mediane
+//    suffit a fermer, des deux cotes.
+input bool   InpTolEcart        = false;  // absorber l ecart : tout tester sur le BID
 
 input group "Grid d'ajout (moyenner dans l'adverse)"
 input double InpLotBase        = 0.01;   // lot de la premiere position
@@ -406,7 +416,7 @@ bool RetourLigne(bool achat, int buf, double ask, double bid)
    double v[];
    if(CopyBuffer(h_ichi, buf, 0, 1, v) != 1) return(false);
    if(v[0] <= 0.0) return(false);
-   return(achat ? (bid >= v[0]) : (ask <= v[0]));
+   return(achat ? (bid >= v[0]) : (ask - EcartPrix() <= v[0]));
   }
 bool RetourIchi(bool achat, double ask, double bid)
   {
@@ -849,7 +859,7 @@ void Ratchet(bool achat, double ask, double bid)
    if(achat) { for(int i = 0; i < n; i++) if(f[i] > 50.0) { seuil = g_xb + h*f[i]/100.0; break; } }
    else      { for(int i = n-1; i >= 0; i--) if(f[i] < 50.0) { seuil = g_xb + h*f[i]/100.0; break; } }
    if(seuil <= 0.0) return;
-   bool franchi = achat ? (bid >= seuil) : (ask <= seuil);
+   bool franchi = achat ? (bid >= seuil) : (ask - EcartPrix() <= seuil);
    if(franchi) StopSur(achat, NormalizeDouble(g_medPartiel[s], _Digits));
   }
 
@@ -1474,6 +1484,15 @@ bool ControleUrgence()
    return(true);
   }
 
+//--- L ecart du moment, en prix. Vaut 0 quand InpTolEcart est faux, donc le
+//    comportement d origine est conserve au centime.
+double EcartPrix()
+  {
+   if(!InpTolEcart) return(0.0);
+   double a = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double b = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   return(a > b ? a - b : 0.0);
+  }
 void OnTick()
   {
    MajPicEquite();
@@ -1676,8 +1695,8 @@ void OnTick()
         {
          bool ach2 = (s == 0);
          if((ach2 ? nA : nV) <= 0) continue;
-         bool med2 = ach2 ? (bid >= g_xm) : (ask <= g_xm);
-         bool opp2 = ach2 ? (bid >= g_xh - tol) : (ask <= g_xb + tol);
+         bool med2 = ach2 ? (bid >= g_xm) : (ask - EcartPrix() <= g_xm);
+         bool opp2 = ach2 ? (bid >= g_xh - tol) : (ask - EcartPrix() <= g_xb + tol);
 
          if(!g_partielPris[s] && med2 && InpSortiePartMed > 0.0)
            {
@@ -1775,8 +1794,8 @@ void OnTick()
         }
 
       // "le prix est revenu a la mediane", et "il a atteint la ligne opposee"
-      bool mediane = achat ? (bid >= g_xm) : (ask <= g_xm);
-      bool oppose  = achat ? (bid >= g_xh - tol) : (ask <= g_xb + tol);
+      bool mediane = achat ? (bid >= g_xm) : (ask - EcartPrix() <= g_xm);
+      bool oppose  = achat ? (bid >= g_xh - tol) : (ask - EcartPrix() <= g_xb + tol);
 
       //--- MODE A : rien ne se ferme tant que le panier n'est pas dans le vert.
       //    On ne solde pas un cote a perte parce que la mediane est montee le
@@ -1925,7 +1944,30 @@ void OnTick()
      }
 
    bool toucheHaut = (bid >= g_haut - tol);
-   bool toucheBas  = (ask <= g_bas  + tol);
+   bool toucheBas  = (ask - EcartPrix() <= g_bas + tol);
+
+   //--- DIAGNOSTIC (11 decembre) : le proprietaire constate que le prix touche la
+   //    ligne basse sans qu un achat parte. Le graphique dessine le BID, mais la
+   //    touche acheteuse est testee sur l ASK, donc le BID doit descendre un ecart
+   //    complet SOUS la ligne visible. Cette ligne, une par bougie du canal,
+   //    donne les nombres pour le prouver ou le refuter. Elle n agit sur rien.
+   if(InpJournal)
+     {
+      static datetime derDiag = 0;
+      datetime bDiag = iTime(_Symbol, Tf(InpCanalTF), 0);
+      if(bDiag != derDiag)
+        {
+         derDiag = bDiag;
+         double ecDiag = ask - bid;
+         PrintFormat("TOUCHE bas=%s haut=%s | bid=%.2f ask=%.2f ecart=%.2f | "
+                     "canal bas=%.2f med=%.2f haut=%.2f | tol=%.2f (%.2f x ATR %.2f) | "
+                     "bid-bas=%+.2f marge achat=%+.2f | nA=%d nV=%d",
+                     toucheBas ? "OUI" : "non", toucheHaut ? "OUI" : "non",
+                     bid, ask, ecDiag, g_bas, g_med, g_haut,
+                     tol, InpTolAtr, g_atr,
+                     bid - g_bas, (g_bas + tol) - ask, nA, nV);
+        }
+     }
 
    // vente sur la ligne haute (en mode 1, la touche n'ouvre que le PREMIER cran)
    if(toucheHaut && !PenteBloque(false) && (InpModeRenfort == 0 ? nV < MaxRenforts() : nV == 0))
