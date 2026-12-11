@@ -113,8 +113,18 @@ class TestV2G(unittest.TestCase):
         self.assertIn('CopyRates(_Symbol, Tf(InpCanalTF), 1,', vol)
 
     def test_ajouts_en_ascii(self):
-        ajout = [c for c in self.g if ord(c) > 127]
-        self.assertEqual(len(ajout), sum(1 for c in self.v2 if ord(c) > 127))
+        # Ce que ce test veut dire : les AJOUTS de la V2G sont en ASCII pur.
+        # Comparer les NOMBRES de caracteres accentues des deux fichiers etait
+        # faux : la V2G est une derivation, donc les commentaires des deux
+        # fichiers divergent (la V2 a un "c cedille" dans un bloc que la V2G
+        # ne contient pas), et le test echouait sans qu aucun accent ait ete
+        # ajoute. On verifie donc l INCLUSION : tout caractere hors ASCII de
+        # la V2G doit exister aussi dans la V2, donc venir d elle.
+        horsG = set(c for c in self.g if ord(c) > 127)
+        hors2 = set(c for c in self.v2 if ord(c) > 127)
+        nouveaux = sorted(horsG - hors2)
+        self.assertEqual(nouveaux, [], 'caracteres hors ASCII propres a la V2G : %s'
+                         % ' '.join('U+%04X' % ord(c) for c in nouveaux))
 
     def test_magic_unique(self):
         vus = {}

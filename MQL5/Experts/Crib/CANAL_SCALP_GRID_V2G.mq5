@@ -85,6 +85,10 @@ input group "Sortie"
 input double InpPartMediane    = 80.0;   // % du panier ferme au retour a la mediane
 input bool   InpBEapresPartiel = true;   // stop des runners au break-even ensuite
 input double InpBEmargeAtr     = 0.05;   // marge du BE, en ATR
+input bool   InpDessinCanal  = true;   // Dessiner les lignes du canal et les niveaux de declenchement
+input bool   InpSLsuiviCanal = true;   // SL a mi-chemin : le recalculer a chaque tick pour suivre le canal
+input double InpSLsuiviPasAtr= 0.05;   // pas mini avant de redeplacer le SL, en ATR (evite le mitraillage)
+input bool   InpSLmiChemin   = true;   // SL des runners a MI-CHEMIN entre l entree moyenne et la mediane
 
 //--- MODE DE SORTIE (17 aout, chantier #4). Le diagnostic D1 a montre que
 //    l'EA ne raisonne JAMAIS en profit de panier : il solde 80 % du volume du
@@ -229,9 +233,11 @@ input double InpTrailDollar  = 0.0;    // trailing, en $ par POSITION (0 = inact
 
 input group "SORTIE SIMPLE (4 decembre 2026)"
 input bool   InpSortieSimple      = false;  // true = UNE SEULE sortie : 100 % a la bordure opposee
+input bool   InpSortieAucune      = false;  // TEMOIN PASSIF : aucune sortie, seul le plancher ferme
 input double InpVerrouDeclUSD     = 300.0;  // profit du panier ou le verrou s arme, en $ (0 = inactif)
 input double InpVerrouPlancherUSD = 100.0;  // $ conserves a cet instant
 input double InpVerrouPente       = 0.75;   // part de chaque $ suivant qui est verrouillee
+input double InpSortiePartMed    = 80.0;   // % soldes a la MEDIANE du canal ; le reste a la bordure
 
 input group "Plancher"
 input double InpStopPanierUSD  = 20.0;   // perte totale qui solde tout (0 = aucun)
@@ -326,6 +332,8 @@ double   g_lotsFixes[];         // 8. liste lue au demarrage (vide = formule)
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
 double   g_penteBrute = 0;   // coefficient 'a' de la regression
+double   g_regA = 0, g_regB = 0, g_regSd = 0;   // pour dessiner le canal
+int      g_regN = 0;
 int      g_perCourante = 0;  // periode reellement utilisee (bascule)
 //--- niveaux EFFECTIFS des sorties : le canal vivant, ou celui fige a l'entree
 double   g_xh = 0, g_xb = 0, g_xm = 0;
@@ -370,6 +378,7 @@ int OnInit()
 void OnDeinit(const int raison)
   {
    if(h_ichi != INVALID_HANDLE) IndicatorRelease(h_ichi);
+   ObjectsDeleteAll(0, "CSG_c_");
    if(InpVerrouBascule) PrintFormat("V2G : %d bascule(s) du canal, donc %d verrou(s) de %.1f h", g_nbBascules, g_nbBascules, InpVerrouHeures);
   }
 
@@ -464,6 +473,58 @@ int PeriodeCourante()
   }
 
 //--- canal + ATR sur la TF du canal
+// Dessine le canal. Les lignes PLEINES sont les bornes du canal ; les lignes
+// POINTILLEES sont les vrais niveaux de declenchement, a InpTolAtr * ATR en
+// deca, car la touche est testee avec cette tolerance (toucheHaut/toucheBas).
+void DessineCanal()
+  {
+   if(!InpDessinCanal || MQLInfoInteger(MQL_OPTIMIZATION)) return;
+   if(g_regSd <= 0.0 || g_regN < 2 || g_atr <= 0.0) return;
+   ENUM_TIMEFRAMES tf = Tf(InpCanalTF);
+   // c[0] est la bougie la PLUS ANCIENNE de la periode, c[n-1] la courante.
+   datetime t1 = iTime(_Symbol, tf, g_regN - 1);   // debut de la regression
+   datetime t2 = iTime(_Symbol, tf, 0);            // bougie courante
+   if(t1 == 0 || t2 == 0 || t2 <= t1) return;
+   double dev = InpCanalDev * g_regSd;
+   double tol = InpTolAtr * g_atr;
+   double m1 = g_regB;                             // mediane au debut
+   double m2 = g_regA * (g_regN - 1) + g_regB;     // mediane maintenant
+   string nom[5] = {"CSG_c_haut", "CSG_c_med", "CSG_c_bas", "CSG_c_dv", "CSG_c_da"};
+   double p1[5]; double p2[5];
+   p1[0] = m1 + dev;       p2[0] = m2 + dev;        // borne haute
+   p1[1] = m1;             p2[1] = m2;              // mediane
+   p1[2] = m1 - dev;       p2[2] = m2 - dev;        // borne basse
+   p1[3] = m1 + dev - tol; p2[3] = m2 + dev - tol;  // declenchement VENTE
+   p1[4] = m1 - dev + tol; p2[4] = m2 - dev + tol;  // declenchement ACHAT
+   color  col[5] = {clrTomato, clrGray, clrMediumSeaGreen, clrTomato, clrMediumSeaGreen};
+   int    sty[5] = {STYLE_SOLID, STYLE_DASH, STYLE_SOLID, STYLE_DOT, STYLE_DOT};
+   int    lar[5] = {2, 1, 2, 1, 1};
+   string txt[5] = {"canal haut", "mediane de la regression", "canal bas",
+                    "niveau de declenchement VENTE", "niveau de declenchement ACHAT"};
+   for(int i = 0; i < 5; i++)
+     {
+      if(ObjectFind(0, nom[i]) < 0)
+        {
+         ObjectCreate(0, nom[i], OBJ_TREND, 0, t1, p1[i], t2, p2[i]);
+         ObjectSetInteger(0, nom[i], OBJPROP_COLOR, col[i]);
+         ObjectSetInteger(0, nom[i], OBJPROP_STYLE, sty[i]);
+         ObjectSetInteger(0, nom[i], OBJPROP_WIDTH, lar[i]);
+         ObjectSetInteger(0, nom[i], OBJPROP_BACK, true);
+         ObjectSetInteger(0, nom[i], OBJPROP_SELECTABLE, false);
+         ObjectSetInteger(0, nom[i], OBJPROP_HIDDEN, true);
+         ObjectSetInteger(0, nom[i], OBJPROP_RAY_LEFT, false);
+         ObjectSetInteger(0, nom[i], OBJPROP_RAY_RIGHT, true);  // prolonge a droite, comme TradingView
+         ObjectSetString(0, nom[i], OBJPROP_TOOLTIP, txt[i]);
+        }
+      else
+        {
+         ObjectMove(0, nom[i], 0, t1, p1[i]);
+         ObjectMove(0, nom[i], 1, t2, p2[i]);
+        }
+     }
+   ChartRedraw(0);
+  }
+
 bool MajCanal()
   {
    ENUM_TIMEFRAMES tf = Tf(InpCanalTF);
@@ -482,6 +543,7 @@ bool MajCanal()
    double sd = MathSqrt(s2 / n);
    if(sd <= 0.0) return(false);
    g_penteBrute = a;
+   g_regA = a; g_regB = b; g_regSd = sd; g_regN = n;
    g_med  = a * (n - 1) + b;
    g_haut = g_med + InpCanalDev * sd;
    g_bas  = g_med - InpCanalDev * sd;
@@ -493,6 +555,7 @@ bool MajCanal()
       s += MathMax(r[i].high - r[i].low,
            MathMax(MathAbs(r[i].high - r[i-1].close), MathAbs(r[i].low - r[i-1].close)));
    g_atr = s / InpAtrLen;
+   DessineCanal();
    return(g_atr > 0.0);
   }
 
@@ -996,7 +1059,15 @@ void BreakEven(bool achat)
    int n; double vol, moy, net;
    Cote(achat, n, vol, moy, net);
    if(n == 0 || moy <= 0.0) return;
-   double be = achat ? moy + InpBEmargeAtr * g_atr : moy - InpBEmargeAtr * g_atr;
+   double plancher = achat ? moy + InpBEmargeAtr * g_atr : moy - InpBEmargeAtr * g_atr;
+   double be = plancher;
+   if(InpSLmiChemin && g_xm > 0.0)
+     {
+      double mi = (moy + g_xm) / 2.0;
+      // jamais un stop PIRE que le break-even : si la mediane est du mauvais cote de
+      // l entree moyenne (grille moyennee a la baisse), on garde le plancher.
+      be = achat ? MathMax(mi, plancher) : MathMin(mi, plancher);
+     }
    be = NormalizeDouble(be, _Digits);
    for(int i = PositionsTotal() - 1; i >= 0; i--)
      {
@@ -1007,7 +1078,11 @@ void BreakEven(bool achat)
       bool a = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
       if(a != achat) continue;
       double sl = PositionGetDouble(POSITION_SL);
-      if((a && (sl == 0.0 || be > sl)) || (!a && (sl == 0.0 || be < sl)))
+      // Le stop ne bouge que dans le BON sens, et seulement si le gain depasse
+      // InpSLsuiviPasAtr * ATR : sans ce pas, un recalcul a chaque tick enverrait
+      // des centaines de modifications par minute au courtier.
+      double pas = (InpSLsuiviPasAtr > 0.0 ? InpSLsuiviPasAtr * g_atr : 0.0);
+      if((a && (sl == 0.0 || be > sl + pas)) || (!a && (sl == 0.0 || be < sl - pas)))
          trade.PositionModify(t, be, PositionGetDouble(POSITION_TP));
      }
   }
@@ -1068,14 +1143,16 @@ bool InitGardeFous()
    // 8. lots fixes
    ArrayResize(g_lotsFixes, 0);
    string lf = InpLotsFixes;
-   StringTrim(lf);
+   StringTrimLeft(lf);
+   StringTrimRight(lf);
    if(lf != "")
      {
       string morceaux[];
       int nm = StringSplit(lf, ',', morceaux);
       for(int i = 0; i < nm; i++)
         {
-         StringTrim(morceaux[i]);
+      StringTrimLeft(morceaux[i]);
+      StringTrimRight(morceaux[i]);
          double v = StringToDouble(morceaux[i]);
          if(v <= 0.0) { PrintFormat("V2G : InpLotsFixes illisible (\"%s\")", morceaux[i]); return(false); }
          int z = ArraySize(g_lotsFixes);
@@ -1098,6 +1175,11 @@ bool InitGardeFous()
    PrintFormat("V2G : lots par cran [%s] ; total si les %d crans d'un sens sont ouverts = %.2f lots", ech, InpMaxParSens, cumul);
    PrintFormat("V2G : multiplicateur selon le drawdown=%s (x%.2f a 0 %%, x1 a %.1f %%)", InpMultDD ? "oui" : "non", InpLotMult, InpMultDDPct);
    PrintFormat("V2G : verrou de bascule=%s (%.1f h, zone morte %.1f deg)", InpVerrouBascule ? "oui" : "non", InpVerrouHeures, InpVerrouSeuilDeg);
+   PrintFormat("V2G : sortie simple=%s | part mediane=%.0f%% | SL runners=%s | suivi canal=%s (pas %.2f ATR) | temoin passif=%s",
+               InpSortieSimple ? "OUI" : "non", InpSortiePartMed,
+               InpSLmiChemin ? "MI-CHEMIN entree/mediane" : "break-even",
+               (InpSLsuiviCanal && InpSLmiChemin) ? "OUI" : "non", InpSLsuiviPasAtr,
+               InpSortieAucune ? "OUI" : "non");
    PrintFormat("V2G : garde-fous  mult.ATR=%s  renforts/vol=%s  Ichimoku M%d=%s  expo max=%s  urgence DD=%s%s",
                InpMultAdaptAtr ? "oui" : "non", InpRenfortsVol ? "oui" : "non", InpIchiFiltreTF,
                InpIchiFiltre ? "oui" : "non",
@@ -1335,6 +1417,18 @@ void OnTick()
    g_xh = fige ? gf_haut : g_haut;
    g_xb = fige ? gf_bas  : g_bas;
    g_xm = fige ? gf_med  : g_med;
+   // SUIVI DU SL A MI-CHEMIN (2026-12-10, demande du proprietaire).
+   // BreakEven() n etait appele qu AU MOMENT du partiel : le stop etait pose
+   // une fois contre la mediane de cet instant, puis ne bougeait plus, alors
+   // que le canal continuait de se deplacer. On le recalcule donc a chaque
+   // tick pour tout cote dont le partiel est deja pris. Le garde-fou de
+   // BreakEven ne deplace le stop que dans le sens favorable, donc c est un
+   // vrai suivi.
+   if(InpSLsuiviCanal && InpSLmiChemin)
+     {
+      if(nA > 0 && g_partielPris[0]) BreakEven(true);
+      if(nV > 0 && g_partielPris[1]) BreakEven(false);
+     }
 
    // --- suivi de l'episode : du premier ouvert au retour a plat
    int ntot = nA + nV;
@@ -1448,7 +1542,7 @@ void OnTick()
    //   sommet 500 -> 250. La respiration (sommet - plancher) passe donc de
    //   200 a 225 a 250 $ : elle s elargit, comme demande.
    if(nA + nV == 0) g_picNet = 0.0;
-   else if(InpSortieSimple && InpVerrouDeclUSD > 0.0)
+   else if(InpSortieSimple && InpVerrouDeclUSD > 0.0 && !InpSortieAucune)
      {
       if(netTot > g_picNet) g_picNet = netTot;
       if(g_picNet >= InpVerrouDeclUSD)
@@ -1471,17 +1565,33 @@ void OnTick()
    //   canal, celle par laquelle on n est PAS entre. Rien d autre ne ferme :
    //   ni mediane, ni partiel, ni Ichimoku, ni "des que c est vert". Seuls
    //   subsistent le plancher de perte (InpStopPanierUSD) et le verrou.
-   if(InpSortieSimple)
+   // SORTIE SIMPLE, au niveau de la V2 du 4 decembre : etage MEDIANE puis
+   // bordure opposee. g_partielPris repasse a faux a chaque renfort, donc un
+   // panier renforce rejoue son etage median sur sa nouvelle entree moyenne.
+   if(InpSortieSimple && !InpSortieAucune)
      {
       for(int s = 0; s < 2; s++)
         {
          bool ach2 = (s == 0);
          if((ach2 ? nA : nV) <= 0) continue;
+         bool med2 = ach2 ? (bid >= g_xm) : (ask <= g_xm);
          bool opp2 = ach2 ? (bid >= g_xh - tol) : (ask <= g_xb + tol);
+
+         if(!g_partielPris[s] && med2 && InpSortiePartMed > 0.0)
+           {
+            PaquetDebut();
+            FermerFraction(ach2, InpSortiePartMed);
+            PaquetFin("MEDIANE", ach2);
+            g_partielPris[s] = true;
+            g_medPartiel[s]  = g_xm;
+            BreakEven(ach2);            // stop du reste a l entree moyenne
+            continue;
+           }
+
          if(!opp2) continue;
          PaquetDebut();
          FermerFraction(ach2, 100.0);
-         PaquetFin("BORDURE_OPPOSEE", ach2);
+         PaquetFin(g_partielPris[s] ? "RESTE_BORDURE" : "BORDURE_OPPOSEE", ach2);
          g_partielPris[s] = false;
          g_ichiEtage1[s]  = false;
         }
@@ -1489,7 +1599,7 @@ void OnTick()
 
    // L ANCIENNE MECANIQUE, INTACTE : elle n est simplement pas parcourue
    // quand InpSortieSimple est vrai. Rien n a ete supprime.
-   if(!InpSortieSimple)
+   if(!InpSortieSimple && !InpSortieAucune)
    for(int s = 0; s < 2; s++)
      {
       bool achat = (s == 0);
