@@ -49,6 +49,14 @@ REF = {
 }
 
 
+# Les trois seuils sont en DOLLARS ABSOLUS. Sur une grille dix ou quarante
+# fois moins exposee, 3000 $ demande une course dix ou quarante fois plus
+# grande, donc le coupe-circuit ne se declenche JAMAIS. Le proprietaire l a
+# releve le 11 decembre. On les met donc a l echelle de l exposition, pour
+# que chaque grille saute apres la MEME course en points.
+SEUILS = ('InpStopPanierUSD', 'InpVerrouDeclUSD', 'InpVerrouPlancherUSD')
+
+
 def lire(p):
     raw = open(p, 'rb').read()
     t = raw.decode('utf-16') if raw[:2] in (b'\xff\xfe', b'\xfe\xff') else raw.decode('utf-8', 'replace')
@@ -68,6 +76,11 @@ def total(d, cfg):
     return sum(max(pas, round((base + inc * k) * mu ** k / pas) * pas) for k in range(n))
 
 
+def reference(cfg):
+    """L exposition de la grille EN SERVICE, a laquelle les seuils sont cales."""
+    return total({}, cfg)
+
+
 def ecrire(p, paires, d):
     with open(p, 'w', encoding='utf-8', newline='\r\n') as f:
         vus = set()
@@ -77,6 +90,22 @@ def ecrire(p, paires, d):
         for k, v in d.items():
             if k not in vus:
                 f.write('%s=%s\n' % (k, v))
+
+
+def echelle(d, cfg):
+    """Cale les trois seuils en dollars sur l exposition de la cellule."""
+    r = total(d, cfg) / reference(cfg)
+    for k in SEUILS:
+        v = d.get(k, cfg.get(k))
+        if v is None:
+            continue
+        try:
+            f = float(v)
+        except ValueError:
+            continue
+        if f > 0:
+            d[k] = '%.2f' % (f * r)
+    return d
 
 
 def main(argv=None):
@@ -93,11 +122,13 @@ def main(argv=None):
     for gn, gd in G.items():
         for en, ed in E.items():
             d = dict(gd); d.update(ed)
+            echelle(d, cfg)
             p = '%s_%s_%s.set' % (a.sortie, gn, en)
             ecrire(p, paires, d)
             print('  ECRIT %-28s %6.2f BTC | %s' % (os.path.basename(p), total(d, cfg),
                   '80 %% mediane + runner' if en == 'e1med' else '100 %% bordure opposee'))
     for rn, rd in REF.items():
+        echelle(rd, cfg)
         p = '%s_%s.set' % (a.sortie, rn)
         ecrire(p, paires, rd)
         print('  ECRIT %-28s %6.2f BTC | version publiee (plusieurs couches)'

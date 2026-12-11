@@ -4579,3 +4579,64 @@ le CSG est a plat**, et le dire a l utilisateur quand il ne l est pas. Une
 position de grille sans son EA n est pas une position protegee.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 49. Un seuil en dollars absolus n est pas un reglage, c est un piege
+
+Le 11 decembre, le proprietaire a releve que le coupe-circuit de 3000 $ ne
+veut rien dire sur une grille dix fois moins exposee. Il a raison, et c est
+la DEUXIEME fois que ce defaut passe : je l avais corrige le matin sur les
+echelles du compte a 500 $ (section 47 bis) sans le reporter sur la batterie
+grilles x sorties que je venais de lancer.
+
+### La mesure
+
+Un lot BTCUSD vaut 1 BTC, donc une course de 1 $ sur X BTC coute X $. Le
+coupe-circuit de 3000 $ se traduit donc en course adverse :
+
+| grille                    | BTC   | course au declenchement | verdict      |
+|---------------------------|-------|-------------------------|--------------|
+| x3 sur 6 crans (en service) | 20.05 |   150 points            | declenche    |
+| lots fixes (version D)    |  2.06 | 1 456 points            | quasi jamais |
+| x2 sur 4 crans (B, C)     |  0.49 | 6 122 points            | JAMAIS       |
+
+Le BTC vaut ~47 500 $. Une course de 6 122 points, c est 13 % du prix en
+quelques heures. Elle n arrive pas.
+
+### Ce que ca invalide
+
+Les onze variantes du matin (section 48 bis) comparaient donc des cellules
+avec coupe-circuit a des cellules SANS. Le drawdown de 2.33 % de la version B
+et celui de 10.70 % ne viennent pas d un frein : ils viennent de l exposition
+quarante fois plus faible. Son coupe-circuit n a jamais eu l occasion d agir.
+
+Et la section 52 rappelle que retirer le frein du CSG ruine le compte en
+22 jours. On mesurait donc, sans le savoir, trois variantes desarmees.
+
+### Le correctif
+
+Les trois seuils en dollars -- InpStopPanierUSD, InpVerrouDeclUSD,
+InpVerrouPlancherUSD -- sont desormais cales sur l exposition de la cellule,
+en proportion de la grille en service :
+
+| cellule       | BTC   | stop $  | course |
+|---------------|-------|---------|--------|
+| g1x3          | 20.05 | 3000.00 | 150 pt |
+| g3fix         |  2.06 |  308.23 | 150 pt |
+| g2x2, refB, refC | 0.49 |  73.32 | 150 pt |
+
+Chaque grille saute apres la MEME course de 150 points. C est la seule
+comparaison a armes egales.
+
+### La lecon, generale
+
+Tout seuil exprime en argent absolu cesse de vouloir dire la meme chose des
+que la taille change. Ils doivent etre cales sur l exposition, ou exprimes en
+pourcentage du capital, ou en points de course. Deux batteries ont ete
+gachees par ce defaut en une seule journee.
+
+### Ce qui reste a verifier
+
+La batterie grilles x sorties a ete arretee et relancee avec les seuils cales.
+Ses chiffres d avant le correctif ne valent rien et ont ete effaces.
