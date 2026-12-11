@@ -5302,3 +5302,132 @@ Une quinzaine qui survit grace a un trade sur 2 171 n est pas une
 configuration qui marche, c est une configuration qui a eu de la chance une
 fois. Et ces 7 quinzaines sont brulees (section 56), donc meme cet ecart de
 sortie demande un rejeu sur un trimestre jamais regarde.
+
+---
+
+## 59. La detection ideale d un mouvement trop fort : ce n est pas la regle a 3x
+
+Mesure du 2026-12-11 a 16h50, sur **811 638 bougies M1** du 2025-01-01 au
+2026-08-01, sans aucun robot. Phase 1 de la methodologie : une propriete du
+PRIX, pas le rendement d une configuration.
+
+### Ce qu on cherchait a detecter
+
+Ce qui tue une grille a renforts n est pas la volatilite : c est une course
+soutenue dans un sens. Cible a la bougie t :
+
+```
+course(t, H) = max( plus_haut(t+1..t+H) - clo(t) , clo(t) - plus_bas(t+1..t+H) )
+```
+
+Evenement = course dans les 5 %% les plus grandes. Seuil fixe sur 2025 :
+876 \$ a 30 minutes, 1 264 \$ a 60 minutes.
+
+### Les trois gardes
+
+Aucune fuite du futur (chaque detecteur ne lit que les bougies <= t) ;
+calibrage 2025 / jugement 2026 ; temoin par permutation des valeurs du
+detecteur dans le temps, dont le multiple attendu est 1.00. Tous les
+detecteurs sont ramenes au meme taux d alerte, 5 %% des bougies, pour qu ils
+coutent le meme nombre d occasions manquees.
+
+Un **temoin bete** est dans la liste : l heure du jour. Un detecteur savant
+qui ne bat pas l horloge ne vaut rien.
+
+### Le resultat, horizon 30 minutes
+
+| detecteur | mult. 2025 | mult. 2026 | temoin | rappel |
+|---|---|---|---|---|
+| **etendue / moy200** | 2.51 | **2.54** | 1.04 | 14 % |
+| ecart-type 10 / 100 | 2.38 | 2.31 | 1.02 | 13 % |
+| volume / moy50 | 2.01 | 2.15 | 1.05 | 11 % |
+| somme 5 / 5 x moy50 | 2.11 | 2.00 | 1.07 | 11 % |
+| **etendue / moy50** (la regle en place) | 1.50 | **1.49** | 0.99 | 8 % |
+| deplacement net 5 / moy50 | 1.42 | 1.36 | 1.08 | 7 % |
+| etendue max 5 / moy50 | 1.48 | 1.35 | 1.01 | 9 % |
+| suite de 5 memes sens | 1.10 | 1.21 | 1.09 | 7 % |
+| TEMOIN heure du jour | 1.08 | 0.90 | 0.95 | 4 % |
+| corps / etendue | 0.59 | 0.56 | 1.01 | 3 % |
+
+**La detection marche, et la regle en service est la plus faible des quatre
+qui marchent.** `etendue / moy200` donne un multiple de **2.54** hors
+echantillon contre **1.49** pour `etendue / moy50`, soit la meme famille de
+detecteur avec une fenetre de reference quatre fois plus longue. Le temoin
+par permutation reste a 1.04, donc l ecart n est pas un artefact.
+
+Correctif concret : `InpPicRefBars` passe de 50 a 200. La qualite de
+detection fait presque fois deux sans changer une ligne de code.
+
+A 60 minutes les multiples baissent (2.19 pour le meilleur) : plus l horizon
+est long, moins la detection porte. La fourchette 30 min du proprietaire est
+la bonne.
+
+### Ce que la detection NE fait pas
+
+Le rappel plafonne a 14 %%. Autrement dit, meme le meilleur detecteur, a 5 %%
+d alerte, n attrape qu une grosse course sur sept. Ce n est pas un bouclier,
+c est un filtre partiel.
+
+Et detecter une course n est pas detecter sa DIRECTION : la section 53 avait
+deja mesure que la volatilite se predit a 61 %% et la direction a 0.01 %%.
+
+---
+
+## 60. Les 14 SL panier : la ressemblance n est pas dans le prix
+
+Le proprietaire a demande : "avec des SL panier qui ce sont produit dans tes
+test, analyse les et trouve une ressemblance."
+
+### L alignement horaire a echoue, et les chiffres de prix sont jetes
+
+Un panier acheteur qui perd 3 018 \$ sur 20.05 BTC implique une baisse de prix
+d environ 150 \$ entre son debut et sa fin. Sur les 14, avec les horodatages
+tels quels, **6 ecarts sur 14 sont negatifs** -- c est-a-dire la moitie, donc
+du hasard. En balayant les decalages de -6 h a +6 h, le meilleur (+2 h) ne
+donne que 9 negatifs sur 14, la ou il en faudrait 14.
+
+Les bougies de `verse_m1.csv` et les horodatages du journal trace ne sont donc
+pas alignes de facon fiable. **Tous les chiffres de prix de cette analyse sont
+jetes**, y compris une premiere lecture qui annoncait une course de 4.78
+etendues dans le bon sens pour des paniers qui mouraient -- une contradiction
+qui etait le symptome, pas un resultat.
+
+### Ce qui tient, parce que ca ne depend d aucun prix
+
+Ces trois faits viennent des etiquettes du journal seules.
+
+| | les 14 SL panier | les 171 autres |
+|---|---|---|
+| sens | **acheteur 14 sur 14** | 92 acheteurs, 79 vendeurs (54 %) |
+| crans | **6 sur 6, les 14** | mediane 1 |
+| duree | mediane 52 min | mediane 177 min |
+
+Si le sens etait tire au hasard avec la proportion des survivants (54 %%),
+obtenir 14 acheteurs sur 14 a une probabilite de **p = 0.00017**. C est la
+seule ressemblance etablie, et elle passe largement Bonferroni.
+
+### Ce que ca veut dire
+
+La ressemblance n est pas un etat du marche au moment de l entree : les six
+detecteurs de la section 59, lus a la premiere position du panier, donnent
+des multiples de 0.34 a 1.02 avec des p de 0.58 a 0.997. **Aucun ne passe
+Bonferroni.** Les paniers qui tuent ne commencent pas dans un moment violent.
+
+La ressemblance est **directionnelle et structurelle** : tous acheteurs, tous
+allant jusqu au 6e cran, tous mourant vite. Sur 2026 le BTC passe de 69 000 \$
+en avril a 46 800 \$ en decembre. Une grille qui achete les creux dans une
+tendance baissiere meurt du cote acheteur, et c est exactement ce que les
+etiquettes montrent.
+
+### La consequence pour l idee du proprietaire
+
+Un coupe-circuit declenche par un mouvement trop fort **n aurait pas empeche
+ces 14 paniers**, puisqu ils ne demarrent pas dans un pic. Ce qui les aurait
+empeches est un garde DIRECTIONNEL : ne pas acheter contre une tendance
+baissiere. C est precisement `InpIchiFiltre` et `InpVerrouBascule`, les deux
+garde-fous que l etage C de la section 57 mesure en ce moment.
+
+Reserve : 14 evenements, une seule fenetre de quatre mois, et une periode ou
+le BTC baissait. Sur une periode haussiere la ressemblance serait sans doute
+l inverse, du cote vendeur. Rien ici ne dit que le cote acheteur est mauvais
+en soi -- seulement qu il l etait pendant cette baisse.
