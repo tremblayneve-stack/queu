@@ -4948,3 +4948,85 @@ courses : 123 paniers a +148 $ contre 14 coupe-circuits a -3018 $. Il est donc
 parfaitement possible que ce garde-fou coupe plus de gains qu il n evite de
 pertes. C est exactement ce qui est mesure, et un resultat negatif sera
 consigne comme tel.
+
+---
+
+## 55. L asymetrie de l ecart : prouvee, corrigee, et sans effet mesurable
+
+### Ce que le proprietaire a vu
+
+Le 11 decembre, deux fois : le prix touche une ligne du canal et aucune
+position ne s ouvre. Il avait raison, et la cause est arithmetique.
+
+### La preuve, par le robot lui-meme
+
+Une ligne de diagnostic a ete ajoutee dans les deux EA -- une par bougie du
+canal, aucun effet sur le comportement -- et le 399 a repondu a 13h44 :
+
+    bid=46795.49  ask=46812.48  ecart=16.99
+    canal bas=46685.50  med=46864.80  haut=47044.10
+    tol=5.89 (0.15 x ATR 39.30)
+
+Le graphique dessine le BID. La vente est testee sur le bid, donc elle part a
+la ligne dessinee MOINS la tolerance. L achat est teste sur l ASK, donc il
+faut bid <= 46674.40, soit **11.10 $ SOUS la ligne visible**. L asymetrie vaut
+exactement un ecart : 16.99 $, soit 2.9 fois la tolerance.
+
+C est le chiffre que le proprietaire donnait de memoire -- 17 $ -- retrouve a
+un centime pres par la mesure.
+
+### Le correctif, et ce qu il donne
+
+InpTolEcart ramene les sept tests du cote vendeur sur le BID : les deux
+bandes et la mediane, entrees comme sorties. A false, le comportement est
+conserve au centime.
+
+| cellule | fenetre | net $ | PF | DD % | trades |
+|---|---|---|---|---|---|
+| ec0 (comme aujourd hui) | 2026.04-05 | -9 940 | 0.59 | 99.5 | 2 152 |
+| ec1 (ecart absorbe)     | 2026.04-05 | -10 041 | 0.59 | 100.4 | 2 398 |
+| ec0 | 2026.06-07 | -9 981 | 0.76 | 100.0 | 3 823 |
+| ec1 | 2026.06-07 | -9 989 | 0.79 | 100.5 | 4 438 |
+
+**Le correctif fait mecaniquement ce qu il doit** : +246 et +615 entrees, soit
++11 % et +16 %. Les achats partent bien plus tot.
+
+**Et il ne gagne rien** : -101 $ et -8 $, donc 0 fenetre sur 2. Par la regle
+des deux fenetres, il est refute comme amelioration de rendement.
+
+### Ce que cette mesure ne peut PAS etablir, et c est grave
+
+Les quatre cellules finissent a **99.5, 100.0, 100.4 et 100.5 % de drawdown**.
+Le compte est liquide dans les quatre cas, sur la grille LEGERE (2.06 BTC)
+comme sur la lourde, et malgre un SL panier cale a 150 points. Comparer deux
+comptes ruines ne dit presque rien : l ecart de -101 $ est du bruit a cote
+d une perte de 9 940 $.
+
+Et le fait d avoir alleger la grille n a rien change, pour une raison qui
+aurait du etre evidente : diviser les lots par 10 ET le SL panier par 10 laisse
+le rapport risque/capital IDENTIQUE. On ne reduit pas la ruine en changeant
+l echelle de tout a la fois. C est la troisieme fois aujourd hui que je mesure
+un compte ruine en croyant mesurer un reglage.
+
+**Donc l asymetrie de 17 $ est un vrai defaut, prouve, et sa correction
+n ameliore pas le rendement.** Les deux affirmations tiennent ensemble : le
+robot entrait au mauvais endroit, et entrer au bon endroit ne le rend pas
+rentable. Le probleme est ailleurs.
+
+### Et ce n est PAS la cause des stops refuses du 10 decembre
+
+Verifie, chiffre :
+
+    3 137 demandes de stop vendeur, toutes entre 46942.60 et 46942.79
+    amplitude : 0.19 $ -- le niveau etait FIGE
+    le marche ce jour-la : 46868 a 48635
+    ecart au marche : +402 $ en moyenne, jusqu a +1 713 $
+
+Un stop de vente doit etre AU-DESSUS du marche. Celui-la etait demande 402 $
+en dessous, soit 24 fois l ecart. La cause est le plancher break-even que
+MathMax impose au mi-chemin : il est calcule sur l entree MOYENNE, donc il est
+du mauvais cote des que le panier est sous l eau. Le proprietaire a vu la
+mecanique fonctionner sur un panier GAGNANT, ou le niveau est valide. Elle ne
+fait rien sur les paniers perdants, et les relance 400 fois chacun.
+
+Non corrige a sa demande.
