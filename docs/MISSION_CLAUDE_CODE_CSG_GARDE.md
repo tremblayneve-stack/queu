@@ -1,4 +1,4 @@
-# Mission : mesurer les cinq garde-fous de CANAL_SCALP_GRID_V2G
+# Mission : mesurer les six garde-fous de CANAL_SCALP_GRID_V2G
 
 Fichier autonome. A suivre etape par etape sur le PC Windows de l utilisateur.
 Installation de test : **`C:\MT5_Demo3`** uniquement. **Jamais `C:\MT5_Demo2`** (un robot y tourne en reel).
@@ -16,6 +16,8 @@ de `tools/set_depuis_graphique.py` restent valables.
 | 3 | Filtre Ichimoku M5 | `InpIchiFiltre`, `InpIchiFiltreTF`, `InpIchiFiltre1re` | Ichimoku 9/26/52 calcule a la main sur la derniere bougie M5 fermee. Tendance haussiere forte = cloture au-dessus du nuage + Tenkan > Kijun + nuage haussier : plus de renfort VENDEUR. Miroir a la baisse. La 1re position n est bloquee que si `InpIchiFiltre1re` |
 | 4 | Plafond d exposition | `InpExpoMaxLots` | refuse tout ordre qui porterait le total des lots (achats + ventes, ce robot) au-dessus du plafond |
 | 5 | Arret d urgence | `InpDDUrgencePct`, `InpDDReprise` | drawdown d equity depuis le sommet >= seuil : tout est ferme et plus rien n entre. En reel, l arret survit a un redemarrage (variables globales `CSG_<symbole>_<magic>_pic/arret`). Relance : `InpDDReprise=true` une fois, puis le remettre a `false` |
+
+| 6 | Verrou de bascule (demande du 11 decembre) | `InpVerrouBascule`, `InpVerrouHeures`, `InpVerrouSeuilDeg` | sens du canal = signe de son inclinaison, relu a chaque bougie de la TF du canal. Baissier -> haussier : **achats seulement** pendant `InpVerrouHeures` (1 h). Haussier -> baissier : **ventes seulement**. Les positions deja ouvertes sont gerees normalement. Zone morte optionnelle autour de 0 degre |
 
 Tous sont **eteints par defaut** : sans eux, la V2G doit faire exactement ce que fait la V2.
 Numero magique par defaut **970610** (la V2 : 970600).
@@ -48,11 +50,13 @@ Il doit dire « les deux versions concordent ». Sinon : s arreter et le dire.
 ```powershell
 powershell -File tools\csg_garde.ps1
 ```
-Il fabrique 7 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun seul, les cinq
-ensemble. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
+Il fabrique 8 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
+les cinq ensemble, et le verrou de bascule seul. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
 1,0, renforts minimum 2, Ichimoku M5 sur les renforts seulement, plafond = les 4 premiers crans d un sens,
-arret d urgence a 10 %. BTCUSD M5, ticks reels, fenetres 2026.04.01-08.01 et 2026.08.01-12.01 :
-14 passes.
+arret d urgence a 10 %, verrou de bascule 1 h sans zone morte. BTCUSD M5, ticks reels, fenetres
+2026.04.01-08.01 et 2026.08.01-12.01 : 16 passes. Pour le verrou, noter aussi la ligne
+`V2G : N bascule(s) du canal` en fin de journal : si le canal bascule des dizaines de fois par jour, le
+verrou ne bloque presque rien d utile, et il faut le dire.
 
 **Ne pas** relancer avec d autres valeurs pour « trouver mieux » : sur deux fenetres, ce serait
 apprendre le passe.
@@ -69,7 +73,7 @@ python tools\lit_csg_garde.py C:\MT5_work\resultats\v2g_garde
 4. Verifier dans le journal du testeur la ligne `V2G : lots par cran [...]` et, pour la passe 5, la
    ligne `ARRET D URGENCE` si le seuil a ete touche.
 
-Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 14 passes, controle,
+Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 16 passes, controle,
 verdict), puis commit et push sur la branche de travail.
 
 ## Interdits

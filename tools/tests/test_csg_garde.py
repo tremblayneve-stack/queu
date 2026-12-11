@@ -54,7 +54,7 @@ class TestV2G(unittest.TestCase):
         self.assertEqual(nouveaux, set(cg.GARDE))
         for k, v in cg.GARDE.items():
             self.assertEqual(b[k], v, k)
-        for k in ('InpMultAdaptAtr', 'InpRenfortsVol', 'InpIchiFiltre', 'InpDDReprise'):
+        for k in ('InpMultAdaptAtr', 'InpRenfortsVol', 'InpIchiFiltre', 'InpDDReprise', 'InpVerrouBascule'):
             self.assertEqual(b[k], 'false')
         self.assertEqual(float(b['InpExpoMaxLots']), 0.0)
         self.assertEqual(float(b['InpDDUrgencePct']), 0.0)
@@ -82,6 +82,19 @@ class TestV2G(unittest.TestCase):
         # aucune reference restante a InpMaxParSens dans OnTick : tout passe par MaxRenforts()
         self.assertNotIn('InpMaxParSens', self.g[self.g.index('void OnTick()'):])
         self.assertEqual(self.v2.count('InpMaxParSens') - 1, self.g.count('MaxRenforts()') - 1)
+
+    def test_verrou_de_bascule(self):
+        mv = corps(self.g, 'void MajVerrou()')
+        self.assertIn('if(!InpVerrouBascule) return;', mv)
+        self.assertIn('if(b == g_canalBar) return;', mv)                 # une fois par bougie
+        self.assertIn('g_canalSens != 0 && sens != g_canalSens', mv)     # pas de verrou au demarrage
+        pr = corps(self.g, 'bool PeutRenforcer(')
+        self.assertIn('TimeCurrent() < g_verrouFin', pr)
+        self.assertIn('achat && g_verrouSens < 0', pr)
+        self.assertIn('!achat && g_verrouSens > 0', pr)
+        ot = corps(self.g, 'void OnTick()')
+        self.assertLess(ot.index('MajCanal()'), ot.index('MajVerrou()'))
+        self.assertEqual(cg.variantes({'InpMaxParSens': '6'})['7_verrou'], {'InpVerrouBascule': 'true'})
 
     def test_urgence_avant_tout_et_ichimoku_sur_bougies_fermees(self):
         ot = corps(self.g, 'void OnTick()')

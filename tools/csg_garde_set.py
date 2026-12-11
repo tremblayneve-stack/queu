@@ -5,7 +5,7 @@
 Entree : le .set des reglages REELS de l utilisateur, fabrique depuis son
 graphique par `tools/set_depuis_graphique.py --source .../CANAL_SCALP_GRID_V2.mq5`.
 
-Sortie : sept .set pour la V2G, identiques a la config de l utilisateur sauf
+Sortie : huit .set pour la V2G, identiques a la config de l utilisateur sauf
 les garde-fous :
   *_0_sans.set      aucun garde-fou   (doit reproduire la V2 a l identique)
   *_1_mult.set      1. multiplicateur adaptatif selon l ATR
@@ -14,6 +14,8 @@ les garde-fous :
   *_4_expo.set      4. plafond d exposition totale
   *_5_urgence.set   5. arret d urgence sur drawdown
   *_6_tous.set      les cinq ensemble
+  *_7_verrou.set    6. verrou de bascule seul : apres un changement de sens du
+                    canal, 1 h d entrees dans le nouveau sens seulement
 
 Les valeurs sont ECRITES ICI, avant de voir le moindre resultat, et ne se
 reglent pas ensuite : regler un garde-fou sur la periode qu on mesure revient
@@ -23,6 +25,7 @@ a lui faire apprendre le passe.
   - Ichimoku 9/26/52 en M5, ne bloque que les renforts (pas la 1re position)
   - plafond d exposition = somme des 4 premiers crans d UN sens
   - arret d urgence a 10 % de drawdown d equity
+  - verrou de bascule : 1 h, sans zone morte (la regle telle que demandee)
 """
 import argparse
 import io
@@ -35,6 +38,7 @@ GARDE = {
     'InpRenfortsVol': 'false', 'InpRenfortsMin': '2',
     'InpIchiFiltre': 'false', 'InpIchiFiltreTF': '5', 'InpIchiFiltre1re': 'false',
     'InpExpoMaxLots': '0.0', 'InpDDUrgencePct': '0.0', 'InpDDReprise': 'false',
+    'InpVerrouBascule': 'false', 'InpVerrouHeures': '1.0', 'InpVerrouSeuilDeg': '0.0',
 }
 DD_URGENCE = 10.0
 CRANS_EXPO = 4
@@ -84,6 +88,8 @@ def variantes(cfg):
     for d in un.values():
         tous.update(d)
     un['6_tous'] = tous
+    # demande du 11 decembre : apres une bascule du canal, une heure dans le nouveau sens seulement
+    un['7_verrou'] = {'InpVerrouBascule': 'true'}
     return un
 
 

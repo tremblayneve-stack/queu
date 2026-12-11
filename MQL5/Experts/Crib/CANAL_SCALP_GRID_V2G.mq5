@@ -18,6 +18,8 @@
 //|      forte                                                       |
 //|   4. plafond d'exposition totale (lots)                          |
 //|   5. arret d'urgence sur drawdown d'equity                       |
+//|   6. verrou de bascule : le canal passe de baissier a haussier   |
+//|      -> achats seulement pendant 1 h (et l'inverse)              |
 //|  Ces garde-fous REDUISENT le risque ; ils ne creent pas          |
 //|  d'avantage (registre, sections 24 et 25 : la grille perd).      |
 //+------------------------------------------------------------------+
@@ -268,6 +270,16 @@ input bool   InpIchiFiltre1re  = false;  //    le filtre bloque aussi la PREMIER
 input double InpExpoMaxLots    = 0.0;    // 4. plafond d'exposition : lots totaux achats + ventes (0 = inactif)
 input double InpDDUrgencePct   = 0.0;    // 5. arret d'urgence : drawdown d'equity depuis le sommet, en % (0 = inactif)
 input bool   InpDDReprise      = false;  //    true UNE fois pour relancer apres un arret d'urgence
+// 6. VERROU DE BASCULE. Sens du canal = signe de son inclinaison (meme mesure
+// que InpPenteMaxDeg), relu une fois par bougie de la TF du canal. Haussier
+// au-dessus de +InpVerrouSeuilDeg, baissier sous -InpVerrouSeuilDeg ; entre
+// les deux le sens ne change pas (evite les bascules sur place a pente nulle).
+// Baissier -> haussier : seuls les ACHATS peuvent s'ouvrir pendant
+// InpVerrouHeures. Haussier -> baissier : seules les VENTES. Les positions deja
+// ouvertes continuent d'etre gerees normalement.
+input bool   InpVerrouBascule  = false;  // 6. verrou de bascule du canal
+input double InpVerrouHeures   = 1.0;    //    duree du verrou, en heures
+input double InpVerrouSeuilDeg = 0.0;    //    zone morte autour de 0, en degres
 
 //--- INSTRUMENTATION (15 aout) : mesurer ce qui doit dimensionner le SL de
 //    panier — a quelle frequence le plafond de renforts est atteint, et
@@ -291,6 +303,11 @@ datetime g_ichiBar = 0;
 double   g_eqPic = 0.0;         // sommet d'equity, pour l'arret d'urgence
 bool     g_arretUrgence = false;
 string   g_dernierBlocage = "";
+int      g_canalSens = 0;       // +1 haussier, -1 baissier, 0 pas encore connu
+datetime g_canalBar = 0;
+int      g_verrouSens = 0;      // +1 achats seulement, -1 ventes seulement
+datetime g_verrouFin = 0;
+int      g_nbBascules = 0;
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
 double   g_penteBrute = 0;   // coefficient 'a' de la regression
@@ -338,6 +355,7 @@ int OnInit()
 void OnDeinit(const int raison)
   {
    if(h_ichi != INVALID_HANDLE) IndicatorRelease(h_ichi);
+   if(InpVerrouBascule) PrintFormat("V2G : %d bascule(s) du canal, donc %d verrou(s) de %.1f h", g_nbBascules, g_nbBascules, InpVerrouHeures);
   }
 
 //--- GROUPE B : le prix est-il revenu SUR la Tenkan (1) ou la Kijun (2) ?
@@ -1010,6 +1028,7 @@ string GVcsg(string k) { return "CSG_" + _Symbol + "_" + IntegerToString(InpMagi
 bool InitGardeFous()
   {
    g_volRatio = 1.0; g_volBar = 0; g_ichiTend = 0; g_ichiBar = 0; g_dernierBlocage = "";
+   g_canalSens = 0; g_canalBar = 0; g_verrouSens = 0; g_verrouFin = 0; g_nbBascules = 0;
    g_eqPic = AccountInfoDouble(ACCOUNT_EQUITY);
    g_arretUrgence = false;
    // en direct, le sommet et l'arret survivent a un redemarrage ; en testeur on part de zero
@@ -1041,6 +1060,7 @@ bool InitGardeFous()
       ech += StringFormat("%s%d:%.2f", (k > 0 ? " " : ""), k + 1, l);
      }
    PrintFormat("V2G : lots par cran [%s] ; total si les %d crans d'un sens sont ouverts = %.2f lots", ech, InpMaxParSens, cumul);
+   PrintFormat("V2G : verrou de bascule=%s (%.1f h, zone morte %.1f deg)", InpVerrouBascule ? "oui" : "non", InpVerrouHeures, InpVerrouSeuilDeg);
    PrintFormat("V2G : garde-fous  mult.ATR=%s  renforts/vol=%s  Ichimoku M%d=%s  expo max=%s  urgence DD=%s%s",
                InpMultAdaptAtr ? "oui" : "non", InpRenfortsVol ? "oui" : "non", InpIchiFiltreTF,
                InpIchiFiltre ? "oui" : "non",
@@ -1149,9 +1169,40 @@ void NoteBlocage(string m)
   }
 
 //--- 3 et 4 : cette position (cran k, lot) peut-elle s'ouvrir ?
+//--- 6. sens du canal, une fois par bougie ; une bascule arme le verrou
+void MajVerrou()
+  {
+   if(!InpVerrouBascule) return;
+   datetime b = iTime(_Symbol, Tf(InpCanalTF), 0);
+   if(b == g_canalBar) return;
+   g_canalBar = b;
+   double d = PenteDeg();
+   int sens = g_canalSens;
+   if(d >  InpVerrouSeuilDeg) sens = 1;
+   else if(d < -InpVerrouSeuilDeg) sens = -1;
+   if(g_canalSens != 0 && sens != g_canalSens)
+     {
+      g_verrouSens = sens;
+      g_verrouFin = TimeCurrent() + (datetime)(InpVerrouHeures * 3600.0);
+      g_nbBascules++;
+      if(InpJournal)
+         PrintFormat("V2G : BASCULE du canal %s -> %s (%.1f deg) : %s seulement jusqu'a %s",
+                     sens > 0 ? "baissier" : "haussier", sens > 0 ? "haussier" : "baissier", d,
+                     sens > 0 ? "achats" : "ventes", TimeToString(g_verrouFin));
+     }
+   g_canalSens = sens;
+  }
+
 bool PeutRenforcer(bool achat, int k, double lot)
   {
    if(g_arretUrgence) return(false);
+   if(InpVerrouBascule && g_verrouSens != 0 && TimeCurrent() < g_verrouFin)
+     {
+      if(achat && g_verrouSens < 0)
+        { NoteBlocage(StringFormat("achat cran %d refuse : verrou ventes seulement jusqu'a %s", k + 1, TimeToString(g_verrouFin))); return(false); }
+      if(!achat && g_verrouSens > 0)
+        { NoteBlocage(StringFormat("vente cran %d refusee : verrou achats seulement jusqu'a %s", k + 1, TimeToString(g_verrouFin))); return(false); }
+     }
    if(InpIchiFiltre && (k >= 1 || InpIchiFiltre1re))
      {
       if(!achat && g_ichiTend > 0)
@@ -1205,6 +1256,7 @@ void OnTick()
    if(!MajCanal()) return;
    MajVolatilite();
    MajIchiFiltre();
+   MajVerrou();
 
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
