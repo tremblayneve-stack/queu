@@ -145,6 +145,7 @@ input double InpRiskPct           = 0.5;       // Risque par trade (% du balance
 input double InpDailyLossPct      = 2.0;       // Perte journaliere max (%, realise + latent) -> pause du jour
 input double InpMaxDDPct          = 8.0;       // Drawdown max depuis le plus haut -> pause jusqu'a remise a zero
 input bool   InpResetDDPause      = false;     // Mettre a true une fois pour lever la pause drawdown
+input bool   InpResetDayStop      = false;     // Mettre a true une fois pour lever le blocage de la journee
 input int    InpMaxTradesDay      = 4;         // Trades max par jour
 input int    InpMaxConsecLoss     = 3;         // Pertes consecutives max (bloque la journee)
 input int    InpMaxPerDirection   = 1;         // Positions max par direction
@@ -2207,6 +2208,20 @@ int OnInit()
       g_peakEq = AccountInfoDouble(ACCOUNT_EQUITY);
       Print("[FVGLE] pause drawdown levee, plus haut remis a l'equite actuelle. Remettre InpResetDDPause = false.");
      }
+   //--- 11 decembre : le blocage de journee est PERSISTANT (variable globale
+   // "dstop", relue a la ligne 2200) et il ne se leve qu au changement de journee
+   // de bourse NY. Le 11 decembre, quatre pertes consecutives a 02:43 ont bloque
+   // la journee ; porter InpMaxConsecLoss de 4 a 10 ensuite N A RIEN CHANGE, car
+   // le drapeau etait deja pose. 13 rejets sur 27 pour ce seul motif, dont des
+   // occasions a 5/5 confluences et 85 de score. Meme modele que la pause
+   // drawdown ci-dessus : un interrupteur manuel, a remettre a false apres usage.
+   if(InpResetDayStop)
+     {
+      g_dayStop = false;
+      g_dayStopWhy = "";
+      g_dayConsec = 0;
+      Print("[FVGLE] blocage de journee leve, pertes consecutives remises a zero. Remettre InpResetDayStop = false.");
+     }
    CheckDay();
    SaveDay();
    // ordre limite en attente laisse par une session precedente
@@ -2228,6 +2243,12 @@ int OnInit()
       Alert("FVG Liquidity Engine : TRADING REEL ACTIF sur ", g_sym, ". Avantage NON prouve : demo d'abord.");
    PrintFormat("[FVGLE] %s demarre sur %s | %s/%s/%s | profil %d | %s | parametres %s", LE_VERSION, g_sym, TfStr(LE_HTF),
                TfStr(LE_MTF), TfStr(LE_LTF), (int)InpProfile, InpTradeEnabled ? "TRADING ACTIF" : "SIGNAUX SEULEMENT", g_hash);
+   //--- 11 decembre : OnDeinit efface tous les objets FVGLE_z_, et Draw() n etait
+   // appele que depuis OnNewBar(). Un changement d unite de temps du graphique
+   // (arret code 3) laissait donc l ecran vide jusqu a la fermeture de la bougie
+   // M5 suivante, soit jusqu a cinq minutes. Le proprietaire l a constate a 18:43.
+   // Un seul appel ici suffit : les zones reviennent a l instant.
+   Draw();
    return INIT_SUCCEEDED;
   }
 
