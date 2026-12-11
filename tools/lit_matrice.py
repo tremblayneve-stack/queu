@@ -59,7 +59,20 @@ def lis(racine, ea='CANAL_SCALP_GRID_V2G'):
         T = toks(f)
         dda = champ(T, 'Balance Drawdown Maximal')
         ddp = champ(T, 'Balance Drawdown Maximal', pct=True)
-        sommet = (dda / (ddp / 100.0)) if (dda and ddp) else None
+        net = champ(T, 'Total Net Profit')
+        # La formule perte_max / (pourcentage / 100) ne donne PAS le plus haut
+        # du compte : elle donne le solde juste AVANT la plus grosse baisse.
+        # Sur un compte ruine les deux coincident, la plus grosse baisse etant
+        # celle qui va a zero. Sur un compte qui survit et finit en gain, la
+        # plus grosse baisse a pu arriver tot, et le compte est monte bien plus
+        # haut ensuite -- 2026.03.12 donnait un "sommet" de 21 935 $ pour un
+        # solde final de 32 027 $, ce qui est impossible.
+        # On rapporte donc un PLANCHER du sommet : le plus grand des deux.
+        avant = (dda / (ddp / 100.0)) if (dda and ddp) else None
+        fin = (10000.0 + net) if net is not None else None
+        cands = [x for x in (avant, fin) if x is not None]
+        sommet = max(cands) if cands else None
+        borne = (fin is not None and avant is not None and fin > avant)
         out.setdefault(cell, {})[q] = {
             'net': champ(T, 'Total Net Profit'),
             'pf': champ(T, 'Profit Factor'),
@@ -67,6 +80,7 @@ def lis(racine, ea='CANAL_SCALP_GRID_V2G'):
             'tr': champ(T, 'Total Trades'),
             'bars': champ(T, 'Bars'),
             'sommet': sommet,
+            'borne': borne,
         }
     return out
 
@@ -126,7 +140,10 @@ def main():
             n or 0, ('%.2f' % f) if f else '?', verdict))
     print()
     print('  tenue = bougies M5 x 5 min ; 14.0 j = la quinzaine entiere')
-    print('  sommet = perte max / (pourcentage / 100), DERIVE, et c est un PASSAGE')
+    print('  sommet = un PLANCHER : le plus grand du solde avant la plus grosse')
+    print('    baisse et du solde final. C est un passage, pas un moment ou l on')
+    print('    aurait pu retirer sans risque. Une quinzaine qui survit en gain a')
+    print('    pu monter plus haut que le chiffre affiche.')
     print()
     bat = [c for c, _, _, _, _, _, v in lignes if v == 'BAT le temoin']
     print('  cellules qui BATTENT le temoin sur le critere fige : %d' % len(bat))

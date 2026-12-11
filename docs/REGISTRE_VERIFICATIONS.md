@@ -5237,3 +5237,68 @@ jamais regarde.
 Elle ne dit rien non plus du MOMENT du sommet, qui reste inconnu depuis la
 section 56 -- et c est pourtant la donnee qui dirait s il faut retirer au 2e
 jour ou au 6e.
+
+---
+
+## 58. Etage A : ta sortie 80/20 fait survivre une quinzaine sur sept
+
+Lu le 2026-12-11 a 16h40, etage A complet pour deux cellules sur trois.
+
+### D abord, un defaut de ma propre mesure, corrige
+
+Mon "sommet" etait `perte maximale / (pourcentage / 100)`. Ce n est PAS le
+plus haut du compte : c est le solde juste AVANT la plus grosse baisse. Sur
+un compte ruine les deux coincident, la plus grosse baisse etant celle qui va
+a zero. Sur un compte qui survit et finit en gain, elle a pu arriver tot.
+
+2026.03.12 l a montre : "sommet" 21 935 \$ pour un solde final de 32 027 \$,
+ce qui est impossible. Le lecteur rapporte maintenant un **plancher** : le
+plus grand du solde-avant-la-baisse et du solde final, marque d un `+` quand
+le vrai sommet est au-dessus.
+
+### La preuve que le diagnostic de la section 56 bis etait complet
+
+`A_ebord` reproduit la section 56 **au dollar et a la bougie** sur
+2026.01.01 : -9 624 \$ et 393 bougies, identiques. La seule cause de l ecart
+etait bien `InpSortieSimple`.
+
+### Ta sortie en service, mesuree pour la premiere fois
+
+Grille x3/6 crans, 20.05 BTC, SL panier 3000 \$, depart 10 000 \$.
+
+| quinzaine | sommet \$ | gain max | tenue | net \$ | PF |
+|---|---|---|---|---|---|
+| 2026.01.01 | 10 925 | +9.3 % | 1.7 j | -10 021 | 0.41 |
+| 2026.01.15 | 26 907 | +169.1 % | 12.1 j | -9 546 | 0.94 |
+| 2026.01.29 | 13 195 | +31.9 % | 0.8 j | -9 672 | 0.44 |
+| 2026.02.12 | 21 555 | +115.5 % | 3.0 j | -8 777 | 0.81 |
+| 2026.02.26 | 15 293 | +52.9 % | 1.4 j | -9 986 | 0.69 |
+| **2026.03.12** | **32 027+** | **+220.3 %** | **14.0 j** | **+22 027** | **1.10** |
+| 2026.03.26 | 13 741 | +37.4 % | 4.7 j | -10 171 | 0.81 |
+
+**2026.03.12 est la premiere quinzaine non ruinee de toute la session.** Elle
+tient les 14 jours et finit a +22 027 \$, sur 2 171 transactions.
+
+### Mais le verdict du critere fige est NEGATIF
+
+| | bordure 100 % | ton 80/20 | ecart |
+|---|---|---|---|
+| sommet median | 14 776 \$ | 15 293 \$ | +517 \$ |
+| tenue mediane | 4.5 j | 3.0 j | **-1.6 j** |
+
+Le critere etait : sommet plus haut **ET** tenue pas plus courte. Le 80/20
+monte un peu plus haut et tient moins longtemps. Il **ne bat pas** la
+bordure. Il monte plus haut sur 4 quinzaines sur 7, tient plus longtemps sur
+3 sur 7 : c est un echange, pas une amelioration.
+
+### Et le +22 027 \$ repose beaucoup sur un seul trade
+
+Le plus gros gain unique vaut +16 004 \$, soit **73 %% du net**. Sans lui le
+net tombe a +6 023 \$ et le facteur de profit a 1.03, sur 2 171 transactions.
+Le drawdown d equity a atteint **92.91 %%** : le compte est passe a 7 %% de la
+mort avant de remonter.
+
+Une quinzaine qui survit grace a un trade sur 2 171 n est pas une
+configuration qui marche, c est une configuration qui a eu de la chance une
+fois. Et ces 7 quinzaines sont brulees (section 56), donc meme cet ecart de
+sortie demande un rejeu sur un trimestre jamais regarde.
