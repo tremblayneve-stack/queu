@@ -5431,3 +5431,77 @@ Reserve : 14 evenements, une seule fenetre de quatre mois, et une periode ou
 le BTC baissait. Sur une periode haussiere la ressemblance serait sans doute
 l inverse, du cote vendeur. Rien ici ne dit que le cote acheteur est mauvais
 en soi -- seulement qu il l etait pendant cette baisse.
+
+---
+
+## 61. Le stop du partiel etait refuse 1436 fois, et la grille restait nue
+
+Le proprietaire a vu en direct, le 2026-12-11 vers 18h02, le robot solder ses 80 %
+a la mediane puis ne poser AUCUN stop sur le reste, et n en poser un que lorsque le
+prix s est eloigne. Les journaux confirment, au centime.
+
+### Ce que les journaux montrent
+
+    18:02:42.048   premier refus
+    18:03:39.752   dernier refus
+    1436 modifications REFUSEES [Invalid stops]  contre  37 acceptees
+    toutes dans la meme minute, cinq par tick sur les cinq positions restantes
+
+Le niveau demande etait **46794.35**. A 18:02:59 le marche etait a
+**bid 46784.11 / ask 46801.13**. Sur une VENTE le stop se declenche sur l **ask** et
+doit donc etre AU-DESSUS de lui : 46794.35 est 6,78 $ EN DESSOUS. Le niveau etait
+deja derriere le marche a l instant ou il a ete calcule. Le courtier ne peut pas
+l accepter.
+
+### Pourquoi il naissait deja derriere
+
+Reconstruction des transactions :
+
+    vente de la grille complete : 0.01 0.06 0.27 1.08 4.05 14.58  =  20.05 BTC
+    partiel : buy 14.58 + buy 1.45 a 46796.51  =  16.03 BTC  =  80.0 % exactement
+    reste   : 0.01 0.06 0.27 1.08 2.60         =   4.02 BTC
+    entree moyenne du reste (deduite) : 46796.35
+    mediane au meme instant           : 46804.12
+
+L entree moyenne est **SOUS la mediane**, donc du mauvais cote pour une vente. Le
+garde de la ligne 1013 a donc correctement ecarte le mi-chemin et pris le plancher,
+`moy - 0.05 x ATR` = **46794.35**, un stop qui verrouille 2 $ de gain par BTC.
+
+Mais le partiel s est fait a l equilibre : ask 46796.51 contre entree 46796.35, soit
+0,16 $ de perte. Un stop qui verrouille 2 $ de GAIN ne peut pas etre pose quand la
+position n est pas encore en gain de 2 $. **Il n y avait rien a proteger.**
+
+### Le defaut de code, precis
+
+`BreakEven()` ligne 1001 n a jamais controle la distance minimale du courtier, alors
+que **trois autres fonctions du meme fichier le font deja** (lignes 708, 742, 791,
+toutes avec `SYMBOL_TRADE_STOPS_LEVEL`). Et comme l echec laisse `sl` a 0.0, la
+condition de la ligne 1029 (`sl == 0.0`) restait vraie : chaque tick renvoyait le
+meme ordre refuse.
+
+### Le correctif
+
+Le meme garde que les trois autres fonctions, dans le style de la maison :
+
+    marge = MathMax(stopsLevel + spread, 2 x spread)
+    posable = achat ? (be <= bid - marge) : (be >= ask + marge)
+    si non posable : on le dit UNE fois dans le journal, et on n envoie RIEN
+
+Un drapeau `g_beAttente[2]`, remis a zero avec les autres drapeaux de cycle, evite
+que le message se repete a chaque tick.
+
+**Ce que le correctif ne fait PAS, volontairement.** Il ne pose pas un stop au plus
+proche niveau valide : sur cette vente, ce niveau etait `ask + 34 $`, soit un stop
+verrouillant 137 $ de perte sur les 4,02 BTC restants, pire que tout. Il ne ferme pas
+non plus la position : vingt secondes plus tard le bid etait tombe a 46764.65 et la
+vente valait +59 $. Attendre etait le bon choix ; le defaut etait de le faire en
+hurlant 1436 ordres au courtier et sans le dire.
+
+### Ce que cette section n etablit pas
+
+Un seul episode observe. Rien ne dit a quelle frequence le cas se produit, ni s il
+coute de l argent en moyenne -- ici il n a rien coute, le stop s est pose a 18:03:39
+et a ferme le reste a 46794.32, soit les 2 $ de gain par BTC prevus. Le gain du
+correctif est la propriete du carnet d ordres et la visibilite, pas le rendement.
+Compile au banc, 0 erreur, 0 avertissement. **Pas encore en service sur le 399 :**
+il faut une fermeture et une reouverture de MT5 pour cela.

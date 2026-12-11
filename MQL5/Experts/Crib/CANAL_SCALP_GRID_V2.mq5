@@ -277,6 +277,7 @@ int      g_entrees = 0;   // ajouts deja faits dans la bougie en cours
 double   g_dernierAjout[2];   // 0 = achat, 1 = vente : prix du dernier engagement
 bool     g_partielPris[2];    // 80 % deja soldes pour ce sens
 double   g_medPartiel[2];     // mediane figee a l'instant du partiel, pour le ratchet
+bool     g_beAttente[2];       // le BE attend que le marche lui laisse la place
 int      g_cycles = 0;
 
 //--- COMPTABILITE DE PAQUET : un « paquet » = toutes les clotures declenchees
@@ -294,6 +295,7 @@ int OnInit()
    trade.SetTypeFillingBySymbol(_Symbol);
    ArrayInitialize(g_dernierAjout, 0.0);
    g_partielPris[0] = false; g_partielPris[1] = false;
+   g_beAttente[0] = false;    g_beAttente[1] = false;
    if(InpCanalPeriode < 20) { Print("InpCanalPeriode >= 20"); return(INIT_FAILED); }
 
    // (5 decembre 2026) L EA annonce lui-meme les reglages qui decident de sa
@@ -956,6 +958,7 @@ void ToutFermer(string raison)
       trade.OrderDelete(t);
      }
    g_partielPris[0] = false; g_partielPris[1] = false;
+   g_beAttente[0] = false;    g_beAttente[1] = false;
    g_medPartiel[0]  = 0.0;   g_medPartiel[1]  = 0.0;
    g_vertPyr[0] = 0; g_vertPyr[1] = 0; g_vertClose[0] = 0; g_vertClose[1] = 0;
    g_dernierAjout[0] = 0.0;  g_dernierAjout[1] = 0.0;
@@ -1013,6 +1016,37 @@ void BreakEven(bool achat)
       be = achat ? MathMax(mi, plancher) : MathMin(mi, plancher);
      }
    be = NormalizeDouble(be, _Digits);
+
+   //--- 11 decembre 2026 : CONSTAT EN DIRECT, 18:02:42 a 18:03:39.
+   // Quand le partiel se fait a l equilibre -- le cas d une vente dont l entree
+   // moyenne est SOUS la mediane, donc du mauvais cote -- le niveau calcule tombe
+   // DERRIERE le marche : be = 46794.35 pour un ask de 46801.13. Le courtier le
+   // refuse ([Invalid stops]) et la boucle le renvoyait a chaque tick, puisque
+   // sl restait a 0 : 1436 refus en 58 secondes, cinq par tick, et le reste de
+   // la grille sans aucun stop pendant tout ce temps.
+   // Il n y a alors rien a proteger : le gain n existe pas encore. On attend que
+   // le marche laisse la place, on le dit UNE fois, et on n envoie rien. Le SL
+   // panier et le suiveur de canal restent les filets pendant l attente.
+   double askBE = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bidBE = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double miniBE = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
+   double spBE  = askBE - bidBE;
+   double margeBE = MathMax(miniBE + spBE, 2.0 * spBE);
+   int    cote = (achat ? 0 : 1);
+   bool   place = achat ? (be <= bidBE - margeBE) : (be >= askBE + margeBE);
+   if(!place)
+     {
+      if(InpJournal && !g_beAttente[cote])
+         PrintFormat("BE EN ATTENTE %s : niveau %.2f derriere le marche (bid %.2f ask %.2f, marge mini %.2f) -- aucun gain a proteger, rien envoye",
+                     (achat ? "achat" : "vente"), be, bidBE, askBE, margeBE);
+      g_beAttente[cote] = true;
+      return;
+     }
+   if(g_beAttente[cote] && InpJournal)
+      PrintFormat("BE POSABLE %s : niveau %.2f (bid %.2f ask %.2f)",
+                  (achat ? "achat" : "vente"), be, bidBE, askBE);
+   g_beAttente[cote] = false;
+
    for(int i = PositionsTotal() - 1; i >= 0; i--)
      {
       ulong t = PositionGetTicket(i);
