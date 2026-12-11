@@ -5087,6 +5087,69 @@ un seul pese plus que les dix precedents.
 
 ---
 
+## 56 bis. CORRECTION : le tableau de la section 56 n etait pas la sortie 80/20
+
+Ecrit le 2026-12-11 a 16h33, en montant la matrice de la section 57.
+
+### Ce que j avais annonce, et qui etait faux
+
+La section 56 presente ses 7 quinzaines comme tournant avec "sortie 80/20 a
+la mediane + SL mi-chemin suiveur", c est-a-dire la configuration en service
+sur le 399. **C est faux.**
+
+### Comment c est sorti
+
+La premiere cellule de la matrice, `A_e8020`, est par construction la
+configuration en service : meme grille, meme sortie, memes 7 fenetres, meme
+depot. Elle devait donc reproduire la section 56 au dollar. Elle ne la
+reproduit pas, sur 5 quinzaines sur 5 :
+
+| quinzaine | net 56 | net ici | bougies 56 | bougies ici |
+|---|---|---|---|---|
+| 2026.01.01 | -9 624 | -10 021 | 393 | 490 |
+| 2026.01.15 | -9 574 | -9 546 | 2 293 | 3 477 |
+| 2026.01.29 | -9 641 | -9 672 | 732 | 229 |
+| 2026.02.12 | -9 755 | -8 777 | 1 302 | 853 |
+| 2026.02.26 | -9 780 | -9 986 | 2 968 | 410 |
+
+### La cause, unique
+
+Le diff des deux fichiers de reglages donne 8 differences. Sept sont des
+cles que la matrice AJOUTE et que la section 56 n avait pas ; leur valeur
+dans mon fichier est exactement leur valeur compilee (`false`, `false`,
+`false`, `false`, `0.0`, `0.0`, `false`), donc elles sont **inertes** :
+absentes, l EA prenait deja ces memes valeurs.
+
+La huitieme est la cause entiere :
+
+```
+InpSortieSimple    section 56 = true    matrice A_e8020 = false
+```
+
+`InpSortieSimple=true` veut dire UNE SEULE sortie : **100 %% a la bordure
+opposee**. Le tableau de la section 56 a donc tourne avec la sortie a 100 %%
+a la bordure, pas avec le 80/20 du proprietaire.
+
+### Ce que ca change, et ce que ca ne change pas
+
+Les CHIFFRES de la section 56 restent valides : 7 quinzaines sur 7 montent
+avant de mourir, sommet moyen +57.2 %%, le meilleur +125.9 %%. Seule leur
+ETIQUETTE etait fausse. Ils decrivent la sortie a 100 %% a la bordure.
+
+Et ca tombe bien : c est l une des trois sorties que le proprietaire venait
+de demander. La section 56 est donc deja le bras `A_ebord` de la matrice, et
+`A_e8020` -- sa vraie sortie en service -- est une mesure NEUVE. La preuve
+sera que `A_ebord` reproduise la section 56 au dollar ; si elle ne le fait
+pas, il reste une cause que je n ai pas trouvee.
+
+### Le signal qui se dessine deja, et qu il ne faut pas lire trop vite
+
+Le net bouge peu entre les deux sorties, mais la TENUE bouge enormement :
+2 968 bougies contre 410 sur 2026.02.26, 732 contre 229 sur 2026.01.29. Avec
+5 quinzaines et une seule paire comparee, c est une piste, pas un resultat.
+
+---
+
 ## 57. La matrice : sorties x lots x protections, sur les 7 quinzaines
 
 **Pre-enregistre le 2026-12-11 a 16h28, avant d avoir vu un seul resultat.**
