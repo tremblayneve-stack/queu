@@ -6625,3 +6625,84 @@ memoire -- un seul banc a la fois, par construction.
 `InpCanalTF = 1`, c est-a-dire **M1**. Le canal de trading fait donc 80 **minutes** et le
 gardien 200 fait 200 minutes, soit 3 h 20 -- pas 200 bougies M5. C est bien ce qu il voit sur
 son graphique M1, et les cinq periodes testees sont donc 2 h, 2 h 20, 2 h 40, 3 h et 3 h 20.
+
+---
+
+## 77. La periode du gardien : 160 passe la regle, mais l optimum se deplace
+
+Les 12 passes du pre-enregistrement du 12 decembre, lues sur la tenue et le sommet comme
+promis. Un seul banc, un seul binaire (Demo3, 125 546 octets), six cellules a une ligne de
+difference chacune.
+
+    depart 2026.04.01    jours   sommet>=     net $   trades
+    temoin                0.5 j     12234     -9572       84
+    120                   9.7 j     10497     -9647      730
+    140                  12.3 j     17175     -9786      970
+    160                   9.7 j     12813    -10533      842
+    180                   8.7 j     11222     -9692      781
+    200                   6.1 j     11967     -8788      563
+
+    depart 2026.08.01
+    temoin                2.7 j     11697     -8974      328
+    120                   2.5 j     10764     -8755      166
+    140                   8.6 j     11181     -8872      645
+    160                  11.0 j     12072     -9981      852
+    180                   8.7 j     12557     -9653      725
+    200                   9.8 j     10998     -9989      801
+
+### Ce que la regle figee donne
+
+    120   non   +9.2 j, sommet -1737 $  |  -0.2 j, sommet -933 $
+    140   non  +11.9 j, sommet +4941 $  |  +5.9 j, sommet -516 $
+    160   OUI   +9.2 j, sommet  +579 $  |  +8.3 j, sommet +375 $
+    180   non   +8.3 j, sommet -1012 $  |  +6.0 j, sommet +860 $
+    200   non   +5.6 j, sommet  -267 $  |  +7.1 j, sommet -699 $
+
+**160 est la seule a passer, et elle n est pas au bord de la grille.** Les deux premieres
+conditions du pre-enregistrement sont donc remplies.
+
+### Mais la troisieme condition revele le vrai probleme
+
+Le profil du sommet est **en cloche sur chacune des deux fenetres** -- la condition de
+monotonie passe a la lettre. Seulement, **les deux cloches n ont pas le meme sommet** :
+
+    avril   10497  17175  12813  11222  11967   -> pic a 140
+    aout    10764  11181  12072  12557  10998   -> pic a 180
+
+L optimum se deplace de **140 a 180** d une fenetre a l autre. Et 160 ne gagne sur **aucune**
+des deux : elle est troisieme sur avril (12 813 contre 17 175 pour 140) et deuxieme sur aout
+(12 072 contre 12 557 pour 180). Elle ne passe la regle que parce qu elle est **la valeur du
+milieu** : la seule assez au centre pour rester au-dessus du temoin des deux cotes, pendant que
+les vraies gagnantes s effondrent sur l autre fenetre.
+
+Ce n est pas une victoire de 160. C est la signature d un parametre **non identifiable** :
+l optimum n est pas une propriete du marche, il bouge avec l echantillon. Ma regle 2 visait ce
+piege et le laisse passer, parce que je l avais ecrite par fenetre et non entre fenetres. La
+regle est corrigee pour la suite : **un profil en cloche doit avoir son pic au MEME endroit sur
+toutes les fenetres**, sinon le parametre n est pas reglable.
+
+### Ce qui, en revanche, tient
+
+**Le mecanisme, lui, est robuste.** Quatre des cinq periodes allongent la tenue sur les deux
+fenetres, et la cinquieme (120) n en perd que 0,2 jour sur une :
+
+    temoin   0.5 j et 2.7 j     140   12.3 j et 8.6 j
+    120      9.7 j et 2.5 j     160    9.7 j et 11.0 j
+    180      8.7 j et 8.7 j     200    6.1 j et 9.8 j
+
+Empecher les renforts quand le prix sort d un canal plus long **fait survivre la grille plus
+longtemps, quelle que soit la periode**. C est exactement ce que le proprietaire avait vu en
+direct. Ce qui n est pas etabli, c est **quelle** periode choisir : la mesure ne la designe pas.
+
+Conclusion pratique : garder le garde, et fixer la periode sur la **structure** -- deux fois le
+canal de trading, soit 160 -- en sachant que c est un choix de construction et **non** un
+resultat de mesure. Le dire autrement serait du surajustement.
+
+### Un controle sur le sommet de 17 175 $
+
+    Bars 3556 | net -9 785.54 | Equity Drawdown Maximal 16 960.41 (98.75%)
+    970 trades | PF 0.78 | plus gros gain 2 789.44 | gain brut 34 441.18
+
+10 000 - 9 786 + 16 961 = 17 175. L equity est reellement montee la-haut avant de tout rendre :
+ce n est pas une erreur de lecture. Et c est un rappel de ce que le sommet mesure -- un passage,
+pas un etat. Le **moment** de ce passage reste inconnu, et c est lui qui dirait quand retirer.
