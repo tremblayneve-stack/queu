@@ -26,7 +26,8 @@ NOMS = {'0_sans': 'aucun (controle)', '1_mult': '1. mult. ATR', '2_renforts': '2
         '15_sup_sortie_m5': '10a. sortie canal M5', '16_sup_bord_m5': '10b. bordure canal M5',
         '17_sup_tous_m3': '10. canal M3 (a+b)', '18_sup_tous_m5': '10. canal M5 (a+b)',
         '19_journee': '11. journee trop grande', '20_spread': '12. spread', '21_adx': '13. ADX M5',
-        '22_quatre': '10+11+12+13'}
+        '22_quatre': '10+11+12+13', '32_gardien_x1p5': '14. gardien 1,5 x',
+        '33_gardien_x2': '14. gardien 2 x', '34_canal80_gardien120': '14. canal 80 / gardien 120'}
 CONTROLE_V2 = {'20260801': -5964.0}
 
 

@@ -25,6 +25,8 @@
 //|   9. detecteur de mouvement fort : AUCUNE entree pendant 30 min  |
 //|  10. canal de la TF superieure (M3/M5) : sortie et bordure       |
 //|  11. journee deja trop grande, 12. spread qui s'elargit, 13. ADX |
+//|  14. canal GARDIEN : meme TF, periode plus longue ; prix dehors  |
+//|      = aucune entree ni renfort                                  |
 //|  Ces garde-fous REDUISENT le risque ; ils ne creent pas          |
 //|  d'avantage (registre, sections 24 et 25 : la grille perd).      |
 //+------------------------------------------------------------------+
@@ -355,6 +357,14 @@ input bool   InpAdxPause       = false;  // 13. tendance forte selon l'ADX
 input int    InpAdxTF          = 5;      //     TF de l'ADX, en minutes
 input int    InpAdxLen         = 14;
 input double InpAdxSeuil       = 30.0;
+// 14. CANAL GARDIEN (demande du 12 decembre). Un 2e canal de regression sur la
+// MEME TF que le canal du robot (InpCanalTF), mais sur InpCanal2Per bougies
+// (ex. 120 quand le robot trade un canal de 80). Tant que le prix est DANS le
+// canal gardien, rien ne change ; des qu'il en sort (au-dela de sa bordure de
+// InpCanal2Dev ecarts-types), plus aucune entree, ni 1re ni renfort, jusqu'a
+// ce qu'il y rentre. Positions ouvertes gerees normalement.
+input int    InpCanal2Per      = 0;      // 14. periode du canal gardien (0 = inactif)
+input double InpCanal2Dev      = 2.0;    //     demi-largeur, en ecarts-types
 
 //--- INSTRUMENTATION (15 aout) : mesurer ce qui doit dimensionner le SL de
 //    panier — a quelle frequence le plafond de renforts est atteint, et
@@ -398,6 +408,10 @@ double   g_jourMoy = 0;
 bool     g_jourBloque = false;
 double   g_spreadRef = 0;       // 12. spread moyen, en points
 int      h_adx = INVALID_HANDLE;// 13.
+bool     g_canal2Dehors = false;// 14.
+datetime g_canal2Depuis = 0;
+long     g_canal2Secondes = 0;
+int      g_canal2Nb = 0;
 long     g_fortSecondes = 0;    //    temps total en pause
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
@@ -454,6 +468,11 @@ void OnDeinit(const int raison)
                   "declenchement(s) ; en pause %.1f h au total", g_fortNb[0], g_fortNb[1], g_fortNb[2], g_fortNb[3],
                   g_fortNb[5], g_fortNb[6], g_fortSecondes / 3600.0);
    if(InpJourneeMax) PrintFormat("V2G : journee trop grande : %d jour(s) bloque(s)", g_fortNb[4]);
+   if(InpCanal2Per > 0)
+     {
+      if(g_canal2Dehors) g_canal2Secondes += (long)(TimeCurrent() - g_canal2Depuis);
+      PrintFormat("V2G : canal gardien %d : %d sortie(s), %.1f h hors du canal au total", InpCanal2Per, g_canal2Nb, g_canal2Secondes / 3600.0);
+     }
    if(InpSupBord)    PrintFormat("V2G : bordure TF sup : %d tentative(s) d entree refusee(s)", g_fortNb[7]);
      }
    if(InpVerrouBascule) PrintFormat("V2G : %d bascule(s) du canal, donc %d verrou(s) de %.1f h", g_nbBascules, g_nbBascules, InpVerrouHeures);
@@ -1133,6 +1152,8 @@ bool InitGardeFous()
    g_fortBar = 0; g_fortFin = 0; g_fortDebut = 0; g_fortSecondes = 0; ArrayInitialize(g_fortNb, 0);
    g_supBar = 0; g_supN = 0; g_supSansVente = false; g_supSansAchat = false;
    g_jourBar = 0; g_jourMoy = 0; g_jourBloque = false; g_spreadRef = 0;
+   g_canal2Dehors = false; g_canal2Depuis = 0; g_canal2Secondes = 0; g_canal2Nb = 0;
+   if(InpCanal2Per > 0 && InpCanal2Per < 20) { Print("V2G : InpCanal2Per >= 20"); return(false); }
    if(InpAdxPause && h_adx == INVALID_HANDLE)
      {
       h_adx = iADX(_Symbol, Tf(InpAdxTF), InpAdxLen);
@@ -1461,6 +1482,38 @@ void MajCanalSup()
      }
   }
 
+//--- 14. le prix est-il sorti du canal gardien (meme TF, periode InpCanal2Per) ?
+//    Meme calcul que MajCanal (bougie en cours incluse), a chaque tick.
+void MajCanal2()
+  {
+   if(InpCanal2Per <= 0) return;
+   int n = InpCanal2Per;
+   double c[];
+   if(CopyClose(_Symbol, Tf(InpCanalTF), 0, n, c) != n) return;
+   double sx = 0, sy = 0, sxx = 0, sxy = 0;
+   for(int i = 0; i < n; i++) { sx += i; sy += c[i]; sxx += (double)i * i; sxy += (double)i * c[i]; }
+   double den = n * sxx - sx * sx;
+   if(MathAbs(den) < 1e-12) return;
+   double a = (n * sxy - sx * sy) / den, b = (sy - a * sx) / n, s2 = 0;
+   for(int i = 0; i < n; i++) { double e = c[i] - (a * i + b); s2 += e * e; }
+   double sd = MathSqrt(s2 / n);
+   if(sd <= 0.0) return;
+   double m = a * (n - 1) + b;
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID), ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   bool dehors = (bid > m + InpCanal2Dev * sd || ask < m - InpCanal2Dev * sd);
+   if(dehors && !g_canal2Dehors)
+     {
+      g_canal2Nb++; g_canal2Depuis = TimeCurrent();
+      if(InpJournal) PrintFormat("V2G : prix SORTI du canal gardien %d : plus d'entree ni de renfort", n);
+     }
+   if(!dehors && g_canal2Dehors)
+     {
+      g_canal2Secondes += (long)(TimeCurrent() - g_canal2Depuis);
+      if(InpJournal) PrintFormat("V2G : prix revenu dans le canal gardien %d", n);
+     }
+   g_canal2Dehors = dehors;
+  }
+
 //--- 11, 12, 13 : journee, spread, ADX
 void MajMarche()
   {
@@ -1521,6 +1574,8 @@ bool PeutRenforcer(bool achat, int k, double lot)
    if(g_arretUrgence) return(false);
    if(FortActif() && TimeCurrent() < g_fortFin)
      { NoteBlocage(StringFormat("%s cran %d refuse : mouvement fort, pause jusqu'a %s", achat ? "achat" : "vente", k + 1, TimeToString(g_fortFin))); return(false); }
+   if(InpCanal2Per > 0 && g_canal2Dehors)
+     { NoteBlocage(StringFormat("%s cran %d refuse : prix hors du canal gardien %d", achat ? "achat" : "vente", k + 1, InpCanal2Per)); return(false); }
    if(InpJourneeMax && g_jourBloque)
      { NoteBlocage(StringFormat("%s cran %d refuse : journee deja trop grande", achat ? "achat" : "vente", k + 1)); return(false); }
    if(InpSupBord && ((!achat && g_supSansVente) || (achat && g_supSansAchat)))
@@ -1595,6 +1650,7 @@ void OnTick()
    MajFort();
    MajCanalSup();
    MajMarche();
+   MajCanal2();
 
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);

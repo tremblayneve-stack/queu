@@ -5,7 +5,7 @@
 Entree : le .set des reglages REELS de l utilisateur, fabrique depuis son
 graphique par `tools/set_depuis_graphique.py --source .../CANAL_SCALP_GRID_V2.mq5`.
 
-Sortie : trente-deux .set pour la V2G, identiques a la config de l utilisateur sauf
+Sortie : trente-cinq .set pour la V2G, identiques a la config de l utilisateur sauf
 les garde-fous :
   *_0_sans.set      aucun garde-fou   (doit reproduire la V2 a l identique)
   *_1_mult.set      1. multiplicateur adaptatif selon l ATR
@@ -31,6 +31,9 @@ les garde-fous :
   *_22_quatre       10 (M5) + 11 + 12 + 13 ensemble
   *_23 a _31        grille ecart entre renforts (1, 2, 3 ATR) x lots
                     (x2, x1,5, lots fixes de la version D)
+  *_32 / _33        14. canal gardien : meme TF, periode = 1,5 x et 2 x celle
+                    de l utilisateur ; prix dehors = aucune entree ni renfort
+  *_34              l exemple de l utilisateur : canal 80, gardien 120
 
 Les valeurs sont ECRITES ICI, avant de voir le moindre resultat, et ne se
 reglent pas ensuite : regler un garde-fou sur la periode qu on mesure revient
@@ -70,6 +73,7 @@ GARDE = {
     'InpJourneeMax': 'false', 'InpJourneeX': '1.5', 'InpJourneeJours': '20',
     'InpSpreadPause': 'false', 'InpSpreadX': '3.0',
     'InpAdxPause': 'false', 'InpAdxTF': '5', 'InpAdxLen': '14', 'InpAdxSeuil': '30.0',
+    'InpCanal2Per': '0', 'InpCanal2Dev': '2.0',
 }
 # Sortie 80/20 : 80 % du cote ferme au retour a la mediane, 20 % de runner au
 # break-even (mode 0 de la V2). Les sorties qui la remplaceraient sont coupees.
@@ -166,6 +170,12 @@ def variantes(cfg):
         for e in ECARTS:
             un['%d_e%s_%s' % (n, e.replace('.', 'p'), nom_lot)] = dict(d_lot, InpEcartMinAtr=e)
             n += 1
+    # 14. canal gardien (demande du 12 decembre) : meme TF, periode plus longue.
+    # Valeurs relatives a la periode de l utilisateur, plus l exemple qu il a donne.
+    per = int(float(cfg.get('InpCanalPeriode', '120')))
+    un['32_gardien_x1p5'] = {'InpCanal2Per': str(int(round(per * 1.5)))}
+    un['33_gardien_x2'] = {'InpCanal2Per': str(per * 2)}
+    un['34_canal80_gardien120'] = {'InpCanalPeriode': '80', 'InpCanal2Per': '120'}
     return un
 
 
