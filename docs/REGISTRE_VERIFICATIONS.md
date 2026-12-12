@@ -6569,3 +6569,59 @@ Compile sur Demo5 : 0 erreur, 0 avertissement.
 Mesurer un SL de gel n a de sens qu une fois la periode du gardien choisie -- c est pourquoi
 il attend la batterie des cinq periodes, lancee avant lui. Il n est pas non plus dans le robot
 en service : la V2 n a ni le garde du gardien ni ce stop.
+
+---
+
+## 76. Le rejeu des 24 dernieres heures, et la duree de pause : mise en file
+
+Deux demandes du 12 decembre : « si tu rejoue depuis hier soir jusqu a live 24 h avec le
+gardien et les SL par lots quand le gardien s active, on aurait-tu evite des pertes ? » et
+« le 1 h de pause est peut-etre trop long aussi, 15 m ou 30 m pourrait etre mieux ».
+
+### Une correction a la seconde demande : il n y a pas de pause d une heure
+
+    InpCooldownH     = 0.0   dans les cellules (pause apres coupe-circuit : eteinte)
+    InpPicPauseMin   = 30    absent des cellules, donc defaut 30 min
+    InpFortMinutes   = 30    defaut compile, 30 min
+
+**Aucun reglage en service ne pause une heure.** Le 60 minutes qu il a en tete venait de MES
+cellules de la batterie du pic (« 3x, pause 60 »), un choix que j avais fait sans le lui dire.
+Et le gel du gardien n est **pas une pause minutee** du tout : il dure aussi longtemps que le
+prix reste dehors, ni plus ni moins.
+
+La duree reglable qui compte est donc `InpFortMinutes`, aujourd hui a 30. La batterie la fait
+varier a 15, 30 et 60 sur la cellule des **trois detecteurs ensemble** -- la seule qui ait
+passe le critere de tenue des deux cotes a la correction de la section 71 -- parce qu une duree
+de pause ne veut rien dire quand aucun detecteur ne declenche.
+
+### Ce que le rejeu de 24 h pourra, et surtout ne pourra pas, etablir
+
+Deux cellules : le temoin, exactement ce qui tourne sur le 399, et le meme avec le gardien 200
+plus `InpSLsurGel`. Fenetre du 2026.12.11 au 2026.12.13, soit la journee qu il vient de vivre.
+L historique du courtier la couvre : `2026.hcc` a ete reecrit a 17h18 aujourd hui.
+
+Une journee fait **288 bougies M5**, et la tenue mediane de sa grille est de **3 jours**. Ce
+rejeu ne contient donc probablement **aucun cycle complet**. Il dira ce qui serait arrive sur
+CETTE journee-la -- une observation, utile puisque c est celle qu il a vue -- et **rien** sur
+ce qui arriverait demain. Un chiffre tire de 288 bougies n est pas une mesure, et il ne sera
+pas presente comme telle.
+
+Le gardien est pris a **200**, la valeur qu il regarde, et non a 160 : la batterie des cinq
+periodes n est pas finie, et prendre sa gagnante provisoire pour un rejeu serait doublement
+circulaire.
+
+### La file, et pourquoi elle existe
+
+    1. gardien, 5 periodes + temoin   12 passes   en cours
+    2. rejeu de 24 h                   2 passes   attend que le banc soit libre
+    3. duree de pause 15/30/60         8 passes   attend le rejeu
+
+La machine a 15,7 Go et il est reste **1,2 Go libres** au moment ou j allais lancer le rejeu en
+parallele. Les deux lanceurs attendent donc leur tour en boucle au lieu de se battre pour la
+memoire -- un seul banc a la fois, par construction.
+
+### Un detail qui change la lecture de toute la batterie
+
+`InpCanalTF = 1`, c est-a-dire **M1**. Le canal de trading fait donc 80 **minutes** et le
+gardien 200 fait 200 minutes, soit 3 h 20 -- pas 200 bougies M5. C est bien ce qu il voit sur
+son graphique M1, et les cinq periodes testees sont donc 2 h, 2 h 20, 2 h 40, 3 h et 3 h 20.
