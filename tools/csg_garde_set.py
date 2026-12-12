@@ -5,7 +5,7 @@
 Entree : le .set des reglages REELS de l utilisateur, fabrique depuis son
 graphique par `tools/set_depuis_graphique.py --source .../CANAL_SCALP_GRID_V2.mq5`.
 
-Sortie : trente-cinq .set pour la V2G, identiques a la config de l utilisateur sauf
+Sortie : trente-six .set pour la V2G, identiques a la config de l utilisateur sauf
 les garde-fous :
   *_0_sans.set      aucun garde-fou   (doit reproduire la V2 a l identique)
   *_1_mult.set      1. multiplicateur adaptatif selon l ATR
@@ -34,6 +34,7 @@ les garde-fous :
   *_32 / _33        14. canal gardien : meme TF, periode = 1,5 x et 2 x celle
                     de l utilisateur ; prix dehors = aucune entree ni renfort
   *_34              l exemple de l utilisateur : canal 80, gardien 120
+  *_35              gardien 200 (le canal P200 de sa capture du 12 decembre)
 
 Les valeurs sont ECRITES ICI, avant de voir le moindre resultat, et ne se
 reglent pas ensuite : regler un garde-fou sur la periode qu on mesure revient
@@ -176,6 +177,9 @@ def variantes(cfg):
     un['32_gardien_x1p5'] = {'InpCanal2Per': str(int(round(per * 1.5)))}
     un['33_gardien_x2'] = {'InpCanal2Per': str(per * 2)}
     un['34_canal80_gardien120'] = {'InpCanalPeriode': '80', 'InpCanal2Per': '120'}
+    # capture de l utilisateur (12 decembre) : SL panier quand le prix est sorti du canal
+    # P200 de son graphique BTCUSD M1 (canal P100 dedans) : gardien 200, son canal tel quel
+    un['35_gardien200'] = {'InpCanal2Per': '200'}
     return un
 
 
