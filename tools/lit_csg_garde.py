@@ -44,6 +44,11 @@ def main():
         print('Aucune passe trouvee dans %s' % dos)
         return 1
     ok_controle = True
+    fb = os.path.join(dos, 'base.txt')
+    base = open(fb).read().strip() if os.path.exists(fb) else ''
+    if base:
+        print('BASE : %s  -> la ligne « aucun » est cette base, pas la V2 : pas de controle -5 964 $ ;' % base)
+        print('       chaque garde-fou se compare a la ligne « aucun » de CE dossier.')
     for f, rows in par.items():
         print()
         print('FENETRE depuis %s.%s.%s' % (f[:4], f[4:6], f[6:]))
@@ -56,7 +61,7 @@ def main():
             print('  %-20s %10.0f %9.2f %6.2f %8d %8d %9d'
                   % (NOMS.get(var, var), r['net'], r['dd'], r['pf'], r['entrees'], r['pmax'],
                      r['paliers'].get(r['pmax'], 0)))
-            if var == '0_sans' and f in CONTROLE_V2 and abs(r['net'] - CONTROLE_V2[f]) > 1.0:
+            if var == '0_sans' and not base and f in CONTROLE_V2 and abs(r['net'] - CONTROLE_V2[f]) > 1.0:
                 ok_controle = False
                 print('    !! CONTROLE RATE : la V2 rendait %.0f $ sur cette fenetre.' % CONTROLE_V2[f])
         # grille ecart x lots : un tableau croise par fenetre

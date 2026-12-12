@@ -218,6 +218,15 @@ class TestV2G(unittest.TestCase):
             self.assertEqual(d['InpLotMult'], '3.0')
             self.assertEqual(d['InpMultAdaptAtr'], 'false')
             self.assertEqual(sans['InpLotsFixes'], '')
+            # nouvelle base empilee + selection
+            self.assertEqual(cg.main(['--set', src, '--sortie', os.path.join(t, 'k'),
+                                      '--base', '25_e3p0_x2+35_gardien200', '--seulement', '0,36']), 0)
+            k0 = dict(cg.lire_set(os.path.join(t, 'k_0_sans.set')))
+            k36 = dict(cg.lire_set(os.path.join(t, 'k_36_stop_prop.set')))
+            self.assertEqual((k0['InpLotMult'], k0['InpEcartMinAtr'], k0['InpCanal2Per']), ('2.0', '3.0', '200'))
+            self.assertEqual((k36['InpCanal2Per'], k36['InpStopProp']), ('200', 'true'))
+            self.assertFalse(os.path.exists(os.path.join(t, 'k_3_ichi.set')))
+            self.assertEqual(cg.main(['--set', src, '--sortie', os.path.join(t, 'z'), '--base', 'inconnue']), 1)
             # refuse de repartir d un .set qui contient deja des garde-fous
             self.assertEqual(cg.main(['--set', os.path.join(t, 'g_6_tous.set'), '--sortie', os.path.join(t, 'h')]), 1)
 

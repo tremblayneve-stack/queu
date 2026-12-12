@@ -192,6 +192,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--set', required=True, help='.set des reglages reels (V2)')
     ap.add_argument('--sortie', required=True, help='prefixe des .set a ecrire')
+    ap.add_argument('--base', default='', help='variante qui sert de NOUVELLE base a toutes les autres (ex. 25_e3p0_x2)')
+    ap.add_argument('--seulement', default='', help='numeros des variantes a ecrire, ex. 0,3,35 (vide = toutes)')
     a = ap.parse_args(argv)
     paires = lire_set(a.set)
     cfg = dict(paires)
@@ -202,13 +204,33 @@ def main(argv=None):
         if k in cfg:
             print('REFUSE : %s est deja dans le .set : il faut partir des reglages de la V2.' % k)
             return 1
+    garde_base = dict(GARDE)
+    if a.base:
+        # « 25_e3p0_x2+35_gardien200 » : les variantes sont empilees dans l ordre
+        print('NOUVELLE BASE : %s (appliquee a toutes les variantes)' % a.base)
+        for nom in a.base.split('+'):
+            tout = variantes(cfg)
+            if nom not in tout:
+                print('REFUSE : variante de base inconnue : %s' % nom)
+                return 1
+            for k, v in tout[nom].items():
+                if k in GARDE:
+                    garde_base[k] = v
+                else:
+                    print('    %s : %s  ->  %s' % (k, cfg.get(k), v))
+                    cfg[k] = v
+            print('    + %s : %s' % (nom, ', '.join('%s=%s' % kv for kv in tout[nom].items()) or '-'))
+        paires = [(k, cfg[k]) for k, _ in paires]
+    garder = set(x.strip() for x in a.seulement.split(',') if x.strip())
     n = int(float(cfg['InpMaxParSens']))
     print('Reglages de l utilisateur : mult %s, %d positions max par sens, ecart %s ATR'
           % (cfg['InpLotMult'], n, cfg.get('InpEcartMinAtr', '?')))
     print('  lots par cran : ' + ' '.join('%d:%.2f' % (k + 1, lot_cran(cfg, k)) for k in range(min(n, 12))))
     print('  plafond d exposition fige = %d premiers crans = %.2f lots' % (min(CRANS_EXPO, n), plafond_expo(cfg)))
     for nom, d in variantes(cfg).items():
-        g = dict(GARDE)
+        if garder and nom.split('_')[0] not in garder:
+            continue
+        g = dict(garde_base)
         g.update((k, v) for k, v in d.items() if k in GARDE)
         base = dict((k, v) for k, v in d.items() if k not in GARDE)
         inconnus = [k for k in base if k not in cfg]

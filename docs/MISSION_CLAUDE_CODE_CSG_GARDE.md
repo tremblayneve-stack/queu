@@ -55,6 +55,82 @@ python tools\set_depuis_graphique.py --graphique <son chartNN.chr> --source MQL5
 ```
 Il doit dire « les deux versions concordent ». Sinon : s arreter et le dire.
 
+## ORDRE LOGIQUE DES TESTS (a suivre dans cet ordre)
+
+Pourquoi un ordre : on elimine tot ce qui ne sert a rien, avec les passes les plus courtes, et on ne
+teste les protections que sur la BONNE base. Chaque phase a une **porte** : si elle n est pas passee, on
+s arrete et on le dit a l utilisateur. Toutes les valeurs restent celles figees dans `csg_garde_set.py`.
+Un dossier de sortie **different** par phase (`-Sortie`), sinon les resultats se melangent.
+
+| Phase | Quoi | Passes | Porte pour continuer |
+|---|---|---|---|
+| 1 | Controle : la V2G sans garde-fou = la V2 | 1 | -5 964 $ sur 2026.08-12 |
+| 2 | Tri rapide sur les VRAIS SL panier | 10 SL x 38 variantes, fenetres de 1-2 jours | au moins un SL reproduit |
+| 3 | Choisir la BASE : lots et ecart | 13 variantes x 2 fenetres | aucune (au pire, la base reste l original) |
+| 4 | Protections retenues en 2, posees SUR la base | survivantes x 2 fenetres | au moins une protection utile |
+| 5 | Combiner les protections utiles (3 au plus) | 1 a 3 x 2 fenetres | la combinaison fait mieux que la meilleure seule |
+| 6 | Confirmer sur une periode JAMAIS utilisee | 2 (candidate et original) | la candidate tient |
+| 7 | Demo, petits lots, 4 a 8 semaines | - | memes resultats qu au backtest |
+
+**Phase 1 - controle** (quelques minutes)
+```powershell
+powershell -File tools\csg_garde.ps1 -Seulement 0 -Fenetres '2026.08.01-2026.12.01' -Sortie C:\MT5_work\resultats\p1
+python tools\lit_csg_garde.py C:\MT5_work\resultats\p1
+```
+Pas -5 964 $ : on s arrete, la V2G ne reproduit pas la V2 et rien d autre n aurait de sens.
+
+**Phase 2 - tri sur les vrais SL** (l etape 5 ci-dessous, avec toutes les variantes). C est le test le
+plus RAPIDE (fenetres courtes) et le plus parlant pour l utilisateur. On garde pour la phase 4 chaque
+protection qui **evite ou reduit** la perte sur au moins la moitie des SL reproduits, sans en rendre
+aucun pire. Les autres sont **eliminees** : si une protection n aide meme pas les jours de perte, elle
+n aidera pas ailleurs. Rappel : passer cette phase ne prouve rien ; ne pas la passer elimine.
+Exceptions : les variantes de lots/ecart (8, 9, 10, 23 a 31) vont TOUTES en phase 3, elles changent tout
+le comportement, pas seulement les jours de perte.
+
+**Phase 3 - la base** (le levier deja prouve : ecart entre renforts et taille des lots)
+```powershell
+powershell -File tools\csg_garde.ps1 -Seulement '0,8,9,10,23,24,25,26,27,28,29,30,31' -Sortie C:\MT5_work\resultats\p3
+python tools\lit_csg_garde.py C:\MT5_work\resultats\p3
+```
+Base = la case du tableau croise qui a le **plus petit drawdown en equity sur les deux fenetres** sans
+net plus mauvais que l original, en preferant une case dont les voisines vont dans le meme sens. Si
+aucune ne fait mieux que l original, la base reste l original (`-Base` vide).
+
+**Phase 4 - les protections sur la base** (seulement les survivantes de la phase 2)
+```powershell
+powershell -File tools\csg_garde.ps1 -Base 25_e3p0_x2 -Seulement '0,15,16,35,36,37' -Sortie C:\MT5_work\resultats\p4
+python tools\lit_csg_garde.py C:\MT5_work\resultats\p4
+```
+(exemple : remplacer `25_e3p0_x2` par la base choisie et la liste par les survivantes ; garder `0`, qui
+est la base sans protection et sert de reference). Une protection est **utile** si elle baisse le
+drawdown sur les deux fenetres sans baisser nettement le net. Sur une base deja tres prudente, il est
+normal que plusieurs protections ne servent plus a rien : c est une bonne nouvelle, moins de pieces.
+
+**Phase 5 - combiner** (3 protections au plus, les plus utiles de la phase 4)
+```powershell
+powershell -File tools\csg_garde.ps1 -Base '25_e3p0_x2+35_gardien200+36_stop_prop' -Seulement 0 -Sortie C:\MT5_work\resultats\p5
+```
+`+` empile les variantes. Comparer a la meilleure protection seule de la phase 4 : si la combinaison ne
+fait pas mieux, garder la plus simple.
+
+**Phase 6 - la preuve** (periode jamais utilisee pour choisir quoi que ce soit)
+```powershell
+powershell -File tools\csg_garde.ps1 -Base '<candidate de la phase 5>' -Seulement 0 -Fenetres '2025.01.01-2026.04.01' -Sortie C:\MT5_work\resultats\p6c
+powershell -File tools\csg_garde.ps1 -Seulement 0 -Fenetres '2025.01.01-2026.04.01' -Sortie C:\MT5_work\resultats\p6o
+```
+La candidate doit faire mieux que l original sur 2025 aussi (drawdown, et net pas plus mauvais). Si elle
+echoue ici, le choix des phases 3 a 5 etait de la chance : le dire, ne pas passer en demo. Si les ticks
+de 2025 ne sont pas disponibles chez le courtier, prendre la plus longue periode disponible avant
+2026.04 et le noter.
+
+**Phase 7 - demo** : la candidate seule, sur un compte DEMO, lots minimums, 4 a 8 semaines, numero
+magique 970610. Comparer chaque semaine aux backtests. Jamais sur le compte reel sans l accord ecrit de
+l utilisateur.
+
+Les etapes 3, 4 et 5 ci-dessous decrivent les outils en detail ; l ordre ci-dessus dit QUAND les lancer.
+Lancer les 76 passes d un coup (etape 3 sans `-Seulement`) reste possible, mais prend plus de temps et
+teste des protections sur une base qui ne sera peut-etre pas retenue.
+
 ## Les deux versions demandees le 11 decembre (en plus de l original)
 
 | | Original (variante 0) | **Version B moderee** (variante 8) | **Version C optimisee** (variante 9) |
