@@ -5994,3 +5994,106 @@ Que 5 soit le bon multiple : trois points (0, 3, 5) ne dessinent pas une courbe,
 si 5 gagne il faudra verifier que 4 et 6 ne sont pas meilleurs -- sans quoi c est un
 optimum de bord, la premiere des trois signatures de surajustement (section 27).
 Elle ne dira rien non plus du NAS, ni d un compte autre que 10 000 $.
+
+---
+
+## 69. La confirmation : Ichimoku tombe hors echantillon, et le detecteur de pic a 200 bougies passe
+
+Les 72 passes pre-enregistrees en section 63 sont finies. La regle etait figee : retenue
+seulement si, **sur chacun des deux trimestres separement**, le sommet median depasse le
+temoin ET la tenue mediane n est pas plus courte.
+
+### Les deux trimestres, lus separement comme promis
+
+    AVEUGLE 1 (mai -> juillet 2026)
+    cellule        sommet m.  net med.  DD med.  PF m.  rentables
+    A_e8020  TEM       10780     -9750     98.7   0.55       0/6
+    A_emed             11668     -9694    100.8   0.57       0/6
+    C_ichi             10925     -9735     99.7   0.23       0/6
+    C_pic              10605     -9298     93.7   0.43       1/6
+    C_pic200           12153     -9662     97.5   0.15       1/6
+    D_ecart            14435     -9780     98.4   0.18       1/6
+
+    AVEUGLE 2 (septembre -> novembre 2026)
+    A_e8020  TEM       11308     -9784     98.2   0.55       0/6
+    A_emed             11341     -9671    100.0   0.52       0/6
+    C_ichi             10724     -9633     97.2   0.39       0/6
+    C_pic              11006     -9726     98.0   0.47       0/6
+    C_pic200           14128     -5212     70.9   0.61       1/6
+    D_ecart            10887     -9400     94.4   0.20       0/6
+
+Verdict par la regle figee :
+
+    C_ichi     11 > 10.8 OUI | 10.7 < 11.3 NON  -> REFUTE
+    D_ecart    14.4 > 10.8 OUI | 10.9 < 11.3 NON -> REFUTE
+    C_pic      10.6 < 10.8 NON                   -> REFUTE
+    A_emed     11.7 > 10.8 OUI | 11.3 > 11.3 de +33 $ -> dans le bruit
+    C_pic200   12.2 > 10.8 OUI | 14.1 > 11.3 OUI -> RETENUE
+
+**`C_ichi` tombe.** C etait la gagnante de la matrice, et la section 60 l avait designee
+independamment a partir des etiquettes seules (14 acheteurs sur 14, p = 0,00017). Deux
+methodes concordantes, et elle ne survit pas au hors echantillon. **13e idee tombee.**
+
+### La seule qui passe, et son detail quinzaine par quinzaine
+
+`C_pic200` = detecteur de pic, **3 fois** l etendue moyenne sur **200 bougies**, pause de
+**30 minutes**, grille x3 a 6 crans, SL panier 3000 $ (relu dans le .set, pas suppose).
+
+    quinzaine       net $   DD %     PF  sommet>=  trades
+    2026.05.01       3159   42.4   1.03     22851      24
+    2026.05.15      -9624   96.8   0.07     11710      25
+    2026.05.29      -9615   97.3   0.13     11106      28
+    2026.06.12      -9893   99.4   0.23     17934      35
+    2026.06.26      -9947   99.8   0.18     10726      30
+    2026.07.10      -9699   97.6   0.00     12596      28
+    2026.09.01       -206   29.2   0.88     13834      12
+    2026.09.15      -9637   96.8   0.21     11285      29
+    2026.09.29      -8743   87.4   0.03     10000      22
+    2026.10.13      -9890   99.4   0.34     19670      32
+    2026.10.27      -1681   54.3   0.98     14423      21
+    2026.11.10       1920   53.9   1.01     17779      19
+
+Contre le temoin, sur les memes 12 quinzaines : **0 rentable sur 12**, aucune sous 90 % de
+drawdown, et des comptes de trades de 36 a 441. `C_pic200` donne **2 quinzaines
+franchement rentables** (+3159, +1920), **2 presque a plat** (-206, -1681) et **4
+quinzaines sous 55 % de drawdown**. C est le premier ecart de ce depot visible quinzaine
+par quinzaine et pas seulement sur des medianes.
+
+### Ce que je ne peux PAS encore departager, et c est le coeur
+
+**Le compte de trades tombe de ~250 a ~24, soit dix fois moins.** Le gain vient-il de la
+protection, ou simplement du fait que le robot arrete de trader ? Je ne peux pas le dire :
+la ligne de journal `V2G : mouvement fort ... en pause X h au total` **n existe pas** dans
+le binaire que j ai fait tourner -- c est une ligne ajoutee ce matin par l autre session
+(79e836e), que je n ai pas fusionnee. Sans elle, « protege » et « s abstient » sont
+indistinguables. La mission de l autre session pose exactement ce piege en ces termes.
+
+Et la reserve de la section 63 tient : l aveugle 1 de `C_pic200` est **partiellement
+brule**, la fenetre de 200 venant de la mesure de detection de la section 59, faite sur
+des bougies M1 de mai a juillet 2026. Son aveugle 2 (septembre-novembre), lui, est propre,
+et c est la qu elle est la meilleure -- ce qui joue en sa faveur, pas contre.
+
+### La batterie des 5 fois est NULLE, et il faut le dire
+
+Lancee hier soir sur quatre quinzaines de 2025, « annee jamais regardee ». Resultat :
+
+    2025.03, 2025.06, 2025.09 : 0 trade, 0 bougie, net 0 pour les 4 cellules
+    2025.11 : les 4 cellules rendent -313 $, PF 0.98, DD 39.8 %, 105 trades
+              -- IDENTIQUES au dollar
+
+Deux defauts, aucun exploitable. D abord l historique de bougies du courtier ne couvre pas
+2025 sur ce banc : `2025.hcc` fait **6,9 Mo** contre **29,4 Mo** pour `2026.hcc`, et les
+fichiers de ticks `.tkc` existent pourtant. Avoir des ticks ne suffit pas. Ensuite, sur la
+seule fenetre exploitable, les quatre cellules sont identiques au dollar : le detecteur
+**ne s est declenche aucune fois**, ni a 3 fois ni a 5 fois sur 50 bougies.
+
+Donc : **5 fois sur 50 bougies ne declenche rien**, et la question du proprietaire reste
+ouverte. La reponse se trouve du cote de la fenetre de reference, pas du multiple -- c est
+`ref 200` qui change tout, pas le passage de 3 a 5.
+
+### Ce que cette section n etablit pas
+
+Que `C_pic200` soit bonne. Elle passe une regle figee sur deux trimestres, ce qu aucune
+idee n avait fait ici, mais elle ruine encore 8 quinzaines sur 12, son avantage peut
+n etre que de l abstention, et son multiple (3) comme sa pause (30 min) n ont jamais ete
+balayes : si 3 gagne, il faut verifier 2 et 4, sinon c est un optimum de bord.
