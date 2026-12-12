@@ -6508,3 +6508,64 @@ Choisir 160 parmi trois periodes sur deux fenetres, c est exactement la premiere
 surajustement de la section 27 -- trois points ne dessinent pas une courbe, et 140 ou 180 n ont
 jamais ete mesures. Le net reste negatif partout. Et rien de tout ceci n a tourne hors
 echantillon.
+
+---
+
+## 75. Le gel laissait les positions nues, et ce n etait pas sur GitHub
+
+Le proprietaire, le 12 decembre : « va falloir qu un SL se pose pour les positions deja
+ouvertes quand le gardien empeche les renforts. Tu devrais avoir ca aussi sur GitHub ! »
+
+### Sur GitHub il y avait la moitie de la chose, et ce n etait pas celle-la
+
+Ses nouf commits du 12 decembre ont bien touche au sujet, deux fois :
+
+    5bc86f7   SL panier proportionnel aux lots ouverts  (InpStopProp)
+    0e90c02   gardien = gel sans fermeture (retire la coupe/reprise)
+    3a86ace   gardien qui coupe le cote perdant et reprend au retour
+
+Et le gel est deja branche sur le coupe-circuit du panier, explicitement, ligne 1982 :
+
+    // 14. gele par le canal gardien = plus aucun renfort possible : pour le
+    //     coupe-circuit, la grille compte comme PLEINE
+    bool pleine = (nA >= MaxRenforts() || nV >= MaxRenforts() || (InpCanal2Per > 0 && g_canal2Dehors));
+
+Mais c est un **SL panier** : il solde tout quand la perte totale atteint un seuil. Ce n est
+pas un **ordre stop pose sur chaque position ouverte**, qui est ce qu il demande. Un `grep` sur
+le diff de ses neuf commits ne trouve **aucune** autre entree de SL que `InpStopProp`.
+
+Et il avait lui-meme essaye puis **retire** une version qui fermait : `3a86ace` coupait le cote
+perdant, `0e90c02` l a remplacee par le gel sans fermeture.
+
+### Le crochet existait, mais il etait branche ailleurs et eteint deux fois
+
+`PoserSLsaturation` fait exactement le travail -- stop dur sur chaque position d un sens, avec
+le minimum du courtier et le spread respectes (lignes 920-923). Mais son appel est :
+
+    if(InpSLsatFibo > 0 && !InpSortieSimple)
+       if(nA >= MaxRenforts()) PoserSLsaturation(true, ask, bid);
+
+Il se declenche au plafond **reel** de renforts, pas au gel. Et dans la configuration en
+service il est eteint **deux fois** : `InpSLsatFibo = 0` et `InpSortieSimple = true`. Donc au
+gel, les positions ouvertes restaient nues. Il a raison.
+
+### Ce qui est pose
+
+    InpSLsurGel = false    14b. poser un SL dur sur les positions ouvertes quand le gardien gele
+    InpSLgelAtr = 2.0      sa distance, en ATR (0 = la bande du gardien qu on vient de franchir)
+
+Nouvelle fonction `PoserSLgel`, calquee sur `PoserSLsaturation` : meme respect du
+`SYMBOL_TRADE_STOPS_LEVEL` et du spread, un drapeau par sens qui ne retombe que quand le sens
+se vide, et **independante de `InpSLsatFibo` et de `InpSortieSimple`** pour qu elle protege
+aussi la configuration en service. Les bornes du gardien, calculees localement et jetees,
+sont desormais exposees en `g_canal2Haut` / `g_canal2Bas`. Le journal annonce le niveau, la
+distance et le nombre de refus du courtier.
+
+Compile sur Demo5 : 0 erreur, 0 avertissement.
+
+### Ce que cette section n etablit pas
+
+**Rien du tout.** Le reglage est ecrit et eteint par defaut ; il n a tourne sur aucune passe.
+Mesurer un SL de gel n a de sens qu une fois la periode du gardien choisie -- c est pourquoi
+il attend la batterie des cinq periodes, lancee avant lui. Il n est pas non plus dans le robot
+en service : la V2 n a ni le garde du gardien ni ce stop.

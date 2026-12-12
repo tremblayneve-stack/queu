@@ -399,6 +399,13 @@ input double InpAdxSeuil       = 30.0;
 // restent actifs : le gel ne ferme rien et ne retire aucune protection).
 input int    InpCanal2Per      = 0;      // 14. periode du canal gardien (0 = inactif)
 input double InpCanal2Dev      = 2.0;    //     demi-largeur, en ecarts-types
+//--- 12 decembre, demande du proprietaire : « va falloir qu un SL se pose pour les
+//    positions deja ouvertes quand le gardien empeche les renforts ». Jusqu ici le gel
+//    arretait les renforts et laissait les positions nues : le SL dur de saturation
+//    (PoserSLsaturation) ne se declenche qu au plafond REEL de renforts, et il est de
+//    toute facon eteint par InpSortieSimple. Ce garde-ci est independant des deux.
+input bool   InpSLsurGel       = false;  // 14b. poser un SL dur sur les positions ouvertes quand le gardien gele
+input double InpSLgelAtr       = 2.0;    //      sa distance, en ATR (0 = la bande du gardien)
 // 15. SL PANIER PROPORTIONNEL (demande du 12 decembre). InpStopPanierUSD est
 // pense pour une grille PLEINE. Avec moins de positions (gel, renforts limites),
 // les lots sont plus petits et ce montant devient trop permissif. Ici le seuil
@@ -903,7 +910,53 @@ bool NiveauSLsuiveur(bool achat, double prix, double &niv)
 //    puis on le reporte au-dela du dernier renfort : c'est le point ou l'on
 //    accepte d'avoir eu tort.
 bool g_slSatPose[2] = {false, false};
+bool     g_slGelPose[2] = {false, false};// 14b. SL de gel deja pose, par sens
+double   g_canal2Haut = 0, g_canal2Bas = 0;// 14. les bornes du gardien, pour le SL de gel
 
+//--- 14b. LE SL DUR DU GEL. Pose un stop sur chaque position ouverte du sens, au tick
+//    ou le canal gardien gele la grille. Une seule fois par cycle et par sens : le
+//    drapeau ne retombe que quand le sens se vide. Independant de InpSLsatFibo et de
+//    InpSortieSimple, pour que le gel protege meme la configuration en service.
+void PoserSLgel(bool achat, double ask, double bid)
+  {
+   int idx = achat ? 0 : 1;
+   if(g_slGelPose[idx]) return;
+   int n; double vol, moy, net;
+   Cote(achat, n, vol, moy, net);
+   if(n == 0) return;
+   double ecart;
+   if(InpSLgelAtr > 0.0)
+      ecart = InpSLgelAtr * g_atr;
+   else
+     {
+      // 0 = la bande du gardien : la distance qui reste jusqu au bord qu on vient de
+      // franchir. Si elle est deja derriere nous, on retombe sur 1 ATR.
+      double bord = achat ? g_canal2Bas : g_canal2Haut;
+      ecart = achat ? (bid - bord) : (bord - ask);
+      if(ecart <= 0.0) ecart = g_atr;
+     }
+   double mini = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
+   double sp   = ask - bid;
+   double plancher = MathMax(mini + sp, 2.0 * sp);
+   if(ecart < plancher) ecart = plancher + _Point;
+   double niv = achat ? NormalizeDouble(bid - ecart, _Digits)
+                      : NormalizeDouble(ask + ecart, _Digits);
+   int pose = 0, rate = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if((PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) != achat) continue;
+      if(trade.PositionModify(tk, niv, PositionGetDouble(POSITION_TP))) pose++;
+      else rate++;
+     }
+   g_slGelPose[idx] = true;
+   if(InpJournal)
+      PrintFormat("SL GEL %s : %d position(s) bornees a %.2f (ecart %.2f, %d refus) -- gardien %d",
+                  (achat ? "achat" : "vente"), pose, niv, ecart, rate, InpCanal2Per);
+  }
 void PoserSLsaturation(bool achat, double ask, double bid)
   {
    int idx = achat ? 0 : 1;
@@ -1681,7 +1734,9 @@ void MajCanal2()
    if(sd <= 0.0) return;
    double m = a * (n - 1) + b;
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID), ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
-   bool dehors = (bid > m + InpCanal2Dev * sd || ask < m - InpCanal2Dev * sd);
+   g_canal2Haut = m + InpCanal2Dev * sd;
+   g_canal2Bas  = m - InpCanal2Dev * sd;
+   bool dehors = (bid > g_canal2Haut || ask < g_canal2Bas);
    if(dehors && !g_canal2Dehors)
      {
       g_canal2Nb++; g_canal2Depuis = TimeCurrent();
@@ -1931,6 +1986,20 @@ void OnTick()
       if(nV == 0) g_slSatPose[1] = false;
       if(nA >= MaxRenforts()) PoserSLsaturation(true,  ask, bid);
       if(nV >= MaxRenforts()) PoserSLsaturation(false, ask, bid);
+     }
+
+   // 14b. le meme stop, mais declenche par le GEL du gardien et non par le plafond
+   //      de renforts. C est la demande du 12 decembre : le gel arrete les renforts,
+   //      donc les positions deja ouvertes ne doivent plus rester nues.
+   if(InpSLsurGel && InpCanal2Per > 0)
+     {
+      if(nA == 0) g_slGelPose[0] = false;
+      if(nV == 0) g_slGelPose[1] = false;
+      if(g_canal2Dehors)
+        {
+         if(nA > 0) PoserSLgel(true,  ask, bid);
+         if(nV > 0) PoserSLgel(false, ask, bid);
+        }
      }
 
    // 0 bis A. SL + TRAILING EN DOLLARS, par position (18 aout, independant du
