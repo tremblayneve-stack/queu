@@ -2,7 +2,7 @@
   LES CINQ GARDE-FOUS DE CANAL_SCALP_GRID_V2G, MESURES UN PAR UN.
 
   Pour chaque variante fabriquee par `tools/csg_garde_set.py` (0 = aucun
-  garde-fou, 1 a 5 = un seul, 6 = tous, 7 = verrou de bascule, 8 = B, 9 = C, 10 = D lots fixes) et pour chacune des deux fenetres du
+  garde-fou, 1 a 5 = un seul, 6 = tous, 7 = verrou de bascule, 8 = B, 9 = C, 10 = D lots fixes, 11 a 14 = mouvement fort, 15 a 22 = canal TF sup, journee, spread, ADX, 23 a 31 = grille ecart x lots, 32 a 34 = canal gardien) et pour chacune des deux fenetres du
   registre, une passe en TICKS REELS sur BTCUSD M5 avec les reglages REELS de
   l utilisateur. Rien d autre ne bouge.
 
@@ -16,7 +16,9 @@ param(
   [string]   $TF      = 'M5',
   [int]      $Model   = 4,
   [string]   $Sortie  = 'C:\MT5_work\resultats\v2g_garde',
-  [string[]] $Fenetres = @('2026.04.01-2026.08.01', '2026.08.01-2026.12.01')
+  [string[]] $Fenetres = @('2026.04.01-2026.08.01', '2026.08.01-2026.12.01'),
+  [string]   $Base      = '',     # ex. 25_e3p0_x2 : nouvelle base pour toutes les variantes
+  [string]   $Seulement = ''      # ex. '0,3,35' : seulement ces variantes (vide = toutes)
 )
 $EA = 'CANAL_SCALP_GRID_V2G'
 $exe = Join-Path $Install 'terminal64.exe'
@@ -27,7 +29,11 @@ $reel = Join-Path $Install 'MQL5\Profiles\Tester\CRIB_CANAL_SCALP_GRID_V2.set'
 if (-not (Test-Path $reel)) { Write-Output "ABANDON : reglages reels absents : $reel"; exit 3 }
 New-Item -ItemType Directory -Force $Sortie | Out-Null
 $prefixe = Join-Path $Sortie 'v2g'
-python (Join-Path $PSScriptRoot 'csg_garde_set.py') --set $reel --sortie $prefixe
+Get-ChildItem "$prefixe`_*.set" -EA SilentlyContinue | Remove-Item -Force
+# la base est notee : le lecteur sait alors que la ligne 0 n est plus la V2
+if ($Base) { $Base | Set-Content -Encoding ascii (Join-Path $Sortie 'base.txt') }
+else { Remove-Item (Join-Path $Sortie 'base.txt') -EA SilentlyContinue }
+python (Join-Path $PSScriptRoot 'csg_garde_set.py') --set $reel --sortie $prefixe --base "$Base" --seulement "$Seulement"
 if ($LASTEXITCODE -ne 0) { Write-Output 'ABANDON : fabrication des reglages refusee.'; exit 4 }
 
 $setFile = Join-Path $Install "MQL5\Profiles\Tester\CRIB_$EA.set"

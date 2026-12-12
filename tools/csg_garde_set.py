@@ -5,7 +5,7 @@
 Entree : le .set des reglages REELS de l utilisateur, fabrique depuis son
 graphique par `tools/set_depuis_graphique.py --source .../CANAL_SCALP_GRID_V2.mq5`.
 
-Sortie : onze .set pour la V2G, identiques a la config de l utilisateur sauf
+Sortie : trente-huit .set pour la V2G, identiques a la config de l utilisateur sauf
 les garde-fous :
   *_0_sans.set      aucun garde-fou   (doit reproduire la V2 a l identique)
   *_1_mult.set      1. multiplicateur adaptatif selon l ATR
@@ -23,6 +23,20 @@ les garde-fous :
                       pas, plafond = 4 crans de C, sortie 80/20
   *_10_D_lots_fixes.set VERSION D : l original avec des lots fixes par cran
                       0,01 / 0,05 / 0,1 / 0,3 / 0,6 / 1 (6 positions par sens)
+  *_11 a _14        9. detecteur de mouvement fort (aucune entree 30 min) :
+                    impulsion seule, volume seul, compression seule, les trois
+  *_15 a _18        10. canal de la TF superieure : sortie M5, bordure M5,
+                    les deux en M3, les deux en M5
+  *_19 / _20 / _21  11. journee trop grande, 12. spread, 13. ADX M5 >= 30
+  *_22_quatre       10 (M5) + 11 + 12 + 13 ensemble
+  *_23 a _31        grille ecart entre renforts (1, 2, 3 ATR) x lots
+                    (x2, x1,5, lots fixes de la version D)
+  *_32 / _33        14. canal gardien : meme TF, periode = 1,5 x et 2 x celle
+                    de l utilisateur ; prix dehors = aucune entree ni renfort
+  *_34              l exemple de l utilisateur : canal 80, gardien 120
+  *_35              gardien 200 (le canal P200 de sa capture du 12 decembre)
+  *_36              15. SL panier proportionnel aux lots ouverts
+  *_37              gardien 200 + SL panier proportionnel
 
 Les valeurs sont ECRITES ICI, avant de voir le moindre resultat, et ne se
 reglent pas ensuite : regler un garde-fou sur la periode qu on mesure revient
@@ -33,6 +47,11 @@ a lui faire apprendre le passe.
   - plafond d exposition = somme des 4 premiers crans d UN sens
   - arret d urgence a 10 % de drawdown d equity
   - verrou de bascule : 1 h, sans zone morte (la regle telle que demandee)
+  - mouvement fort : 3 ATR M1 en 5 min, volume x3, Bollinger M5 dans les 5 %
+    les plus etroits de 100 bougies ; reference 60 M1 ; pause 30 min
+  - canal TF sup : M5 (et M3), meme periode et largeur que le canal du robot ;
+    « colle » = au-dessus de 90 % de la largeur, retour au milieu (50 %)
+  - journee : 1,5 x l ecart moyen de 20 jours ; spread x3 ; ADX(14) M5 >= 30
 """
 import argparse
 import io
@@ -48,6 +67,16 @@ GARDE = {
     'InpVerrouBascule': 'false', 'InpVerrouHeures': '1.0', 'InpVerrouSeuilDeg': '0.0',
     'InpMultDD': 'false', 'InpMultDDPct': '10.0',
     'InpLotsFixes': '',
+    'InpFortImpuls': 'false', 'InpFortImpulsBars': '5', 'InpFortImpulsAtr': '3.0',
+    'InpFortVolume': 'false', 'InpFortVolumeX': '3.0',
+    'InpFortCompression': 'false', 'InpFortCompBars': '100', 'InpFortCompPct': '5.0',
+    'InpFortRefBars': '60', 'InpFortMinutes': '30',
+    'InpSupSortie': 'false', 'InpSupBord': 'false', 'InpSupTF': '5',
+    'InpSupBordPct': '90.0', 'InpSupRetourPct': '50.0',
+    'InpJourneeMax': 'false', 'InpJourneeX': '1.5', 'InpJourneeJours': '20',
+    'InpSpreadPause': 'false', 'InpSpreadX': '3.0',
+    'InpAdxPause': 'false', 'InpAdxTF': '5', 'InpAdxLen': '14', 'InpAdxSeuil': '30.0',
+    'InpCanal2Per': '0', 'InpCanal2Dev': '2.0', 'InpStopProp': 'false',
 }
 # Sortie 80/20 : 80 % du cote ferme au retour a la mediane, 20 % de runner au
 # break-even (mode 0 de la V2). Les sorties qui la remplaceraient sont coupees.
@@ -62,6 +91,13 @@ VERSION_C = dict(SORTIE_80_20, InpLotMult='2.0', InpMaxParSens='4',
 # Version D (demande du 11 decembre) : l original, mais des lots FIXES par cran.
 LOTS_D = '0.01,0.05,0.1,0.3,0.6,1'
 VERSION_D = dict(InpLotsFixes=LOTS_D, InpMaxParSens=str(len(LOTS_D.split(','))))
+# Grille ecart x lots (demande du 12 decembre) : un plus grand ecart entre les
+# renforts (le seul levier deja PROUVE, registre 24.3) avec des lots qui
+# grossissent moins. Le reste = l original de l utilisateur.
+ECARTS = ('1.0', '2.0', '3.0')
+LOTS_GRILLE = (('x2', {'InpLotMult': '2.0'}),
+               ('x1p5', {'InpLotMult': '1.5'}),
+               ('fixes', VERSION_D))
 DD_URGENCE = 10.0
 CRANS_EXPO = 4
 
@@ -117,6 +153,38 @@ def variantes(cfg):
     c['InpExpoMaxLots'] = '%.2f' % plafond_expo(dict(cfg, **VERSION_C))
     un['9_C_optimisee'] = c
     un['10_D_lots_fixes'] = dict(VERSION_D)
+    # demande du 12 decembre : mouvement fort -> aucune entree pendant 30 min
+    un['11_fort_impulsion'] = {'InpFortImpuls': 'true'}
+    un['12_fort_volume'] = {'InpFortVolume': 'true'}
+    un['13_fort_compression'] = {'InpFortCompression': 'true'}
+    un['14_fort_tous'] = {'InpFortImpuls': 'true', 'InpFortVolume': 'true', 'InpFortCompression': 'true'}
+    # demande du 12 decembre (suite) : canal de la TF superieure, journee, spread, ADX
+    un['15_sup_sortie_m5'] = {'InpSupSortie': 'true'}
+    un['16_sup_bord_m5'] = {'InpSupBord': 'true'}
+    un['17_sup_tous_m3'] = {'InpSupSortie': 'true', 'InpSupBord': 'true', 'InpSupTF': '3'}
+    un['18_sup_tous_m5'] = {'InpSupSortie': 'true', 'InpSupBord': 'true'}
+    un['19_journee'] = {'InpJourneeMax': 'true'}
+    un['20_spread'] = {'InpSpreadPause': 'true'}
+    un['21_adx'] = {'InpAdxPause': 'true'}
+    un['22_quatre'] = {'InpSupSortie': 'true', 'InpSupBord': 'true', 'InpJourneeMax': 'true',
+                       'InpSpreadPause': 'true', 'InpAdxPause': 'true'}
+    n = 23
+    for nom_lot, d_lot in LOTS_GRILLE:
+        for e in ECARTS:
+            un['%d_e%s_%s' % (n, e.replace('.', 'p'), nom_lot)] = dict(d_lot, InpEcartMinAtr=e)
+            n += 1
+    # 14. canal gardien (demande du 12 decembre) : meme TF, periode plus longue.
+    # Valeurs relatives a la periode de l utilisateur, plus l exemple qu il a donne.
+    per = int(float(cfg.get('InpCanalPeriode', '120')))
+    un['32_gardien_x1p5'] = {'InpCanal2Per': str(int(round(per * 1.5)))}
+    un['33_gardien_x2'] = {'InpCanal2Per': str(per * 2)}
+    un['34_canal80_gardien120'] = {'InpCanalPeriode': '80', 'InpCanal2Per': '120'}
+    # capture de l utilisateur (12 decembre) : SL panier quand le prix est sorti du canal
+    # P200 de son graphique BTCUSD M1 (canal P100 dedans) : gardien 200, son canal tel quel
+    un['35_gardien200'] = {'InpCanal2Per': '200'}
+    # 15. SL panier proportionnel aux lots ouverts, seul puis avec le gardien 200
+    un['36_stop_prop'] = {'InpStopProp': 'true'}
+    un['37_gardien200_stop_prop'] = {'InpCanal2Per': '200', 'InpStopProp': 'true'}
     return un
 
 
@@ -124,6 +192,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--set', required=True, help='.set des reglages reels (V2)')
     ap.add_argument('--sortie', required=True, help='prefixe des .set a ecrire')
+    ap.add_argument('--base', default='', help='variante qui sert de NOUVELLE base a toutes les autres (ex. 25_e3p0_x2)')
+    ap.add_argument('--seulement', default='', help='numeros des variantes a ecrire, ex. 0,3,35 (vide = toutes)')
     a = ap.parse_args(argv)
     paires = lire_set(a.set)
     cfg = dict(paires)
@@ -134,13 +204,33 @@ def main(argv=None):
         if k in cfg:
             print('REFUSE : %s est deja dans le .set : il faut partir des reglages de la V2.' % k)
             return 1
+    garde_base = dict(GARDE)
+    if a.base:
+        # « 25_e3p0_x2+35_gardien200 » : les variantes sont empilees dans l ordre
+        print('NOUVELLE BASE : %s (appliquee a toutes les variantes)' % a.base)
+        for nom in a.base.split('+'):
+            tout = variantes(cfg)
+            if nom not in tout:
+                print('REFUSE : variante de base inconnue : %s' % nom)
+                return 1
+            for k, v in tout[nom].items():
+                if k in GARDE:
+                    garde_base[k] = v
+                else:
+                    print('    %s : %s  ->  %s' % (k, cfg.get(k), v))
+                    cfg[k] = v
+            print('    + %s : %s' % (nom, ', '.join('%s=%s' % kv for kv in tout[nom].items()) or '-'))
+        paires = [(k, cfg[k]) for k, _ in paires]
+    garder = set(x.strip() for x in a.seulement.split(',') if x.strip())
     n = int(float(cfg['InpMaxParSens']))
     print('Reglages de l utilisateur : mult %s, %d positions max par sens, ecart %s ATR'
           % (cfg['InpLotMult'], n, cfg.get('InpEcartMinAtr', '?')))
     print('  lots par cran : ' + ' '.join('%d:%.2f' % (k + 1, lot_cran(cfg, k)) for k in range(min(n, 12))))
     print('  plafond d exposition fige = %d premiers crans = %.2f lots' % (min(CRANS_EXPO, n), plafond_expo(cfg)))
     for nom, d in variantes(cfg).items():
-        g = dict(GARDE)
+        if garder and nom.split('_')[0] not in garder:
+            continue
+        g = dict(garde_base)
         g.update((k, v) for k, v in d.items() if k in GARDE)
         base = dict((k, v) for k, v in d.items() if k not in GARDE)
         inconnus = [k for k in base if k not in cfg]
