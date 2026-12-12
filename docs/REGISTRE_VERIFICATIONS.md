@@ -5926,3 +5926,71 @@ partiel se prend a moins d un quart de canal de gain, ce qui arrive sur un canal
 derive, donc elle **coupera des positions qui auraient pu revenir** : le 11 decembre a
 18:02, la vente valait +59 $ vingt secondes plus tard. Compile, 0 erreur 0
 avertissement.
+
+---
+
+## 68. Pre-enregistrement : bloquer une heure quand la bougie fait 5 fois la moyenne
+
+Demande du proprietaire : « pis si on arrete de trader pendant 1h quand une bougie
+fait plus que 5 fois la moyenne ».
+
+### D abord, un fait a dire avant toute mesure
+
+**Le robot en service sur le 399 n a AUCUN coupe-circuit de pic.** Les trois reglages
+existent dans la V2G du banc seulement :
+
+    V2G ligne 314   InpPicAtrMult  = 0.0   (0 = inactif)
+    V2G ligne 315   InpPicPauseMin = 30
+    V2G ligne 316   InpPicRefBars  = 50
+
+La V2 qui tourne sur le BTC ne declare que `InpCooldownH` et `InpSLavantPause`, qui
+sont la pause **apres un SL panier**, pas un detecteur de pic. Ce que le proprietaire
+demande n est donc pas un reglage a changer : c est un portage de code, non fait.
+
+### Ce que le banc dit deja de 3 fois, et pourquoi ca ne repond pas
+
+La batterie de reponse mesurait `InpPicAtrMult = 3.0` avec des pauses de 30 et
+60 minutes, sur avril et aout 2026, grille x3 a 6 crans :
+
+    fenetre    cellule              net $     PF    DD %
+    2026.04    sans circuit        -10108   0.83   100.5
+    2026.04    3x, pause 60        -10363   0.74   102.0
+    2026.08    sans circuit        -10205   0.49   101.8
+    2026.08    3x, pause 60         -9968   0.68    99.8
+
+**Les quatre ruinent le compte**, et 100 % de perte contre 100 % de perte ne departage
+rien : la mesure dit seulement de quelle facon le compte meurt. C est la meme limite
+que la matrice avait rencontree. Et **5 fois n a jamais ete mesure**.
+
+### La batterie, figee avant de tourner
+
+Quatre cellules sur la grille a lots fixes du proprietaire (`mx_B_tienne`), la seule
+de ses variantes qui **tienne les 14 jours** -- une grille qui ruine ne peut rien
+departager :
+
+    pk_off        InpPicAtrMult = 0.0    temoin
+    pk_3x60       3.0  pause 60  ref 50
+    pk_5x60       5.0  pause 60  ref 50   <- la demande
+    pk_5x60r200   5.0  pause 60  ref 200  <- fenetre de reference mesuree en 59
+
+Quatre quinzaines de **2025**, annee **jamais regardee** dans tout ce depot, reparties
+sur l annee pour ne pas tomber sur un seul regime :
+
+    2025.03.01-03.15   2025.06.01-06.15   2025.09.01-09.15   2025.11.01-11.15
+
+Depot 10 000 $, ticks reels, SL panier 169,08 $ (cale sur l exposition, section 49).
+Controle fait : aucune cle dupliquee, les trois valeurs relues dans chaque fichier.
+
+### La regle de decision, figee
+
+Le circuit n est retenu que si, sur **au moins 3 des 4 quinzaines separement**, il
+ameliore le net ET ne raccourcit pas la tenue. Trois cellules sur quatre partagent la
+meme grille et ne diffentes que par une dimension, donc un ecart ne peut venir que
+de la.
+
+### Ce que cette batterie ne pourra PAS etablir
+
+Que 5 soit le bon multiple : trois points (0, 3, 5) ne dessinent pas une courbe, et
+si 5 gagne il faudra verifier que 4 et 6 ne sont pas meilleurs -- sans quoi c est un
+optimum de bord, la premiere des trois signatures de surajustement (section 27).
+Elle ne dira rien non plus du NAS, ni d un compte autre que 10 000 $.
