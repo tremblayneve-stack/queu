@@ -6329,3 +6329,78 @@ Deux fenetres seulement, et le sommet reste une **borne basse** (depot + net + d
 dollars) dont le MOMENT est toujours inconnu -- or c est le moment qui dirait quand retirer.
 La tenue est lue au champ `Bars`, donc elle mesure l arret du testeur, pas une date de
 ruine verifiee trade par trade. Et ces trois cellules n ont jamais tourne hors echantillon.
+
+---
+
+## 72. Pourquoi la vente a attendu d etre 19 $ sous le centre pour fermer
+
+Le proprietaire, en direct : « pourquoi le btc ne ferme pas ces position ? il est clairement
+depasse le centre », puis « ah il vient de les fermer mais il etais plus bas que le centre ».
+
+Les deux observations sont justes, et voici la seconde pres :
+
+    15:34:58.429  bid 47798.37  ask 47815.43  ecart 17.06  mediane 47813.84
+    15:35:03.068  buy 0.06 BTCUSD at 47812.33
+    15:35:03.110  buy 0.01 BTCUSD at 47812.31
+    15:35:03.075  PAQUET MEDIANE sens=V n=1 vol=0.06 pnl=2.07
+
+A 15:34:58 il manquait **1,59 $** : le test d une vente est `ask <= mediane`, et
+`47815.43 <= 47813.84` est faux. Quatre secondes et demie plus tard l ask est tombe a
+47812.33, sous la mediane, et le paquet s est solde pour **+2,07 $**.
+
+### La cause est le sens dans lequel le spread agit
+
+Le graphique dessine le **bid**. Fermer une vente, c est **acheter a l ask**, 17 $ plus haut.
+Donc pour qu une vente se ferme a la mediane, le bid visible doit descendre **17 $ sous** la
+ligne. A 15:34:58 le bid etait deja 15,47 $ sous le centre et l ask encore 1,59 $ au-dessus :
+l ecran disait « largement passe », le prix de fermeture disait « pas encore ».
+
+Ce n est pas un defaut, c est la meme asymetrie d affichage que la section 64, et elle joue
+en miroir sur les achats : un achat se ferme au bid, donc il part pile sur la ligne visible.
+
+### L interrupteur existe, mais pas dans le robot en service
+
+`InpTolEcart` -- faire absorber l ecart a la ligne -- **n existe que dans la V2G du banc**.
+Un `grep` sur `CANAL_SCALP_GRID_V2.mq5` ne le trouve pas, et la cle est absente de
+`chart01.chr`. Le robot du 399 teste donc toujours l ask brut, sans reglage possible.
+
+### Et la variante qui le corrige ne sauve rien, verifie sur le bon critere
+
+`D_ecart` etait dans les 72 passes de la confirmation. Je l avais declaree refutee sur le net
+a 4 mois -- le critere que le proprietaire a eu raison de demolir. Relue sur **la tenue et le
+sommet**, elle echoue aussi :
+
+    cellule      AVEUGLE 1              AVEUGLE 2
+    A_e8020      2.7 j  sommet 10780    1.2 j  sommet 11308   TEMOIN
+    D_ecart      1.7 j  sommet 14435    0.9 j  sommet 10887
+                 -1.0 j, +3655 $        -0.3 j, -421 $
+
+Elle **raccourcit la tenue sur les deux fenetres**. Le sommet bondit sur la premiere
+(+3 655 $) et retombe sur la seconde : une fenetre sur deux, donc du bruit.
+
+### Les 72 passes, relues entierement sur le bon critere
+
+    AVEUGLE 1 mai-juillet          tenue m.  sommet m.
+    A_e8020  TEMOIN                   2.7 j      10780
+    A_emed                            1.9 j      11668
+    C_ichi                            1.7 j      10925
+    C_pic                             4.1 j      10605
+    C_pic200                          0.8 j      12153
+    D_ecart                           1.7 j      14435
+
+    AVEUGLE 2 sept-novembre
+    A_e8020  TEMOIN                   1.2 j      11308
+    A_emed                            1.2 j      11341
+    C_ichi                            0.8 j      10724
+    C_pic                             2.2 j      11006
+    C_pic200                          7.9 j      14128
+    D_ecart                           0.9 j      10887
+
+**Aucune ne passe tenue ET sommet sur les deux.** `C_pic` allonge la tenue des deux cotes
+(+1,4 j et +1,0 j) mais baisse le sommet ; `C_pic200` gagne enormement sur l aveugle 2
+(+6,6 j, +2 820 $) et perd 1,9 jour sur l aveugle 1. La retenue de la section 69 ne tient
+donc **que** sur le sommet, pas sur la tenue -- correction a la section 69.
+
+Les trois cellules qui passent tenue ET sommet restent celles de la correction de la
+section 71, mesurees sur les deux fenetres de quatre mois : son detecteur d impulsion, les
+trois detecteurs ensemble, et le canal gardien 160.
