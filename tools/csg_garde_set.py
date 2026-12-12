@@ -5,7 +5,7 @@
 Entree : le .set des reglages REELS de l utilisateur, fabrique depuis son
 graphique par `tools/set_depuis_graphique.py --source .../CANAL_SCALP_GRID_V2.mq5`.
 
-Sortie : quinze .set pour la V2G, identiques a la config de l utilisateur sauf
+Sortie : vingt-trois .set pour la V2G, identiques a la config de l utilisateur sauf
 les garde-fous :
   *_0_sans.set      aucun garde-fou   (doit reproduire la V2 a l identique)
   *_1_mult.set      1. multiplicateur adaptatif selon l ATR
@@ -25,6 +25,10 @@ les garde-fous :
                       0,01 / 0,05 / 0,1 / 0,3 / 0,6 / 1 (6 positions par sens)
   *_11 a _14        9. detecteur de mouvement fort (aucune entree 30 min) :
                     impulsion seule, volume seul, compression seule, les trois
+  *_15 a _18        10. canal de la TF superieure : sortie M5, bordure M5,
+                    les deux en M3, les deux en M5
+  *_19 / _20 / _21  11. journee trop grande, 12. spread, 13. ADX M5 >= 30
+  *_22_quatre       10 (M5) + 11 + 12 + 13 ensemble
 
 Les valeurs sont ECRITES ICI, avant de voir le moindre resultat, et ne se
 reglent pas ensuite : regler un garde-fou sur la periode qu on mesure revient
@@ -37,6 +41,9 @@ a lui faire apprendre le passe.
   - verrou de bascule : 1 h, sans zone morte (la regle telle que demandee)
   - mouvement fort : 3 ATR M1 en 5 min, volume x3, Bollinger M5 dans les 5 %
     les plus etroits de 100 bougies ; reference 60 M1 ; pause 30 min
+  - canal TF sup : M5 (et M3), meme periode et largeur que le canal du robot ;
+    « colle » = au-dessus de 90 % de la largeur, retour au milieu (50 %)
+  - journee : 1,5 x l ecart moyen de 20 jours ; spread x3 ; ADX(14) M5 >= 30
 """
 import argparse
 import io
@@ -56,6 +63,11 @@ GARDE = {
     'InpFortVolume': 'false', 'InpFortVolumeX': '3.0',
     'InpFortCompression': 'false', 'InpFortCompBars': '100', 'InpFortCompPct': '5.0',
     'InpFortRefBars': '60', 'InpFortMinutes': '30',
+    'InpSupSortie': 'false', 'InpSupBord': 'false', 'InpSupTF': '5',
+    'InpSupBordPct': '90.0', 'InpSupRetourPct': '50.0',
+    'InpJourneeMax': 'false', 'InpJourneeX': '1.5', 'InpJourneeJours': '20',
+    'InpSpreadPause': 'false', 'InpSpreadX': '3.0',
+    'InpAdxPause': 'false', 'InpAdxTF': '5', 'InpAdxLen': '14', 'InpAdxSeuil': '30.0',
 }
 # Sortie 80/20 : 80 % du cote ferme au retour a la mediane, 20 % de runner au
 # break-even (mode 0 de la V2). Les sorties qui la remplaceraient sont coupees.
@@ -130,6 +142,16 @@ def variantes(cfg):
     un['12_fort_volume'] = {'InpFortVolume': 'true'}
     un['13_fort_compression'] = {'InpFortCompression': 'true'}
     un['14_fort_tous'] = {'InpFortImpuls': 'true', 'InpFortVolume': 'true', 'InpFortCompression': 'true'}
+    # demande du 12 decembre (suite) : canal de la TF superieure, journee, spread, ADX
+    un['15_sup_sortie_m5'] = {'InpSupSortie': 'true'}
+    un['16_sup_bord_m5'] = {'InpSupBord': 'true'}
+    un['17_sup_tous_m3'] = {'InpSupSortie': 'true', 'InpSupBord': 'true', 'InpSupTF': '3'}
+    un['18_sup_tous_m5'] = {'InpSupSortie': 'true', 'InpSupBord': 'true'}
+    un['19_journee'] = {'InpJourneeMax': 'true'}
+    un['20_spread'] = {'InpSpreadPause': 'true'}
+    un['21_adx'] = {'InpAdxPause': 'true'}
+    un['22_quatre'] = {'InpSupSortie': 'true', 'InpSupBord': 'true', 'InpJourneeMax': 'true',
+                       'InpSpreadPause': 'true', 'InpAdxPause': 'true'}
     return un
 
 

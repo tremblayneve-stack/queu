@@ -22,6 +22,10 @@ de `tools/set_depuis_graphique.py` restent valables.
 | 7 | Multiplicateur selon le drawdown | `InpMultDD`, `InpMultDDPct` | a 0 % de drawdown d equity : `InpLotMult` ; baisse en ligne droite jusqu a x1,0 a `InpMultDDPct` (10 %). Avec le 1, on garde le plus petit des deux |
 | 8 | Lots fixes par cran | `InpLotsFixes` | liste separee par des virgules (1re position, 1er renfort, ...). Vide = la formule de la V2. Remplie, le multiplicateur n a plus d effet |
 | 9 | Detecteur de mouvement fort (demande du 12 decembre) | `InpFortImpuls`, `InpFortVolume`, `InpFortCompression`, `InpFortMinutes`... | relu a chaque bougie M1 fermee. **a. impulsion** : 3 ATR M1 habituels en 5 min ; **b. volume** : bougie M1 a 3 fois le volume de ticks habituel ; **c. compression** : Bollinger M5 (20, 2) parmi les 5 % les plus etroites des 100 dernieres bougies (cassure probable). Un declenchement = **aucune entree, ni 1re ni renfort, pendant 30 min** (prolongee a chaque nouveau declenchement). Positions ouvertes gerees normalement. « Habituel » = moyenne des 60 M1 avant la fenetre. Les annonces economiques ne sont pas couvertes (pas de calendrier dans le testeur) |
+| 10 | Canal de la TF superieure (idee de l utilisateur, 12 decembre) | `InpSupSortie`, `InpSupBord`, `InpSupTF`, `InpSupBordPct`, `InpSupRetourPct` | meme canal que le robot, calcule en M5 (ou M3), bougies fermees. **a. sortie** : la bougie M5 ferme hors de son canal -> aucune entree 30 min (renouvele tant qu elle ferme dehors). **b. bordure** : prix colle au haut du canal M5 (au-dessus de 90 % de sa largeur) -> **plus de vente** tant qu il n est pas revenu au milieu (50 %) ; miroir en bas pour les achats. Idee : prix au plafond du M5 et sorti du M1 = BTC fort, ca peut continuer |
+| 11 | Journee trop grande | `InpJourneeMax`, `InpJourneeX`, `InpJourneeJours` | ecart haut-bas du jour >= 1,5 x l ecart moyen des 20 derniers jours -> plus aucune entree jusqu au lendemain (jour serveur) |
+| 12 | Spread qui s elargit | `InpSpreadPause`, `InpSpreadX` | spread >= 3 x le spread moyen des 60 dernieres M1 -> pause 30 min. Seul detecteur qui peut voir AVANT le mouvement |
+| 13 | ADX | `InpAdxPause`, `InpAdxTF`, `InpAdxLen`, `InpAdxSeuil` | ADX(14) de la derniere bougie M5 fermee >= 30 -> pause 30 min |
 
 Tous sont **eteints par defaut** : sans eux, la V2G doit faire exactement ce que fait la V2.
 Numero magique par defaut **970610** (la V2 : 970600).
@@ -74,12 +78,13 @@ que des filtres.
 ```powershell
 powershell -File tools\csg_garde.ps1
 ```
-Il fabrique 15 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
+Il fabrique 23 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
 les cinq ensemble, le verrou de bascule seul, les versions B, C et D, puis le detecteur de mouvement
-fort : chacun des trois detecteurs seul et les trois ensemble. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
+fort : chacun des trois detecteurs seul et les trois ensemble, puis le canal TF sup (sortie M5,
+bordure M5, les deux en M3, les deux en M5), journee, spread, ADX, et 10 (M5) + 11 + 12 + 13 ensemble. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
 1,0, renforts minimum 2, Ichimoku M5 sur les renforts seulement, plafond = les 4 premiers crans d un sens,
 arret d urgence a 10 %, verrou de bascule 1 h sans zone morte. BTCUSD M5, ticks reels, fenetres
-2026.04.01-08.01 et 2026.08.01-12.01 : 30 passes. Pour le detecteur, recopier la ligne de fin de journal
+2026.04.01-08.01 et 2026.08.01-12.01 : 46 passes. Pour le detecteur, recopier la ligne de fin de journal
 `V2G : mouvement fort ... en pause X h au total` : un detecteur qui met le robot en pause la moitie du
 temps ne « protege » pas, il arrete de trader, et il faut le dire. Pour le verrou, noter aussi la ligne
 `V2G : N bascule(s) du canal` en fin de journal : si le canal bascule des dizaines de fois par jour, le
@@ -102,8 +107,36 @@ python tools\lit_csg_garde.py C:\MT5_work\resultats\v2g_garde
 5. Verifier dans le journal du testeur la ligne `V2G : lots par cran [...]` et, pour la passe 5, la
    ligne `ARRET D URGENCE` si le seuil a ete touche.
 
-Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 30 passes, controle,
+Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 46 passes, controle,
 verdict), puis commit et push sur la branche de travail.
+
+## Etape 5 : les SL panier qui se sont VRAIMENT produits sur le compte
+
+Demande de l utilisateur : sur ses vrais SL panier, les garde-fous auraient-ils empeche ou diminue la perte ?
+
+1. Dans le terminal ou la V2 a tourne (compte de l utilisateur, **lecture seule**), lancer le script
+   `MQL5/Scripts/Queu/ExportDealsCSG.mq5` (le copier dans `MQL5\Scripts\Queu\`, compiler, le glisser sur
+   un graphique, `InpJours` = 180). Il ne trade pas ; il ecrit `MQL5\Files\deals_csg.csv`. Si la V2 a
+   tourne sur plusieurs installations ou comptes, le faire dans chacune et rejouer chaque liste.
+2. Trouver les SL panier :
+   ```powershell
+   python tools\csg_sl_reels.py extraire --deals <terminal>\MQL5\Files\deals_csg.csv --sortie C:\MT5_work\resultats\v2g_sl\sl_reels.csv
+   ```
+   Un SL panier = des positions « CSG A/V<n> » fermees ensemble (moins de 60 s) pour au moins 20 $ de
+   perte (`--seuil` = le `InpStopPanierUSD` de l utilisateur s il est different). Les 10 plus recents.
+   Recopier la liste dans le registre.
+3. Rejouer chaque evenement avec les 23 variantes (ticks reels, du jour du debut du panier au lendemain du
+   stop, sur le symbole de l evenement) :
+   ```powershell
+   powershell -File tools\csg_sl_reels.ps1
+   python tools\csg_sl_reels.py lire --evenements C:\MT5_work\resultats\v2g_sl\sl_reels.csv --dossier C:\MT5_work\resultats\v2g_sl
+   ```
+4. **Controle** : un evenement ne compte que si le backtest SANS garde-fou reproduit un SL panier au meme
+   moment (« reproduit »). Sinon (reglages changes depuis, panier commence la veille...), il est ecarte et
+   on dit pourquoi. Aucun evenement reproduit = ne rien conclure.
+5. **Le piege** : un filtre juge seulement sur les jours de perte parait toujours bon (un robot qui ne trade
+   pas ne perd jamais). Un garde-fou n est retenu que s il aide sur les SL reels **ET** ne degrade pas les
+   periodes completes de l etape 3. Le dire en ces termes a l utilisateur.
 
 ## Interdits
 

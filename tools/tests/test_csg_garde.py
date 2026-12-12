@@ -55,7 +55,8 @@ class TestV2G(unittest.TestCase):
         for k, v in cg.GARDE.items():
             self.assertEqual(b[k].strip('"'), v, k)
         for k in ('InpMultAdaptAtr', 'InpRenfortsVol', 'InpIchiFiltre', 'InpDDReprise', 'InpVerrouBascule', 'InpMultDD',
-                  'InpFortImpuls', 'InpFortVolume', 'InpFortCompression'):
+                  'InpFortImpuls', 'InpFortVolume', 'InpFortCompression',
+                  'InpSupSortie', 'InpSupBord', 'InpJourneeMax', 'InpSpreadPause', 'InpAdxPause'):
             self.assertEqual(b[k], 'false')
         self.assertEqual(float(b['InpExpoMaxLots']), 0.0)
         self.assertEqual(float(b['InpDDUrgencePct']), 0.0)
@@ -93,7 +94,7 @@ class TestV2G(unittest.TestCase):
 
     def test_mouvement_fort(self):
         mf = corps(self.g, 'void MajFort()')
-        self.assertIn('if(!FortActif()) return;', mf)
+        self.assertIn('if(!InpFortImpuls && !InpFortVolume && !InpFortCompression) return;', mf)
         self.assertIn('if(b == g_fortBar) return;', mf)                    # une fois par bougie M1
         self.assertIn('CopyRates(_Symbol, PERIOD_M1, 1,', mf)               # bougies fermees
         self.assertIn('for(int i = n; i < n + ref; i++)', mf)               # ATR de reference AVANT la fenetre
@@ -104,6 +105,23 @@ class TestV2G(unittest.TestCase):
         self.assertLess(pr.index('g_fortFin'), pr.index('InpIchiFiltre'))
         v = cg.variantes({'InpMaxParSens': '6'})
         self.assertEqual(v['14_fort_tous'], {'InpFortImpuls': 'true', 'InpFortVolume': 'true', 'InpFortCompression': 'true'})
+
+    def test_quatre_detecteurs(self):
+        cs = corps(self.g, 'void MajCanalSup()')
+        self.assertIn('CopyClose(_Symbol, tf, 1, n, c)', cs)                 # TF sup, bougies fermees
+        self.assertIn('DeclencherPause(3', cs)
+        self.assertIn('if(pos >= InpSupBordPct) g_supSansVente = true;', cs)
+        self.assertIn('else if(pos <= InpSupRetourPct) g_supSansVente = false;', cs)   # attend le milieu
+        mm = corps(self.g, 'void MajMarche()')
+        self.assertIn('CopyRates(_Symbol, PERIOD_D1, 1, nj, j)', mm)           # jours passes seulement
+        self.assertIn('CopyBuffer(h_adx, 0, 1, 1, adx)', mm)                   # ADX bougie fermee
+        self.assertIn('sp >= InpSpreadX * g_spreadRef', mm)
+        pr = corps(self.g, 'bool PeutRenforcer(')
+        self.assertIn('(!achat && g_supSansVente) || (achat && g_supSansAchat)', pr)
+        self.assertIn('InpJourneeMax && g_jourBloque', pr)
+        v = cg.variantes({'InpMaxParSens': '6'})
+        self.assertEqual(v['17_sup_tous_m3']['InpSupTF'], '3')
+        self.assertEqual(len(v), 23)
 
     def test_verrou_de_bascule(self):
         mv = corps(self.g, 'void MajVerrou()')
@@ -185,3 +203,78 @@ class TestV2G(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+import csg_sl_reels as sl  # noqa: E402
+
+
+def deal(t, pos, entry, comment='', profit=0.0, vol=0.01, sym='BTCUSD', magic=970600):
+    return dict(time=t, ticket='1', position=str(pos), magic=str(magic), symbol=sym, type='buy',
+                entry=entry, volume=str(vol), price='1', profit=str(profit), commission='-0.1',
+                swap='0', comment=comment)
+
+
+def rapport(lignes):
+    """Faux rapport de testeur : 13 colonnes comme MT5."""
+    rows = ''.join('<tr>' + ''.join('<td>%s</td>' % x for x in (
+        t, '2', 'BTCUSD', 'sell', d, '0.01', '1', '3', '0.00', '0.00', p, '0', c)) + '</tr>'
+        for t, d, p, c in lignes)
+    return '<html><table>%s</table></html>' % rows
+
+
+class TestSLReels(unittest.TestCase):
+    def test_extraire_un_sl_panier(self):
+        L = [deal('2026.10.01 10:00:00', 1, 'in', 'CSG A1'),
+             deal('2026.10.01 10:20:00', 2, 'in', 'CSG A2', vol=0.06),
+             deal('2026.10.01 10:40:00', 3, 'in', 'CSG A3', vol=0.27),
+             deal('2026.10.01 11:05:00', 1, 'out', profit=-10),
+             deal('2026.10.01 11:05:01', 2, 'out', profit=-40),
+             deal('2026.10.01 11:05:02', 3, 'out', profit=-90),
+             # un panier gagnant, puis une perte trop petite : ignores
+             deal('2026.10.02 09:00:00', 4, 'in', 'CSG V1'),
+             deal('2026.10.02 09:30:00', 4, 'out', profit=15),
+             deal('2026.10.03 09:00:00', 5, 'in', 'CSG V1'),
+             deal('2026.10.03 09:30:00', 5, 'out', profit=-5),
+             # une position d un autre robot : ignoree
+             deal('2026.10.01 10:10:00', 9, 'in', 'autre'),
+             deal('2026.10.01 11:05:00', 9, 'out', profit=-500)]
+        evs = sl.extraire_evenements(L, 20.0)
+        self.assertEqual(len(evs), 1)
+        e = evs[0]
+        self.assertEqual((e['positions'], e['palier_max'], e['cotes'], e['lots']), (3, 3, 'A', 0.34))
+        self.assertAlmostEqual(e['perte'], -140 - 0.6, places=2)       # 3 sorties + 3 entrees a -0.1
+        self.assertEqual(e['debut'].strftime('%H:%M'), '10:00')
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, 'ev.csv')
+            sl.ecrire_evenements(evs, p)
+            r = sl.lire_evenements(p)[0]
+            self.assertEqual((r['du'], r['au']), ('2026.10.01', '2026.10.02'))
+
+    def test_lire_compare_au_controle(self):
+        with tempfile.TemporaryDirectory() as t:
+            ev = os.path.join(t, 'ev.csv')
+            open(ev, 'w').write('num;symbole;debut;stop;du;au;positions;lots;palier_max;cotes;perte\n'
+                                '1;BTCUSD;2026.10.01 10:00:00;2026.10.01 11:05:00;2026.10.01;2026.10.02;3;0.34;3;A;-140.6\n')
+            cas = {'0_sans': [('2026.10.01 11:05:00', 'out', '-70.00', ''), ('2026.10.01 11:05:01', 'out', '-60.00', ''),
+                              ('2026.10.01 20:00:00', 'out', '30.00', '')],
+                   '15_sup_sortie_m5': [('2026.10.01 10:30:00', 'out', '-5.00', '')],
+                   '21_adx': [('2026.10.01 11:05:00', 'out', '-200.00', '')]}
+            for v, lignes in cas.items():
+                d = os.path.join(t, 'e01_' + v)
+                os.makedirs(d)
+                open(os.path.join(d, sl.EA + '.htm'), 'w').write(rapport(lignes))
+            trs = sl.transactions_rapport(os.path.join(t, 'e01_0_sans', sl.EA + '.htm'))
+            self.assertEqual(len(trs), 3)
+            b = sl.bilan(trs, sl.lire_evenements(ev)[0], 20.0)
+            self.assertEqual((b['autour'], b['pire'], b['reproduit']), (-130.0, -130.0, True))  # 20:00 hors fenetre
+            self.assertEqual(sl.main(['lire', '--evenements', ev, '--dossier', t]), 0)
+
+    def test_rien_conclure_si_non_reproduit(self):
+        with tempfile.TemporaryDirectory() as t:
+            ev = os.path.join(t, 'ev.csv')
+            open(ev, 'w').write('num;symbole;debut;stop;du;au;positions;lots;palier_max;cotes;perte\n'
+                                '1;BTCUSD;2026.10.01 10:00:00;2026.10.01 11:05:00;2026.10.01;2026.10.02;3;0.34;3;A;-140.6\n')
+            d = os.path.join(t, 'e01_0_sans')
+            os.makedirs(d)
+            open(os.path.join(d, sl.EA + '.htm'), 'w').write(rapport([('2026.10.01 11:05:00', 'out', '5.00', '')]))
+            self.assertEqual(sl.main(['lire', '--evenements', ev, '--dossier', t]), 2)

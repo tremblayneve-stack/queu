@@ -22,7 +22,11 @@ NOMS = {'0_sans': 'aucun (controle)', '1_mult': '1. mult. ATR', '2_renforts': '2
         '8_B_moderee': 'VERSION B moderee', '9_C_optimisee': 'VERSION C optimisee',
         '10_D_lots_fixes': 'VERSION D lots fixes',
         '11_fort_impulsion': '9a. fort impulsion', '12_fort_volume': '9b. fort volume',
-        '13_fort_compression': '9c. fort compression', '14_fort_tous': '9. fort les trois'}
+        '13_fort_compression': '9c. fort compression', '14_fort_tous': '9. fort les trois',
+        '15_sup_sortie_m5': '10a. sortie canal M5', '16_sup_bord_m5': '10b. bordure canal M5',
+        '17_sup_tous_m3': '10. canal M3 (a+b)', '18_sup_tous_m5': '10. canal M5 (a+b)',
+        '19_journee': '11. journee trop grande', '20_spread': '12. spread', '21_adx': '13. ADX M5',
+        '22_quatre': '10+11+12+13'}
 CONTROLE_V2 = {'20260801': -5964.0}
 
 

@@ -2,7 +2,7 @@
   LES CINQ GARDE-FOUS DE CANAL_SCALP_GRID_V2G, MESURES UN PAR UN.
 
   Pour chaque variante fabriquee par `tools/csg_garde_set.py` (0 = aucun
-  garde-fou, 1 a 5 = un seul, 6 = tous, 7 = verrou de bascule, 8 = B, 9 = C, 10 = D lots fixes, 11 a 14 = mouvement fort) et pour chacune des deux fenetres du
+  garde-fou, 1 a 5 = un seul, 6 = tous, 7 = verrou de bascule, 8 = B, 9 = C, 10 = D lots fixes, 11 a 14 = mouvement fort, 15 a 22 = canal TF sup, journee, spread, ADX) et pour chacune des deux fenetres du
   registre, une passe en TICKS REELS sur BTCUSD M5 avec les reglages REELS de
   l utilisateur. Rien d autre ne bouge.
 

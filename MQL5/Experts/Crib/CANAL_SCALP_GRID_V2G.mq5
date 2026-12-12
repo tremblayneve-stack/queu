@@ -23,6 +23,8 @@
 //|   7. multiplicateur variable selon le drawdown d'equity           |
 //|   8. lots FIXES par cran (liste), au lieu de la formule          |
 //|   9. detecteur de mouvement fort : AUCUNE entree pendant 30 min  |
+//|  10. canal de la TF superieure (M3/M5) : sortie et bordure       |
+//|  11. journee deja trop grande, 12. spread qui s'elargit, 13. ADX |
 //|  Ces garde-fous REDUISENT le risque ; ils ne creent pas          |
 //|  d'avantage (registre, sections 24 et 25 : la grille perd).      |
 //+------------------------------------------------------------------+
@@ -321,7 +323,38 @@ input bool   InpFortCompression= false;  // 9c. compression Bollinger M5 (cassur
 input int    InpFortCompBars   = 100;    //     bougies M5 de comparaison
 input double InpFortCompPct    = 5.0;    //     percentile de largeur qui declenche
 input int    InpFortRefBars    = 60;     //     bougies M1 de reference
-input int    InpFortMinutes    = 30;     //     duree de la pause, en minutes
+input int    InpFortMinutes    = 30;     //     duree de la pause, en minutes (sert aussi a 10a, 12, 13)
+// 10. CANAL DE LA TF SUPERIEURE (demande du 12 decembre). Meme canal que
+// celui du robot (InpCanalPeriode bougies, InpCanalDev ecarts-types), calcule
+// sur InpSupTF minutes (3 ou 5), bougies FERMEES.
+//  a. SORTIE : la derniere bougie InpSupTF a cloture HORS de son canal ->
+//     aucune entree pendant InpFortMinutes (renouvele tant qu'elle ferme dehors).
+//  b. BORDURE : le prix est colle a la ligne haute du canal superieur (au-dessus
+//     de InpSupBordPct % de sa largeur) -> plus de VENTE tant qu'il n'est pas
+//     revenu a InpSupRetourPct % (le milieu). Miroir en bas pour les achats.
+//     Idee : prix au plafond du M5 ET sorti du M1 = BTC fort, ca peut pousser.
+input bool   InpSupSortie      = false;  // 10a. pause si la bougie TF sup ferme hors de son canal
+input bool   InpSupBord        = false;  // 10b. pas de vente collee au haut du canal TF sup (miroir achats)
+input int    InpSupTF          = 5;      //      TF superieure, en minutes
+input double InpSupBordPct     = 90.0;   //      "colle" = au-dessus de ce % de la largeur
+input double InpSupRetourPct   = 50.0;   //      on revend a nouveau une fois revenu sous ce %
+// 11. JOURNEE TROP GRANDE : l'ecart haut-bas du jour atteint InpJourneeX fois
+// l'ecart moyen des InpJourneeJours derniers jours -> plus aucune entree
+// jusqu'a la bougie D1 suivante (jour serveur).
+input bool   InpJourneeMax     = false;  // 11. journee deja trop grande
+input double InpJourneeX       = 1.5;    //     multiple de l'ecart quotidien moyen
+input int    InpJourneeJours   = 20;     //     jours de reference
+// 12. SPREAD : le spread courant atteint InpSpreadX fois le spread moyen des
+// InpFortRefBars bougies M1 -> pause InpFortMinutes. Les courtiers ecartent
+// avant les chocs : c'est le seul detecteur qui peut voir AVANT le mouvement.
+input bool   InpSpreadPause    = false;  // 12. spread qui s'elargit
+input double InpSpreadX        = 3.0;    //     multiple du spread moyen
+// 13. ADX : ADX(InpAdxLen) de la derniere bougie InpAdxTF fermee >= InpAdxSeuil
+// (marche en tendance) -> pause InpFortMinutes.
+input bool   InpAdxPause       = false;  // 13. tendance forte selon l'ADX
+input int    InpAdxTF          = 5;      //     TF de l'ADX, en minutes
+input int    InpAdxLen         = 14;
+input double InpAdxSeuil       = 30.0;
 
 //--- INSTRUMENTATION (15 aout) : mesurer ce qui doit dimensionner le SL de
 //    panier — a quelle frequence le plafond de renforts est atteint, et
@@ -354,7 +387,17 @@ double   g_lotsFixes[];         // 8. liste lue au demarrage (vide = formule)
 datetime g_fortBar = 0;         // 9. derniere bougie M1 jugee
 datetime g_fortFin = 0;         //    fin de la pause en cours
 datetime g_fortDebut = 0;
-int      g_fortNb[3];           //    declenchements : impulsion, volume, compression
+int      g_fortNb[8];           //    declenchements : impulsion, volume, compression, sortie TF sup,
+                                //    journee, spread, ADX, blocages bordure TF sup
+datetime g_supBar = 0;          // 10. canal TF sup : derniere bougie calculee
+double   g_supA = 0, g_supB = 0, g_supSd = 0;
+int      g_supN = 0;
+bool     g_supSansVente = false, g_supSansAchat = false;
+datetime g_jourBar = 0;         // 11.
+double   g_jourMoy = 0;
+bool     g_jourBloque = false;
+double   g_spreadRef = 0;       // 12. spread moyen, en points
+int      h_adx = INVALID_HANDLE;// 13.
 long     g_fortSecondes = 0;    //    temps total en pause
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
@@ -403,11 +446,15 @@ int OnInit()
 void OnDeinit(const int raison)
   {
    if(h_ichi != INVALID_HANDLE) IndicatorRelease(h_ichi);
+   if(h_adx != INVALID_HANDLE) { IndicatorRelease(h_adx); h_adx = INVALID_HANDLE; }
    if(FortActif())
      {
       if(g_fortFin > g_fortDebut) g_fortSecondes += (long)(MathMin((double)TimeCurrent(), (double)g_fortFin) - (double)g_fortDebut);
-      PrintFormat("V2G : mouvement fort  impulsion %d  volume %d  compression %d declenchement(s) ; "
-                  "en pause %.1f h au total", g_fortNb[0], g_fortNb[1], g_fortNb[2], g_fortSecondes / 3600.0);
+      PrintFormat("V2G : mouvement fort  impulsion %d  volume %d  compression %d  sortie TF sup %d  spread %d  ADX %d "
+                  "declenchement(s) ; en pause %.1f h au total", g_fortNb[0], g_fortNb[1], g_fortNb[2], g_fortNb[3],
+                  g_fortNb[5], g_fortNb[6], g_fortSecondes / 3600.0);
+   if(InpJourneeMax) PrintFormat("V2G : journee trop grande : %d jour(s) bloque(s)", g_fortNb[4]);
+   if(InpSupBord)    PrintFormat("V2G : bordure TF sup : %d tentative(s) d entree refusee(s)", g_fortNb[7]);
      }
    if(InpVerrouBascule) PrintFormat("V2G : %d bascule(s) du canal, donc %d verrou(s) de %.1f h", g_nbBascules, g_nbBascules, InpVerrouHeures);
   }
@@ -1084,6 +1131,13 @@ bool InitGardeFous()
    g_volRatio = 1.0; g_volBar = 0; g_ichiTend = 0; g_ichiBar = 0; g_dernierBlocage = "";
    g_canalSens = 0; g_canalBar = 0; g_verrouSens = 0; g_verrouFin = 0; g_nbBascules = 0;
    g_fortBar = 0; g_fortFin = 0; g_fortDebut = 0; g_fortSecondes = 0; ArrayInitialize(g_fortNb, 0);
+   g_supBar = 0; g_supN = 0; g_supSansVente = false; g_supSansAchat = false;
+   g_jourBar = 0; g_jourMoy = 0; g_jourBloque = false; g_spreadRef = 0;
+   if(InpAdxPause && h_adx == INVALID_HANDLE)
+     {
+      h_adx = iADX(_Symbol, Tf(InpAdxTF), InpAdxLen);
+      if(h_adx == INVALID_HANDLE) { Print("V2G : iADX impossible"); return(false); }
+     }
    g_eqPic = AccountInfoDouble(ACCOUNT_EQUITY);
    g_arretUrgence = false;
    // en direct, le sommet et l'arret survivent a un redemarrage ; en testeur on part de zero
@@ -1297,7 +1351,7 @@ void MajVerrou()
   }
 
 //--- 9. detecteur de mouvement fort, une fois par bougie M1 fermee
-bool FortActif() { return(InpFortImpuls || InpFortVolume || InpFortCompression); }
+bool FortActif() { return(InpFortImpuls || InpFortVolume || InpFortCompression || InpSupSortie || InpSpreadPause || InpAdxPause); }
 
 double LargeurBB(const double &c[], int fin)       // c[] du plus ancien au plus recent
   {
@@ -1310,7 +1364,7 @@ double LargeurBB(const double &c[], int fin)       // c[] du plus ancien au plus
 
 void MajFort()
   {
-   if(!FortActif()) return;
+   if(!InpFortImpuls && !InpFortVolume && !InpFortCompression) return;
    datetime b = iTime(_Symbol, PERIOD_M1, 0);
    if(b == g_fortBar) return;
    int n = MathMax(1, InpFortImpulsBars), ref = MathMax(10, InpFortRefBars);
@@ -1352,6 +1406,12 @@ void MajFort()
         }
      }
    if(qui < 0) return;
+   DeclencherPause(qui, pourquoi);
+  }
+
+//--- une pause "mouvement fort" de InpFortMinutes (prolongee si deja en cours)
+void DeclencherPause(int qui, string pourquoi)
+  {
    g_fortNb[qui]++;
    datetime fin = TimeCurrent() + InpFortMinutes * 60;
    if(TimeCurrent() >= g_fortFin)                       // nouvelle pause
@@ -1363,11 +1423,113 @@ void MajFort()
    if(InpJournal) PrintFormat("V2G : MOUVEMENT FORT (%s) : aucune entree jusqu'a %s", pourquoi, TimeToString(g_fortFin));
   }
 
+//--- 10. canal de la TF superieure, recalcule a chaque bougie InpSupTF fermee
+void MajCanalSup()
+  {
+   if(!InpSupSortie && !InpSupBord) return;
+   ENUM_TIMEFRAMES tf = Tf(InpSupTF);
+   datetime b = iTime(_Symbol, tf, 0);
+   if(b != g_supBar)
+     {
+      int n = MathMax(20, InpCanalPeriode);
+      double c[];
+      if(CopyClose(_Symbol, tf, 1, n, c) != n) return;           // c[0] = la plus ancienne
+      double sx = 0, sy = 0, sxx = 0, sxy = 0;
+      for(int i = 0; i < n; i++) { sx += i; sy += c[i]; sxx += (double)i * i; sxy += (double)i * c[i]; }
+      double den = n * sxx - sx * sx;
+      if(MathAbs(den) < 1e-12) return;
+      double a = (n * sxy - sx * sy) / den, bb = (sy - a * sx) / n, s2 = 0;
+      for(int i = 0; i < n; i++) { double e = c[i] - (a * i + bb); s2 += e * e; }
+      double sd = MathSqrt(s2 / n);
+      if(sd <= 0.0) return;
+      g_supA = a; g_supB = bb; g_supSd = sd; g_supN = n; g_supBar = b;
+      // 10a. la bougie qui vient de fermer est-elle hors de son canal ?
+      double m = a * (n - 1) + bb;
+      if(InpSupSortie && (c[n-1] > m + InpCanalDev * sd || c[n-1] < m - InpCanalDev * sd))
+         DeclencherPause(3, StringFormat("bougie M%d fermee hors de son canal", InpSupTF));
+     }
+   // 10b. position du prix dans le canal superieur, projete a la bougie en cours
+   if(InpSupBord && g_supN > 0)
+     {
+      double m = g_supA * g_supN + g_supB, h = 2.0 * InpCanalDev * g_supSd;
+      double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+      double pos = 100.0 * (bid - (m - InpCanalDev * g_supSd)) / h;   // 0 = bas, 100 = haut
+      if(pos >= InpSupBordPct) g_supSansVente = true;
+      else if(pos <= InpSupRetourPct) g_supSansVente = false;
+      if(pos <= 100.0 - InpSupBordPct) g_supSansAchat = true;
+      else if(pos >= 100.0 - InpSupRetourPct) g_supSansAchat = false;
+     }
+  }
+
+//--- 11, 12, 13 : journee, spread, ADX
+void MajMarche()
+  {
+   if(InpJourneeMax)
+     {
+      datetime d = iTime(_Symbol, PERIOD_D1, 0);
+      if(d != g_jourBar)
+        {
+         MqlRates j[];
+         int nj = MathMax(5, InpJourneeJours);
+         if(CopyRates(_Symbol, PERIOD_D1, 1, nj, j) == nj)
+           {
+            double s = 0;
+            for(int i = 0; i < nj; i++) s += j[i].high - j[i].low;
+            g_jourMoy = s / nj; g_jourBar = d; g_jourBloque = false;
+           }
+        }
+      double ecart = iHigh(_Symbol, PERIOD_D1, 0) - iLow(_Symbol, PERIOD_D1, 0);
+      if(!g_jourBloque && g_jourMoy > 0.0 && ecart >= InpJourneeX * g_jourMoy)
+        {
+         g_jourBloque = true;
+         g_fortNb[4]++;
+         if(InpJournal) PrintFormat("V2G : JOURNEE TROP GRANDE (%.1f x la moyenne) : plus d'entree aujourd'hui", ecart / g_jourMoy);
+        }
+     }
+   if(InpSpreadPause || InpAdxPause)
+     {
+      static datetime m1 = 0;
+      datetime b = iTime(_Symbol, PERIOD_M1, 0);
+      if(b != m1)
+        {
+         m1 = b;
+         if(InpSpreadPause)
+           {
+            MqlRates r[];
+            int ref = MathMax(10, InpFortRefBars);
+            if(CopyRates(_Symbol, PERIOD_M1, 1, ref, r) == ref)
+              { double s = 0; for(int i = 0; i < ref; i++) s += r[i].spread; g_spreadRef = s / ref; }
+           }
+         if(InpAdxPause)
+           {
+            double adx[];
+            if(CopyBuffer(h_adx, 0, 1, 1, adx) == 1 && adx[0] >= InpAdxSeuil)
+               DeclencherPause(6, StringFormat("ADX M%d = %.1f", InpAdxTF, adx[0]));
+           }
+        }
+      if(InpSpreadPause && g_spreadRef > 0.0 && TimeCurrent() >= g_fortFin)
+        {
+         double sp = (SymbolInfoDouble(_Symbol, SYMBOL_ASK) - SymbolInfoDouble(_Symbol, SYMBOL_BID)) / _Point;
+         if(sp >= InpSpreadX * g_spreadRef)
+            DeclencherPause(5, StringFormat("spread %.0f points = x%.1f la moyenne", sp, sp / g_spreadRef));
+        }
+     }
+  }
+
 bool PeutRenforcer(bool achat, int k, double lot)
   {
    if(g_arretUrgence) return(false);
    if(FortActif() && TimeCurrent() < g_fortFin)
      { NoteBlocage(StringFormat("%s cran %d refuse : mouvement fort, pause jusqu'a %s", achat ? "achat" : "vente", k + 1, TimeToString(g_fortFin))); return(false); }
+   if(InpJourneeMax && g_jourBloque)
+     { NoteBlocage(StringFormat("%s cran %d refuse : journee deja trop grande", achat ? "achat" : "vente", k + 1)); return(false); }
+   if(InpSupBord && ((!achat && g_supSansVente) || (achat && g_supSansAchat)))
+     {
+      g_fortNb[7]++;
+      NoteBlocage(StringFormat("%s cran %d refuse : prix colle au %s du canal M%d", achat ? "achat" : "vente", k + 1,
+                               achat ? "bas" : "haut", InpSupTF));
+      return(false);
+     }
    if(InpVerrouBascule && g_verrouSens != 0 && TimeCurrent() < g_verrouFin)
      {
       if(achat && g_verrouSens < 0)
@@ -1431,6 +1593,8 @@ void OnTick()
    MajIchiFiltre();
    MajVerrou();
    MajFort();
+   MajCanalSup();
+   MajMarche();
 
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
