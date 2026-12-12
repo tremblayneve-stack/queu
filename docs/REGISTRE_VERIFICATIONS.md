@@ -6097,3 +6097,22 @@ Que `C_pic200` soit bonne. Elle passe une regle figee sur deux trimestres, ce qu
 idee n avait fait ici, mais elle ruine encore 8 quinzaines sur 12, son avantage peut
 n etre que de l abstention, et son multiple (3) comme sa pause (30 min) n ont jamais ete
 balayes : si 3 gagne, il faut verifier 2 et 4, sinon c est un optimum de bord.
+
+### Precision demandee par le proprietaire : Ichimoku n a jamais ete son idee
+
+Il demande, et il a raison de demander : « quand est ce que je t ai parler de ichimoku ? »
+**Jamais.** Verifie dans l historique :
+
+    af51ef5   11 decembre 11:29   auteur "Claude"
+              CANAL_SCALP_GRID_V2G : cinq garde-fous des renforts (eteints par defaut)
+
+Le filtre Ichimoku est le **garde-fou 3** sur cinq, propose par l autre session dans
+`MISSION_CLAUDE_CODE_CSG_GARDE.md` : « pas de renfort contre une tendance Ichimoku M5
+forte ». C est moi qui l ai ensuite appele `C_ichi` et qui ai parle de « la gagnante de la
+matrice » sans jamais preciser qu elle ne venait pas de lui.
+
+Cela ne change pas le chiffre -- elle a bien gagne la matrice et elle est bien refutee hors
+echantillon -- mais cela change ce que sa chute signifie : **il ne perd rien**, puisqu il ne
+l avait pas demandee. La seule idee de la matrice qui soit vraiment la sienne est la grille
+a lots fixes `B_tienne` (0,01 / 0,05 / 0,07 / 0,1 / 0,3 / 0,6), qui n etait pas dans la
+confirmation. A corriger dans toute lecture future du tableau de la section 69.
