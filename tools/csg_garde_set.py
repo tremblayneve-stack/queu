@@ -182,6 +182,11 @@ def variantes(cfg):
     # capture de l utilisateur (12 decembre) : SL panier quand le prix est sorti du canal
     # P200 de son graphique BTCUSD M1 (canal P100 dedans) : gardien 200, son canal tel quel
     un['35_gardien200'] = {'InpCanal2Per': '200'}
+    # 12 decembre : le proprietaire refuse de choisir 160 parmi trois periodes et
+    # demande les deux crans manquants, pour voir si la reponse est une COURBE ou
+    # un optimum de bord -- la premiere des trois signatures de la section 27.
+    un['38_gardien140'] = {'InpCanal2Per': '140'}
+    un['39_gardien180'] = {'InpCanal2Per': '180'}
     # 15. SL panier proportionnel aux lots ouverts, seul puis avec le gardien 200
     un['36_stop_prop'] = {'InpStopProp': 'true'}
     un['37_gardien200_stop_prop'] = {'InpCanal2Per': '200', 'InpStopProp': 'true'}
