@@ -26,6 +26,7 @@
 //|  10. canal de la TF superieure (M3/M5) : sortie et bordure       |
 //|  11. journee deja trop grande, 12. spread qui s'elargit, 13. ADX |
 //|  14. canal GARDIEN : meme TF, periode plus longue ; prix dehors  |
+//|  15. SL panier PROPORTIONNEL aux lots reellement ouverts         |
 //|      = aucune entree ni renfort                                  |
 //|  Ces garde-fous REDUISENT le risque ; ils ne creent pas          |
 //|  d'avantage (registre, sections 24 et 25 : la grille perd).      |
@@ -366,6 +367,13 @@ input double InpAdxSeuil       = 30.0;
 // restent actifs : le gel ne ferme rien et ne retire aucune protection).
 input int    InpCanal2Per      = 0;      // 14. periode du canal gardien (0 = inactif)
 input double InpCanal2Dev      = 2.0;    //     demi-largeur, en ecarts-types
+// 15. SL PANIER PROPORTIONNEL (demande du 12 decembre). InpStopPanierUSD est
+// pense pour une grille PLEINE. Avec moins de positions (gel, renforts limites),
+// les lots sont plus petits et ce montant devient trop permissif. Ici le seuil
+// suit les lots ouverts : seuil = InpStopPanierUSD x lots ouverts / lots d'un
+// cote plein (InpMaxParSens crans). Jamais plus large que InpStopPanierUSD.
+// Equivaut a garder la meme DISTANCE de prix entre le prix moyen et le stop.
+input bool   InpStopProp       = false;  // 15. SL panier proportionnel aux lots ouverts
 
 //--- INSTRUMENTATION (15 aout) : mesurer ce qui doit dimensionner le SL de
 //    panier — a quelle frequence le plafond de renforts est atteint, et
@@ -413,6 +421,7 @@ bool     g_canal2Dehors = false;// 14.
 datetime g_canal2Depuis = 0;
 long     g_canal2Secondes = 0;
 int      g_canal2Nb = 0;
+double   g_volPlein = 0.0;      // 15. lots d'un cote plein (InpMaxParSens crans)
 long     g_fortSecondes = 0;    //    temps total en pause
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
@@ -1212,6 +1221,10 @@ bool InitGardeFous()
       ech += StringFormat("%s%d:%.2f", (k > 0 ? " " : ""), k + 1, l);
      }
    PrintFormat("V2G : lots par cran [%s] ; total si les %d crans d'un sens sont ouverts = %.2f lots", ech, InpMaxParSens, cumul);
+   g_volPlein = cumul;
+   if(InpStopProp)
+      PrintFormat("V2G : SL panier proportionnel : %.0f $ pour %.2f lots ouverts, soit %.0f $ par lot",
+                  InpStopPanierUSD, g_volPlein, g_volPlein > 0.0 ? InpStopPanierUSD / g_volPlein : 0.0);
    PrintFormat("V2G : multiplicateur selon le drawdown=%s (x%.2f a 0 %%, x1 a %.1f %%)", InpMultDD ? "oui" : "non", InpLotMult, InpMultDDPct);
    PrintFormat("V2G : mouvement fort  impulsion=%s (%.1f ATR en %d min)  volume=%s (x%.1f)  compression=%s (%.0f %% de %d M5)  pause %d min",
                InpFortImpuls ? "oui" : "non", InpFortImpulsAtr, InpFortImpulsBars,
@@ -1752,7 +1765,10 @@ void OnTick()
       //     coupe-circuit, la grille compte comme PLEINE (sinon, avec
       //     InpDeclSLmaxRenfort, le stop ne s'armerait jamais pendant le gel)
       bool pleine = (nA >= MaxRenforts() || nV >= MaxRenforts() || (InpCanal2Per > 0 && g_canal2Dehors));
-      if(netTotal <= -InpStopPanierUSD && (!InpDeclSLmaxRenfort || pleine))
+      double seuilStop = InpStopPanierUSD;
+      if(InpStopProp && g_volPlein > 0.0)            // 15. le seuil suit les lots ouverts
+         seuilStop = InpStopPanierUSD * MathMin(1.0, VolumeTotal() / g_volPlein);
+      if(netTotal <= -seuilStop && (!InpDeclSLmaxRenfort || pleine))
         {
          PaquetDebut();
          ToutFermer(pleine ? "coupe-circuit grille pleine" : "plancher de perte");

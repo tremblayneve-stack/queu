@@ -121,7 +121,12 @@ class TestV2G(unittest.TestCase):
         self.assertIn('InpJourneeMax && g_jourBloque', pr)
         v = cg.variantes({'InpMaxParSens': '6'})
         self.assertEqual(v['17_sup_tous_m3']['InpSupTF'], '3')
-        self.assertEqual(len(v), 36)
+        self.assertEqual(len(v), 38)
+        self.assertEqual(v['37_gardien200_stop_prop'], {'InpCanal2Per': '200', 'InpStopProp': 'true'})
+        ot = self.g[self.g.index('void OnTick()'):]
+        self.assertIn('seuilStop = InpStopPanierUSD * MathMin(1.0, VolumeTotal() / g_volPlein);', ot)  # jamais plus large
+        self.assertIn('if(netTotal <= -seuilStop', ot)
+        self.assertIn('g_volPlein = cumul;', corps(self.g, 'bool InitGardeFous()'))
         self.assertEqual(v['35_gardien200'], {'InpCanal2Per': '200'})
         v2 = cg.variantes({'InpMaxParSens': '6', 'InpCanalPeriode': '80'})
         self.assertEqual(v2['32_gardien_x1p5'], {'InpCanal2Per': '120'})

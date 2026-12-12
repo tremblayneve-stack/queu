@@ -27,6 +27,7 @@ de `tools/set_depuis_graphique.py` restent valables.
 | 12 | Spread qui s elargit | `InpSpreadPause`, `InpSpreadX` | spread >= 3 x le spread moyen des 60 dernieres M1 -> pause 30 min. Seul detecteur qui peut voir AVANT le mouvement |
 | 13 | ADX | `InpAdxPause`, `InpAdxTF`, `InpAdxLen`, `InpAdxSeuil` | ADX(14) de la derniere bougie M5 fermee >= 30 -> pause 30 min |
 | 14 | Canal gardien (idee de l utilisateur, 12 decembre) | `InpCanal2Per`, `InpCanal2Dev` | 2e canal sur la **meme TF** que le canal du robot, mais plus long (ex. robot sur 80, gardien sur 120). Prix dans le gardien : rien ne change. Prix **sorti** du gardien : tout est **gele** (aucune entree ni renfort, rien n est ferme) jusqu a ce qu il y rentre ; sorties et SL panier restent actifs, et pendant le gel la grille compte comme pleine pour le coupe-circuit (`InpDeclSLmaxRenfort`). Fin de journal : `V2G : canal gardien N : X sortie(s), Y h hors du canal` |
+| 15 | SL panier proportionnel (12 decembre) | `InpStopProp` | `InpStopPanierUSD` est pense pour une grille pleine ; avec moins de positions il devient trop permissif. Seuil = `InpStopPanierUSD` x lots ouverts / lots d un cote plein, jamais plus large que le reglage. Meme distance de prix entre prix moyen et stop, quelle que soit la taille du panier. Le journal affiche le montant par lot |
 
 Tous sont **eteints par defaut** : sans eux, la V2G doit faire exactement ce que fait la V2.
 Numero magique par defaut **970610** (la V2 : 970600).
@@ -94,15 +95,16 @@ case isolee.
 ```powershell
 powershell -File tools\csg_garde.ps1
 ```
-Il fabrique 36 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
+Il fabrique 38 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
 les cinq ensemble, le verrou de bascule seul, les versions B, C et D, puis le detecteur de mouvement
 fort : chacun des trois detecteurs seul et les trois ensemble, puis le canal TF sup (sortie M5,
 bordure M5, les deux en M3, les deux en M5), journee, spread, ADX, et 10 (M5) + 11 + 12 + 13 ensemble, la **grille ecart x lots** ci-dessous, et le canal gardien (periode 1,5 x et 2 x celle de
 l utilisateur, puis son exemple : canal 80 / gardien 120, et un gardien 200 : sur sa capture BTCUSD M1 du
-12 decembre, un SL panier est tombe quand le prix est sorti du canal P200 de son indicateur LRC). Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
+12 decembre, un SL panier est tombe quand le prix est sorti du canal P200 de son indicateur LRC), le SL panier
+proportionnel seul, et le gardien 200 avec le SL panier proportionnel. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
 1,0, renforts minimum 2, Ichimoku M5 sur les renforts seulement, plafond = les 4 premiers crans d un sens,
 arret d urgence a 10 %, verrou de bascule 1 h sans zone morte. BTCUSD M5, ticks reels, fenetres
-2026.04.01-08.01 et 2026.08.01-12.01 : 72 passes. Pour le detecteur, recopier la ligne de fin de journal
+2026.04.01-08.01 et 2026.08.01-12.01 : 76 passes. Pour le detecteur, recopier la ligne de fin de journal
 `V2G : mouvement fort ... en pause X h au total` : un detecteur qui met le robot en pause la moitie du
 temps ne « protege » pas, il arrete de trader, et il faut le dire. Pour le verrou, noter aussi la ligne
 `V2G : N bascule(s) du canal` en fin de journal : si le canal bascule des dizaines de fois par jour, le
@@ -125,7 +127,7 @@ python tools\lit_csg_garde.py C:\MT5_work\resultats\v2g_garde
 5. Verifier dans le journal du testeur la ligne `V2G : lots par cran [...]` et, pour la passe 5, la
    ligne `ARRET D URGENCE` si le seuil a ete touche.
 
-Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 72 passes, controle,
+Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 76 passes, controle,
 verdict), puis commit et push sur la branche de travail.
 
 ## Etape 5 : les SL panier qui se sont VRAIMENT produits sur le compte
@@ -143,7 +145,7 @@ Demande de l utilisateur : sur ses vrais SL panier, les garde-fous auraient-ils 
    Un SL panier = des positions « CSG A/V<n> » fermees ensemble (moins de 60 s) pour au moins 20 $ de
    perte (`--seuil` = le `InpStopPanierUSD` de l utilisateur s il est different). Les 10 plus recents.
    Recopier la liste dans le registre.
-3. Rejouer chaque evenement avec les 36 variantes (ticks reels, du jour du debut du panier au lendemain du
+3. Rejouer chaque evenement avec les 38 variantes (ticks reels, du jour du debut du panier au lendemain du
    stop, sur le symbole de l evenement) :
    ```powershell
    powershell -File tools\csg_sl_reels.ps1
