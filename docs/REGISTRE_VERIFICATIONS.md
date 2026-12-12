@@ -6404,3 +6404,55 @@ donc **que** sur le sommet, pas sur la tenue -- correction a la section 69.
 Les trois cellules qui passent tenue ET sommet restent celles de la correction de la
 section 71, mesurees sur les deux fenetres de quatre mois : son detecteur d impulsion, les
 trois detecteurs ensemble, et le canal gardien 160.
+
+---
+
+## 73. Le dessin du canal : couleur du sens, prix reellement paye, et canal gardien
+
+Demande du proprietaire, le 12 decembre : canal **vert des deux cotes si haussier, rouge des
+deux cotes si baissier**, **ligne centrale de la meme couleur**, **la ligne du prix auquel on
+achete/vend avec le spread reel**, et **un deuxieme canal d une autre periode, le gardien,
+reglable par un input**. Aucune logique de trading n est touchee : c est de l affichage.
+
+### Les cinq nouvelles entrees
+
+    InpCanal2Per   = 200                 periode du canal gardien (0 = ne pas le dessiner)
+    InpCanal2Dev   = 2.0                 sa largeur, en ecarts-type
+    InpCoulHausse  = clrMediumSeaGreen   couleur quand le canal MONTE
+    InpCoulBaisse  = clrTomato           couleur quand il DESCEND
+    InpCoulGardien = clrDodgerBlue       couleur du gardien
+
+La couleur vient du **signe de la pente de la regression**, `g_regA` -- la meme pente qui
+definit le sens du canal pour le robot, donc l oeil et la decision voient la meme chose. Les
+trois lignes du canal de trading, bordures **et** centre, la prennent ensemble.
+
+### Les trois pointilles du prix reellement paye
+
+C est la reponse directe a la section 72. Le graphique dessine le **bid** ; les operations qui
+passent par l **ask** se declenchent donc quand le prix visible est deja un ecart **plus bas**
+que la ligne. Trois pointilles le montrent, au lieu de laisser deviner :
+
+    CSG_c_dv   haut - tol                ouverture VENTE   -- le bid suffit, rien a payer
+    CSG_c_da   bas + tol - ecart         ouverture ACHAT   -- le bid doit descendre jusqu ici
+    CSG_c_xv   mediane - ecart           fermeture VENTE   -- le bid doit descendre jusqu ici
+
+L ecart est lu a chaque dessin sur `SYMBOL_ASK - SYMBOL_BID`, donc c est **le vrai**, pas une
+moyenne : 17,02 $ a 15h40. Chaque pointille porte son infobulle, qui donne l ecart du moment.
+
+Avec les chiffres de 15h40 -- bid 47780.56, mediane 47813.87, ecart 17.02 -- la ligne
+`CSG_c_xv` tombe a **47796.85** : c est la que le bid visible doit arriver pour qu une vente se
+ferme au centre. Le malentendu de 15h35 devient visible a l oeil.
+
+### Le canal gardien
+
+Nouvelle fonction `Regression(tf, n, a, b, sd)` : le meme calcul que `MajCanal`, mais **sans
+toucher aucune globale** du canal de trading -- le gardien ne peut donc pas influencer une
+decision, il ne fait que s afficher. Trois lignes a lui, dans sa couleur, avec sa periode dans
+l infobulle. A `InpCanal2Per = 0` les trois objets sont supprimes.
+
+### Ce que cette section n etablit pas
+
+**Rien du tout sur le rendement.** C est un changement d affichage, mesure sur rien. Les objets
+gardent le prefixe `CSG_c_`, donc le nettoyage de `OnDeinit` les emporte tous. Compile sur
+Demo5 : 0 erreur, 0 avertissement, 87 entrees declarees. Pas encore en service : il faut une
+fermeture et une reouverture de MT5.

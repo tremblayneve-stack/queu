@@ -69,7 +69,12 @@ input group "Sortie"
 input double InpPartMediane    = 80.0;   // % du panier ferme au retour a la mediane
 input bool   InpBEapresPartiel = true;   // stop des runners au break-even ensuite
 input double InpBEmargeAtr     = 0.05;   // marge du BE, en ATR
-input bool   InpDessinCanal  = true;   // Dessiner les lignes du canal et les niveaux de declenchement
+input bool   InpDessinCanal  = true;   // Dessiner les lignes du canal et les niveaux de declenchement
+input int    InpCanal2Per    = 200;    // Canal GARDIEN : periode (0 = ne pas le dessiner)
+input double InpCanal2Dev    = 2.0;    // Canal GARDIEN : largeur, en ecarts-type
+input color  InpCoulHausse   = clrMediumSeaGreen;  // couleur du canal quand il MONTE
+input color  InpCoulBaisse   = clrTomato;          // couleur du canal quand il DESCEND
+input color  InpCoulGardien  = clrDodgerBlue;      // couleur du canal gardien
 input bool   InpSLsuiviCanal = true;   // SL a mi-chemin : le recalculer a chaque tick pour suivre le canal
 input double InpSLsuiviPasAtr= 0.05;   // pas mini avant de redeplacer le SL, en ATR (evite le mitraillage)
 input bool   InpSLmiChemin     = true;   // SL des runners a MI-CHEMIN entre l'entree moyenne et la mediane (au lieu du break-even)
@@ -423,6 +428,50 @@ int PeriodeCourante()
 // Dessine le canal. Les lignes PLEINES sont les bornes du canal ; les lignes
 // POINTILLEES sont les vrais niveaux de declenchement, a InpTolAtr * ATR en
 // deca, car la touche est testee avec cette tolerance (toucheHaut/toucheBas).
+//--- 12 decembre : une regression lineaire sur n bougies, pour le canal gardien.
+//    Meme calcul que MajCanal, mais sans toucher aux globales du canal de trading.
+bool Regression(ENUM_TIMEFRAMES tf, int n, double &a, double &b, double &sd)
+  {
+   if(n < 3) return(false);
+   double c[];
+   if(CopyClose(_Symbol, tf, 0, n, c) != n) return(false);
+   double sx = 0, sy = 0, sxx = 0, sxy = 0;
+   for(int i = 0; i < n; i++)
+     { sx += i; sy += c[i]; sxx += (double)i * i; sxy += (double)i * c[i]; }
+   double den = n * sxx - sx * sx;
+   if(MathAbs(den) < 1e-12) return(false);
+   a = (n * sxy - sx * sy) / den;
+   b = (sy - a * sx) / n;
+   double s2 = 0;
+   for(int i = 0; i < n; i++) { double e = c[i] - (a * i + b); s2 += e * e; }
+   sd = MathSqrt(s2 / n);
+   return(sd > 0.0);
+  }
+
+//--- pose ou deplace une droite du canal
+void Droite(string nom, datetime t1, double p1, datetime t2, double p2,
+            color col, int sty, int lar, string info)
+  {
+   if(ObjectFind(0, nom) < 0)
+     {
+      ObjectCreate(0, nom, OBJ_TREND, 0, t1, p1, t2, p2);
+      ObjectSetInteger(0, nom, OBJPROP_BACK, true);
+      ObjectSetInteger(0, nom, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, nom, OBJPROP_HIDDEN, true);
+      ObjectSetInteger(0, nom, OBJPROP_RAY_LEFT, false);
+      ObjectSetInteger(0, nom, OBJPROP_RAY_RIGHT, true);
+     }
+   else
+     {
+      ObjectMove(0, nom, 0, t1, p1);
+      ObjectMove(0, nom, 1, t2, p2);
+     }
+   ObjectSetInteger(0, nom, OBJPROP_COLOR, col);
+   ObjectSetInteger(0, nom, OBJPROP_STYLE, sty);
+   ObjectSetInteger(0, nom, OBJPROP_WIDTH, lar);
+   ObjectSetString(0, nom, OBJPROP_TOOLTIP, info);
+  }
+
 void DessineCanal()
   {
    if(!InpDessinCanal || MQLInfoInteger(MQL_OPTIMIZATION)) return;
@@ -432,42 +481,70 @@ void DessineCanal()
    datetime t1 = iTime(_Symbol, tf, g_regN - 1);   // debut de la regression
    datetime t2 = iTime(_Symbol, tf, 0);            // bougie courante
    if(t1 == 0 || t2 == 0 || t2 <= t1) return;
+
    double dev = InpCanalDev * g_regSd;
    double tol = InpTolAtr * g_atr;
-   double m1 = g_regB;                             // mediane au debut
-   double m2 = g_regA * (g_regN - 1) + g_regB;     // mediane maintenant
-   string nom[5] = {"CSG_c_haut", "CSG_c_med", "CSG_c_bas", "CSG_c_dv", "CSG_c_da"};
-   double p1[5]; double p2[5];
-   p1[0] = m1 + dev;       p2[0] = m2 + dev;        // borne haute
-   p1[1] = m1;             p2[1] = m2;              // mediane
-   p1[2] = m1 - dev;       p2[2] = m2 - dev;        // borne basse
-   p1[3] = m1 + dev - tol; p2[3] = m2 + dev - tol;  // declenchement VENTE
-   p1[4] = m1 - dev + tol; p2[4] = m2 - dev + tol;  // declenchement ACHAT
-   color  col[5] = {clrTomato, clrGray, clrMediumSeaGreen, clrTomato, clrMediumSeaGreen};
-   int    sty[5] = {STYLE_SOLID, STYLE_DASH, STYLE_SOLID, STYLE_DOT, STYLE_DOT};
-   int    lar[5] = {2, 1, 2, 1, 1};
-   string txt[5] = {"canal haut", "mediane de la regression", "canal bas",
-                    "niveau de declenchement VENTE", "niveau de declenchement ACHAT"};
-   for(int i = 0; i < 5; i++)
+   double m1  = g_regB;                            // mediane au debut
+   double m2  = g_regA * (g_regN - 1) + g_regB;    // mediane maintenant
+
+   //--- 12 decembre, demande du proprietaire : UNE SEULE couleur pour tout le
+   // canal, donnee par le SENS de la regression. Vert des deux cotes et au
+   // centre quand elle monte, rouge des deux cotes et au centre quand elle
+   // descend. La pente brute suffit : c est elle qui definit le sens du canal.
+   color coul = (g_regA >= 0.0) ? InpCoulHausse : InpCoulBaisse;
+   string sens = (g_regA >= 0.0) ? "haussier" : "baissier";
+
+   Droite("CSG_c_haut", t1, m1 + dev, t2, m2 + dev, coul, STYLE_SOLID, 2,
+          "canal haut (" + sens + ")");
+   Droite("CSG_c_med",  t1, m1,       t2, m2,       coul, STYLE_DASH,  1,
+          "mediane de la regression (" + sens + ")");
+   Droite("CSG_c_bas",  t1, m1 - dev, t2, m2 - dev, coul, STYLE_SOLID, 2,
+          "canal bas (" + sens + ")");
+
+   //--- LE PRIX REELLEMENT PAYE, demande du 12 decembre.
+   // Le graphique dessine le BID. Or une VENTE s ouvre au bid mais se FERME a
+   // l ask, et un ACHAT s ouvre a l ask mais se ferme au bid. Les deux
+   // operations qui passent par l ask se declenchent donc quand le prix VISIBLE
+   // est deja un ecart PLUS BAS que la ligne -- c est ce qui a fait croire le
+   // 12 decembre a 15h35 que le robot ne fermait pas alors qu il lui manquait
+   // 1,59 $. Ces trois pointilles montrent ou le bid doit arriver.
+   double ecart = SymbolInfoDouble(_Symbol, SYMBOL_ASK) - SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   if(ecart < 0.0) ecart = 0.0;
+   string se = DoubleToString(ecart, _Digits);
+
+   Droite("CSG_c_dv", t1, m1 + dev - tol, t2, m2 + dev - tol, coul, STYLE_DOT, 1,
+          "ouverture VENTE : le bid suffit, pas d ecart a payer");
+   Droite("CSG_c_da", t1, m1 - dev + tol - ecart, t2, m2 - dev + tol - ecart,
+          coul, STYLE_DOT, 1,
+          "ouverture ACHAT : le bid doit descendre jusqu ici, l ask vaut +" + se);
+   Droite("CSG_c_xv", t1, m1 - ecart, t2, m2 - ecart, coul, STYLE_DOT, 1,
+          "fermeture VENTE a la mediane : le bid doit descendre jusqu ici, l ask vaut +" + se);
+
+   //--- LE CANAL GARDIEN, periode reglable. Meme regression, plus longue, et une
+   // couleur a lui pour qu on ne le confonde pas avec le canal de trading.
+   if(InpCanal2Per > 2)
      {
-      if(ObjectFind(0, nom[i]) < 0)
+      double a2, b2, sd2;
+      if(Regression(tf, InpCanal2Per, a2, b2, sd2))
         {
-         ObjectCreate(0, nom[i], OBJ_TREND, 0, t1, p1[i], t2, p2[i]);
-         ObjectSetInteger(0, nom[i], OBJPROP_COLOR, col[i]);
-         ObjectSetInteger(0, nom[i], OBJPROP_STYLE, sty[i]);
-         ObjectSetInteger(0, nom[i], OBJPROP_WIDTH, lar[i]);
-         ObjectSetInteger(0, nom[i], OBJPROP_BACK, true);
-         ObjectSetInteger(0, nom[i], OBJPROP_SELECTABLE, false);
-         ObjectSetInteger(0, nom[i], OBJPROP_HIDDEN, true);
-         ObjectSetInteger(0, nom[i], OBJPROP_RAY_LEFT, false);
-         ObjectSetInteger(0, nom[i], OBJPROP_RAY_RIGHT, true);  // prolonge a droite, comme TradingView
-         ObjectSetString(0, nom[i], OBJPROP_TOOLTIP, txt[i]);
+         datetime g1 = iTime(_Symbol, tf, InpCanal2Per - 1);
+         if(g1 > 0 && t2 > g1)
+           {
+            double d2 = InpCanal2Dev * sd2;
+            double q1 = b2;
+            double q2 = a2 * (InpCanal2Per - 1) + b2;
+            string ig = "canal gardien, periode " + IntegerToString(InpCanal2Per);
+            Droite("CSG_c_g2h", g1, q1 + d2, t2, q2 + d2, InpCoulGardien, STYLE_SOLID, 1, ig + " (haut)");
+            Droite("CSG_c_g2m", g1, q1,      t2, q2,      InpCoulGardien, STYLE_DOT,   1, ig + " (milieu)");
+            Droite("CSG_c_g2b", g1, q1 - d2, t2, q2 - d2, InpCoulGardien, STYLE_SOLID, 1, ig + " (bas)");
+           }
         }
-      else
-        {
-         ObjectMove(0, nom[i], 0, t1, p1[i]);
-         ObjectMove(0, nom[i], 1, t2, p2[i]);
-        }
+     }
+   else
+     {
+      ObjectDelete(0, "CSG_c_g2h");
+      ObjectDelete(0, "CSG_c_g2m");
+      ObjectDelete(0, "CSG_c_g2b");
      }
    ChartRedraw(0);
   }
