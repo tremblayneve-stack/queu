@@ -33,7 +33,10 @@ Get-ChildItem "$prefixe`_*.set" -EA SilentlyContinue | Remove-Item -Force
 # la base est notee : le lecteur sait alors que la ligne 0 n est plus la V2
 if ($Base) { $Base | Set-Content -Encoding ascii (Join-Path $Sortie 'base.txt') }
 else { Remove-Item (Join-Path $Sortie 'base.txt') -EA SilentlyContinue }
-python (Join-Path $PSScriptRoot 'csg_garde_set.py') --set $reel --sortie $prefixe --base "$Base" --seulement "$Seulement"
+# 12 decembre : PowerShell SUPPRIME un argument qui est la chaine vide avant de
+# le passer a un executable natif, donc --base "" devenait --base tout court et
+# argparse refusait ("expected one argument"). La forme --cle=valeur survit au vide.
+python (Join-Path $PSScriptRoot 'csg_garde_set.py') --set $reel --sortie $prefixe "--base=$Base" "--seulement=$Seulement"
 if ($LASTEXITCODE -ne 0) { Write-Output 'ABANDON : fabrication des reglages refusee.'; exit 4 }
 
 $setFile = Join-Path $Install "MQL5\Profiles\Tester\CRIB_$EA.set"
