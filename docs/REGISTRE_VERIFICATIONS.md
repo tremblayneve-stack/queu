@@ -5857,3 +5857,72 @@ dire « fini » et pas « en cours », et un lanceur qui se termine proprement s
 travail incomplet ne laisse aucune trace d erreur. Cette verification rejoint celle
 de la section 47 sur `liste.csv` : avant de lire des resultats, controler que la
 batterie a bien recu ce qu on croit lui avoir donne.
+
+---
+
+## 67. La regle du quart de canal, et la fermeture obligatoire
+
+Le proprietaire a tranche, mot pour mot : « obligatoirement un SL se pose a la distance
+que represente la moitie de la moitie de la largeur du canal. Si le courtier refuse on
+ferme la position. »
+
+### Pourquoi l ancienne formule echouait
+
+Elle calculait le mi-chemin entre l **entree moyenne** et la mediane. L entree moyenne
+d une grille **derive** : les renforts la deplacent, et quand elle finit du mauvais cote
+de la mediane le garde de la ligne 1013 retombait sur le plancher
+`moy - InpBEmargeAtr x ATR`, qui vaut 2 $ de gain. Un stop qui verrouille 2 $ de gain
+est imposable quand la position n est pas encore en gain de 2 $ -- exactement le cas
+d un partiel pris a l equilibre. Observe deux fois le meme jour :
+
+    18:02:42  niveau 46794.35  ask 46801.13   -> 1436 refus en 58 s
+    19:14:05  niveau 47049.91  ask 47094.06   -> "BE EN ATTENTE", rien envoye
+
+### La nouvelle regle, en geometrie
+
+La moitie de la largeur est la distance du milieu a une bande ; sa moitie est donc le
+**quart de la largeur**, et c est exactement le mi-chemin entree/mediane **quand
+l entree est sur la bande**. Exprimee ainsi, la distance ne depend plus de la derive :
+
+    quart = (g_haut - g_bas) / 4
+    be    = achat ? moy + quart : moy - quart
+
+`g_haut` et `g_bas` etant recalcules a chaque bougie, le stop **suit le canal**, ce que
+le proprietaire avait demande le 10 decembre. Le ratchet de la ligne 1029 est conserve :
+le stop ne bouge que dans le bon sens, et seulement par pas de `InpSLsuiviPasAtr x ATR`.
+
+Le garde `MathMax(mi, plancher)` disparait : il devient inutile, puisque `moy + quart`
+est toujours au-dessus de l entree pour un achat et `moy - quart` toujours en dessous
+pour une vente. La regle verrouille donc toujours du gain, par construction.
+
+### La fermeture
+
+`InpFermeSiSLrefuse`, a `true`. Quand le niveau est derriere le marche -- test
+`achat ? be <= bid - marge : be >= ask + marge`, avec
+`marge = MathMax(stopsLevel + spread, 2 x spread)` comme dans les trois autres
+fonctions du fichier -- il n y a aucun stop posable, donc plus de protection possible.
+`FermerCote(achat)` solde ce cote au lieu de le laisser nu, et le journal l ecrit :
+
+    SL REFUSE vente : niveau ... derriere le marche (bid ... ask ..., marge mini ...,
+    quart de canal ...) -- FERMETURE du cote
+
+Les quatre appels a `BreakEven()` sont tous posterieurs a un partiel (lignes 1110-1111
+gardees par `g_partielPris`, 1289, 1410 et 1434 par `InpBEapresPartiel`), donc la
+fermeture ne peut pas frapper une grille qui n a pas encore solde ses 80 %.
+
+### Ce que cela coute a la relance, calcule d avance
+
+    canal 47007.92 - 47261.80   largeur 253.88    quart 63.47
+    vente restante 0.01 BTC, entree 47053.54
+    SL demande 46990.07, ask 47210.21  -> 220.14 $ sous l ask, imposable
+    -> fermeture immediate, perte realisee 1.57 $
+
+### Ce que cette section n etablit pas
+
+**Rien sur le rendement.** La regle est ce que le proprietaire veut, et elle est
+coherente -- un stop toujours posable ou une position fermee, jamais une grille nue --
+mais elle n a ete mesuree sur aucune fenetre. Elle ferme le reste chaque fois que le
+partiel se prend a moins d un quart de canal de gain, ce qui arrive sur un canal qui
+derive, donc elle **coupera des positions qui auraient pu revenir** : le 11 decembre a
+18:02, la vente valait +59 $ vingt secondes plus tard. Compile, 0 erreur 0
+avertissement.

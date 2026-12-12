@@ -72,7 +72,8 @@ input double InpBEmargeAtr     = 0.05;   // marge du BE, en ATR
 input bool   InpDessinCanal  = true;   // Dessiner les lignes du canal et les niveaux de declenchement
 input bool   InpSLsuiviCanal = true;   // SL a mi-chemin : le recalculer a chaque tick pour suivre le canal
 input double InpSLsuiviPasAtr= 0.05;   // pas mini avant de redeplacer le SL, en ATR (evite le mitraillage)
-input bool   InpSLmiChemin     = true;   // SL des runners a MI-CHEMIN entre l'entree moyenne et la mediane (au lieu du break-even)
+input bool   InpSLmiChemin     = true;   // SL des runners a MI-CHEMIN entre l'entree moyenne et la mediane (au lieu du break-even)
+input bool   InpFermeSiSLrefuse = true;  // si le SL du quart de canal est refuse : FERMER le cote
 
 //--- MODE DE SORTIE (17 aout, chantier #4). Le diagnostic D1 a montre que
 //    l'EA ne raisonne JAMAIS en profit de panier : il solde 80 % du volume du
@@ -1008,12 +1009,19 @@ void BreakEven(bool achat)
    if(n == 0 || moy <= 0.0) return;
    double plancher = achat ? moy + InpBEmargeAtr * g_atr : moy - InpBEmargeAtr * g_atr;
    double be = plancher;
-   if(InpSLmiChemin && g_xm > 0.0)
+   if(InpSLmiChemin && g_haut > g_bas)
      {
-      double mi = (moy + g_xm) / 2.0;
-      // jamais un stop PIRE que le break-even : si la mediane est du mauvais cote de
-      // l'entree moyenne (grille moyennee a la baisse), on garde le plancher.
-      be = achat ? MathMax(mi, plancher) : MathMin(mi, plancher);
+      //--- 11 decembre, 19h20 : la regle du proprietaire, dite mot pour mot --
+      // "obligatoirement un SL se pose a la distance que represente la moitie de la
+      // moitie de la largeur du canal". La moitie de la largeur est la distance du
+      // milieu a une bande ; sa moitie est donc le QUART de la largeur, et c est
+      // exactement le mi-chemin entree/mediane quand l entree est sur la bande.
+      // Exprimee en geometrie du canal, cette distance ne depend plus de la derive
+      // de l entree moyenne -- la derive est precisement ce qui faisait naitre le
+      // stop derriere le marche les 11 decembre a 18:02 et a 19:14 (section 61).
+      // Elle suit le canal, puisque g_haut et g_bas sont recalcules a chaque bougie.
+      double quart = (g_haut - g_bas) / 4.0;
+      be = achat ? moy + quart : moy - quart;
      }
    be = NormalizeDouble(be, _Digits);
 
@@ -1036,6 +1044,17 @@ void BreakEven(bool achat)
    bool   place = achat ? (be <= bidBE - margeBE) : (be >= askBE + margeBE);
    if(!place)
      {
+      //--- "si le courtier refuse on ferme la position". Le niveau du quart de canal
+      // est derriere le marche : il n y a aucun stop posable, donc plus de protection
+      // possible sur le reste. On le solde au lieu de le laisser nu.
+      if(InpFermeSiSLrefuse)
+        {
+         PrintFormat("SL REFUSE %s : niveau %.2f derriere le marche (bid %.2f ask %.2f, marge mini %.2f, quart de canal %.2f) -- FERMETURE du cote",
+                     (achat ? "achat" : "vente"), be, bidBE, askBE, margeBE, (g_haut - g_bas) / 4.0);
+         FermerCote(achat);
+         g_beAttente[cote] = false;
+         return;
+        }
       if(InpJournal && !g_beAttente[cote])
          PrintFormat("BE EN ATTENTE %s : niveau %.2f derriere le marche (bid %.2f ask %.2f, marge mini %.2f) -- aucun gain a proteger, rien envoye",
                      (achat ? "achat" : "vente"), be, bidBE, askBE, margeBE);
