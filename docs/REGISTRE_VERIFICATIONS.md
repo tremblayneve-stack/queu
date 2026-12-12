@@ -6267,3 +6267,65 @@ d autres fenetres (quinzaines de mai-juillet et septembre-novembre) et une autre
 Pour savoir si elle tient ici, elle tourne sur **ces** deux fenetres contre **ce** temoin,
 avec en plus 3x sur 50 et 5x sur 200, pour voir si c est le multiple ou la fenetre de
 reference qui compte.
+
+### CORRECTION de la section 71 : je lisais la mauvaise colonne, et le verdict s inverse
+
+Le proprietaire : « tu test sa sur 4 mois ? combien de jours on as vue qui tienne en
+moyenne avant de planter ? on sait deja que ces pas faite pour durer sur le longterme ! »
+
+Il a raison, et deux fois.
+
+**Le chiffre qu il me demande est dans ce depot depuis la section 62 : tenue mediane
+3,0 jours** pour sa grille x3 a 6 crans. Juger sur 122 jours une chose qui vit trois jours,
+c est comparer des cadavres -- et c est exactement ce que mon tableau montrait, huit
+cellules toutes a 96-100 % de drawdown, puisqu elles avaient toutes touche le fond.
+
+Mais le testeur **s arrete** quand le compte est mort : le champ `Bars` du rapport compte
+donc les bougies reellement vecues, et `Bars x 5 min` **est** la tenue. Je l avais sous les
+yeux dans les 18 memes rapports et j ai imprime le net a 4 mois a la place.
+
+Relu sans relancer une seule passe :
+
+    depart 2026.04.01            jours  bougies  sommet>=    net $
+    TEMOIN, aucun                  0.5      140     12234    -9572
+    5 bougies M1 > 3 ATR          13.7     3944     13535    -9705
+    volume de ticks x3             0.5      140     12234    -9572
+    compression Bollinger          0.5      140     12234    -9572
+    les trois ensemble            18.5     5330     13328   -10091
+    canal gardien 120              9.7     2798     10497    -9647
+    canal gardien 160              9.7     2798     12813   -10533
+    canal gardien 200              6.1     1763     11967    -8788
+
+    depart 2026.08.01
+    TEMOIN, aucun                  2.7      780     11697    -8974
+    5 bougies M1 > 3 ATR          27.8     8010     12848    -9906
+    volume de ticks x3             3.4      991     11226    -9944
+    compression Bollinger          5.7     1647     11784    -9677
+    les trois ensemble            30.7     8853     13275    -9657
+    canal gardien 120              2.5      725     10764    -8755
+    canal gardien 160             11.0     3157     12072    -9981
+    canal gardien 200              9.8     2814     10998    -9989
+
+**Le temoin meurt en 0,5 jour et en 2,7 jours.** Sur le critere qui est le sien -- tenir
+plus longtemps ET monter plus haut, sur les deux fenetres -- trois cellules passent :
+
+    5 bougies M1 > 3 ATR    +13.2 j et +25.1 j   sommet +1301 $ et +1151 $   OUI
+    les trois ensemble      +18.0 j et +28.0 j   sommet +1094 $ et +1577 $   OUI
+    canal gardien 160        +9.2 j et  +8.3 j   sommet  +579 $ et  +375 $   OUI
+
+**Son propre detecteur, les 5 bougies M1 au-dela de 3 ATR, fait vivre le robot 13,7 jours
+au lieu de 0,5 -- vingt-sept fois plus longtemps -- et le fait monter plus haut.** Les
+trois ensemble font mieux encore : 18,5 et 30,7 jours.
+
+Ce qui tombe de la section 71 : le verdict « zero sur huit ». Ce qui reste vrai : les deux
+detecteurs muets (volume et compression restent au dollar et a la bougie pres identiques au
+temoin sur avril), le doublon de la variante 34, et le fait que le net a 4 mois reste
+negatif partout -- mais le proprietaire n a jamais demande un net positif a 4 mois. Il
+demande de tenir assez longtemps pour retirer.
+
+### Ce que cette correction n etablit pas
+
+Deux fenetres seulement, et le sommet reste une **borne basse** (depot + net + drawdown en
+dollars) dont le MOMENT est toujours inconnu -- or c est le moment qui dirait quand retirer.
+La tenue est lue au champ `Bars`, donc elle mesure l arret du testeur, pas une date de
+ruine verifiee trade par trade. Et ces trois cellules n ont jamais tourne hors echantillon.
