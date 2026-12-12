@@ -6202,3 +6202,68 @@ Le re-etalonnage tourne : variante 0 a l identique, mais `InpSLmiChemin=false` e
 `InpSLsuiviCanal=false`. S il rend -5 964 $, le diagnostic est prouve et la phase 1 peut
 repartir sur une reference corrigee. S il ne le rend pas, les deux reglages n expliquent
 pas tout et il faudra continuer a chercher avant la phase 2.
+
+---
+
+## 71. Les cinq facons de detecter un gros mouvement : huit cellules, huit echecs
+
+Teste directement, sur les deux fenetres de quatre mois de la mission, chaque detecteur
+seul contre un temoin tourne **le meme jour, dans le meme binaire** -- le nombre perime de
+-5 964 $ n est pas necessaire pour comparer des detecteurs entre eux.
+
+    FENETRE 2026.04 -> 4 mois          net $     PF    DD %  trades
+    TEMOIN, aucun                      -9572   0.21    96.5      84
+    5 bougies M1 > 3 ATR               -9705   0.48    98.9     432
+    volume de ticks x3                 -9572   0.21    96.5      84
+    compression Bollinger              -9572   0.21    96.5      84
+    les trois ensemble                -10091   0.52   100.7     463
+    canal gardien 120                  -9647   0.68    96.6     730
+    canal gardien 160                 -10533   0.76   104.2     842
+    canal 80 + gardien 120             -9647   0.68    96.6     730
+    canal gardien 200                  -8788   0.66    92.6     563
+
+    FENETRE 2026.08 -> 4 mois
+    TEMOIN, aucun                      -8974   0.58    91.2     328
+    5 bougies M1 > 3 ATR               -9906   0.59    99.3     566
+    volume de ticks x3                 -9944   0.55    99.5     358
+    compression Bollinger              -9677   0.71    98.6     565
+    les trois ensemble                 -9657   0.57    97.4     531
+    canal gardien 120                  -8755   0.17    88.4     166
+    canal gardien 160                  -9981   0.73    99.8     852
+    canal 80 + gardien 120              -8755   0.17    88.4     166
+    canal gardien 200                  -9989   0.72    99.9     801
+
+**Aucun ne baisse le drawdown sur les deux fenetres. Zero sur huit.** Le meilleur,
+`canal gardien 120`, gagne 2,8 points et 220 $ sur aout-decembre et perd sur avril-aout,
+avec un facteur de profit qui s ecroule a 0,17.
+
+### Trois constats de methode, qui valent plus que le verdict
+
+**1. Deux detecteurs ne se declenchent jamais.** `volume de ticks x3` et `compression
+Bollinger` rendent sur avril-aout **-9572 $, PF 0,21, DD 96,5 %, 84 trades** -- identiques
+au temoin au dollar et au trade pres. Meme signature que la batterie des 5 fois : la
+cellule a tourne, le detecteur n a rien vu. Un detecteur qui ne se declenche jamais ne
+peut etre ni bon ni mauvais, il est muet, et c est la troisieme fois que ce depot tombe
+dessus.
+
+**2. Le compte de trades MONTE, il ne descend pas.** Temoin 84 trades, impulsion 432,
+gardien 120 730, gardien 160 842 -- jusqu a dix fois plus. Un detecteur censé empecher les
+renforts devrait en faire moins. Le mecanisme est l inverse : en empechant les renforts, la
+grille ne se construit jamais, le panier n atteint plus son SL, les cycles sont courts et
+nombreux. Donc **ces detecteurs ne protegent pas un gros panier : ils empechent le panier
+d exister**, et le robot fait beaucoup de petits cycles perdants au lieu de quelques gros.
+C est un changement de nature, pas une protection.
+
+**3. La variante 34 est un doublon de la 32.** `canal 80 + gardien 120` donne les memes
+chiffres au dollar que `gardien 120` sur les deux fenetres, et le diff des deux `.set` est
+**vide** : `InpCanalPeriode` valait deja 80. La mission la compte comme une cellule a part ;
+elle n en est pas une.
+
+### Ce qui reste a departager
+
+La section 69 avait retenu `C_pic200` -- mon detecteur de pic, 3 fois l etendue moyenne sur
+200 bougies -- comme la seule cellule a passer deux trimestres separes. Mais c etait sur
+d autres fenetres (quinzaines de mai-juillet et septembre-novembre) et une autre grille.
+Pour savoir si elle tient ici, elle tourne sur **ces** deux fenetres contre **ce** temoin,
+avec en plus 3x sur 50 et 5x sur 200, pour voir si c est le multiple ou la fenetre de
+reference qui compte.
