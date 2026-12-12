@@ -73,18 +73,33 @@ ceux de l utilisateur : `csg_garde_set.py` affiche chaque reglage change (avant 
 ces lignes dans le registre. C garde la base de B (x2, 4 positions) pour que l ecart B / C ne vienne
 que des filtres.
 
+## Grille ecart entre renforts x lots (demande du 12 decembre)
+
+Le seul levier deja **prouve** (registre 24.3) : plus d ecart entre les renforts = moins de drawdown, de
+facon reguliere. Combine ici avec des lots qui grossissent moins. Tout le reste = l original.
+
+| lots \ ecart (`InpEcartMinAtr`) | 1 ATR | 2 ATR | 3 ATR |
+|---|---|---|---|
+| x2 (`InpLotMult=2`) | 23 | 24 | 25 |
+| x1,5 (`InpLotMult=1.5`) | 26 | 27 | 28 |
+| lots fixes 0,01 / 0,05 / 0,1 / 0,3 / 0,6 / 1 | 29 | 30 | 31 |
+
+`lit_csg_garde.py` imprime ce tableau (net / drawdown) pour chaque fenetre. Une case n est bonne que si
+elle l est sur les deux fenetres ; une reponse reguliere d une case a l autre est plus credible qu une
+case isolee.
+
 ## Etape 3 : les passes (valeurs FIGEES, ne pas les regler)
 
 ```powershell
 powershell -File tools\csg_garde.ps1
 ```
-Il fabrique 23 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
+Il fabrique 32 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
 les cinq ensemble, le verrou de bascule seul, les versions B, C et D, puis le detecteur de mouvement
 fort : chacun des trois detecteurs seul et les trois ensemble, puis le canal TF sup (sortie M5,
-bordure M5, les deux en M3, les deux en M5), journee, spread, ADX, et 10 (M5) + 11 + 12 + 13 ensemble. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
+bordure M5, les deux en M3, les deux en M5), journee, spread, ADX, et 10 (M5) + 11 + 12 + 13 ensemble, et enfin la **grille ecart x lots** ci-dessous. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
 1,0, renforts minimum 2, Ichimoku M5 sur les renforts seulement, plafond = les 4 premiers crans d un sens,
 arret d urgence a 10 %, verrou de bascule 1 h sans zone morte. BTCUSD M5, ticks reels, fenetres
-2026.04.01-08.01 et 2026.08.01-12.01 : 46 passes. Pour le detecteur, recopier la ligne de fin de journal
+2026.04.01-08.01 et 2026.08.01-12.01 : 64 passes. Pour le detecteur, recopier la ligne de fin de journal
 `V2G : mouvement fort ... en pause X h au total` : un detecteur qui met le robot en pause la moitie du
 temps ne « protege » pas, il arrete de trader, et il faut le dire. Pour le verrou, noter aussi la ligne
 `V2G : N bascule(s) du canal` en fin de journal : si le canal bascule des dizaines de fois par jour, le
@@ -107,7 +122,7 @@ python tools\lit_csg_garde.py C:\MT5_work\resultats\v2g_garde
 5. Verifier dans le journal du testeur la ligne `V2G : lots par cran [...]` et, pour la passe 5, la
    ligne `ARRET D URGENCE` si le seuil a ete touche.
 
-Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 46 passes, controle,
+Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 64 passes, controle,
 verdict), puis commit et push sur la branche de travail.
 
 ## Etape 5 : les SL panier qui se sont VRAIMENT produits sur le compte
@@ -125,7 +140,7 @@ Demande de l utilisateur : sur ses vrais SL panier, les garde-fous auraient-ils 
    Un SL panier = des positions « CSG A/V<n> » fermees ensemble (moins de 60 s) pour au moins 20 $ de
    perte (`--seuil` = le `InpStopPanierUSD` de l utilisateur s il est different). Les 10 plus recents.
    Recopier la liste dans le registre.
-3. Rejouer chaque evenement avec les 23 variantes (ticks reels, du jour du debut du panier au lendemain du
+3. Rejouer chaque evenement avec les 32 variantes (ticks reels, du jour du debut du panier au lendemain du
    stop, sur le symbole de l evenement) :
    ```powershell
    powershell -File tools\csg_sl_reels.ps1

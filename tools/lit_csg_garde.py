@@ -56,10 +56,29 @@ def main():
             if var == '0_sans' and f in CONTROLE_V2 and abs(r['net'] - CONTROLE_V2[f]) > 1.0:
                 ok_controle = False
                 print('    !! CONTROLE RATE : la V2 rendait %.0f $ sur cette fenetre.' % CONTROLE_V2[f])
+        # grille ecart x lots : un tableau croise par fenetre
+        g = {}
+        for var, r in rows:
+            m = re.match(r'^\d+_e(\d)p(\d)_(\w+)$', var)
+            if m and r is not None:
+                g[(m.group(3), m.group(1) + ',' + m.group(2))] = r
+        if g:
+            ecarts = sorted(set(e for _, e in g))
+            print()
+            print('  GRILLE ecart entre renforts x lots   (net $ / drawdown equity %)')
+            print('  %-14s' % 'lots \\ ecart' + ''.join('%22s' % (e + ' ATR') for e in ecarts))
+            for lot in ('x2', 'x1p5', 'fixes'):
+                cases = []
+                for e in ecarts:
+                    r = g.get((lot, e))
+                    cases.append('%22s' % ('-' if r is None else '%.0f / %.1f %%' % (r['net'], r['dd'])))
+                print('  %-14s' % {'x2': 'x2', 'x1p5': 'x1,5', 'fixes': 'lots fixes'}[lot] + ''.join(cases))
     print()
     if not ok_controle:
         print('VERDICT : NE RIEN CONCLURE. La V2G sans garde-fou ne reproduit pas la V2.')
         return 2
+    print('Grille : une case n est bonne que si elle l est sur LES DEUX fenetres ; et une reponse')
+    print('reguliere (le drawdown baisse quand l ecart grandit) est plus credible qu une case isolee.')
     print('Lecture : un garde-fou est UTILE s il baisse le drawdown sur LES DEUX fenetres')
     print('sans retourner le net. Aucun garde-fou ne rend la grille rentable s il reste')
     print('negatif : il limite les degats, il ne cree pas d avantage.')

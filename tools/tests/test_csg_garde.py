@@ -121,7 +121,11 @@ class TestV2G(unittest.TestCase):
         self.assertIn('InpJourneeMax && g_jourBloque', pr)
         v = cg.variantes({'InpMaxParSens': '6'})
         self.assertEqual(v['17_sup_tous_m3']['InpSupTF'], '3')
-        self.assertEqual(len(v), 23)
+        self.assertEqual(len(v), 32)
+        self.assertEqual(v['23_e1p0_x2'], {'InpLotMult': '2.0', 'InpEcartMinAtr': '1.0'})
+        self.assertEqual(v['28_e3p0_x1p5'], {'InpLotMult': '1.5', 'InpEcartMinAtr': '3.0'})
+        self.assertEqual(v['31_e3p0_fixes']['InpLotsFixes'], '0.01,0.05,0.1,0.3,0.6,1')
+        self.assertEqual(v['31_e3p0_fixes']['InpEcartMinAtr'], '3.0')
 
     def test_verrou_de_bascule(self):
         mv = corps(self.g, 'void MajVerrou()')

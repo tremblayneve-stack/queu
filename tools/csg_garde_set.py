@@ -5,7 +5,7 @@
 Entree : le .set des reglages REELS de l utilisateur, fabrique depuis son
 graphique par `tools/set_depuis_graphique.py --source .../CANAL_SCALP_GRID_V2.mq5`.
 
-Sortie : vingt-trois .set pour la V2G, identiques a la config de l utilisateur sauf
+Sortie : trente-deux .set pour la V2G, identiques a la config de l utilisateur sauf
 les garde-fous :
   *_0_sans.set      aucun garde-fou   (doit reproduire la V2 a l identique)
   *_1_mult.set      1. multiplicateur adaptatif selon l ATR
@@ -29,6 +29,8 @@ les garde-fous :
                     les deux en M3, les deux en M5
   *_19 / _20 / _21  11. journee trop grande, 12. spread, 13. ADX M5 >= 30
   *_22_quatre       10 (M5) + 11 + 12 + 13 ensemble
+  *_23 a _31        grille ecart entre renforts (1, 2, 3 ATR) x lots
+                    (x2, x1,5, lots fixes de la version D)
 
 Les valeurs sont ECRITES ICI, avant de voir le moindre resultat, et ne se
 reglent pas ensuite : regler un garde-fou sur la periode qu on mesure revient
@@ -82,6 +84,13 @@ VERSION_C = dict(SORTIE_80_20, InpLotMult='2.0', InpMaxParSens='4',
 # Version D (demande du 11 decembre) : l original, mais des lots FIXES par cran.
 LOTS_D = '0.01,0.05,0.1,0.3,0.6,1'
 VERSION_D = dict(InpLotsFixes=LOTS_D, InpMaxParSens=str(len(LOTS_D.split(','))))
+# Grille ecart x lots (demande du 12 decembre) : un plus grand ecart entre les
+# renforts (le seul levier deja PROUVE, registre 24.3) avec des lots qui
+# grossissent moins. Le reste = l original de l utilisateur.
+ECARTS = ('1.0', '2.0', '3.0')
+LOTS_GRILLE = (('x2', {'InpLotMult': '2.0'}),
+               ('x1p5', {'InpLotMult': '1.5'}),
+               ('fixes', VERSION_D))
 DD_URGENCE = 10.0
 CRANS_EXPO = 4
 
@@ -152,6 +161,11 @@ def variantes(cfg):
     un['21_adx'] = {'InpAdxPause': 'true'}
     un['22_quatre'] = {'InpSupSortie': 'true', 'InpSupBord': 'true', 'InpJourneeMax': 'true',
                        'InpSpreadPause': 'true', 'InpAdxPause': 'true'}
+    n = 23
+    for nom_lot, d_lot in LOTS_GRILLE:
+        for e in ECARTS:
+            un['%d_e%s_%s' % (n, e.replace('.', 'p'), nom_lot)] = dict(d_lot, InpEcartMinAtr=e)
+            n += 1
     return un
 
 
