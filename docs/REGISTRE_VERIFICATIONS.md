@@ -5817,3 +5817,43 @@ LTF juste apres l appel. Sans ca, le premier tick de dimanche relancerait
 anciennes -- exactement ce que le garde du premier passage existe pour empecher.
 Non fait : ce correctif touche au chemin de decision, et il n y a aucune urgence
 avant dimanche.
+
+---
+
+## 66. La confirmation ne tournait que sur UNE quinzaine, et j ai rapporte le chiffre trois fois sans le voir
+
+J ai annonce « 6 rapports sur 72 » a 18h22, a 18h57 et a 19h07, sans remarquer que le
+compte **n avancait pas**. Le lanceur n avait pas ete tue : il avait **fini**, parce
+qu il n avait recu qu une seule fenetre sur douze.
+
+### La cause, exacte
+
+Avec `powershell -File`, une liste passee en arguments separes ne se lie pas a
+`[string[]] $Fenetres` au-dela du sixieme element : le septieme deborde sur le
+parametre positionnel suivant. L erreur le dit mot pour mot :
+
+    Impossible de convertir la valeur «2026.07.10-2026.07.24» en type «System.Double»
+    -> parametre «Depot»
+
+Et la premiere variante, celle qui a reellement tourne a 18h20, joignait les douze
+fenetres par des virgules en **une seule chaine**. Elle s est liee comme un element
+unique dont seul le premier decoupage sur `-` etait exploitable : six passes, une
+quinzaine, puis **fin normale, sans erreur**. C est ce silence qui m a trompe.
+
+### Le correctif
+
+Lancer le script avec `-Command` et un vrai litteral de tableau, pas avec `-File` et
+des arguments a plat. Le lanceur annonce desormais, et je l ai verifie :
+
+    6 cellule(s) x 12 quinzaine(s) = 72 passe(s)
+
+Il saute les 6 rapports deja presents et reprend a la septieme passe.
+
+### La lecon, a garder
+
+**Le nombre de passes attendu doit etre lu dans ce que le lanceur annonce au
+demarrage, pas seulement compte a l arrivee.** Un compteur qui stagne peut vouloir
+dire « fini » et pas « en cours », et un lanceur qui se termine proprement sur un
+travail incomplet ne laisse aucune trace d erreur. Cette verification rejoint celle
+de la section 47 sur `liste.csv` : avant de lire des resultats, controler que la
+batterie a bien recu ce qu on croit lui avoir donne.
