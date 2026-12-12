@@ -6777,3 +6777,69 @@ Lecon : **ne pas refaire a la main ce que `criblage.ps1` fait deja**, meme pour 
 
 La batterie de la duree de pause attendait un fichier qui ne serait jamais apparu ; son lanceur
 a ete arrete et ses quatre cellules attendent d etre relancees.
+
+---
+
+## 79. C est le GEL qui nuit, pas le stop -- et la distance du stop change tout
+
+Le proprietaire a demande de separer le gardien du SL de gel. Cinq cellules, meme journee du
+11 au 12 decembre, meme banc, meme binaire.
+
+### D abord, une erreur de ma part, et c est celle du piege que j avais catalogue
+
+Le premier essai a donne les **quatre cellules du gardien identiques au cent** : -10 008,09 $,
+PF 0,30, 84 trades, 211 bougies, que le stop soit a 2 ATR, a 4 ATR ou a la bande. J allais
+conclure « le SL de gel est muet ». Faux.
+
+    binaire de Demo3   compile a 17:10:03   125 546 octets
+    PoserSLgel ecrit   commit 5ddd166       17:14
+
+**Le binaire qui a tourne ne contenait pas le code.** J avais recompile sur Demo5 et oublie
+Demo3, et MT5 **ignore silencieusement** les cles d un `.set` que l expert ne declare pas --
+exactement la section 44, que j ai ecrite moi-meme. Recompile a 18:04:22, 127 556 octets,
+2 010 de plus, et les cellules se sont mises a differer.
+
+### Le resultat, avec le bon binaire
+
+    cellule                           net $      PF    DD %  trades  bougies
+    TEMOIN, rien                   -5206.11    0.73    92.8     172      288
+    gardien SEUL (aucun stop)     -10008.09    0.30   100.1      84      211
+    + SL de gel a 2 ATR            -9880.89    0.34    99.1      87      212
+    + SL de gel a 4 ATR           -10318.54    0.28   102.7      62      288
+    + SL a la bande du gardien     -2383.73    0.78    78.0     113      288
+
+    gardien SEUL contre temoin               -4 801.98 $
+    SL a 2 ATR     contre gardien seul         +127.20 $
+    SL a 4 ATR     contre gardien seul         -310.45 $
+    SL a la bande  contre gardien seul       +7 624.36 $
+
+**La reponse a sa question : c est le GEL.** Le gardien seul, sans aucun stop, coute a lui seul
+les 4 802 $. Ajouter un stop serre -- 2 ATR ou 4 ATR -- ne change presque rien : +127 $ et
+-310 $, du bruit a cette echelle.
+
+### Mais la distance du stop renverse tout
+
+Le stop pose **a la bande du gardien** -- la ligne qu on vient de franchir, donc un stop
+**large** -- ramene la perte de 10 008 $ a 2 384 $, fait tenir la journee entiere (288 bougies
+au lieu de 211) et sort le drawdown de la zone fatale (78 % au lieu de 100,1 %).
+
+    temoin                      -5 206.11 $
+    gardien + SL a la bande     -2 383.73 $   ->  +2 822.38 $ MIEUX que de ne rien faire
+
+C est **la seule cellule du gardien qui batte le temoin**. Et elle le bat de 2 822 $.
+
+La lecture plausible : un stop serre se fait prendre pendant le mouvement et fige une perte que
+le retour aurait effacee, pendant que le gel interdit justement de moyenner. Un stop a la bande
+ne se declenche que si le prix continue vraiment, ce qui est le seul cas ou le gel avait raison.
+
+### Ce que cette section n etablit pas
+
+**Une seule journee.** Cinq cellules sur 288 bougies, aucun cycle complet, aucune fenetre hors
+echantillon. Le +2 822 $ du stop a la bande est **une observation, pas une mesure** : il doit
+etre rejoue sur les deux fenetres de quatre mois avant qu on lui fasse confiance, et il porte
+deja la marque du choix a posteriori, puisque j ai essaye trois distances et retenu celle qui
+gagne.
+
+La preuve d execution est **indirecte** : `InpJournal = false` dans les cellules, donc la ligne
+« SL GEL » n est jamais imprimee. Ce qui prouve que le stop a agi, c est que les quatre
+cellules donnent desormais des chiffres differents la ou elles etaient identiques au cent.
