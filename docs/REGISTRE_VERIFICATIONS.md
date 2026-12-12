@@ -6843,3 +6843,69 @@ gagne.
 La preuve d execution est **indirecte** : `InpJournal = false` dans les cellules, donc la ligne
 « SL GEL » n est jamais imprimee. Ce qui prouve que le stop a agi, c est que les quatre
 cellules donnent desormais des chiffres differents la ou elles etaient identiques au cent.
+
+---
+
+## 80. Le SL de gel a la bande : refute. 14e idee tombee
+
+Les 10 passes du pre-enregistrement du 18h10, lues avec la regle figee avant la mesure.
+
+    depart 2026.04.01       jours   sommet>=     net $   trades
+    TEMOIN                   0.5 j     12234     -9572       84
+    gardien 200 seul         6.1 j     11967     -8788      563
+    200 + SL bande           0.5 j     11559     -9816       64
+    gardien 160 seul         9.7 j     12813    -10533      842
+    160 + SL bande          12.1 j     14395     -9900     1009
+
+    depart 2026.08.01
+    TEMOIN                   2.7 j     11697     -8974      328
+    gardien 200 seul         9.8 j     10998     -9989      801
+    200 + SL bande           9.7 j     16213     -8714      817
+    gardien 160 seul        11.0 j     12072     -9981      852
+    160 + SL bande           9.6 j     11135     -9451      750
+
+### Les deux conditions echouent, sur les deux periodes
+
+    CONDITION 1, net ET tenue contre le gardien seul
+      periode 200   non   net -1029 $, -5.6 j   |   net +1275 $, -0.1 j
+      periode 160   non   net  +633 $, +2.4 j   |   net  +531 $, -1.3 j
+
+    CONDITION 2, tenue ET sommet contre le temoin
+      periode 200   non   +0.0 j, sommet  -675 $   |   +7.0 j, sommet +4516 $
+      periode 160   non  +11.6 j, sommet +2161 $   |   +6.9 j, sommet  -562 $
+
+**Le +2 822 $ de la journee du 11 decembre ne survit pas.** Et la facon dont il meurt est la
+plus instructive : **trois des quatre paires de chiffres changent de signe entre les deux
+fenetres.**
+
+    net contre gardien seul, periode 200    avril -1 029 $   aout +1 275 $
+    sommet contre temoin, periode 200       avril   -675 $   aout +4 516 $
+    sommet contre temoin, periode 160       avril +2 161 $   aout   -562 $
+
+Un effet qui s inverse d une fenetre a l autre n est pas un effet. C est exactement le piege
+que la regle figee devait attraper, et elle l a attrape.
+
+### Le pire cas merite d etre nomme
+
+`200 + SL bande` sur avril : **0,5 jour, 64 trades** -- le stop a tue la grille instantanement,
+aussi vite que le temoin, alors que le gardien 200 **seul** tenait 6,1 jours sur la meme
+fenetre. Sur cette fenetre, le stop ne repare rien : il detruit le seul benefice du gel.
+
+### Ce qui reste debout, et ce qui tombe
+
+Tombe : le SL de gel a la bande, et avec lui l interpretation que je tirais de la journee du
+11 decembre -- « un stop large ne part que si le prix continue vraiment ». Sur quatre mois,
+faux une fenetre sur deux.
+
+Debout : le **gel lui-meme** allonge la tenue (section 77, cinq periodes, les deux fenetres),
+et la **grille a lots fixes** du proprietaire, qui perd 3,6 fois moins par BTC engage que la
+martingale (section 78). Ces deux-la n ont pas ete contredites.
+
+### Ce que cette section n etablit pas
+
+Elle ne dit pas qu aucune distance de stop ne peut marcher : trois ont ete essayees sur une
+journee, une sur quatre mois. Elle dit que **celle-ci**, choisie parce qu elle gagnait sur une
+journee, ne tient pas -- ce qui est la lecon habituelle sur un echantillon de un.
+
+Les deux fenetres sont les memes que celles des sections 71 et 77, donc partiellement brulees,
+et toujours dans 2026. Rien ici n est hors echantillon.
