@@ -5,7 +5,7 @@
 Entree : le .set des reglages REELS de l utilisateur, fabrique depuis son
 graphique par `tools/set_depuis_graphique.py --source .../CANAL_SCALP_GRID_V2.mq5`.
 
-Sortie : trente-six .set pour la V2G, identiques a la config de l utilisateur sauf
+Sortie : trente-huit .set pour la V2G, identiques a la config de l utilisateur sauf
 les garde-fous :
   *_0_sans.set      aucun garde-fou   (doit reproduire la V2 a l identique)
   *_1_mult.set      1. multiplicateur adaptatif selon l ATR
@@ -35,6 +35,8 @@ les garde-fous :
                     de l utilisateur ; prix dehors = aucune entree ni renfort
   *_34              l exemple de l utilisateur : canal 80, gardien 120
   *_35              gardien 200 (le canal P200 de sa capture du 12 decembre)
+  *_36              gardien 200 + le cote perdant est ferme a la sortie du P200
+  *_37              idem + reprise d une 1re position au retour dans le P200
 
 Les valeurs sont ECRITES ICI, avant de voir le moindre resultat, et ne se
 reglent pas ensuite : regler un garde-fou sur la periode qu on mesure revient
@@ -74,7 +76,7 @@ GARDE = {
     'InpJourneeMax': 'false', 'InpJourneeX': '1.5', 'InpJourneeJours': '20',
     'InpSpreadPause': 'false', 'InpSpreadX': '3.0',
     'InpAdxPause': 'false', 'InpAdxTF': '5', 'InpAdxLen': '14', 'InpAdxSeuil': '30.0',
-    'InpCanal2Per': '0', 'InpCanal2Dev': '2.0',
+    'InpCanal2Per': '0', 'InpCanal2Dev': '2.0', 'InpCanal2Couper': 'false', 'InpCanal2Reprise': 'false',
 }
 # Sortie 80/20 : 80 % du cote ferme au retour a la mediane, 20 % de runner au
 # break-even (mode 0 de la V2). Les sorties qui la remplaceraient sont coupees.
@@ -180,6 +182,9 @@ def variantes(cfg):
     # capture de l utilisateur (12 decembre) : SL panier quand le prix est sorti du canal
     # P200 de son graphique BTCUSD M1 (canal P100 dedans) : gardien 200, son canal tel quel
     un['35_gardien200'] = {'InpCanal2Per': '200'}
+    # suite : a la sortie du P200, fermer le cote perdant ; au retour, reprendre
+    un['36_gardien200_coupe'] = {'InpCanal2Per': '200', 'InpCanal2Couper': 'true'}
+    un['37_gardien200_reprise'] = {'InpCanal2Per': '200', 'InpCanal2Couper': 'true', 'InpCanal2Reprise': 'true'}
     return un
 
 
