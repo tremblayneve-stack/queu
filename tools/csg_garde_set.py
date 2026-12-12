@@ -5,7 +5,7 @@
 Entree : le .set des reglages REELS de l utilisateur, fabrique depuis son
 graphique par `tools/set_depuis_graphique.py --source .../CANAL_SCALP_GRID_V2.mq5`.
 
-Sortie : onze .set pour la V2G, identiques a la config de l utilisateur sauf
+Sortie : quinze .set pour la V2G, identiques a la config de l utilisateur sauf
 les garde-fous :
   *_0_sans.set      aucun garde-fou   (doit reproduire la V2 a l identique)
   *_1_mult.set      1. multiplicateur adaptatif selon l ATR
@@ -23,6 +23,8 @@ les garde-fous :
                       pas, plafond = 4 crans de C, sortie 80/20
   *_10_D_lots_fixes.set VERSION D : l original avec des lots fixes par cran
                       0,01 / 0,05 / 0,1 / 0,3 / 0,6 / 1 (6 positions par sens)
+  *_11 a _14        9. detecteur de mouvement fort (aucune entree 30 min) :
+                    impulsion seule, volume seul, compression seule, les trois
 
 Les valeurs sont ECRITES ICI, avant de voir le moindre resultat, et ne se
 reglent pas ensuite : regler un garde-fou sur la periode qu on mesure revient
@@ -33,6 +35,8 @@ a lui faire apprendre le passe.
   - plafond d exposition = somme des 4 premiers crans d UN sens
   - arret d urgence a 10 % de drawdown d equity
   - verrou de bascule : 1 h, sans zone morte (la regle telle que demandee)
+  - mouvement fort : 3 ATR M1 en 5 min, volume x3, Bollinger M5 dans les 5 %
+    les plus etroits de 100 bougies ; reference 60 M1 ; pause 30 min
 """
 import argparse
 import io
@@ -48,6 +52,10 @@ GARDE = {
     'InpVerrouBascule': 'false', 'InpVerrouHeures': '1.0', 'InpVerrouSeuilDeg': '0.0',
     'InpMultDD': 'false', 'InpMultDDPct': '10.0',
     'InpLotsFixes': '',
+    'InpFortImpuls': 'false', 'InpFortImpulsBars': '5', 'InpFortImpulsAtr': '3.0',
+    'InpFortVolume': 'false', 'InpFortVolumeX': '3.0',
+    'InpFortCompression': 'false', 'InpFortCompBars': '100', 'InpFortCompPct': '5.0',
+    'InpFortRefBars': '60', 'InpFortMinutes': '30',
 }
 # Sortie 80/20 : 80 % du cote ferme au retour a la mediane, 20 % de runner au
 # break-even (mode 0 de la V2). Les sorties qui la remplaceraient sont coupees.
@@ -117,6 +125,11 @@ def variantes(cfg):
     c['InpExpoMaxLots'] = '%.2f' % plafond_expo(dict(cfg, **VERSION_C))
     un['9_C_optimisee'] = c
     un['10_D_lots_fixes'] = dict(VERSION_D)
+    # demande du 12 decembre : mouvement fort -> aucune entree pendant 30 min
+    un['11_fort_impulsion'] = {'InpFortImpuls': 'true'}
+    un['12_fort_volume'] = {'InpFortVolume': 'true'}
+    un['13_fort_compression'] = {'InpFortCompression': 'true'}
+    un['14_fort_tous'] = {'InpFortImpuls': 'true', 'InpFortVolume': 'true', 'InpFortCompression': 'true'}
     return un
 
 

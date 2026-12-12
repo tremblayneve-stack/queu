@@ -21,6 +21,7 @@ de `tools/set_depuis_graphique.py` restent valables.
 
 | 7 | Multiplicateur selon le drawdown | `InpMultDD`, `InpMultDDPct` | a 0 % de drawdown d equity : `InpLotMult` ; baisse en ligne droite jusqu a x1,0 a `InpMultDDPct` (10 %). Avec le 1, on garde le plus petit des deux |
 | 8 | Lots fixes par cran | `InpLotsFixes` | liste separee par des virgules (1re position, 1er renfort, ...). Vide = la formule de la V2. Remplie, le multiplicateur n a plus d effet |
+| 9 | Detecteur de mouvement fort (demande du 12 decembre) | `InpFortImpuls`, `InpFortVolume`, `InpFortCompression`, `InpFortMinutes`... | relu a chaque bougie M1 fermee. **a. impulsion** : 3 ATR M1 habituels en 5 min ; **b. volume** : bougie M1 a 3 fois le volume de ticks habituel ; **c. compression** : Bollinger M5 (20, 2) parmi les 5 % les plus etroites des 100 dernieres bougies (cassure probable). Un declenchement = **aucune entree, ni 1re ni renfort, pendant 30 min** (prolongee a chaque nouveau declenchement). Positions ouvertes gerees normalement. « Habituel » = moyenne des 60 M1 avant la fenetre. Les annonces economiques ne sont pas couvertes (pas de calendrier dans le testeur) |
 
 Tous sont **eteints par defaut** : sans eux, la V2G doit faire exactement ce que fait la V2.
 Numero magique par defaut **970610** (la V2 : 970600).
@@ -73,11 +74,14 @@ que des filtres.
 ```powershell
 powershell -File tools\csg_garde.ps1
 ```
-Il fabrique 11 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
-les cinq ensemble, le verrou de bascule seul, et les versions B, C et D. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
+Il fabrique 15 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
+les cinq ensemble, le verrou de bascule seul, les versions B, C et D, puis le detecteur de mouvement
+fort : chacun des trois detecteurs seul et les trois ensemble. Valeurs ecrites **avant** de voir un resultat : reference 500 bougies, multiplicateur plancher
 1,0, renforts minimum 2, Ichimoku M5 sur les renforts seulement, plafond = les 4 premiers crans d un sens,
 arret d urgence a 10 %, verrou de bascule 1 h sans zone morte. BTCUSD M5, ticks reels, fenetres
-2026.04.01-08.01 et 2026.08.01-12.01 : 22 passes. Pour le verrou, noter aussi la ligne
+2026.04.01-08.01 et 2026.08.01-12.01 : 30 passes. Pour le detecteur, recopier la ligne de fin de journal
+`V2G : mouvement fort ... en pause X h au total` : un detecteur qui met le robot en pause la moitie du
+temps ne « protege » pas, il arrete de trader, et il faut le dire. Pour le verrou, noter aussi la ligne
 `V2G : N bascule(s) du canal` en fin de journal : si le canal bascule des dizaines de fois par jour, le
 verrou ne bloque presque rien d utile, et il faut le dire.
 
@@ -98,7 +102,7 @@ python tools\lit_csg_garde.py C:\MT5_work\resultats\v2g_garde
 5. Verifier dans le journal du testeur la ligne `V2G : lots par cran [...]` et, pour la passe 5, la
    ligne `ARRET D URGENCE` si le seuil a ete touche.
 
-Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 22 passes, controle,
+Ajouter une section au registre `docs/REGISTRE_VERIFICATIONS.md` (tableau des 30 passes, controle,
 verdict), puis commit et push sur la branche de travail.
 
 ## Interdits

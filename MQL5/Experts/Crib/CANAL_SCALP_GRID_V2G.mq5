@@ -22,6 +22,7 @@
 //|      -> achats seulement pendant 1 h (et l'inverse)              |
 //|   7. multiplicateur variable selon le drawdown d'equity           |
 //|   8. lots FIXES par cran (liste), au lieu de la formule          |
+//|   9. detecteur de mouvement fort : AUCUNE entree pendant 30 min  |
 //|  Ces garde-fous REDUISENT le risque ; ils ne creent pas          |
 //|  d'avantage (registre, sections 24 et 25 : la grille perd).      |
 //+------------------------------------------------------------------+
@@ -294,6 +295,33 @@ input double InpMultDDPct      = 10.0;   //    drawdown (%) ou le multiplicateur
 // multiplicateur (et donc les garde-fous 1 et 7) n'a plus d'effet ; au-dela du
 // dernier cran on reprend le dernier lot. Regler InpMaxParSens = nombre de lots.
 input string InpLotsFixes      = "";     // 8. lots fixes par cran (vide = formule)
+// 9. DETECTEUR DE MOUVEMENT FORT. Relu a chaque bougie M1 FERMEE. Si un des
+// detecteurs actifs se declenche : AUCUNE nouvelle position (ni 1re, ni
+// renfort) pendant InpFortMinutes ; un nouveau declenchement prolonge la
+// pause. Les positions ouvertes restent gerees normalement.
+//  a. IMPULSION (mouvement en cours) : le prix a bouge d'au moins
+//     InpFortImpulsAtr fois l'ATR M1 habituel en InpFortImpulsBars minutes.
+//  b. VOLUME (mouvement en cours ou qui demarre) : la derniere bougie M1 a
+//     au moins InpFortVolumeX fois le volume de ticks habituel.
+//  c. COMPRESSION (mouvement sur le point d'arriver) : la largeur des
+//     bandes de Bollinger M5 (20, 2) est parmi les InpFortCompPct % les plus
+//     etroites des InpFortCompBars dernieres bougies M5. Un marche tres
+//     comprime finit en general par une cassure ; c'est le detecteur le plus
+//     discutable pour une grille, qui gagne justement dans le calme.
+// "Habituel" = moyenne des InpFortRefBars bougies M1 AVANT la fenetre jugee,
+// pour que le mouvement ne gonfle pas sa propre reference.
+// Les annonces economiques ne sont pas couvertes : le calendrier MT5 n'existe
+// pas dans le testeur.
+input bool   InpFortImpuls     = false;  // 9a. impulsion en cours
+input int    InpFortImpulsBars = 5;      //     fenetre, en bougies M1
+input double InpFortImpulsAtr  = 3.0;    //     deplacement mini, en ATR M1 habituel
+input bool   InpFortVolume     = false;  // 9b. explosion du volume de ticks
+input double InpFortVolumeX    = 3.0;    //     multiple du volume M1 habituel
+input bool   InpFortCompression= false;  // 9c. compression Bollinger M5 (cassure probable)
+input int    InpFortCompBars   = 100;    //     bougies M5 de comparaison
+input double InpFortCompPct    = 5.0;    //     percentile de largeur qui declenche
+input int    InpFortRefBars    = 60;     //     bougies M1 de reference
+input int    InpFortMinutes    = 30;     //     duree de la pause, en minutes
 
 //--- INSTRUMENTATION (15 aout) : mesurer ce qui doit dimensionner le SL de
 //    panier — a quelle frequence le plafond de renforts est atteint, et
@@ -323,6 +351,11 @@ int      g_verrouSens = 0;      // +1 achats seulement, -1 ventes seulement
 datetime g_verrouFin = 0;
 int      g_nbBascules = 0;
 double   g_lotsFixes[];         // 8. liste lue au demarrage (vide = formule)
+datetime g_fortBar = 0;         // 9. derniere bougie M1 jugee
+datetime g_fortFin = 0;         //    fin de la pause en cours
+datetime g_fortDebut = 0;
+int      g_fortNb[3];           //    declenchements : impulsion, volume, compression
+long     g_fortSecondes = 0;    //    temps total en pause
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
 double   g_penteBrute = 0;   // coefficient 'a' de la regression
@@ -370,6 +403,12 @@ int OnInit()
 void OnDeinit(const int raison)
   {
    if(h_ichi != INVALID_HANDLE) IndicatorRelease(h_ichi);
+   if(FortActif())
+     {
+      if(g_fortFin > g_fortDebut) g_fortSecondes += (long)(MathMin((double)TimeCurrent(), (double)g_fortFin) - (double)g_fortDebut);
+      PrintFormat("V2G : mouvement fort  impulsion %d  volume %d  compression %d declenchement(s) ; "
+                  "en pause %.1f h au total", g_fortNb[0], g_fortNb[1], g_fortNb[2], g_fortSecondes / 3600.0);
+     }
    if(InpVerrouBascule) PrintFormat("V2G : %d bascule(s) du canal, donc %d verrou(s) de %.1f h", g_nbBascules, g_nbBascules, InpVerrouHeures);
   }
 
@@ -1044,6 +1083,7 @@ bool InitGardeFous()
   {
    g_volRatio = 1.0; g_volBar = 0; g_ichiTend = 0; g_ichiBar = 0; g_dernierBlocage = "";
    g_canalSens = 0; g_canalBar = 0; g_verrouSens = 0; g_verrouFin = 0; g_nbBascules = 0;
+   g_fortBar = 0; g_fortFin = 0; g_fortDebut = 0; g_fortSecondes = 0; ArrayInitialize(g_fortNb, 0);
    g_eqPic = AccountInfoDouble(ACCOUNT_EQUITY);
    g_arretUrgence = false;
    // en direct, le sommet et l'arret survivent a un redemarrage ; en testeur on part de zero
@@ -1097,6 +1137,10 @@ bool InitGardeFous()
      }
    PrintFormat("V2G : lots par cran [%s] ; total si les %d crans d'un sens sont ouverts = %.2f lots", ech, InpMaxParSens, cumul);
    PrintFormat("V2G : multiplicateur selon le drawdown=%s (x%.2f a 0 %%, x1 a %.1f %%)", InpMultDD ? "oui" : "non", InpLotMult, InpMultDDPct);
+   PrintFormat("V2G : mouvement fort  impulsion=%s (%.1f ATR en %d min)  volume=%s (x%.1f)  compression=%s (%.0f %% de %d M5)  pause %d min",
+               InpFortImpuls ? "oui" : "non", InpFortImpulsAtr, InpFortImpulsBars,
+               InpFortVolume ? "oui" : "non", InpFortVolumeX,
+               InpFortCompression ? "oui" : "non", InpFortCompPct, InpFortCompBars, InpFortMinutes);
    PrintFormat("V2G : verrou de bascule=%s (%.1f h, zone morte %.1f deg)", InpVerrouBascule ? "oui" : "non", InpVerrouHeures, InpVerrouSeuilDeg);
    PrintFormat("V2G : garde-fous  mult.ATR=%s  renforts/vol=%s  Ichimoku M%d=%s  expo max=%s  urgence DD=%s%s",
                InpMultAdaptAtr ? "oui" : "non", InpRenfortsVol ? "oui" : "non", InpIchiFiltreTF,
@@ -1252,9 +1296,78 @@ void MajVerrou()
    g_canalSens = sens;
   }
 
+//--- 9. detecteur de mouvement fort, une fois par bougie M1 fermee
+bool FortActif() { return(InpFortImpuls || InpFortVolume || InpFortCompression); }
+
+double LargeurBB(const double &c[], int fin)       // c[] du plus ancien au plus recent
+  {
+   double sm = 0.0, s2 = 0.0;
+   for(int i = fin - 19; i <= fin; i++) sm += c[i];
+   sm /= 20.0;
+   for(int i = fin - 19; i <= fin; i++) s2 += (c[i] - sm) * (c[i] - sm);
+   return(sm > 0.0 ? 4.0 * MathSqrt(s2 / 20.0) / sm : 0.0);
+  }
+
+void MajFort()
+  {
+   if(!FortActif()) return;
+   datetime b = iTime(_Symbol, PERIOD_M1, 0);
+   if(b == g_fortBar) return;
+   int n = MathMax(1, InpFortImpulsBars), ref = MathMax(10, InpFortRefBars);
+   MqlRates r[];
+   ArraySetAsSeries(r, true);                                  // r[0] = derniere M1 fermee
+   if(CopyRates(_Symbol, PERIOD_M1, 1, n + ref + 1, r) < n + ref + 1) return;
+   g_fortBar = b;
+   string pourquoi = "";
+   int qui = -1;
+   if(InpFortImpuls)
+     {
+      double tr = 0.0;
+      for(int i = n; i < n + ref; i++)
+         tr += MathMax(r[i].high - r[i].low, MathMax(MathAbs(r[i].high - r[i+1].close), MathAbs(r[i].low - r[i+1].close)));
+      tr /= ref;
+      double dep = MathAbs(r[0].close - r[n].close);
+      if(tr > 0.0 && dep >= InpFortImpulsAtr * tr)
+        { qui = 0; pourquoi = StringFormat("impulsion %.1f ATR en %d min", dep / tr, n); }
+     }
+   if(qui < 0 && InpFortVolume)
+     {
+      double v = 0.0;
+      for(int i = 1; i <= ref; i++) v += (double)r[i].tick_volume;
+      v /= ref;
+      if(v > 0.0 && r[0].tick_volume >= InpFortVolumeX * v)
+        { qui = 1; pourquoi = StringFormat("volume x%.1f", r[0].tick_volume / v); }
+     }
+   if(qui < 0 && InpFortCompression)
+     {
+      int nb = MathMax(20, InpFortCompBars);
+      double c[];
+      if(CopyClose(_Symbol, PERIOD_M5, 1, nb + 19, c) == nb + 19)      // c[] : plus ancien d'abord
+        {
+         double w = LargeurBB(c, nb + 18);
+         int plusEtroites = 0;
+         for(int j = 19; j <= nb + 18; j++) if(LargeurBB(c, j) <= w) plusEtroites++;
+         if(w > 0.0 && 100.0 * plusEtroites / nb <= InpFortCompPct)
+           { qui = 2; pourquoi = StringFormat("compression Bollinger M5 (%d sur %d)", plusEtroites, nb); }
+        }
+     }
+   if(qui < 0) return;
+   g_fortNb[qui]++;
+   datetime fin = TimeCurrent() + InpFortMinutes * 60;
+   if(TimeCurrent() >= g_fortFin)                       // nouvelle pause
+     {
+      if(g_fortFin > g_fortDebut) g_fortSecondes += (long)(g_fortFin - g_fortDebut);
+      g_fortDebut = TimeCurrent();
+     }
+   g_fortFin = fin;
+   if(InpJournal) PrintFormat("V2G : MOUVEMENT FORT (%s) : aucune entree jusqu'a %s", pourquoi, TimeToString(g_fortFin));
+  }
+
 bool PeutRenforcer(bool achat, int k, double lot)
   {
    if(g_arretUrgence) return(false);
+   if(FortActif() && TimeCurrent() < g_fortFin)
+     { NoteBlocage(StringFormat("%s cran %d refuse : mouvement fort, pause jusqu'a %s", achat ? "achat" : "vente", k + 1, TimeToString(g_fortFin))); return(false); }
    if(InpVerrouBascule && g_verrouSens != 0 && TimeCurrent() < g_verrouFin)
      {
       if(achat && g_verrouSens < 0)
@@ -1317,6 +1430,7 @@ void OnTick()
    MajVolatilite();
    MajIchiFiltre();
    MajVerrou();
+   MajFort();
 
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);

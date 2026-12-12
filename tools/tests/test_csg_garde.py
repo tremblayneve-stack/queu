@@ -54,7 +54,8 @@ class TestV2G(unittest.TestCase):
         self.assertEqual(nouveaux, set(cg.GARDE))
         for k, v in cg.GARDE.items():
             self.assertEqual(b[k].strip('"'), v, k)
-        for k in ('InpMultAdaptAtr', 'InpRenfortsVol', 'InpIchiFiltre', 'InpDDReprise', 'InpVerrouBascule', 'InpMultDD'):
+        for k in ('InpMultAdaptAtr', 'InpRenfortsVol', 'InpIchiFiltre', 'InpDDReprise', 'InpVerrouBascule', 'InpMultDD',
+                  'InpFortImpuls', 'InpFortVolume', 'InpFortCompression'):
             self.assertEqual(b[k], 'false')
         self.assertEqual(float(b['InpExpoMaxLots']), 0.0)
         self.assertEqual(float(b['InpDDUrgencePct']), 0.0)
@@ -89,6 +90,20 @@ class TestV2G(unittest.TestCase):
         lc = corps(self.g, 'double LotCran(int k)')
         self.assertIn('if(nf > 0) return(LotNorme(g_lotsFixes[MathMin(k, nf - 1)]));', lc)
         self.assertIn('StringSplit(lf', corps(self.g, 'bool InitGardeFous()'))
+
+    def test_mouvement_fort(self):
+        mf = corps(self.g, 'void MajFort()')
+        self.assertIn('if(!FortActif()) return;', mf)
+        self.assertIn('if(b == g_fortBar) return;', mf)                    # une fois par bougie M1
+        self.assertIn('CopyRates(_Symbol, PERIOD_M1, 1,', mf)               # bougies fermees
+        self.assertIn('for(int i = n; i < n + ref; i++)', mf)               # ATR de reference AVANT la fenetre
+        self.assertIn('for(int i = 1; i <= ref; i++) v +=', mf)             # volume de reference sans la bougie jugee
+        self.assertIn('CopyClose(_Symbol, PERIOD_M5, 1,', mf)
+        pr = corps(self.g, 'bool PeutRenforcer(')
+        self.assertIn('if(FortActif() && TimeCurrent() < g_fortFin)', pr)   # bloque 1re ET renforts
+        self.assertLess(pr.index('g_fortFin'), pr.index('InpIchiFiltre'))
+        v = cg.variantes({'InpMaxParSens': '6'})
+        self.assertEqual(v['14_fort_tous'], {'InpFortImpuls': 'true', 'InpFortVolume': 'true', 'InpFortCompression': 'true'})
 
     def test_verrou_de_bascule(self):
         mv = corps(self.g, 'void MajVerrou()')

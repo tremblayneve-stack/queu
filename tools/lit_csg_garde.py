@@ -20,7 +20,9 @@ NOMS = {'0_sans': 'aucun (controle)', '1_mult': '1. mult. ATR', '2_renforts': '2
         '3_ichi': '3. Ichimoku M5', '4_expo': '4. plafond expo', '5_urgence': '5. arret urgence',
         '6_tous': 'les cinq', '7_verrou': '6. verrou bascule',
         '8_B_moderee': 'VERSION B moderee', '9_C_optimisee': 'VERSION C optimisee',
-        '10_D_lots_fixes': 'VERSION D lots fixes'}
+        '10_D_lots_fixes': 'VERSION D lots fixes',
+        '11_fort_impulsion': '9a. fort impulsion', '12_fort_volume': '9b. fort volume',
+        '13_fort_compression': '9c. fort compression', '14_fort_tous': '9. fort les trois'}
 CONTROLE_V2 = {'20260801': -5964.0}
 
 
