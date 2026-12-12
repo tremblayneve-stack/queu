@@ -5702,3 +5702,70 @@ qui passe de 5 a 6 cellules et de 60 a 72 passes.
 
 Si `D_ecart` battait le temoin sur les deux trimestres, c est ma lecture du code qui
 serait a revoir, pas le resultat.
+
+---
+
+## 65. Le NAS ne dessine rien parce qu il ne recoit plus de ticks
+
+Le proprietaire ne voit plus ni les zones ni le panneau sur le NAS. Trois
+hypotheses ont ete testees ce soir ; deux sont tombees, la troisieme tient.
+
+### Ce que le compteur de dessin a tranche
+
+Pose dans `Draw()` a 18h58, il a imprime une seule ligne depuis la relance :
+
+    18:59:12.626  DESSIN : 0 FVG dans le tableau -> 0 poses
+                  (0 morts, 0 en M5, 0 trop loin) | 0 niveau(x) de liquidite
+                  | biais oui | atr M15 0.00
+
+C est **mon** appel de fin de `OnInit`, et il confirme ce que j avais fini par
+comprendre : a cet instant les tableaux sont vides et l ATR vaut 0, donc cet appel
+ne pose rien. **Mon correctif de 18h50 etait inutile**, et le compteur le prouve au
+lieu de me laisser le supposer.
+
+Le vrai appel, celui de la ligne 2102 dans `OnNewBar()`, **n est jamais venu**. Ni au
+M5 de 19:00, ni au suivant.
+
+### Pourquoi il ne vient pas
+
+`OnTick()` n a aucun retour anticipe avant la ligne 2291, et `g_lastLTF` reste a 0
+tant que `OnNewBar()` echoue, donc l essai est repris a chaque tick. Si rien ne se
+produit, c est qu il n y a **pas de tick**.
+
+    fichier de ticks               dernier ecrit
+    bases/.../NAS100.s/ticks.dat   18:11:39
+    bases/.../BTCUSD/ticks.dat     18:58:21
+
+Les deux heures sont des fermetures de MT5 (18:11:45 et 18:58:38) : MT5 ne vide son
+tampon de ticks qu a ce moment-la. Le BTC avait donc des ticks neufs a ecrire a
+18:58, le NAS n en avait **aucun** -- ni a 18:52, ni a 18:58, apres trois relances.
+
+Les trois unites de temps sont pourtant completes et fraiches :
+
+    cache/H1.hc    982 988 o   18:58:21
+    cache/M15.hc 3 890 588 o   18:58:21
+    cache/M5.hc  6 013 208 o   18:58:21
+
+Ce n est donc pas un manque d historique, et `UpdateTF()` n echoue pas sur `n < 60` :
+il n est simplement jamais rappele.
+
+### Les deux hypotheses tombees
+
+1. **Les reglages de dessin.** `InpDrawFVG`, `InpDrawLiquidity` et `InpDrawBias` sont
+   a `true`, et `InpFvgMaxDistATR` vaut 10.0 dans les six dernieres sauvegardes du
+   graphique -- le filtre vaut 30 ATR, donc aucun filtre.
+2. **Le mauvais graphique.** `order.wnd` met `chart02.chr` au premier plan, et le
+   profil ne contient que deux graphiques : BTCUSD avec le CSG, NAS100.s avec le
+   FVGLE.
+
+### Ce que cette section n etablit pas
+
+**Pourquoi** le flux du NAS s est tari a 18h12. Trois causes possibles et non
+departagees : le symbole n est plus souscrit dans l observation du marche, une
+coupure de maintenance du courtier sur l indice, ou une panne de flux. Aucune ne se
+voit depuis les fichiers ; il faut regarder si la cotation bouge a l ecran. Le dernier
+contact signale par le robot date de 16:54:59 et les derniers deals de 02:43, ce qui
+est compatible avec les trois.
+
+A noter aussi : le blocage de journee est bien leve (journal a 18:53:48.502), et
+`InpResetDayStop` a ete remis a `false` a 18:58 pour rendre le garde-fou.
