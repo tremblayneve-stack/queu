@@ -6456,3 +6456,55 @@ l infobulle. A `InpCanal2Per = 0` les trois objets sont supprimes.
 gardent le prefixe `CSG_c_`, donc le nettoyage de `OnDeinit` les emporte tous. Compile sur
 Demo5 : 0 erreur, 0 avertissement, 87 entrees declarees. Pas encore en service : il faut une
 fermeture et une reouverture de MT5.
+
+---
+
+## 74. Le proprietaire voit en direct ce que la mesure disait : le gardien allonge la tenue
+
+Observation du 12 decembre, 16h40 : « le prix est sorti fort du canal 200 avant d etre sorti
+du canal 80, donc si on avait arrete de rajouter des lots a la sortie du canal 200 on serait
+en perte de beaucoup moins ».
+
+Le mecanisme est **confirme par la mesure**, et il etait deja dans la batterie des detecteurs,
+sous le nom de canal gardien. Relu sur la tenue et le sommet :
+
+    depart 2026.04.01        jours   sommet>=     net $   trades
+    TEMOIN, aucun garde       0.5 j     12234     -9572       84
+    gardien 120               9.7 j     10497     -9647      730
+    gardien 160               9.7 j     12813    -10533      842
+    gardien 200               6.1 j     11967     -8788      563
+
+    depart 2026.08.01
+    TEMOIN, aucun garde       2.7 j     11697     -8974      328
+    gardien 120               2.5 j     10764     -8755      166
+    gardien 160              11.0 j     12072     -9981      852
+    gardien 200               9.8 j     10998     -9989      801
+
+**Les trois periodes allongent la tenue**, et la 200 -- celle qu il regarde -- la fait passer
+de 0,5 a 6,1 jours sur avril et de 2,7 a 9,8 jours sur aout. Son raisonnement tient.
+
+Mais sur le critere complet, tenue **et** sommet, sur les deux fenetres :
+
+    gardien 120   non   +9.2 j, sommet -1737 $  |  -0.2 j, sommet  -933 $
+    gardien 160   OUI   +9.2 j, sommet  +579 $  |  +8.3 j, sommet  +375 $
+    gardien 200   non   +5.6 j, sommet  -267 $  |  +7.1 j, sommet  -699 $
+
+**La 200 baisse le sommet des deux cotes. La 160 le monte des deux cotes, et tient plus
+longtemps.** Sur ce qui est mesure, 160 est strictement meilleure que 200 -- et 160 est
+`InpCanalPeriode x 2`, un multiple du canal de trading, pas un nombre absolu.
+
+### Ce qui bloque aujourd hui : le garde n est pas dans le robot en service
+
+    InpCanal2Per      V2 en service : 6 occurrences  |  V2G au banc : 11
+    g_canal2Dehors    V2 en service : 0 occurrence   |  V2G au banc :  8
+
+Les six occurrences de la V2 sont **celles que j ai posees ce midi pour le DESSIN**. Le canal
+bleu qu il regarde en direct **ne bloque rien du tout** : il s affiche, point. Le garde qui
+empeche les renforts quand le prix sort du gardien n existe que dans la V2G, au banc.
+
+### Ce que cette section n etablit pas
+
+Choisir 160 parmi trois periodes sur deux fenetres, c est exactement la premiere signature de
+surajustement de la section 27 -- trois points ne dessinent pas une courbe, et 140 ou 180 n ont
+jamais ete mesures. Le net reste negatif partout. Et rien de tout ceci n a tourne hors
+echantillon.
