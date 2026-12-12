@@ -6706,3 +6706,74 @@ resultat de mesure. Le dire autrement serait du surajustement.
 10 000 - 9 786 + 16 961 = 17 175. L equity est reellement montee la-haut avant de tout rendre :
 ce n est pas une erreur de lecture. Et c est un rappel de ce que le sommet mesure -- un passage,
 pas un etat. Le **moment** de ce passage reste inconnu, et c est lui qui dirait quand retirer.
+
+---
+
+## 78. Le rejeu de sa journee : le gardien aggrave, ses lots fixes sauvent tout
+
+Quatre cellules sur la journee du 11 au 12 decembre, celle que le proprietaire venait de
+regarder. Depot 10 000 $, ticks reels, BTCUSD M5.
+
+    cellule                   expo     net $      PF    DD %  trades  bougies
+    TEMOIN (le 399)         3.64 B  -5206.11    0.73    92.8     172      288
+    gardien 200 + SL gel    3.64 B -10008.09    0.30   100.1      84      211
+    tes lots fixes          1.13 B   -452.65    0.67    11.4     142      288
+    vraiment plat 0.1       0.60 B   -185.97    0.83     7.5     161      288
+
+    gardien 200 + SL gel    -4 801.98 $ contre le temoin
+    tes lots fixes          +4 753.46 $ contre le temoin
+    vraiment plat 0.1       +5 020.14 $ contre le temoin
+
+### Le gardien a fait exactement le contraire de ce qu on esperait
+
+Sur cette journee-la, le gardien 200 avec le SL de gel **ruine le compte** : net -10 008 $,
+drawdown 100,1 %, et **211 bougies au lieu de 288** -- il est mort avant la fin de la journee.
+Le journal du testeur l avait deja dit du premier essai : « stop out occurred on 73% of testing
+interval ». C est **4 802 $ de PIRE** que de ne rien faire.
+
+Le mecanisme a bien agi -- 84 trades contre 172, il en a bloque la moitie -- et le resultat est
+une catastrophe. L explication plausible : le SL de gel encaisse des pertes que la grille
+aurait recuperees, pendant que le gel l empeche justement de les recuperer. Mais **je ne peux
+pas le prouver** : cette cellule porte le gardien **et** le SL de gel ensemble, donc je ne sais
+pas lequel des deux fait le degat. Il faudrait les separer.
+
+Et cela n annule pas la section 77 : sur quatre mois, toutes les periodes du gardien
+allongeaient la tenue. Sur **une** journee, celle-ci le tue. Les deux sont vrais, et c est
+precisement pourquoi une journee ne decide de rien.
+
+### Ses lots fixes, eux, changent la nature du probleme
+
+    -452 $ au lieu de -5 206 $, drawdown 11,4 % au lieu de 92,8 %, journee entiere tenue
+
+Et ce n est **pas** qu une affaire de taille. A exposition egale :
+
+    TEMOIN (le 399)        -1 430 $ par BTC
+    gardien + SL gel       -2 749 $ par BTC
+    tes lots fixes           -401 $ par BTC
+    vraiment plat 0.1        -310 $ par BTC
+
+**La martingale perd 3,6 fois plus par BTC engage que sa grille fixe.** L escalade elle-meme
+coute, independamment du volume. C est la premiere fois dans ce depot que les deux sont
+compares a exposition ramenee.
+
+### Ce que cette section n etablit pas
+
+**Une seule journee, 288 bougies, aucun cycle complet** -- la tenue mediane de la grille est de
+trois jours. Ces chiffres disent ce qui serait arrive **ce jour-la**, pas ce qui arrivera. Le
+temoin perd 5 206 $ sur une journee ordinaire, ce qui suffit a rappeler que la martingale n a
+pas besoin d un krach pour saigner, mais un echantillon de un ne mesure rien.
+
+Les trois grilles ne risquent pas la meme chose (3,64 / 1,13 / 0,60 BTC si les six crans
+sortent), et la normalisation par BTC est une approximation : elle suppose que la perte est
+lineaire en volume, ce qui est faux des qu il y a appel de marge.
+
+### Un correctif de methode, paye une fois de plus
+
+Le premier rejeu n a produit **aucun rapport** alors que le test tournait -- le journal du
+testeur disait « final balance -8.09 USD » et « automatic testing finished ». Mon `.ini` fait a
+la main n avait ni l en-tete `[Common]`, ni `ExecutionMode`, ni `Visual`, ni `ForwardMode`, et
+l ordre des arguments n etait pas celui qui marche (`/config:` avant `/portable`, avec `-Wait`).
+Lecon : **ne pas refaire a la main ce que `criblage.ps1` fait deja**, meme pour deux passes.
+
+La batterie de la duree de pause attendait un fichier qui ne serait jamais apparu ; son lanceur
+a ete arrete et ses quatre cellules attendent d etre relancees.
