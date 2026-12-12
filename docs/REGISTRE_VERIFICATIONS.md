@@ -5769,3 +5769,51 @@ est compatible avec les trois.
 
 A noter aussi : le blocage de journee est bien leve (journal a 18:53:48.502), et
 `InpResetDayStop` a ete remis a `false` a 18:58 pour rendre le garde-fou.
+
+### Resolution : le marche du NAS est ferme pour le week-end
+
+Le proprietaire confirme que la cotation est **figee** a l ecran. Le fuseau local est
+**UTC-05:00**, heure de l Est, et il est vendredi 19h07. Le CFD NAS100 ferme le
+vendredi a 17h00 ET.
+
+Activite du FVGLE aujourd hui, par heure :
+
+    00h  26 lignes      10h  25 lignes
+    01h  23             11h  46
+    02h  22             12h  42
+    03h  41             13h  43
+    04h   4             14h  71
+                        15h  43
+                        16h  39      <- derniere activite reelle, 16:54:59
+                        17h   0      <- la fermeture
+                        18h  17      <- mes seules bannieres de relance
+
+**Rien a 17h.** Le flux s arrete pile a la fermeture hebdomadaire. Et les journaux
+des jours passes donnent le meme dessin :
+
+    vendredi  2026-12-04     0 ligne FVGLE
+    samedi    2026-12-05     2 lignes (une relance)
+    dimanche  2026-12-06     0 ligne
+
+**Rien n est casse.** Le robot ne recoit pas de tick parce qu il n y a pas de marche.
+Le BTC continue parce que la crypto cote sept jours sur sept. Le NAS reouvre dimanche
+vers 18h00 ET.
+
+### La consequence, et la seule chose qui resterait a corriger
+
+Tant que le marche est ferme, **aucun correctif ne peut afficher les zones** : elles
+sont construites dans `OnNewBar()`, qui ne tourne que sur un tick. Mon appel de fin de
+`OnInit` pose `Draw()` sur des tableaux vides -- il ne sert a rien, le compteur l a
+prouve.
+
+Ce qui marcherait : appeler `OnNewBar()` lui-meme a l initialisation. Le premier
+passage lit l historique stocke -- complet, les caches H1/M15/M5 font 982 Ko, 3,9 Mo
+et 6,0 Mo -- detecte tout, puis dessine, **sans aucun tick**. Et il s arrete a la
+ligne 2102 avant tout `Decide()`, donc sans risque de trade sur de l historique.
+
+Une precaution obligatoire si on le fait : poser `g_lastLTF` sur la derniere bougie
+LTF juste apres l appel. Sans ca, le premier tick de dimanche relancerait
+`OnNewBar()` en SECOND passage (prev != 0), ce qui appelle `Decide()` sur des bougies
+anciennes -- exactement ce que le garde du premier passage existe pour empecher.
+Non fait : ce correctif touche au chemin de decision, et il n y a aucune urgence
+avant dimanche.
