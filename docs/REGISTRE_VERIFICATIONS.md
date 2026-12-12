@@ -6116,3 +6116,89 @@ echantillon -- mais cela change ce que sa chute signifie : **il ne perd rien**, 
 l avait pas demandee. La seule idee de la matrice qui soit vraiment la sienne est la grille
 a lots fixes `B_tienne` (0,01 / 0,05 / 0,07 / 0,1 / 0,3 / 0,6), qui n etait pas dans la
 confirmation. A corriger dans toute lecture future du tableau de la section 69.
+
+---
+
+## 70. La fusion, les cinq detecteurs reunis, et la phase 1 qui echoue pour une bonne raison
+
+### La fusion
+
+Meme branche, divergee le 11 decembre a 14h28 (`b3fea43`) : **98 commits** de mon cote,
+**9** du sien. Deux fichiers touches des deux cotes ; `test_csg_garde.py` s est fusionne
+seul, la V2G avait deux conflits, resolus en **gardant les deux cotes**, jamais en
+choisissant :
+
+- `OnDeinit` : ma ligne de nettoyage des objets de canal, puis ses 15 lignes de bilan --
+  liberation de l ADX, compte de declenchements par detecteur, total d heures en pause.
+- `PeutRenforcer` : mon garde de pic s appuyait sur le `return(false)` partage en fin de
+  fonction ; je lui ai donne son propre `return` et sa propre accolade, puis ses quatre
+  gardes derriere. Sa structure et ses messages sont intacts.
+
+Verifie apres coup : aucun marqueur restant, **130 entrees declarees**, les deux cotes
+presents, compile 0 erreur 0 avertissement, 125 814 octets. Repere de retour :
+etiquette `avant_fusion_20261212`. Rien n est pousse.
+
+### Ce que la fusion met pour la premiere fois dans UN SEUL binaire
+
+Le proprietaire le resume ainsi : « on a mis plusieurs possibilites de maniere differente
+pour detecter un gros move pour empecher de remettre des renforts pour X temps ». Il y en
+a maintenant **cinq, independantes** :
+
+    9.   InpPicAtrMult      etendue de la bougie / moyenne sur InpPicRefBars    (le mien)
+    9a.  InpFortImpuls      5 bougies M1 au-dela de 3 ATR M1 habituels          (le sien)
+    9b.  InpFortVolume      volume de ticks a 3 fois son habituel               (le sien)
+    9c.  InpFortCompression largeur Bollinger M5 sous son 5e percentile         (le sien)
+    14.  InpCanal2Per       prix sorti d un canal gardien plus long             (le sien)
+
+Plus trois voisines qui bloquent aussi les renforts : `InpSupBord` (prix colle au bord du
+canal TF sup), `InpJourneeMax`, `InpSpreadPause`, `InpAdxPause`. Les durees de pause sont
+`InpPicPauseMin` (30) et `InpFortMinutes` (30).
+
+**Le `9a` est litteralement l exemple que le proprietaire avait donne le 11 decembre** --
+« 5 bougies de 1m consecutives plus fortes que la moyenne des 50 dernieres » -- et il
+l avait code lui-meme dans l autre session avant que je ne le mesure. De meme, son
+`15. InpStopProp`, SL panier proportionnel aux lots ouverts, est exactement la lecon de ma
+section 49, trouvee des deux cotes le meme jour sans concertation.
+
+### Un bug qui empechait les trois premieres phases de demarrer
+
+`csg_garde.ps1` mourait sur `argument --base: expected one argument`. **PowerShell
+supprime un argument qui vaut la chaine vide** avant de le passer a un executable natif,
+donc `--base ""` devenait `--base` tout court et argparse prenait `--seulement` pour sa
+valeur. Le generateur etait bon, les deux options existent ; c est le passage qui cassait,
+et **seulement quand `-Base` est vide, c est-a-dire aux phases 1, 2 et 3**. Correctif
+minimal, forme `--cle=valeur`, qui survit au vide. Sa logique n est pas touchee.
+
+### Phase 1 : le controle ECHOUE, et je m arrete comme la mission l ordonne
+
+    Expert    CANAL_SCALP_GRID_V2G    BTCUSD M5    2026.08.01 - 2026.12.01
+    net       -8 974.50 $             PF 0.58      328 trades
+    DD equity 10 671.68 (91.23 %)
+
+    attendu : -5 964 $        ecart : 3 010.50 $
+
+La mission est explicite : « Pas -5 964 $ : on s arrete, la V2G ne reproduit pas la V2 et
+rien d autre n aurait de sens. » Je m arrete donc, et je cherche.
+
+**Ce n est pas un ecart V2 / V2G : c est le nombre de reference qui est perime.** Le
+-5 964 $ de la section 24.2 a ete mesure sur « martingale x3 + sortie actuelle (CE QUI
+TOURNE EN DIRECT) », avec un drawdown de **61,08 %**. Depuis, deux reglages sont nes et
+sont tous deux actifs dans le `.set` du banc comme sur le 399 :
+
+    InpSLmiChemin     ne le 9 decembre a 15h27   (11a8c44, de moi)
+    InpSLsuiviCanal   ne le 10 decembre a 14h24  (effcb01, de moi)
+
+Les dix reglages de sortie et de grille du banc sont par ailleurs **identiques au 399**,
+verifies un par un : le `.set` est fidele, ce n est pas lui qui derive.
+
+### Ce que l ecart mesure, si le re-etalonnage le confirme
+
+Sur la meme fenetre, le robot d avant rendait **-5 964 $ / DD 61,1 %** ; avec le SL a
+mi-chemin et son suivi du canal, il rend **-8 974 $ / DD 91,2 %**. Si c est bien eux,
+alors ces deux sorties-la **coutent 3 010 $ et 30 points de drawdown** sur quatre mois --
+ce qui vaut d etre dit, puisque ce sont trois jours de demandes du proprietaire.
+
+Le re-etalonnage tourne : variante 0 a l identique, mais `InpSLmiChemin=false` et
+`InpSLsuiviCanal=false`. S il rend -5 964 $, le diagnostic est prouve et la phase 1 peut
+repartir sur une reference corrigee. S il ne le rend pas, les deux reglages n expliquent
+pas tout et il faudra continuer a chercher avant la phase 2.
