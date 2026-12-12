@@ -81,7 +81,7 @@ class TestV2G(unittest.TestCase):
             self.assertIn('PeutRenforcer(', o)
         e3 = self.g[self.g.index('for(int k = nc; k < MaxRenforts(); k++)'):][:400]
         self.assertIn('if(!PeutRenforcer(ach, k, lp)) break;', e3)   # chemin pyramide (2)
-        self.assertEqual(self.g.count('PeutRenforcer(') - 1, 6)  # + la reprise du gardien  # 4 en ligne + 1 dans la boucle E3
+        self.assertEqual(self.g.count('PeutRenforcer(') - 1, 5)  # 4 en ligne + 1 dans la boucle E3
         self.assertNotIn('MathPow(InpLotMult', self.g.split('double LotCran')[1].split('void OnTick')[1])
         # aucune reference restante a InpMaxParSens dans OnTick : tout passe par MaxRenforts()
         self.assertNotIn('InpMaxParSens', self.g[self.g.index('void OnTick()'):])
@@ -121,15 +121,7 @@ class TestV2G(unittest.TestCase):
         self.assertIn('InpJourneeMax && g_jourBloque', pr)
         v = cg.variantes({'InpMaxParSens': '6'})
         self.assertEqual(v['17_sup_tous_m3']['InpSupTF'], '3')
-        self.assertEqual(len(v), 38)
-        self.assertEqual(v['37_gardien200_reprise'],
-                         {'InpCanal2Per': '200', 'InpCanal2Couper': 'true', 'InpCanal2Reprise': 'true'})
-        c2b = corps(self.g, 'void MajCanal2()')
-        self.assertIn('bool achat = (g_canal2Cote < 0);', c2b)            # par le haut -> on coupe les VENTES
-        self.assertIn('if(InpCanal2Couper && nc > 0)', c2b)
-        self.assertIn('if(InpCanal2Reprise && g_canal2Coupe)', c2b)        # reprise seulement apres une coupe
-        self.assertIn('nc == 0 && PeutRenforcer(achat, 0, lot)', c2b)      # les autres filtres s appliquent
-        self.assertLess(c2b.index('g_canal2Dehors = false;'), c2b.index('PeutRenforcer(achat, 0, lot)'))
+        self.assertEqual(len(v), 36)
         self.assertEqual(v['35_gardien200'], {'InpCanal2Per': '200'})
         v2 = cg.variantes({'InpMaxParSens': '6', 'InpCanalPeriode': '80'})
         self.assertEqual(v2['32_gardien_x1p5'], {'InpCanal2Per': '120'})
@@ -139,6 +131,9 @@ class TestV2G(unittest.TestCase):
         self.assertIn('if(InpCanal2Per <= 0) return;', c2)
         self.assertIn('CopyClose(_Symbol, Tf(InpCanalTF), 0, n, c)', c2)      # meme TF que le canal du robot
         self.assertIn('InpCanal2Per > 0 && g_canal2Dehors', corps(self.g, 'bool PeutRenforcer('))
+        # pendant le gel, la grille compte comme pleine pour le coupe-circuit
+        self.assertIn('|| (InpCanal2Per > 0 && g_canal2Dehors));', self.g[self.g.index('void OnTick()'):])
+        self.assertNotIn('InpCanal2Couper', self.g)
         self.assertEqual(v['23_e1p0_x2'], {'InpLotMult': '2.0', 'InpEcartMinAtr': '1.0'})
         self.assertEqual(v['28_e3p0_x1p5'], {'InpLotMult': '1.5', 'InpEcartMinAtr': '3.0'})
         self.assertEqual(v['31_e3p0_fixes']['InpLotsFixes'], '0.01,0.05,0.1,0.3,0.6,1')

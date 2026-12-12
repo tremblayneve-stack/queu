@@ -362,18 +362,10 @@ input double InpAdxSeuil       = 30.0;
 // (ex. 120 quand le robot trade un canal de 80). Tant que le prix est DANS le
 // canal gardien, rien ne change ; des qu'il en sort (au-dela de sa bordure de
 // InpCanal2Dev ecarts-types), plus aucune entree, ni 1re ni renfort, jusqu'a
-// ce qu'il y rentre. Positions ouvertes gerees normalement.
+// ce qu'il y rentre. Positions ouvertes gerees normalement (sorties et SL panier
+// restent actifs : le gel ne ferme rien et ne retire aucune protection).
 input int    InpCanal2Per      = 0;      // 14. periode du canal gardien (0 = inactif)
 input double InpCanal2Dev      = 2.0;    //     demi-largeur, en ecarts-types
-// 14b. COUPER ET REPRENDRE (demande du 12 decembre). Quand le prix SORT du canal
-// gardien CONTRE un panier ouvert (au-dessus avec des ventes, en dessous avec des
-// achats), on ferme ce cote tout de suite : une perte plus petite et plus tot que
-// le SL panier. Quand le prix REVIENT dans le gardien, on reprend : une 1re
-// position (cran 1) du meme sens est ouverte aussitot, si les autres filtres
-// l'acceptent. Sans InpCanal2Reprise, le robot attend simplement sa prochaine
-// touche de canal.
-input bool   InpCanal2Couper   = false;  // 14b. fermer le cote perdant a la sortie du gardien
-input bool   InpCanal2Reprise  = false;  //      reprendre une 1re position au retour dans le gardien
 
 //--- INSTRUMENTATION (15 aout) : mesurer ce qui doit dimensionner le SL de
 //    panier — a quelle frequence le plafond de renforts est atteint, et
@@ -421,9 +413,6 @@ bool     g_canal2Dehors = false;// 14.
 datetime g_canal2Depuis = 0;
 long     g_canal2Secondes = 0;
 int      g_canal2Nb = 0;
-int      g_canal2Cote = 0;      // +1 sorti par le haut, -1 par le bas
-bool     g_canal2Coupe = false; // un cote a ete ferme a cette sortie
-int      g_canal2NbCoupes = 0, g_canal2NbReprises = 0;
 long     g_fortSecondes = 0;    //    temps total en pause
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
@@ -483,8 +472,7 @@ void OnDeinit(const int raison)
    if(InpCanal2Per > 0)
      {
       if(g_canal2Dehors) g_canal2Secondes += (long)(TimeCurrent() - g_canal2Depuis);
-      PrintFormat("V2G : canal gardien %d : %d sortie(s), %.1f h hors du canal au total ; %d cote(s) coupe(s), %d reprise(s)",
-                  InpCanal2Per, g_canal2Nb, g_canal2Secondes / 3600.0, g_canal2NbCoupes, g_canal2NbReprises);
+      PrintFormat("V2G : canal gardien %d : %d sortie(s), %.1f h hors du canal au total", InpCanal2Per, g_canal2Nb, g_canal2Secondes / 3600.0);
      }
    if(InpSupBord)    PrintFormat("V2G : bordure TF sup : %d tentative(s) d entree refusee(s)", g_fortNb[7]);
      }
@@ -1166,7 +1154,6 @@ bool InitGardeFous()
    g_supBar = 0; g_supN = 0; g_supSansVente = false; g_supSansAchat = false;
    g_jourBar = 0; g_jourMoy = 0; g_jourBloque = false; g_spreadRef = 0;
    g_canal2Dehors = false; g_canal2Depuis = 0; g_canal2Secondes = 0; g_canal2Nb = 0;
-   g_canal2Cote = 0; g_canal2Coupe = false; g_canal2NbCoupes = 0; g_canal2NbReprises = 0;
    if(InpCanal2Per > 0 && InpCanal2Per < 20) { Print("V2G : InpCanal2Per >= 20"); return(false); }
    if(InpAdxPause && h_adx == INVALID_HANDLE)
      {
@@ -1518,50 +1505,12 @@ void MajCanal2()
    if(dehors && !g_canal2Dehors)
      {
       g_canal2Nb++; g_canal2Depuis = TimeCurrent();
-      g_canal2Cote = (bid > m + InpCanal2Dev * sd ? 1 : -1);
-      g_canal2Coupe = false;
-      if(InpJournal) PrintFormat("V2G : prix SORTI du canal gardien %d par le %s : plus d'entree ni de renfort",
-                                 n, g_canal2Cote > 0 ? "haut" : "bas");
-      // 14b. le cote pris a contre-pied est ferme tout de suite
-      bool achat = (g_canal2Cote < 0);          // sorti par le bas -> les achats perdent
-      int nc; double vol, moy, net;
-      Cote(achat, nc, vol, moy, net);
-      if(InpCanal2Couper && nc > 0)
-        {
-         int s = (achat ? 0 : 1);
-         PaquetDebut();
-         FermerCote(achat);
-         PaquetFin("GARDIEN", achat);
-         g_partielPris[s] = false; g_medPartiel[s] = 0.0; g_vertPyr[s] = 0; g_vertClose[s] = 0;
-         g_dernierAjout[s] = 0.0;
-         g_canal2Coupe = true; g_canal2NbCoupes++;
-         if(InpJournal) PrintFormat("V2G : GARDIEN  %s fermes (%d positions, %.2f lots, net %.2f)",
-                                    achat ? "achats" : "ventes", nc, vol, net);
-        }
+      if(InpJournal) PrintFormat("V2G : prix SORTI du canal gardien %d : plus d'entree ni de renfort", n);
      }
    if(!dehors && g_canal2Dehors)
      {
       g_canal2Secondes += (long)(TimeCurrent() - g_canal2Depuis);
       if(InpJournal) PrintFormat("V2G : prix revenu dans le canal gardien %d", n);
-      g_canal2Dehors = false;
-      // 14b. reprise : une 1re position du meme sens que celui qu'on a coupe
-      if(InpCanal2Reprise && g_canal2Coupe)
-        {
-         bool achat = (g_canal2Cote < 0);
-         int nc; double vol, moy, net;
-         Cote(achat, nc, vol, moy, net);
-         double lot = LotCran(0);
-         double sl0 = (InpSLposeInit > 0 ? NiveauSLpose(achat, ask, bid) : 0.0);
-         bool ok = (nc == 0 && PeutRenforcer(achat, 0, lot) && (achat ? trade.Buy(lot, _Symbol, 0.0, sl0, 0.0, "CSG A1") : trade.Sell(lot, _Symbol, 0.0, sl0, 0.0, "CSG V1")));
-         if(ok)
-           {
-            int s = (achat ? 0 : 1);
-            g_dernierAjout[s] = (achat ? ask : bid); g_partielPris[s] = false; g_entrees++;
-            g_canal2NbReprises++;
-            if(InpJournal) PrintFormat("V2G : GARDIEN  reprise : %s %.2f lot", achat ? "achat" : "vente", lot);
-           }
-        }
-      g_canal2Coupe = false;
      }
    g_canal2Dehors = dehors;
   }
@@ -1799,7 +1748,10 @@ void OnTick()
    if(InpStopPanierUSD > 0.0 && (nA + nV) > 0)
      {
       double netTotal = netA + netV;
-      bool pleine = (nA >= MaxRenforts() || nV >= MaxRenforts());
+      // 14. gele par le canal gardien = plus aucun renfort possible : pour le
+      //     coupe-circuit, la grille compte comme PLEINE (sinon, avec
+      //     InpDeclSLmaxRenfort, le stop ne s'armerait jamais pendant le gel)
+      bool pleine = (nA >= MaxRenforts() || nV >= MaxRenforts() || (InpCanal2Per > 0 && g_canal2Dehors));
       if(netTotal <= -InpStopPanierUSD && (!InpDeclSLmaxRenfort || pleine))
         {
          PaquetDebut();
