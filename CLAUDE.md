@@ -8,6 +8,9 @@
 - Les EA V MODEL (NAS100, BTC et or) et `tools/vmodel22_sim.py` doivent rester **identiques en logique** :
   toute modification de l'un se reporte dans les autres (BTC = `btc_params()` / `--asset btc`, or = `gold_params()` / `--asset gold`).
 - Ne jamais activer le trading réel (`InpTradeEnabled=true`) hors testeur de stratégie.
+- **Aucune donnee anterieure au 1er janvier 2025** (demande de l'utilisateur, 13 decembre 2026 : le marche,
+  surtout le BTC, a change). Ni test, ni choix de reglage, ni comparaison. Decoupage par defaut :
+  **2025 pour choisir, 2026 pour confirmer**. Toute date plus ancienne dans une mission est remplacee par le 2025.01.01.
 
 ## Mission en cours
 

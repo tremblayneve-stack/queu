@@ -30,6 +30,13 @@ Fichiers :
   de recherche qui a passe le test) ;
 - tests : `python -m pytest tools/tests/test_rsi_suivi.py -q`.
 
+## Regle de l utilisateur : rien avant 2025
+
+Aucune donnee anterieure au **1er janvier 2025**. Toute la mission tient deja dans 2025-01 -> 2026-12.
+Note honnete : la regle elle-meme a ete TROUVEE sur 2023-2024 (section 22.6) ; ses chiffres de 2025-2026
+sont la confirmation. Sur les prix de Binance (section 29), **2025 seul** est faible (+6 %, PF 1,14)
+et 2026 bon (+39 %, PF 2,18) : la moitie 2025 de l etape 4 est la plus a risque d echouer.
+
 ## Etape 1 : compiler
 
 Copier `RsiSuiviH4.mq5` dans `C:\MT5_Demo3\MQL5\Experts\Queu\`, compiler dans MetaEditor : **0 erreur**.
