@@ -168,3 +168,32 @@ class TestBinance(unittest.TestCase):
         self.assertEqual(b.decalage_serveur(u(2026, 3, 8, 7, 0)), 3)
         self.assertEqual(b.decalage_serveur(u(2026, 11, 1, 5, 59)), 3)          # retour du 1er novembre 2026
         self.assertEqual(b.decalage_serveur(u(2026, 11, 1, 6, 0)), 2)
+
+
+class TestCanalSim(unittest.TestCase):
+    """Le canal incremental du simulateur de grille = le calcul direct de l EA."""
+
+    def test_canal_incremental(self):
+        import math
+        import csg_sim as cs
+        g = random.Random(1)
+        ys = [60000 + g.gauss(0, 50) * i ** 0.5 for i in range(12000)]
+        c = cs.Canal(120, 2.0)
+        for i, y in enumerate(ys[:-1]):
+            c.ferme(y)
+            if c.pret() and i > 200 and i % 97 == 0:
+                p, n = ys[i + 1], 120
+                w = ys[i - 118:i + 1] + [p]
+                sx, sy = sum(range(n)), sum(w)
+                sxx, sxy = sum(k * k for k in range(n)), sum(k * v for k, v in enumerate(w))
+                a = (n * sxy - sx * sy) / (n * sxx - sx * sx)
+                b = (sy - a * sx) / n
+                sd = math.sqrt(sum((v - (a * k + b)) ** 2 for k, v in enumerate(w)) / n)
+                bas, med, haut, s = c.lignes(p)
+                self.assertAlmostEqual(med, a * (n - 1) + b, places=5)
+                self.assertAlmostEqual(s, sd, places=5)
+
+    def test_lots(self):
+        import csg_sim as cs
+        cfg = dict(cs.DEFAUT)
+        self.assertEqual([cs.lot_cran(cfg, k) for k in range(6)], [0.01, 0.06, 0.27, 1.08, 4.05, 14.58])
