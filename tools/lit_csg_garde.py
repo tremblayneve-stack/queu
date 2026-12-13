@@ -29,7 +29,8 @@ NOMS = {'0_sans': 'aucun (controle)', '1_mult': '1. mult. ATR', '2_renforts': '2
         '22_quatre': '10+11+12+13', '32_gardien_x1p5': '14. gardien 1,5 x',
         '33_gardien_x2': '14. gardien 2 x', '34_canal80_gardien120': '14. canal 80 / gardien 120',
         '35_gardien200': '14. gardien 200', '36_stop_prop': '15. SL proportionnel',
-        '37_gardien200_stop_prop': '14+15 gardien 200 + SL prop.'}
+        '37_gardien200_stop_prop': '14+15 gardien 200 + SL prop.',
+        '38_rsi_h4': '16. filtre RSI H4', '39_rsi_h4_gardien200': '16+14 RSI H4 + gardien 200'}
 CONTROLE_V2 = {'20260801': -5964.0}
 
 

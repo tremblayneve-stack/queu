@@ -77,6 +77,7 @@ GARDE = {
     'InpSpreadPause': 'false', 'InpSpreadX': '3.0',
     'InpAdxPause': 'false', 'InpAdxTF': '5', 'InpAdxLen': '14', 'InpAdxSeuil': '30.0',
     'InpCanal2Per': '0', 'InpCanal2Dev': '2.0', 'InpStopProp': 'false',
+    'InpRsiH4Filtre': 'false', 'InpRsiH4Haut': '70.0', 'InpRsiH4Bas': '30.0',
 }
 # Sortie 80/20 : 80 % du cote ferme au retour a la mediane, 20 % de runner au
 # break-even (mode 0 de la V2). Les sorties qui la remplaceraient sont coupees.
@@ -185,6 +186,9 @@ def variantes(cfg):
     # 15. SL panier proportionnel aux lots ouverts, seul puis avec le gardien 200
     un['36_stop_prop'] = {'InpStopProp': 'true'}
     un['37_gardien200_stop_prop'] = {'InpCanal2Per': '200', 'InpStopProp': 'true'}
+    # 16. filtre RSI H4 (signal de la section 23), seul puis avec le gardien 200
+    un['38_rsi_h4'] = {'InpRsiH4Filtre': 'true'}
+    un['39_rsi_h4_gardien200'] = {'InpRsiH4Filtre': 'true', 'InpCanal2Per': '200'}
     return un
 
 

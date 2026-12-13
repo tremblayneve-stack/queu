@@ -38,3 +38,8 @@ tests : `python -m pytest tools/tests/test_markov_floor.py -q`.
 Grille de Jeremy avec garde-fous (`MQL5/Experts/Crib/CANAL_SCALP_GRID_V2G.mq5` = V2 + garde-fous des renforts, verrou de bascule, versions B, C et D (lots fixes), detecteur de mouvement fort, canal TF sup, journee, spread, ADX, grille ecart x lots, canal gardien, SL panier proportionnel ; rejeu des vrais SL panier (`tools/csg_sl_reels.py`),
 tous eteints par defaut, magic 970610) : suivre **`docs/MISSION_CLAUDE_CODE_CSG_GARDE.md`** (fichier autonome) ;
 tests : `python -m pytest tools/tests/test_csg_garde.py -q`. Ne pas modifier `CANAL_SCALP_GRID_V2.mq5`.
+
+RSI suivi H4 (`RsiSuiviH4.mq5`, BTC H4, la seule idee qui a passe un test pre-enregistre, section 23 ;
+magic 20261230, signaux seulement par defaut) : suivre **`docs/MISSION_CLAUDE_CODE_RSI_SUIVI_H4.md`** (fichier autonome).
+Logique identique a `tools/rsi_suivi_sim.py` ; tests : `python -m pytest tools/tests/test_rsi_suivi.py -q`.
+Son filtre dans la grille = garde-fou 16 de la V2G (`InpRsiH4Filtre`).
