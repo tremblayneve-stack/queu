@@ -234,6 +234,22 @@ Demande de l utilisateur : sur ses vrais SL panier, les garde-fous auraient-ils 
    pas ne perd jamais). Un garde-fou n est retenu que s il aide sur les SL reels **ET** ne degrade pas les
    periodes completes de l etape 3. Le dire en ces termes a l utilisateur.
 
+## Etape 6 (a la demande) : la version EPUREE reglee comme le demo
+
+L utilisateur veut envoyer a un ami `MQL5/Experts/Crib/CANAL_SCALP_GRID_V2_EPURE.mq5` (la methode seule,
+19 reglages) **exactement** comme la V2 qui tourne sur son demo. Ses valeurs sont dans le graphique :
+
+```powershell
+python tools\csg_epure_reglages.py --reglages <le chartNN.chr du graphique de la V2 sur le demo> --sortie C:\MT5_work\resultats\CANAL_SCALP_GRID_V2_EPURE.mq5
+```
+
+(`--reglages` accepte aussi un `.set` enregistre depuis l onglet Parametres du robot.)
+- **OK** : la copie ecrite a pour valeurs par defaut celles du demo (numero magique compris). La compiler
+  dans MetaEditor (0 erreur), puis la donner a l utilisateur avec la liste « Valeurs reprises du demo ».
+- **REFUS** : une option retiree de la version epuree est ACTIVE sur le demo (l outil la nomme). Ne PAS
+  bricoler : le dire a l utilisateur ; l option doit etre remise dans la version epuree.
+- Ne jamais la poser sur un graphique : c est un fichier a donner, pas a lancer.
+
 ## Interdits
 
 - `InpTradeEnabled` n existe pas dans ce robot : il trade des qu il est pose sur un graphique.

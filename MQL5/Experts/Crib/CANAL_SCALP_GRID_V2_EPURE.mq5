@@ -31,7 +31,7 @@
 #include <Trade/Trade.mqh>
 
 input group "General"
-input long   InpMagic          = 970620;   // numero magique (distinct de la V2 : 970600)
+input long   InpMagic          = 970620;   // numero magique
 input int    InpSlippage       = 100;      // glissement accepte, en points
 
 input group "Canal de regression"

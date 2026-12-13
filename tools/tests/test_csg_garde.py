@@ -349,3 +349,52 @@ class TestEpure(unittest.TestCase):
         self.assertEqual(sum(1 for c in e if ord(c) > 127), 0)   # commentaires sans accents
         with open(EPURE, 'rb') as f:
             self.assertEqual(f.read(3), b'\xef\xbb\xbf')         # marque BOM pour MetaEditor
+
+
+class TestEpureReglages(unittest.TestCase):
+    """L'outil qui regle la version epuree comme le robot du demo."""
+
+    def _demo(self, d, **chg):
+        s = lire(V2)
+        v = dict(re.findall(r'^\s*input\s+(?!group)\w+\s+(\w+)\s*=\s*([^;]+?)\s*;', s, re.M))
+        v.update(chg)
+        p = os.path.join(d, 'demo.set')
+        with open(p, 'w', encoding='utf-16') as f:
+            f.write(''.join('%s=%s||0||0||0||N\n' % kv for kv in v.items()))
+        return p
+
+    def _lance(self, d, p):
+        import subprocess
+        out = os.path.join(d, 'out.mq5')
+        r = subprocess.run([sys.executable, os.path.join(RACINE, 'tools', 'csg_epure_reglages.py'),
+                            '--reglages', p, '--sortie', out], capture_output=True, text=True)
+        return r, out
+
+    def test_reprend_les_valeurs_du_demo(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            r, out = self._lance(d, self._demo(d, InpLotMult='3.0', InpMaxParSens='6',
+                                               InpStopPanierUSD='3000', InpCanalPeriode='100'))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            e = entrees(lire(out))
+            self.assertEqual((e['InpLotMult'], e['InpMaxParSens'], e['InpStopPanierUSD'],
+                              e['InpCanalPeriode'], e['InpMagic']), ('3.0', '6', '3000', '100', '970600'))
+            with open(out, 'rb') as f:
+                self.assertEqual(f.read(3), b'\xef\xbb\xbf')
+
+    def test_refuse_si_option_retiree_active(self):
+        import tempfile
+        for k, v in (('InpSortieSimple', 'true'), ('InpPenteMaxDeg', '20'), ('InpSLavantPause', '2'),
+                     ('InpDeclSLmaxRenfort', 'true'), ('InpModeSortie', '1')):
+            with tempfile.TemporaryDirectory() as d:
+                r, out = self._lance(d, self._demo(d, **{k: v}))
+                self.assertEqual(r.returncode, 1, k)
+                self.assertIn(k, r.stdout)
+                self.assertFalse(os.path.exists(out))
+
+    def test_toutes_les_entrees_v2_classees(self):
+        sys.path.insert(0, os.path.join(RACINE, 'tools'))
+        import csg_epure_reglages as cer
+        v2, e = entrees(lire(V2)), entrees(lire(EPURE))
+        for k in v2:
+            self.assertTrue(k in e or k in cer.NEUTRES or k in cer.SANS_EFFET or k == 'InpSLavantPause', k)
