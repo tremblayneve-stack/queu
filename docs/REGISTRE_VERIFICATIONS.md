@@ -6909,3 +6909,95 @@ journee, ne tient pas -- ce qui est la lecon habituelle sur un echantillon de un
 
 Les deux fenetres sont les memes que celles des sections 71 et 77, donc partiellement brulees,
 et toujours dans 2026. Rien ici n est hors echantillon.
+
+---
+
+## 81. La duree de pause : le PREMIER resultat propre de tout ce depot
+
+Les 8 passes du pre-enregistrement de 18h40, lues avec la regle figee.
+
+    depart 2026.04.01    jours   sommet>=     net $   trades
+    TEMOIN, aucun         0.5 j     12234     -9572       84
+    pause 15 min          9.1 j     12281     -9972      462
+    pause 30 min         18.5 j     13328    -10091      463
+    pause 60 min         83.5 j     11876     -9737      642
+
+    depart 2026.08.01
+    TEMOIN, aucun         2.7 j     11697     -8974      328
+    pause 15 min         20.5 j     11708     -9589      466
+    pause 30 min         30.7 j     13275     -9657      531
+    pause 60 min         75.7 j     11393     -9627      464
+
+### La condition 3 passe, pour la premiere fois
+
+    par le sommet   avril : 30 > 15 > 60    aout : 30 > 15 > 60    MEME ordre
+    par la tenue    avril : 60 > 30 > 15    aout : 60 > 30 > 15    MEME ordre
+
+**Les trois durees se classent exactement pareil sur les deux fenetres, et sur les deux
+criteres.** C est la premiere fois dans ce depot qu un parametre se comporte comme un
+parametre : la section 77 avait son pic a 140 sur une fenetre et a 180 sur l autre, la
+section 80 changeait de signe trois fois sur quatre. Ici, rien ne bouge.
+
+La distinction avec le cas de la periode 160 est essentielle et ne doit pas etre perdue : 160
+gagnait parce qu elle etait **la valeur du milieu** entre deux optima instables. 30 minutes
+gagne parce que le sommet est maximal **a 30 sur les deux fenetres** -- une cloche dont le
+faite ne se deplace pas. Les deux situations se ressemblent sur une seule fenetre et sont
+opposees sur deux.
+
+### Les conditions 1 et 2
+
+    CONDITION 1, tenue ET sommet contre le temoin
+      15 min   OUI   +8.6 j, sommet   +47 $  |  +17.8 j, sommet   +11 $
+      30 min   OUI  +18.0 j, sommet +1094 $  |  +28.0 j, sommet +1577 $
+      60 min   non  +83.0 j, sommet  -357 $  |  +73.0 j, sommet  -304 $
+
+La pause de 60 min **echoue** : elle fait survivre bien plus longtemps mais le sommet passe
+sous celui du temoin, des deux cotes. 15 min passe de justesse (+47 $ et +11 $, du bruit).
+
+**30 minutes est retenue.** Elle passe la condition 1 largement, bat les deux autres sur le
+sommet sur chacune des deux fenetres (condition 2), et l ordre est stable (condition 3). Et
+elle n est pas au bord de la grille.
+
+### Le compromis, qui est exactement celui du proprietaire
+
+    duree       tenue m.  sommet m.   ce que ca veut dire
+    temoin         1.6 j      11966   meurt en moins de 2 jours
+    15 min        14.8 j      11994   survit, ne monte pas
+    30 min        24.6 j      13302   monte le PLUS HAUT
+    60 min        79.6 j      11634   survit le PLUS LONGTEMPS
+
+La fenetre fait 122 jours : la pause de 60 min en traverse **65 a 68 %**, contre 1,3 % pour le
+temoin. Mais elle ne monte jamais : elle survit en tradant moins fort.
+
+Son objectif, repete depuis des jours, est de **monter assez haut pour retirer**, pas de
+survivre. Sur ce critere, **30 minutes est la bonne reponse** : +3 300 $ au-dessus du depot,
+avec 18 a 31 jours de vie. Et sa demande de depart -- « 15 m ou 30 m pourrait etre mieux
+qu une heure » -- etait juste : 60 min est bien la pire des trois sur le sommet.
+
+### Un controle de reproductibilite, offert par hasard
+
+La cellule « pause 30 min » est la **meme configuration** que « les trois ensemble » de la
+section 71, puisque `InpFortMinutes` vaut 30 par defaut. Les chiffres :
+
+    section 71, avril    18.5 j   13328   -10091
+    aujourd hui, avril   18.5 j   13328   -10091
+    section 71, aout     30.7 j   13275    -9657
+    aujourd hui, aout    30.7 j   13275    -9657
+
+**Identiques au dollar**, sur deux batteries lancees a des heures differentes et apres une
+recompilation du binaire. Le banc est donc reproductible -- ce qui n avait jamais ete verifie.
+
+### Ce que cette section n etablit pas
+
+Trois durees seulement. 30 n est pas au bord, donc la grille n est pas disqualifiee, mais 20,
+25, 40 et 45 n ont jamais ete mesurees : rien ne dit que 30 est le **meilleur** point, seulement
+qu il bat 15 et 60.
+
+Les deux fenetres sont celles des sections 71, 77 et 80 -- partiellement brulees, toujours dans
+2026, **pas hors echantillon**. Le net reste negatif partout, de -9 589 a -10 091 $ : aucune de
+ces cellules ne gagne de l argent sur quatre mois. Ce qui est mesure, c est **combien de temps
+elles vivent et jusqu ou elles montent**, pas une rentabilite.
+
+Enfin ce resultat porte sur les **trois detecteurs ensemble**, et deux des trois etaient muets
+sur avril a la section 71. Il est donc possible que toute la pause soit portee par le seul
+detecteur d impulsion -- celui du proprietaire. Non verifie.
