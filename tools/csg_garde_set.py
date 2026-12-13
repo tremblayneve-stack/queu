@@ -189,6 +189,14 @@ def variantes(cfg):
     # 16. filtre RSI H4 (signal de la section 23), seul puis avec le gardien 200
     un['38_rsi_h4'] = {'InpRsiH4Filtre': 'true'}
     un['39_rsi_h4_gardien200'] = {'InpRsiH4Filtre': 'true', 'InpCanal2Per': '200'}
+    # simulateur (registre, section 31, NON calibre) : periode 200 / 300 du canal, meilleure
+    # sur 2025 ET 2026 avec les deux bases calmes. A verifier ici, en ticks reels.
+    x15 = {'InpLotMult': '1.5', 'InpMaxParSens': '4'}
+    un['40_x15_4pos'] = dict(x15)
+    un['41_x15_4pos_p200'] = dict(x15, InpCanalPeriode='200')
+    un['42_x15_4pos_p300'] = dict(x15, InpCanalPeriode='300')
+    un['43_D_p200'] = dict(VERSION_D, InpCanalPeriode='200')
+    un['44_D_p300'] = dict(VERSION_D, InpCanalPeriode='300')
     return un
 
 

@@ -2357,3 +2357,31 @@ des que le prix depasse 100 % (hors du canal), 80 % ou 60 % de sa demi-largeur
 | Dans ce simulateur, le gardien (toutes periodes, tous seuils) **n ameliore pas** les deux bases stables : « sans gardien » est meilleur en 2025 ET en 2026 | **INDICATIF** (simulateur non calibre) |
 | Avec x3 les resultats n ont aucune structure (compte vide ou +70 000 $ selon des cellules voisines) : une martingale x3 ne se regle pas, elle se tire a pile ou face | **INDICATIF**, coherent avec 24.3 et 25 |
 | La base x1,5 / 4 positions est la seule a perte max < 10 % sur les deux annees | **INDICATIF** |
+
+---
+
+## 31. GRANDE SERIE DANS LE SIMULATEUR (NON calibre) : 44 idees, deux bases, 2025 et 2026
+
+`tools/csg_sim.py`, bougies M1 de Binance, chaque idee changee SEULE a partir de deux bases :
+**x1,5 / 4 positions** et **lots fixes 0,01/0,05/0,1/0,3/0,6/1** (6 positions). Rappel : ce
+simulateur est **plus optimiste** que le testeur PU Prime (section 30) ; la base elle-meme
+gagne dans les deux annees, ce que le testeur ne montre pas. Seules les **comparaisons**
+entre idees ont un sens, et avec 44 idees plusieurs battront la base par hasard.
+
+| base (net $ / perte max) | 2025 | 2026 |
+|---|---|---|
+| x1,5 / 4 positions | +1 958 / 5,5 % | +686 / 8,9 % |
+| lots fixes | +9 615 / 17,4 % | +7 867 / 37,7 % |
+
+Ce qui ressort de facon **coherente** (meilleur que la base en 2025 ET 2026, sur LES DEUX bases,
+sans perte max plus grande) : **periode du canal 200** (x1,5 : +2 112 / 5,7 % et +1 620 / 5,8 % ;
+lots fixes : +10 895 / 22 % et +11 651 / 21 %) et **periode 300** (x1,5 : +2 202 / 7,2 % et
++2 684 / 7,3 % ; lots fixes : +20 313 / 25 % et +13 518 / 55 %, perte max plus grande).
+
+| Affirmation | Statut |
+|---|---|
+| Un canal plus long (200-300) bat la periode 120 sur les deux annees et les deux bases | **INDICATIF** -- a verifier en ticks reels (variantes 41 a 44 de la mission CSG) |
+| Plus de positions (10) ou la sortie 100 % a la bordure gagnent plus mais avec une perte max bien plus grande (jusqu a 69 %) | **INDICATIF** -- c est plus de risque, pas un meilleur robot |
+| Avec x1,5 / 4 positions, le SL panier (300 a 3 000 $, proportionnel ou aucun) ne se declenche presque jamais : il ne change rien | **INDICATIF** |
+| Un plus grand ecart (2-3 ATR) donne la plus petite perte max (1-6 %) mais le plus petit gain | **INDICATIF**, coherent avec 24.3 (prouve en ticks reels) |
+| Heures, weekend, sortie au temps, un seul sens, tolerance, 2 entrees par bougie : rien de coherent | **INDICATIF** |

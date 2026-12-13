@@ -66,7 +66,7 @@ Un dossier de sortie **different** par phase (`-Sortie`), sinon les resultats se
 | Phase | Quoi | Passes | Porte pour continuer |
 |---|---|---|---|
 | 1 | Controle : la V2G sans garde-fou = la V2 | 1 | -5 964 $ sur 2026.08-12 |
-| 2 | Tri rapide sur les VRAIS SL panier | 10 SL x 40 variantes, fenetres de 1-2 jours | au moins un SL reproduit |
+| 2 | Tri rapide sur les VRAIS SL panier | 10 SL x 45 variantes, fenetres de 1-2 jours | au moins un SL reproduit |
 | 3 | Choisir la BASE : lots et ecart | 13 variantes x 2 fenetres | aucune (au pire, la base reste l original) |
 | 4 | Protections retenues en 2, posees SUR la base | survivantes x 2 fenetres | au moins une protection utile |
 | 5 | Combiner les protections utiles (3 au plus) | 1 a 3 x 2 fenetres | la combinaison fait mieux que la meilleure seule |
@@ -172,7 +172,7 @@ case isolee.
 ```powershell
 powershell -File tools\csg_garde.ps1
 ```
-Il fabrique 40 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
+Il fabrique 45 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
 les cinq ensemble, le verrou de bascule seul, les versions B, C et D, puis le detecteur de mouvement
 fort : chacun des trois detecteurs seul et les trois ensemble, puis le canal TF sup (sortie M5,
 bordure M5, les deux en M3, les deux en M5), journee, spread, ADX, et 10 (M5) + 11 + 12 + 13 ensemble, la **grille ecart x lots** ci-dessous, et le canal gardien (periode 1,5 x et 2 x celle de
@@ -222,7 +222,7 @@ Demande de l utilisateur : sur ses vrais SL panier, les garde-fous auraient-ils 
    Un SL panier = des positions « CSG A/V<n> » fermees ensemble (moins de 60 s) pour au moins 20 $ de
    perte (`--seuil` = le `InpStopPanierUSD` de l utilisateur s il est different). Les 10 plus recents.
    Recopier la liste dans le registre.
-3. Rejouer chaque evenement avec les 40 variantes (ticks reels, du jour du debut du panier au lendemain du
+3. Rejouer chaque evenement avec les 45 variantes (ticks reels, du jour du debut du panier au lendemain du
    stop, sur le symbole de l evenement) :
    ```powershell
    powershell -File tools\csg_sl_reels.ps1
