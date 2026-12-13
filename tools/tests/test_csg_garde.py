@@ -308,3 +308,44 @@ class TestSLReels(unittest.TestCase):
             os.makedirs(d)
             open(os.path.join(d, sl.EA + '.htm'), 'w').write(rapport([('2026.10.01 11:05:00', 'out', '5.00', '')]))
             self.assertEqual(sl.main(['lire', '--evenements', ev, '--dossier', t]), 2)
+
+
+EPURE = os.path.join(RACINE, 'MQL5', 'Experts', 'Crib', 'CANAL_SCALP_GRID_V2_EPURE.mq5')
+# reglages de test retires de la version epuree, et la valeur NEUTRE que celle-ci suppose
+RETIRES_NEUTRES = {
+    'InpPenteMaxDeg': '0.0', 'InpBasculeDeg': '0.0', 'InpModeSortie': '0', 'InpCanalFige': 'false',
+    'InpSLsatFibo': '0', 'InpSLsuiveur': 'false', 'InpSLposeInit': '0', 'InpRatchetMed': 'false',
+    'InpModeRenfort': '0', 'InpCibleParUnite': '0.0', 'InpTrailPoints': '0.0', 'InpCloseVert': 'false',
+    'InpIchiSortie': '0', 'InpFermSiPositif': 'false', 'InpFermTousVerts': 'false',
+    'InpMedSiProfit': 'false', 'InpSLdollar': '0.0', 'InpTrailDollar': '0.0', 'InpSortieSimple': 'false',
+    'InpDeclSLmaxRenfort': 'false', 'InpSLavantPause': '1',
+}
+
+
+class TestEpure(unittest.TestCase):
+    def test_reglages(self):
+        v2, e = entrees(lire(V2)), entrees(lire(EPURE))
+        self.assertEqual(e['InpMagic'], '970620')
+        for k, v in e.items():                       # chaque reglage garde existe dans la V2, meme defaut
+            self.assertIn(k, v2)
+            if k != 'InpMagic':
+                self.assertEqual(v, v2[k], k)
+        for k, v in RETIRES_NEUTRES.items():         # chaque option retiree est neutre par defaut dans la V2
+            self.assertNotIn(k, e)
+            self.assertEqual(v2[k], v, k)
+        self.assertEqual(len(e), 19)
+
+    def test_meme_mecanique(self):
+        g, e = lire(V2), lire(EPURE)
+        for f in ('bool MajCanal()', 'void Cote(', 'double LotNorme(', 'void BreakEven('):
+            a = corps(g, f).replace('int n = PeriodeCourante();', 'int n = InpCanalPeriode;')
+            a = a.replace('   g_penteBrute = a;\n', '')
+            self.assertEqual(re.sub(r'\s+', ' ', a), re.sub(r'\s+', ' ', corps(e, f)), f)
+        self.assertIn('LotNorme((InpLotBase + InpLotIncrement * k) * MathPow(InpLotMult, (double)k))', e)
+        ot = corps(e, 'void OnTick()')
+        self.assertLess(ot.index('SL PANIER'), ot.index('SORTIE 80/20'))
+        self.assertLess(ot.index('SORTIE 80/20'), ot.index('ENTREES'))
+        self.assertIn('(bid - g_dernierAjout[1]) >= InpEcartMinAtr * g_atr', ot)
+        self.assertEqual(sum(1 for c in e if ord(c) > 127), 0)   # commentaires sans accents
+        with open(EPURE, 'rb') as f:
+            self.assertEqual(f.read(3), b'\xef\xbb\xbf')         # marque BOM pour MetaEditor
