@@ -7001,3 +7001,83 @@ elles vivent et jusqu ou elles montent**, pas une rentabilite.
 Enfin ce resultat porte sur les **trois detecteurs ensemble**, et deux des trois etaient muets
 sur avril a la section 71. Il est donc possible que toute la pause soit portee par le seul
 detecteur d impulsion -- celui du proprietaire. Non verifie.
+
+---
+
+## 82. Trois batteries en file : l ecart absorbe, le pic a 5 bougies, le SL panier a 2000 $
+
+Pre-enregistrement ecrit a 19h20, **avant** de lire quoi que ce soit.
+
+### Ce que le code fait vraiment, verifie avant de mesurer
+
+`InpTolEcart` (ligne 57 de la V2G) : « absorber l ecart : tout tester sur le BID ». Il alimente
+`EcartPrix()` (ligne 1888), qui rend `ask - bid` quand il est vrai et **0,0** quand il est faux.
+Et les deux tests de sortie l utilisent, ligne 2220-2221 :
+
+    bool mediane = achat ? (bid >= g_xm) : (ask - EcartPrix() <= g_xm);
+    bool oppose  = achat ? (bid >= g_xh - tol) : (ask - EcartPrix() <= g_xb + tol);
+
+Donc oui : active, la ligne centrale encaisse l ecart du cote vente, et la sortie se declenche
+quand le **bid** touche la mediane -- ce que le proprietaire voit sur son graphique. C est
+exactement ce qu il demande.
+
+Le pic : `InpPicRefBars` subit `MathMax(n, 5)` ligne 1446, donc **5 est le minimum accepte** et
+sa demande (« une bougie 3 fois plus forte que les 5 dernieres ») passe sans contorsion.
+
+### Les trois batteries
+
+    A. pecart      4 cellules x 3 fenetres = 12 passes   SL panier 3000 $
+       temoin | ecart absorbe | pic 3x sur 5 bougies | les deux
+       fenetres : la journee du 11-13 decembre, puis avril et aout
+
+    B. paffine     5 cellules x 2 fenetres = 10 passes
+       InpFortMinutes a 20, 25, 30, 40, 45 -- cerner le sommet de la section 81
+
+    C. pecart2k    4 cellules x 3 fenetres = 12 passes   SL panier 2000 $
+       les memes quatre cellules que A, seul le SL panier change
+
+Elles tournent **en file**, une seule a la fois : il restait 1,9 Go de memoire libre.
+
+### Ce que 2000 $ veut dire en course de prix
+
+Rappel de la section 49 : un seuil en dollars absolus n est pas un reglage, c est une distance
+deguisee. Pour la grille x3 sur 6 crans :
+
+    cran      lot  cumul BTC   course 3000 $   course 2000 $
+    4        0.27       0.40         7500 $          5000 $
+    5        0.81       1.21         2479 $          1653 $
+    6        2.43       3.64          824 $           549 $
+
+Grille pleine, le panier atteint 2000 $ apres **549 $** de course adverse, contre **824 $** a
+3000 $. A 17 $ d ecart, cela fait **32 et 48 ecarts de spread** : les deux sont atteignables en
+une bougie M5 sur le BTC. Le raisonnement du proprietaire -- « si le SL est serre il se
+declenche plus souvent mais on perd moins a chaque fois, et il peut ouvrir plus vite d autres
+positions » -- porte donc sur un ecart de 275 $ de course, pas sur deux regimes differents.
+
+### La regle de decision, figee
+
+Pour A et C, sur **chacune** des deux fenetres de quatre mois : une cellule est retenue si elle
+ameliore la tenue **et** le sommet contre son propre temoin. La journee du 11-13 decembre est
+**descriptive** : elle ne peut rien retenir ni rejeter, puisqu elle ne contient aucun cycle
+complet (la grille tient 3 jours en mediane). Elle est la parce que le proprietaire l a vue.
+
+Pour B : le sommet doit designer **le meme** `InpFortMinutes` sur les deux fenetres. Si le pic
+tombe sur 20 ou 45, c est un **optimum de bord** et la grille devra etre elargie avant toute
+conclusion -- meme interdiction qu a la section 77.
+
+Pour comparer 3000 $ et 2000 $ : le seuil le plus serre n est retenu que s il ameliore tenue
+**et** sommet, sur les deux fenetres, cellule par cellule.
+
+### Ce que ces trois batteries ne pourront pas etablir
+
+Les deux fenetres de quatre mois sont **les memes** que celles des sections 71, 77, 80 et 81 :
+partiellement brulees, toujours dans 2026, **pas hors echantillon**. Le net restera
+probablement negatif partout.
+
+Deux seuils de SL panier seulement, 3000 et 2000. Si 2000 gagne, rien ne dira que 1500 ou 1000
+ne gagnerait pas davantage -- c est un **optimum de bord** par construction, puisque 2000 est
+l extremite de la grille.
+
+Et le pic a 5 bougies n a jamais ete mesure : la section 71 l avait teste a **50** bougies de
+reference. Un resultat different ne dira pas que 5 est mieux que 50 sans la comparaison
+directe, qui n est pas dans ces batteries.
