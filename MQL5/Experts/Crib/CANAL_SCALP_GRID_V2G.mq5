@@ -367,6 +367,7 @@ input double InpAdxSeuil       = 30.0;
 // restent actifs : le gel ne ferme rien et ne retire aucune protection).
 input int    InpCanal2Per      = 0;      // 14. periode du canal gardien (0 = inactif)
 input double InpCanal2Dev      = 2.0;    //     demi-largeur, en ecarts-types
+input double InpCanal2Pct      = 100.0;  //     bloque des que le prix depasse ce % de la demi-largeur (100 = hors du canal ; 80 = proche du bord)
 // 15. SL PANIER PROPORTIONNEL (demande du 12 decembre). InpStopPanierUSD est
 // pense pour une grille PLEINE. Avec moins de positions (gel, renforts limites),
 // les lots sont plus petits et ce montant devient trop permissif. Ici le seuil
@@ -1555,7 +1556,8 @@ void MajCanal2()
    if(sd <= 0.0) return;
    double m = a * (n - 1) + b;
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID), ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
-   bool dehors = (bid > m + InpCanal2Dev * sd || ask < m - InpCanal2Dev * sd);
+   double lim = InpCanal2Dev * sd * InpCanal2Pct / 100.0;   // 13 decembre : bloquer AVANT la sortie
+   bool dehors = (bid > m + lim || ask < m - lim);
    if(dehors && !g_canal2Dehors)
      {
       g_canal2Nb++; g_canal2Depuis = TimeCurrent();

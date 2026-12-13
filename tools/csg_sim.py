@@ -52,7 +52,7 @@ DEFAUT = {
     'max_sens': 6, 'ecart_atr': 0.5, 'entrees_bougie': 1,
     'sortie': 'mediane_80', 'part_med': 80.0, 'be_apres': True, 'be_marge_atr': 0.05,
     'stop_usd': 3000.0, 'pause_h': 24.0, 'stop_prop': False,
-    'rsi_h4': False, 'gardien': 0,
+    'rsi_h4': False, 'gardien': 0, 'gardien_pct': 100.0,
     'depot': 10000.0,
 }
 
@@ -338,8 +338,9 @@ def simule(m1, cfg_in, journal=False):
                 continue
             hors = False
             if gard is not None and gard.pret():
-                gb, _, gh, gsd = gard.lignes(bid)
-                hors = gsd > 0 and (bid > gh or bid < gb)
+                gb, gm, gh, gsd = gard.lignes(bid)
+                lim = (gh - gm) * cfg['gardien_pct'] / 100.0
+                hors = gsd > 0 and (bid > gm + lim or ask < gm - lim)
             rs = rsi.sens() if rsi is not None else 0
             nA, nV = len(pos[0]), len(pos[1])
             for s, touche in ((1, bid >= haut - tol), (0, ask <= bas + tol)):

@@ -76,7 +76,7 @@ GARDE = {
     'InpJourneeMax': 'false', 'InpJourneeX': '1.5', 'InpJourneeJours': '20',
     'InpSpreadPause': 'false', 'InpSpreadX': '3.0',
     'InpAdxPause': 'false', 'InpAdxTF': '5', 'InpAdxLen': '14', 'InpAdxSeuil': '30.0',
-    'InpCanal2Per': '0', 'InpCanal2Dev': '2.0', 'InpStopProp': 'false',
+    'InpCanal2Per': '0', 'InpCanal2Dev': '2.0', 'InpCanal2Pct': '100.0', 'InpStopProp': 'false',
     'InpRsiH4Filtre': 'false', 'InpRsiH4Haut': '70.0', 'InpRsiH4Bas': '30.0',
 }
 # Sortie 80/20 : 80 % du cote ferme au retour a la mediane, 20 % de runner au
