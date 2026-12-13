@@ -7081,3 +7081,90 @@ l extremite de la grille.
 Et le pic a 5 bougies n a jamais ete mesure : la section 71 l avait teste a **50** bougies de
 reference. Un resultat different ne dira pas que 5 est mieux que 50 sans la comparaison
 directe, qui n est pas dans ces batteries.
+
+---
+
+## 83. Le pic a 5 bougies traverse quatre mois -- et une limite de la metrique de tenue
+
+### Ce que la batterie donne
+
+    TA JOURNEE, 11 au 13 decembre (descriptive par pre-enregistrement)
+    cellule               jours   sommet>=      net $   trades   solde   verdict
+    TEMOIN                 1.0 j     16980      -5206      172    4794   survit
+    ecart absorbe          0.4 j     10001     -10004       85      -4   RUINE
+    pic 3x / 5 bougies     0.7 j     10000     -10325       53    -325   RUINE
+    les deux               0.5 j     10179     -10303       50    -303   RUINE
+
+    depart 2026.04.01
+    TEMOIN                 0.5 j     12234      -9572       84     428
+    ecart absorbe          5.1 j     15147      -9796      874     204
+    pic 3x / 5 bougies    16.8 j     23079      -9767     1006     233
+    les deux              15.5 j     18261      -9605     1074     395
+
+    depart 2026.08.01
+    TEMOIN                 2.7 j     11697      -8974      328    1026
+    ecart absorbe          1.1 j     12712      -8855      175    1145
+    pic 3x / 5 bougies   121.7 j     14755     -10115      865    -115   RUINE
+    les deux             121.7 j     33548     -10458     1919    -458   RUINE
+
+    REGLE FIGEE
+    ecart absorbe      non  +4.6 j, sommet  +2914 $  |   -1.6 j, sommet  +1015 $
+    pic 3x / 5 bougies OUI +16.3 j, sommet +10846 $  |  +119.0 j, sommet  +3058 $
+    les deux           OUI +15.0 j, sommet  +6027 $  |  +119.0 j, sommet +21851 $
+
+### La limite de la metrique, trouvee ici et pas avant
+
+Les deux passes d aout a 121,7 jours ont atteint **35 045 bougies sur 35 045** : elles ont
+traverse **toute** la fenetre. Leur tenue n est donc pas mesuree, elle est **bornee par le bas** :
+au moins 121,7 jours, on ne sait pas combien de plus.
+
+Et elles finissent a **-115 $** et **-458 $** de solde, avec un drawdown de solde de 100,8 % et
+101,4 %. Un drawdown de solde superieur a 100 % ne peut arriver que si le compte est passe par
+zero. Ces deux passes **ne survivent pas** : elles tiennent toute la fenetre puis sont balayees.
+
+Le mecanisme du banc, maintenant compris : le testeur **arrete une passe quand le compte ne peut
+plus ouvrir la position minimale**. A 75 000 $ le BTC et un levier de 1:100, 0,01 BTC exige
+750 $ de marge -- d ou les soldes finaux groupes entre 200 et 1 150 $ dans toutes les batteries.
+La tenue mesure donc le **temps jusqu a l impuissance**, ce qui est le bon critere. Mais quand la
+passe atteint la fin de la fenetre, ce chiffre devient un plancher, et il faut le dire.
+
+Preuve que `bars` suit bien l avancement reel et non une constante : les ticks rejoues varient
+avec lui, 212 528 pour le temoin d aout contre 28 040 985 pour le pic. Les ticks sont de la
+donnee de marche, pas du comportement de robot.
+
+### Les sections deja consignees ne sont pas touchees
+
+    section 77, periodes du gardien    12 passes | avancement max 10.1 % | pleines : AUCUNE
+    section 80, SL a la bande          10 passes | avancement max  9.9 % | pleines : AUCUNE
+    section 81, duree de pause          8 passes | avancement max 68.6 % | pleines : AUCUNE
+
+Aucune n a atteint la fin de sa fenetre, donc la tenue y mesure bien le temps jusqu a la ruine.
+Le probleme apparait **pour la premiere fois** aujourd hui, et seulement parce que le pic a
+5 bougies fait tenir la grille 15 fois plus longtemps.
+
+### Ce qui est retenu
+
+**Le pic a 3 fois la moyenne sur 5 bougies passe la regle**, seul et combine, sur les deux
+fenetres. Son effet est enorme : la tenue passe de 0,5 a 16,8 jours sur avril et de 2,7 jours a
+toute la fenetre sur aout. Et `les deux` porte le sommet d aout a **33 548 $**, soit 3,3 fois le
+depot, avant d etre balaye.
+
+**L ecart absorbe echoue** : il raccourcit la tenue de 1,6 jour sur aout. Il monte le sommet des
+deux cotes (+2 914 et +1 015 $), mais la regle exige les deux.
+
+### Sur la journee du proprietaire, les trois echouent, et durement
+
+Le temoin finit a **4 794 $** apres avoir perdu la moitie ; les trois variantes finissent
+**ruinees**, a -4, -325 et -303 $. C est l inverse de ce qu il esperait en les demandant. La
+journee est descriptive par pre-enregistrement et ne rejette rien -- 288 bougies, aucun cycle
+complet -- mais le fait merite d etre dit tel quel plutot qu enterre sous les quatre mois.
+
+### Ce que cette section n etablit pas
+
+Le pic a **5** bougies de reference n a jamais ete compare directement aux **50** de la section 71.
+Les deux fenetres sont celles des sections 71, 77, 80 et 81 : partiellement brulees, dans 2026,
+pas hors echantillon. Le net reste negatif partout.
+
+Et le sommet de 33 548 $ est une **borne basse dont le moment est inconnu**. Il suppose en outre
+que le creux du drawdown maximal est le point final, ce qui est coherent avec une passe qui
+traverse la fenetre et finit a zero, mais n est pas lu directement dans le rapport.
