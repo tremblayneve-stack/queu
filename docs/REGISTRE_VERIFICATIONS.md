@@ -2279,3 +2279,56 @@ vide.
 3. **Ecrire l EA correspondant** a cette cellule et le mesurer en ticks reels.
 4. Toute mesure d un EA de l utilisateur part desormais de **ses** reglages,
    extraits du graphique, et non des defauts du code (24.1).
+
+---
+
+## 29. LA CELLULE DE LA SECTION 23 REJOUEE SUR UNE AUTRE SOURCE DE PRIX (Binance)
+
+13 decembre 2026, dans le conteneur Linux (pas de MetaTrader). Donnees : bougies 5 min
+**BTCUSDT de Binance** (data.binance.vision), 2023-01 -> 2026-11, 411 824 bougies,
+converties en heure serveur PU Prime (NY + 7 h) par `tools/binance_m5.py` pour garder
+les bornes H4 du courtier. Code : `tools/confirme_btc_2025.py` **inchange**, seul le
+fichier de prix change. EA : `RsiSuiviH4.mq5` (section 23 transformee en robot,
+simulateur `tools/rsi_suivi_sim.py` teste identique au code de recherche).
+
+### 29.1 Le test pre-enregistre, meme regle, meme fenetre, autres prix
+
+| | PU Prime (section 23) | **Binance** |
+|---|---|---|
+| fenetre | 2025-01 -> 2026-11 | 2025-01 -> 2026-11 |
+| entrees | 441 | **447** |
+| part d achats | 52,8 % | 52,6 % |
+| ecart apparie (heure, sens) | +0,3941 +/- 0,1380 | **+0,3523 +/- 0,1361** |
+| erreur type corrigee du chevauchement | 0,1608 | 0,1585 |
+| p corrige | 0,0080 | **0,0160** |
+| borne basse a 95 % | +0,0791 | **+0,0416** |
+| verdict du critere fige (p < 0,05 ET borne basse > 0,06) | PASSE | **NE PASSE PAS, de peu** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L effet se **reproduit** sur une source de prix independante | **PROUVE** | meme signe, meme taille (+0,35 contre +0,39), p corrige 0,016 |
+| Il passe le critere strict sur Binance | **PROUVE QUE NON** | borne basse +0,042, sous le plancher de bruit 0,06. Le critere n est PAS assoupli apres coup |
+| Le temoin reste plat | **PROUVE** | bruit pur H4 +0,0148 +/- 0,1449 |
+| 2023-2024 sur Binance (la periode de recherche) | **COHERENT** | ecart +0,6516 +/- 0,2219 corrige, p 0,0005 (PU Prime : +0,6715) |
+
+### 29.2 En argent, simulateur de l EA, couts SUPPOSES
+
+Risque 0,25 % par trade, somme simple ; ecart suppose 15 $ par BTC, frais de nuit des
+achats 34,97 $ par BTC et par nuit (regle du depot). **Ces chiffres contiennent la
+derive du marche** (BTC de 16 500 a 93 000 $ en 2023-2024) : seul l ecart apparie
+ci-dessus la retire.
+
+| annee | trades | achats | moyenne nette | PF | resultat | pire baisse |
+|---|---|---|---|---|---|---|
+| 2023 | 311 | 72 % | +1,285 R | 3,09 | +99,9 % | 11,3 % |
+| 2024 | 271 | 82 % | +0,461 R | 1,66 | +31,2 % | 20,4 % |
+| 2025 | 237 | 58 % | +0,103 R | 1,14 | +6,1 % | 11,5 % |
+| 2026 (jan-nov) | 210 | 45 % | +0,741 R | 2,18 | +38,9 % | 9,4 % |
+
+Point de risque mesure : jusqu a **24 positions ouvertes en meme temps** (moyenne 1,55),
+soit 6 % du compte expose au pire moment avec 0,25 % par trade.
+
+### 29.3 Ce qui reste
+
+Le testeur MT5 en ticks reels sur les prix et les frais de PU Prime
+(`docs/MISSION_CLAUDE_CODE_RSI_SUIVI_H4.md`). Rien ci-dessus ne le remplace.

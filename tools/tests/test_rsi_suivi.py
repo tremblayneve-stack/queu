@@ -156,3 +156,15 @@ class TestFiltreV2G(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestBinance(unittest.TestCase):
+    def test_heure_serveur(self):
+        import binance_m5 as b
+        u = lambda *a: datetime(*a, tzinfo=timezone.utc)
+        self.assertEqual(b.decalage_serveur(u(2026, 1, 15)), 2)                 # hiver : UTC+2
+        self.assertEqual(b.decalage_serveur(u(2026, 7, 15)), 3)                 # ete US : UTC+3
+        self.assertEqual(b.decalage_serveur(u(2026, 3, 8, 6, 59)), 2)           # bascule du 8 mars 2026
+        self.assertEqual(b.decalage_serveur(u(2026, 3, 8, 7, 0)), 3)
+        self.assertEqual(b.decalage_serveur(u(2026, 11, 1, 5, 59)), 3)          # retour du 1er novembre 2026
+        self.assertEqual(b.decalage_serveur(u(2026, 11, 1, 6, 0)), 2)
