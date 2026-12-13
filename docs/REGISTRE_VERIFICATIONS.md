@@ -2385,3 +2385,18 @@ lots fixes : +10 895 / 22 % et +11 651 / 21 %) et **periode 300** (x1,5 : +2 202
 | Avec x1,5 / 4 positions, le SL panier (300 a 3 000 $, proportionnel ou aucun) ne se declenche presque jamais : il ne change rien | **INDICATIF** |
 | Un plus grand ecart (2-3 ATR) donne la plus petite perte max (1-6 %) mais le plus petit gain | **INDICATIF**, coherent avec 24.3 (prouve en ticks reels) |
 | Heures, weekend, sortie au temps, un seul sens, tolerance, 2 entrees par bougie : rien de coherent | **INDICATIF** |
+
+---
+
+## 32. CANAL 200 / 300, SORTIE 80/20 OU BORDURE, AVEC OU SANS GARDIEN (simulateur NON calibre)
+
+120 simulations : 3 bases de lots x periode 200 / 300 x sortie 80/20 / 100 % a la bordure opposee
+x gardien (aucun ; 2x plus long, bloque hors du canal, a 80 % ou a 60 % de la demi-largeur ;
+3x plus long a 80 %) x 2025 / 2026. Binance M1, memes reserves qu en 30 et 31.
+
+| Affirmation | Statut |
+|---|---|
+| Le gardien **degrade** le resultat dans presque toutes les cellules, sur les trois bases (ex. x1,5 / 4 / P200 / 80-20 : sans gardien +2 112 et +1 620 $ ; avec, +386 a +845 $) | **INDICATIF** |
+| x3 / 6 positions vide le compte dans **30 cellules sur 40**, sans structure (compte vide ou +190 000 $ entre cellules voisines) | **INDICATIF** -- pile ou face, confirme 30 et 31 |
+| Version la plus stable : **x1,5 / 4 positions, periode 200, sans gardien** -- 80/20 : +2 112 / 5,7 % et +1 620 / 5,8 % ; bordure 100 % : +2 115 / 7,9 % et +2 891 / 8,7 % | **INDICATIF** -- a verifier en ticks reels (variante 41, et la meme avec `InpSortieSimple=true`) |
+| Avec les lots fixes, la sortie bordure fait monter la perte max a 40-92 % | **INDICATIF** |
