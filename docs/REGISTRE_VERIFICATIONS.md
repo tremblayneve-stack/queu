@@ -7235,3 +7235,73 @@ une recompilation entre-temps. Le banc est reproductible.
 Cinq durees de 20 a 45 : rien sur ce qui se passe en dessous de 20 ni au-dela de 45, et la tenue
 d aout designe justement le bord superieur. Memes fenetres, partiellement brulees, pas hors
 echantillon. Le net reste negatif partout, de -8 732 a -10 091 $.
+
+---
+
+## 85. Le SL panier a 2000 $ : son raisonnement est juste, mais seulement quand rien d autre ne protege
+
+    TA JOURNEE, 11-13 decembre      --- SL 3000 $ ---   --- SL 2000 $ ---
+    cellule                          jours    sommet     jours    sommet   ecart
+    TEMOIN                           1.0 j     16980     1.0 j     18481   +1501
+    ecart absorbe                    0.4 j     10001     0.7 j     12601   +2600
+    pic 3x/5 bougies                 0.7 j     10000     1.0 j     13164   +3164
+    les deux                         0.5 j     10179     0.7 j     10000    -179
+
+    depart 2026.04.01
+    TEMOIN                           0.5 j     12234     6.1 j     18746   +6512
+    ecart absorbe                    5.1 j     15147     1.7 j     15654    +506
+    pic 3x/5 bougies                16.8 j     23079    13.7 j     16405   -6675
+    les deux                        15.5 j     18261    13.7 j     14182   -4079
+
+    depart 2026.08.01
+    TEMOIN                           2.7 j     11697     4.7 j     11810    +113
+    ecart absorbe                    1.1 j     12712     2.7 j     12726     +14
+    pic 3x/5 bougies               121.7 j     14755    34.0 j     23718   +8963
+    les deux                       121.7 j     33548    31.4 j     24005   -9544
+
+    REGLE : 2000 $ ameliore-t-il tenue ET sommet, sur les deux fenetres ?
+    TEMOIN             OUI    +5.6 j,  +6512 $  |    +2.0 j,   +113 $
+    ecart absorbe      non    -3.4 j,   +506 $  |    +1.6 j,    +14 $
+    pic 3x/5 bougies   non    -3.1 j,  -6675 $  |   -87.7 j,  +8963 $
+    les deux           non    -1.8 j,  -4079 $  |   -90.3 j,  -9544 $
+
+### Le resultat : les deux protections se SUBSTITUENT, elles ne s additionnent pas
+
+Sur la martingale **nue**, le raisonnement du proprietaire est confirme : « si le SL est serre il
+se declenche plus souvent mais on perd moins a chaque fois ». Serrer de 3000 a 2000 $ fait passer
+la tenue de 0,5 a 6,1 jours sur avril et de 2,7 a 4,7 sur aout, et monte le sommet des deux
+cotes. C est la seule cellule qui passe la regle.
+
+Mais des que le pic est actif, serrer **detruit** le gain : la tenue d aout s effondre de 121,7 a
+34,0 jours (pic seul) et a 31,4 (les deux). Le SL panier serre et le detecteur de pic font le
+meme travail -- empecher la grille de s enfoncer -- et le plus serre des deux l emporte. Le SL a
+2000 $ coupe le panier avant que la pause ait eu le temps de servir.
+
+Donc : **2000 $ si rien ne protege, 3000 $ si le pic est actif.** Les deux ensemble valent moins
+que le pic seul.
+
+### Sur sa journee, 2000 $ aurait bien ete meilleur
+
+Sur la journee qu il a vue, serrer monte le sommet dans trois cellules sur quatre : +1 501,
++2 600 et +3 164 $. Son intuition sur cette journee-la etait juste. La journee reste descriptive
+par pre-enregistrement.
+
+### Un bug d outil qui avait blanchi deux cellules
+
+Mon lecteur enlevait la lettre de prefixe avec `replace(pref, '')`, qui supprime **toutes** les
+occurrences : `c1_ecart` devenait `1_eart` et `c2_pic5` devenait `2_pi5`. Les cles ne
+correspondaient plus entre les deux batteries, et le tableau affichait « ? » pour deux cellules
+sur quatre -- dont `pic 3x/5 bougies`, la plus importante. Corrige en `b[11:]`, qui n enleve que
+le premier caractere. Rien n a ete rapporte avant la correction.
+
+### Ce que cette section n etablit pas
+
+**2000 est l extremite de la grille.** Que le temoin gagne a 2000 ne dit pas que 1500 ou 1000 ne
+gagnerait pas davantage : c est un optimum de bord par construction, et la section 27 l interdit
+comme conclusion.
+
+Le gain du temoin sur aout est de **+113 $** de sommet -- du bruit a cette echelle. Seul le gain
+d avril (+6 512 $) est franc, donc la regle passe sur un seul chiffre solide et un chiffre nul.
+
+Memes fenetres que les sections 71 a 84 : partiellement brulees, dans 2026, pas hors echantillon.
+Le net reste negatif partout.
