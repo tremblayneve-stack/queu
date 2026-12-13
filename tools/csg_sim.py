@@ -53,6 +53,12 @@ DEFAUT = {
     'sortie': 'mediane_80', 'part_med': 80.0, 'be_apres': True, 'be_marge_atr': 0.05,
     'stop_usd': 3000.0, 'pause_h': 24.0, 'stop_prop': False,
     'rsi_h4': False, 'gardien': 0, 'gardien_pct': 100.0,
+    # idees en plus (13 decembre), eteintes par defaut
+    'tf': 1,                 # unite de temps du canal, en minutes (1 = M1 comme la V2)
+    'duree_max_h': 0.0,      # ferme un sens ouvert depuis plus de X heures (0 = jamais)
+    'heures': None,          # heures serveur ou les entrees sont permises (None = toutes)
+    'sans_weekend': False,   # aucune entree samedi et dimanche (heure serveur)
+    'sens_permis': 'deux',   # 'deux', 'achat' ou 'vente'
     'depot': 10000.0,
 }
 
@@ -203,6 +209,11 @@ def simule(m1, cfg_in, journal=False):
              'paniers': 0, 'refus_rsi': 0, 'refus_gardien': 0, 'vide': False}
     jour_prec = None
     prec_c = None
+    seau_cour = None
+    der_c = None
+    tf_h = tf_l = 0.0
+    entrees_bougie = 0
+    ouvert_depuis = [0, 0]           # heure de la 1re position de chaque sens
 
     def net_sens(s, bid, ask):
         if s == 0:
@@ -253,12 +264,28 @@ def simule(m1, cfg_in, journal=False):
         jour_prec = jour
         if rsi is not None:
             rsi.prix(t, o)
+        # nouvelle bougie du canal (TF cfg['tf']) : la precedente ferme
+        seau = t // (60 * cfg['tf'])
+        if seau != seau_cour:
+            if seau_cour is not None:
+                if prec_c is not None:
+                    tr.append(max(tf_h - tf_l, abs(tf_h - prec_c), abs(tf_l - prec_c)))
+                    if len(tr) > 64:
+                        del tr[:32]
+                prec_c = der_c
+                canal.ferme(der_c)
+                if gard is not None:
+                    gard.ferme(der_c)
+            seau_cour = seau
+            tf_h = tf_l = o
+            entrees_bougie = 0
         chemin = (o, l, h, c) if c >= o else (o, h, l, c)
-        bh, bl = o, o
-        entrees_bougie = 0
+        heure_ok = (cfg['heures'] is None or (t // 3600) % 24 in cfg['heures']) and \
+                   not (cfg['sans_weekend'] and ((t // 86400) + 3) % 7 >= 5)
         for pi, bid in enumerate(chemin):
             ask = bid + SPREAD
-            bh, bl = max(bh, bid), min(bl, bid)
+            tf_h, tf_l = max(tf_h, bid), min(tf_l, bid)
+            bh, bl = tf_h, tf_l
             # 1. stops du courtier (break-even)
             for s in (0, 1):
                 touches = [i for i, p in enumerate(pos[s]) if p[2] is not None and
@@ -306,6 +333,10 @@ def simule(m1, cfg_in, journal=False):
             for s in (0, 1):
                 if not pos[s]:
                     continue
+                if cfg['duree_max_h'] > 0 and t - ouvert_depuis[s] >= cfg['duree_max_h'] * 3600:
+                    fermer_fraction(s, 100.0, bid, ask)
+                    stats['sorties_temps'] = stats.get('sorties_temps', 0) + 1
+                    continue
                 achat = (s == 0)
                 mediane = (bid >= med) if achat else (ask <= med)
                 oppose = (bid >= haut - tol) if achat else (ask <= bas + tol)
@@ -334,7 +365,7 @@ def simule(m1, cfg_in, journal=False):
             # 5. entrees
             if reprise and t < reprise:
                 continue
-            if entrees_bougie >= max(1, cfg['entrees_bougie']):
+            if entrees_bougie >= max(1, cfg['entrees_bougie']) or not heure_ok:
                 continue
             hors = False
             if gard is not None and gard.pret():
@@ -347,6 +378,8 @@ def simule(m1, cfg_in, journal=False):
                 n = nV if s == 1 else nA
                 if not touche or n >= cfg['max_sens']:
                     continue
+                if (cfg['sens_permis'] == 'achat' and s == 1) or (cfg['sens_permis'] == 'vente' and s == 0):
+                    continue
                 px = bid if s == 1 else ask
                 ok = dernier[s] == 0.0 or ((px - dernier[s]) if s == 1 else (dernier[s] - px)) >= cfg['ecart_atr'] * atr
                 if not ok:
@@ -357,6 +390,8 @@ def simule(m1, cfg_in, journal=False):
                 if (s == 1 and rs > 0) or (s == 0 and rs < 0):
                     stats['refus_rsi'] += 1
                     continue
+                if n == 0:
+                    ouvert_depuis[s] = t
                 pos[s].append([lot_cran(cfg, n), px, None, 0.0])
                 dernier[s] = px
                 partiel[s] = False
@@ -367,15 +402,7 @@ def simule(m1, cfg_in, journal=False):
                     stats['pleines'] += 1
         if stats['vide']:
             break
-        # la bougie ferme
-        if prec_c is not None:
-            tr.append(max(h - l, abs(h - prec_c), abs(l - prec_c)))
-            if len(tr) > 64:
-                del tr[:32]
-        prec_c = c
-        canal.ferme(c)
-        if gard is not None:
-            gard.ferme(c)
+        der_c = c
         if rsi is not None:
             rsi.prix(t, c)
 
