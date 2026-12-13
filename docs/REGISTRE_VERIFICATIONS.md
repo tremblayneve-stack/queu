@@ -7168,3 +7168,70 @@ pas hors echantillon. Le net reste negatif partout.
 Et le sommet de 33 548 $ est une **borne basse dont le moment est inconnu**. Il suppose en outre
 que le creux du drawdown maximal est le point final, ce qui est coherent avec une passe qui
 traverse la fenetre et finit a zero, mais n est pas lu directement dans le rapport.
+
+---
+
+## 84. La section 81 est renversee par son propre affinage
+
+Le proprietaire a demande de cerner le sommet. Cinq durees au lieu de trois.
+
+    depart 2026.04.01
+    minutes       jours   fenetre   sommet>=      net $  trades
+    20           18.5 j      15 %      12746      -9783     695
+    25           15.5 j      13 %      12422      -9695     495
+    30           18.5 j      15 %      13328     -10091     463
+    40           15.5 j      13 %      11251      -9671     280
+    45           15.5 j      13 %      11161      -9933     242
+
+    depart 2026.08.01
+    20           25.6 j      21 %      11708      -9804     609
+    25           27.8 j      23 %      11125      -9987     567
+    30           30.7 j      25 %      13275      -9657     531
+    40           58.8 j      48 %      13546     -10031     724
+    45           74.7 j      61 %      11370      -8732     755
+
+### Les deux classements se reordonnent
+
+    par le sommet   avril : 30 > 20 > 25 > 40 > 45
+                    aout  : 40 > 30 > 20 > 45 > 25     ordre DIFFERENT, pic 30 -> 40
+
+    par la tenue    avril : 20 > 30 > 45 > 40 > 25
+                    aout  : 45 > 40 > 30 > 25 > 20     ordre DIFFERENT, pic 20 -> 45
+
+**La section 81 tombe.** Elle annoncait « les trois durees se classent exactement pareil sur les
+deux fenetres, et sur les deux criteres » et en concluait que c etait le premier parametre
+reglable du depot. Avec cinq points au lieu de trois, les deux classements se reordonnent et le
+pic se deplace -- sur le sommet de 30 a 40, sur la tenue de 20 a 45, donc d un **bord a l autre**
+de la grille.
+
+La stabilite de la section 81 etait un **artefact de la grille grossiere**. Trois points, 15, 30
+et 60, ne pouvaient pas montrer un optimum qui bouge entre 20 et 45 : ils sautaient par-dessus.
+C est la meme lecon que la section 77 (pic a 140 sur une fenetre, 180 sur l autre), payee une
+troisieme fois -- et cette fois sur un resultat que j avais presente comme propre.
+
+**Ma condition 3 n etait donc pas assez forte.** « Le meme ordre sur les deux fenetres » ne vaut
+que si la grille est assez fine pour que l ordre ait un sens. Une condition 4 s ajoute : **le pic
+ne doit pas se deplacer quand on raffine la grille**. Sans elle, toute grille grossiere peut
+fabriquer une fausse stabilite.
+
+### Ce qui reste vrai de la section 81
+
+Que la pause **existe** reste etabli : toutes les durees font tenir la grille bien plus longtemps
+que le temoin (0,5 et 2,7 jours), de 15,5 a 74,7 jours. C est le **mecanisme** qui tient, pas son
+reglage -- exactement comme pour le gardien a la section 77.
+
+Et la demande de depart du proprietaire (« 15 ou 30 plutot qu une heure ») garde un appui : 45 min
+est 4e sur le sommet d avril et 4e sur celui d aout. Les durees longues ne gagnent pas sur le
+sommet, meme si 45 gagne largement sur la tenue d aout.
+
+### Troisieme controle de reproductibilite, reussi
+
+La cellule 30 min redonne **exactement** les chiffres des sections 71 et 81 : 18,5 j / 13 328 /
+-10 091 sur avril, 30,7 j / 13 275 / -9 657 sur aout. Trois batteries, trois heures differentes,
+une recompilation entre-temps. Le banc est reproductible.
+
+### Ce que cette section n etablit pas
+
+Cinq durees de 20 a 45 : rien sur ce qui se passe en dessous de 20 ni au-dela de 45, et la tenue
+d aout designe justement le bord superieur. Memes fenetres, partiellement brulees, pas hors
+echantillon. Le net reste negatif partout, de -8 732 a -10 091 $.
