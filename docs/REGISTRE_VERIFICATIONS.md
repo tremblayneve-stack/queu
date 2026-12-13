@@ -2332,3 +2332,28 @@ soit 6 % du compte expose au pire moment avec 0,25 % par trade.
 
 Le testeur MT5 en ticks reels sur les prix et les frais de PU Prime
 (`docs/MISSION_CLAUDE_CODE_RSI_SUIVI_H4.md`). Rien ci-dessus ne le remplace.
+
+---
+
+## 30. CANAL GARDIEN LONG ET « PROCHE DU BORD » : simulateur NON calibre
+
+13 decembre 2026, conteneur Linux. `tools/csg_sim.py` sur les bougies M1 de **Binance**
+2025-01 -> 2026-11 (ecart 17 $, frais de nuit des achats). **Ce simulateur ne reproduit
+pas le backtest PU Prime de reference** (24.2 : -5 964 $ ; lui : +21 836 $ sur la meme
+fenetre ; reglages reels de l utilisateur inconnus) : tout ce qui suit est **indicatif**.
+
+Gardien de periode 200 / 300 / 480 / 720 (meme TF que le canal), qui bloque les entrees
+des que le prix depasse 100 % (hors du canal), 80 % ou 60 % de sa demi-largeur
+(`InpCanal2Pct`, nouveau). 2025 et 2026 jouees separement. Net $ / perte max :
+
+| base | sans gardien 2025 | sans gardien 2026 | meilleur gardien 2025 | meme gardien 2026 |
+|---|---|---|---|---|
+| lots fixes 0,01/0,05/0,1/0,3/0,6/1 | +9 615 / 17 % | +7 867 / 38 % | 720,100 % : +3 474 / 21 % | +1 778 / 40 % |
+| x1,5, 4 positions | +1 958 / 5,5 % | +686 / 8,9 % | 720,100 % : +1 105 / 3,2 % | -86 / 8,6 % |
+| x3, 6 positions (utilisateur) | **compte vide** | +73 064 / 60 % | aucune structure : 5 comptes vides sur 26 cellules, au hasard | |
+
+| Affirmation | Statut |
+|---|---|
+| Dans ce simulateur, le gardien (toutes periodes, tous seuils) **n ameliore pas** les deux bases stables : « sans gardien » est meilleur en 2025 ET en 2026 | **INDICATIF** (simulateur non calibre) |
+| Avec x3 les resultats n ont aucune structure (compte vide ou +70 000 $ selon des cellules voisines) : une martingale x3 ne se regle pas, elle se tire a pile ou face | **INDICATIF**, coherent avec 24.3 et 25 |
+| La base x1,5 / 4 positions est la seule a perte max < 10 % sur les deux annees | **INDICATIF** |
