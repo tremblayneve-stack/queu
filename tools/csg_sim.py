@@ -205,6 +205,17 @@ def simule(m1, cfg_in, journal=False):
     pic = solde
     dd_max = 0.0
     tr = []                         # true ranges des bougies fermees
+    # mesure du 14 decembre : ce que rapporte chaque cran, et chaque panier
+    cran_n = [0] * 64            # positions ouvertes a ce cran
+    cran_pnl = [0.0] * 64        # gain/perte realise par ce cran ($)
+    pan_pnl = [0.0, 0.0]         # gain/perte du panier en cours, par sens
+    pan_max = [0, 0]             # cran le plus haut du panier en cours
+    paniers = []                 # (cran max, gain $) de chaque panier termine
+
+    def note(s, cran, pnl):
+        cran_pnl[cran] += pnl
+        pan_pnl[s] += pnl
+
     stats = {'entrees': 0, 'stops_panier': 0, 'pertes_panier': 0.0, 'cran_max': 0, 'pleines': 0,
              'paniers': 0, 'refus_rsi': 0, 'refus_gardien': 0, 'vide': False}
     jour_prec = None
@@ -224,7 +235,9 @@ def simule(m1, cfg_in, journal=False):
         nonlocal solde
         for i in sorted(idx_list, reverse=True):
             p = pos[s].pop(i)
-            solde += p[0] * ((bid - p[1]) if s == 0 else (p[1] - ask)) + p[3]
+            g = p[0] * ((bid - p[1]) if s == 0 else (p[1] - ask)) + p[3]
+            solde += g
+            note(s, p[4], g)
 
     def fermer_fraction(s, pct, bid, ask):
         nonlocal solde
@@ -242,7 +255,9 @@ def simule(m1, cfg_in, journal=False):
                 part = math.floor(reste / 0.01 + 1e-7) * 0.01
                 if 0.01 <= part < p[0]:
                     frac = part / p[0]
-                    solde += part * ((bid - p[1]) if s == 0 else (p[1] - ask)) + p[3] * frac
+                    g = part * ((bid - p[1]) if s == 0 else (p[1] - ask)) + p[3] * frac
+                    solde += g
+                    note(s, p[4], g)
                     p[3] *= (1 - frac)
                     p[0] = round(p[0] - part, 2)
                     faits += part
@@ -286,6 +301,11 @@ def simule(m1, cfg_in, journal=False):
             ask = bid + SPREAD
             tf_h, tf_l = max(tf_h, bid), min(tf_l, bid)
             bh, bl = tf_h, tf_l
+            for s0 in (0, 1):
+                if pan_max[s0] and not pos[s0]:
+                    paniers.append((pan_max[s0], pan_pnl[s0]))
+                    pan_max[s0] = 0
+                    pan_pnl[s0] = 0.0
             # 1. stops du courtier (break-even)
             for s in (0, 1):
                 touches = [i for i, p in enumerate(pos[s]) if p[2] is not None and
@@ -293,7 +313,9 @@ def simule(m1, cfg_in, journal=False):
                 if touches:
                     for i in sorted(touches, reverse=True):
                         p = pos[s].pop(i)
-                        solde += p[0] * ((p[2] - p[1]) if s == 0 else (p[1] - p[2])) + p[3]
+                        g = p[0] * ((p[2] - p[1]) if s == 0 else (p[1] - p[2])) + p[3]
+                        solde += g
+                        note(s, p[4], g)
             if not canal.pret() or len(tr) < cfg['atr_len'] - 1:
                 continue
             # 2. canal et ATR (bougie en cours incluse)
@@ -392,7 +414,9 @@ def simule(m1, cfg_in, journal=False):
                     continue
                 if n == 0:
                     ouvert_depuis[s] = t
-                pos[s].append([lot_cran(cfg, n), px, None, 0.0])
+                pos[s].append([lot_cran(cfg, n), px, None, 0.0, n])
+                cran_n[n] += 1
+                pan_max[s] = max(pan_max[s], n + 1)
                 dernier[s] = px
                 partiel[s] = False
                 entrees_bougie += 1
@@ -410,6 +434,11 @@ def simule(m1, cfg_in, journal=False):
     if m1 and not stats['vide']:
         bid = m1[-1][4]
         tout_fermer(bid, bid + SPREAD)
+    for s0 in (0, 1):
+        if pan_max[s0]:
+            paniers.append((pan_max[s0], pan_pnl[s0]))
+    stats['crans'] = [(k + 1, cran_n[k], round(cran_pnl[k], 2)) for k in range(64) if cran_n[k]]
+    stats['paniers_detail'] = paniers
     stats.update({'net': solde - cfg['depot'], 'dd_pct': 100.0 * dd_max, 'solde': solde})
     return stats
 
