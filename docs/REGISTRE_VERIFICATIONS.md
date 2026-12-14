@@ -7305,3 +7305,65 @@ d avril (+6 512 $) est franc, donc la regle passe sur un seul chiffre solide et 
 
 Memes fenetres que les sections 71 a 84 : partiellement brulees, dans 2026, pas hors echantillon.
 Le net reste negatif partout.
+
+---
+
+## 86. Le pic : 5 bougies ou 50, c est pareil -- et c est une bonne nouvelle
+
+Question du proprietaire : son detecteur compte 5 bougies de reference, la section 71 en comptait
+50. Laquelle porte l effet ?
+
+    depart 2026.04.01      jours   fenetre   sommet>=      net $  trades
+    TEMOIN                  0.5 j      0 %      12234      -9572      84
+    5 bougies (la sienne)  16.8 j     14 %      23079      -9767    1006
+    10 bougies             13.7 j     11 %      15948      -8934     930
+    20 bougies             13.7 j     11 %      14329      -8931    1050
+    50 bougies            121.2 j    100 % PLEINE 17921    -10292    1090
+
+    depart 2026.08.01
+    TEMOIN                  2.7 j      2 %      11697      -8974     328
+    5 bougies (la sienne) 121.7 j    100 % PLEINE 14755    -10115     865
+    10 bougies             15.8 j     13 %      13274      -9479     490
+    20 bougies              6.9 j      6 %      13865      -8723     287
+    50 bougies             20.5 j     17 %      18793      -9807    1037
+
+    REGLE : tenue ET sommet contre le temoin, sur les deux fenetres
+    5 bougies    OUI  +16.3 j,  +10846 $  |  +119.0 j,  +3058 $
+    10 bougies   OUI  +13.2 j,   +3714 $  |   +13.1 j,  +1577 $
+    20 bougies   OUI  +13.2 j,   +2096 $  |    +4.2 j,  +2168 $
+    50 bougies   OUI +120.7 j,   +5687 $  |   +17.8 j,  +7096 $
+
+### Les QUATRE passent. C est le resultat.
+
+Aucune longueur de reference ne perd. Le detecteur de mouvement fort fonctionne **quel que
+soit** le nombre de bougies sur lequel on calcule la moyenne, de 5 a 50. Le mecanisme est donc
+robuste a ce choix -- et la question « 5 ou 50 » n a pas de reponse, parce qu elle n a pas
+d importance.
+
+    par le sommet   avril : 5 > 50 > 10 > 20     aout : 50 > 5 > 20 > 10     ordre DIFFERENT
+    par la tenue    avril : 50 > 5 > 10 > 20     aout : 5 > 50 > 10 > 20     ordre DIFFERENT
+
+**Quatrieme fois que le meme schema se repete** : periode du gardien (section 77), duree de pause
+(section 84), seuil de SL panier (section 85), et maintenant la longueur de reference. Le
+garde-fou marche a toutes les valeurs essayees ; son reglage n est jamais identifiable.
+
+Un detail qui se voit sans se conclure : **5 et 50 occupent les deux premieres places sur les
+deux fenetres et sur les deux criteres**, juste interverties, pendant que 10 et 20 sont
+systematiquement derriere. Cela ressemble a un U plutot qu a une cloche -- les extremes meilleurs
+que le milieu. Mais comme l ordre entre 5 et 50 s inverse, rien ne permet de choisir entre eux,
+et un U sur quatre points reste une forme devinee.
+
+### Deux tenues censurees
+
+`50 bougies` sur avril et `5 bougies` sur aout atteignent **100 %** de leur fenetre : leur tenue
+est bornee par le bas, pas mesuree (piege de la section 83). Les deux finissent avec un net de
+-10 292 et -10 115 $ sur un depot de 10 000, donc **ruinees a la fin de la fenetre**.
+
+### Ce que cette section n etablit pas
+
+Quatre longueurs, de 5 a 50 ; rien en dessous de 5 (le code impose `MathMax(n, 5)`) ni au-dela
+de 50. Le multiplicateur reste fige a 3,0 et la pause a 30 minutes : si l un des deux changeait,
+le classement des longueurs pourrait changer aussi -- non teste.
+
+Memes fenetres que les sections 71 a 85 : partiellement brulees, dans 2026, pas hors echantillon.
+Le net reste negatif partout, de -8 723 a -10 292 $.
