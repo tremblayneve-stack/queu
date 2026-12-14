@@ -2400,3 +2400,62 @@ x gardien (aucun ; 2x plus long, bloque hors du canal, a 80 % ou a 60 % de la de
 | x3 / 6 positions vide le compte dans **30 cellules sur 40**, sans structure (compte vide ou +190 000 $ entre cellules voisines) | **INDICATIF** -- pile ou face, confirme 30 et 31 |
 | Version la plus stable : **x1,5 / 4 positions, periode 200, sans gardien** -- 80/20 : +2 112 / 5,7 % et +1 620 / 5,8 % ; bordure 100 % : +2 115 / 7,9 % et +2 891 / 8,7 % | **INDICATIF** -- a verifier en ticks reels (variante 41, et la meme avec `InpSortieSimple=true`) |
 | Avec les lots fixes, la sortie bordure fait monter la perte max a 40-92 % | **INDICATIF** |
+
+## 33. Gain par cran de renfort, sorties du canal, et version simple 1 position (14 decembre 2026)
+
+Donnees : Binance BTCUSDT M1, 2025 (choisir) et 2026 jan.-nov. (confirmer). Simulateur `tools/csg_sim.py`
+NON calibre sur PU Prime (section 30) : montants indicatifs, comparaisons seulement. Outil des sorties et
+de la version simple : `tools/canal_excursions.py` (temoin = entrees au hasard, meme heure, meme sens, memes TP/SL en $,
+spread 17 $).
+
+### 33.1 Qui rapporte : le dernier renfort ?
+
+| Base | Annee | Net | Paniers montes au dernier cran | Gain de ces paniers | Perdants parmi eux |
+|---|---|---|---|---|---|
+| x3 / 6 / P120 (config utilisateur) | 2025 | compte vide | 7 (12 %) | **-23 688 $** | 6 sur 7 |
+| x3 / 6 / P120 | 2026 | +73 064 $ | 15 (8,5 %) | +44 421 $ | 7 sur 15 |
+| x3 / 6 / P200 | 2025 | compte vide | 4 (20 %) | **-16 132 $** | 4 sur 4 |
+| x3 / 6 / P200 | 2026 | +177 413 $ | 41 (14 %) | +120 513 $ | 19 sur 41 |
+| x1,5 / 4 / P200 | 2025 | +2 112 $ | 26 (38 %) | +957 $ | 9 sur 26 |
+| x1,5 / 4 / P200 | 2026 | +1 620 $ | 25 (45 %) | +1 065 $ | 7 sur 25 |
+| lots fixes / P200 | 2025 | +10 895 $ | 12 (18 %) | +3 491 $ | 4 sur 12 |
+| lots fixes / P200 | 2026 | +11 651 $ | 11 (20 %) | +8 377 $ | 4 sur 11 |
+
+Les paniers qui s'arretent aux crans 1-2 rapportent en moyenne +3 a +36 $ : presque rien. **En x3, le dernier cran
+decide tout** : il fait la plus grosse part du gain les bonnes annees et vide le compte les mauvaises
+(environ 1 panier sur 2 au cran 6 finit perdant). Avec x1,5 ou les lots fixes, le dernier cran reste positif les
+deux annees, avec environ 1 panier perdant sur 3.
+
+### 33.2 Sorties du canal (canal 120, regression incluant la bougie en cours)
+
+| UT | Sorties / jour | Distance mediane au-dela de la ligne | 90 % | 99 % | Sorties >= 2 ATR / jour | revenues en 4 h |
+|---|---|---|---|---|---|---|
+| M1 | 82-105 | 0,5 ATR | 2,4-2,8 ATR | 5-6 ATR | ~13-14 | 100 % |
+| M5 | 27-28 | 0,4 ATR | 1,8-2,0 | 4,0-4,4 | ~2,2-2,6 | 100 % |
+| M15 | 10 | 0,4 ATR | 1,7 | 3,8-4,1 | ~0,7 | 91-96 % |
+| H1 | 2,5 | -- | -- | -- | ~0,2 | 29-40 % |
+
+En largeurs du canal (ligne -> mediane = 1) : mediane 0,10-0,14, 90 % ~0,6, 99 % ~1,5-1,8.
+**Biais** : le canal inclut la bougie en cours, donc la ligne suit le prix ; le "100 % reviennent" sur M1/M5 vient
+en partie de la ligne qui rejoint le prix, pas seulement du prix qui revient.
+
+### 33.3 Version simple : 1 position, TP = mediane, SL fixe, sans martingale
+
+R moyen par trade (+/- erreur type), ecart contre le temoin au hasard :
+
+| Reglage | 2025 | ecart | 2026 | ecart |
+|---|---|---|---|---|
+| **retour** (entree a la reintegration apres une sortie >= 1-3 ATR), toutes UT | -0,04 a -0,30 | **negatif partout** | -0,19 a -0,34 | **negatif partout** |
+| toucher M1/120 SL 1-3 ATR | -0,12 a -0,37 | +0,08 a +0,15 | (idem) | -- spread 17 $ tue tout |
+| toucher M5/120 SL 1 ATR | +0,045 +/- 0,032 | +0,19 | -0,014 +/- 0,035 | +0,22 |
+| toucher M15/120 SL 1 ATR | +0,156 +/- 0,058 | +0,21 | +0,058 +/- 0,059 | +0,19 |
+| toucher H1/120 SL 1 ATR | +0,162 +/- 0,110 | +0,15 | +0,150 +/- 0,117 | +0,21 |
+| toucher H1/120 SL 2 ATR | +0,107 +/- 0,091 | +0,11 | +0,113 +/- 0,098 | +0,17 |
+
+Verdict :
+- Entrer **au retour dans le canal** apres une sortie forte fait **moins bien que le hasard**, partout, les deux annees.
+- Entrer **au contact de la ligne** (contre-tendance, TP mediane) bat le hasard partout. Ce n'est
+  positif apres spread qu'en M15 et H1 (et pas significatif seul : 1 a 2 erreurs types, ~390 trades/an en H1).
+- Cette serie a teste 4 UT x 2 periodes x 3 SL ; la meilleure case est donc optimiste. Candidat seulement :
+  **M15/120 toucher SL 1 ATR** et **H1/120 toucher SL 1-2 ATR**, a confirmer sur les prix PU Prime (testeur MT5)
+  avant tout robot.
