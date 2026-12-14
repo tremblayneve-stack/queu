@@ -7367,3 +7367,87 @@ le classement des longueurs pourrait changer aussi -- non teste.
 
 Memes fenetres que les sections 71 a 85 : partiellement brulees, dans 2026, pas hors echantillon.
 Le net reste negatif partout, de -8 723 a -10 292 $.
+
+---
+
+## 87. La sortie sur retournement : refutee, et ma prediction etait a l envers
+
+Son idee, dans ses mots : « si le canal change haussier avant que 80% sois ferme je veux un rapide
+exit qui ferme tout les possition directement quand le total du panier est en profit et que un sl
+panier plus serrer ce posent ». Plus la variante : « ouvrir des possition inverse pour suivre la
+tendance forte impulsive ».
+
+Cinq cellules, toutes avec SON echelle non martingale (0.05 / 0.15 / 0.25 / 0.35 / 0.45 / 0.55,
+soit 1,80 BTC grille pleine).
+
+    depart 2026.04.01      jours  fenetre  sommet>=      net $   DD %  trades
+    TEMOIN (ses lots)     13.7 j     11 %     10854      -9938     99    2108
+    retour., sans stop    15.6 j     13 %     10784      -9927     99    2400
+    retour. + stop 150    26.7 j     22 %     11831     -10045    100    4255
+    retour. + stop 300    15.8 j     13 %     11437      -9996    100    2530
+    retour. 150 + suivi   16.6 j     14 %     11710     -10017    100    3083
+
+    depart 2026.08.01
+    TEMOIN (ses lots)     19.0 j     16 %     10254      -9958    100    2361
+    retour., sans stop    19.5 j     16 %     10180     -10018    100    2435
+    retour. + stop 150    19.0 j     16 %     10135      -9963    100    2471
+    retour. + stop 300    19.5 j     16 %     10180     -10279    103    2480
+    retour. 150 + suivi  121.7 j    100 %*    10134      -9995    100    2794
+
+    * fenetre traversee en entier : tenue BORNEE, pas mesuree (section 83)
+
+    REGLE : tenue ET sommet contre le temoin, sur les deux fenetres
+    retour., sans stop   non   +1.9 j,   -70 $  |   +0.5 j,   -74 $
+    retour. + stop 150   non  +13.0 j,  +977 $  |   +0.0 j,  -119 $
+    retour. + stop 300   non   +2.1 j,  +583 $  |   +0.5 j,   -74 $
+    retour. 150 + suivi  non   +2.9 j,  +857 $  | +102.7 j,  -120 $
+
+### Aucune cellule ne passe. Et l effet ne se reproduit pas.
+
+Sur avril, trois cellules sur quatre ajoutent entre **+583 et +977 $** de sommet. Sur aout, les
+quatre en **retirent** entre 74 et 120 $. Le meme reglage, `stop 150`, vaut **+977 $** d un cote et
+**-119 $** de l autre : ce n est pas un effet, c est un tirage.
+
+Honnetete sur l ampleur : les ecarts d aout (-74 a -120 $ sur un sommet de 10 254) sont de l ordre
+de 1 %, donc proches du bruit. La refutation ne tient pas a ce qu aout soit franchement pire, mais
+a ce qu avril soit franchement meilleur et aout plat. Un effet reel se verrait des deux cotes.
+
+### Ma prediction etait fausse, et exactement a l envers
+
+J avais ecrit avant de lancer, pour que ce soit verifiable : « la sortie sur retournement devrait
+REDUIRE la tenue et AUGMENTER le net ».
+
+    6 cas sur 8 : tenue EN HAUSSE, net EN BAISSE -- l inverse de ma prediction
+    2 cas sur 8 : partiellement conforme
+    0 cas sur 8 : conforme
+
+Ma comprehension du mecanisme etait donc fausse. Je croyais qu il fermait tot des paniers que le
+retour a la moyenne aurait soldes plus tard, en encaissant un petit gain. Ce qu il fait en realite,
+c est **prolonger** la vie du compte en reduisant le gain. Pourquoi, je ne le sais pas : il faudrait
+regarder les paniers un par un. Je ne le devine pas ici.
+
+### Le resultat qui compte davantage : SES lots ne survivent pas non plus
+
+Toutes les cellules, temoin compris, finissent entre **-9 927 et -10 279 $** sur un depot de 10 000,
+avec un drawdown de **99 a 103 %**. La grille a lots fixes de 1,80 BTC **ruine le compte en 13 a 19
+jours**, exactement comme la martingale -- seulement plus lentement.
+
+Cela ne contredit pas la section 78 (-401 $ par BTC engage contre -1 430 pour la martingale, sur une
+journee) : perdre 3,6 fois moins par BTC retarde la ruine, il ne l empeche pas. A 1,80 BTC et
+47 000 $ le BTC, l exposition reste **8,5 fois** le depot.
+
+### Le piege de la tenue, encore
+
+`retour. 150 + suivi` sur aout : **121,7 jours, 100 % de la fenetre**, contre 19,0 pour le temoin.
+Un gain de tenue enorme -- et son sommet est **plus bas** que celui du temoin (10 134 contre 10 254),
+et elle finit a -9 995 $. Elle a donc rampe quatre mois sans jamais monter, puis est morte. C est
+precisement le cas que la regle a deux criteres devait attraper : la tenue seule aurait fait passer
+cette cellule pour la meilleure de la batterie.
+
+### Ce que cette section n etablit pas
+
+Seuil de profit fige a 0 $, zone morte a 0 degre, deux valeurs de stop seulement. L entree de suivi
+de `r4` ne passe par aucun garde d entree. Memes fenetres partiellement brulees que 71 a 86. Et le
+code lui-meme n est verifie que par ses effets : `InpJournal` etait eteint, donc la ligne
+« SORTIE RETOURNEMENT » n a jamais ete imprimee -- ce qui prouve qu il agit, c est que les cellules
+different du temoin (jusqu a +2 147 trades).
