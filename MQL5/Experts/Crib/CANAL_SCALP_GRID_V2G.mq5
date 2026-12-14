@@ -406,6 +406,29 @@ input double InpCanal2Dev      = 2.0;    //     demi-largeur, en ecarts-types
 //    toute facon eteint par InpSortieSimple. Ce garde-ci est independant des deux.
 input bool   InpSLsurGel       = false;  // 14b. poser un SL dur sur les positions ouvertes quand le gardien gele
 input double InpSLgelAtr       = 2.0;    //      sa distance, en ATR (0 = la bande du gardien)
+
+//+------------------------------------------------------------------+
+//|  15. SORTIE RAPIDE QUAND LE CANAL SE RETOURNE CONTRE LE PANIER    |
+//|                                                                  |
+//|  Demande du proprietaire, 14 decembre. Le cas qu il decrit : le   |
+//|  canal est baissier, le prix touche le HAUT, on vend -- donc on   |
+//|  vend DANS le sens du canal, a son extreme contraire. Si le canal |
+//|  se retourne haussier AVANT que les 80 % soient soldes, la these  |
+//|  de l entree n existe plus : il veut alors sortir des que le      |
+//|  panier du cote est en profit, et un SL panier plus serre tant    |
+//|  que ce profit ne vient pas. Et symetriquement a l achat.         |
+//|                                                                  |
+//|  Ce garde ne depend PAS de InpVerrouBascule : MajVerrou() sort    |
+//|  immediatement quand le verrou est eteint, donc g_canalSens reste |
+//|  a zero. Le sens est donc recalcule ici, pour lui seul.           |
+//+------------------------------------------------------------------+
+input group "Sortie sur retournement"
+input bool   InpRetournSortie  = false;  // 15. sortie rapide quand le canal se retourne contre le panier
+input double InpRetournSeuilDeg= 0.0;    //     zone morte autour de 0 pour juger le sens, en degres
+input double InpRetournProfitUSD = 0.0;  //     ferme tout des que le net du cote atteint ce gain, en $
+input double InpRetournStopUSD = 0.0;    //     SL panier resserre pendant le retournement, en $ (0 = inactif)
+input bool   InpRetournSuivre  = false;  //     apres la sortie, ouvrir dans le NOUVEAU sens du canal
+input double InpRetournSuivreLot = 0.0;  //     son lot (0 = InpLotBase)
 // 15. SL PANIER PROPORTIONNEL (demande du 12 decembre). InpStopPanierUSD est
 // pense pour une grille PLEINE. Avec moins de positions (gel, renforts limites),
 // les lots sont plus petits et ce montant devient trop permissif. Ici le seuil
@@ -912,6 +935,9 @@ bool NiveauSLsuiveur(bool achat, double prix, double &niv)
 bool g_slSatPose[2] = {false, false};
 bool     g_slGelPose[2] = {false, false};// 14b. SL de gel deja pose, par sens
 double   g_canal2Haut = 0, g_canal2Bas = 0;// 14. les bornes du gardien, pour le SL de gel
+int      g_sensRet = 0;          // 15. sens du canal pour la sortie sur retournement
+datetime g_sensRetBar = 0;       //     la bougie ou il a ete calcule
+int      g_sensEntree[2] = {0, 0};// 15. sens du canal quand le cote s est ouvert
 
 //--- 14b. LE SL DUR DU GEL. Pose un stop sur chaque position ouverte du sens, au tick
 //    ou le canal gardien gele la grille. Une seule fois par cycle et par sens : le
@@ -1892,6 +1918,77 @@ double EcartPrix()
    double b = SymbolInfoDouble(_Symbol, SYMBOL_BID);
    return(a > b ? a - b : 0.0);
   }
+//--- 15. le sens du canal pour la sortie sur retournement, une fois par bougie
+void MajSensRetourn()
+  {
+   if(!InpRetournSortie) return;
+   datetime b = iTime(_Symbol, Tf(InpCanalTF), 0);
+   if(b == g_sensRetBar) return;
+   g_sensRetBar = b;
+   double deg = PenteDeg();
+   if(deg >  InpRetournSeuilDeg) g_sensRet = 1;
+   else if(deg < -InpRetournSeuilDeg) g_sensRet = -1;
+  }
+
+//--- 15. le canal s est-il retourne contre ce cote, et faut-il solder ?
+bool SortieRetourn(bool achat, int n, double net)
+  {
+   if(!InpRetournSortie || n == 0 || g_sensRet == 0) return(false);
+   int s = (achat ? 0 : 1);
+   if(g_sensEntree[s] == 0) return(false);          // sens d entree inconnu
+   if(g_sensRet == g_sensEntree[s]) return(false);  // pas de retournement
+   if(g_partielPris[s]) return(false);              // les 80 % sont deja soldes
+   string r = "";
+   if(net >= InpRetournProfitUSD) r = "RETOURNEMENT_PROFIT";
+   else if(InpRetournStopUSD > 0.0 && net <= -InpRetournStopUSD) r = "RETOURNEMENT_STOP";
+   if(r == "") return(false);
+   if(InpJournal)
+      PrintFormat("SORTIE RETOURNEMENT %s : cote %s, %d position(s), net %.2f $ -- canal entre %s, maintenant %s",
+                  r, (achat ? "ACHAT" : "VENTE"), n, net,
+                  (g_sensEntree[s] > 0 ? "haussier" : "baissier"),
+                  (g_sensRet > 0 ? "haussier" : "baissier"));
+   FermerCote(achat);
+   PaquetFin(r, achat);
+   g_partielPris[s] = false;
+   g_sensEntree[s] = 0;
+   g_dernierAjout[s] = 0.0;
+   // 15b. SUIVRE L IMPULSION. Demande du proprietaire le 14 decembre : « une
+   //      version qui attend le quick exit ou le SL rapproche pour ouvrir des
+   //      positions inverses, pour suivre la tendance forte impulsive ». On
+   //      vient de solder un cote parce que le canal s est retourne CONTRE lui ;
+   //      le nouveau sens est donc g_sensRet, et on ouvre dans ce sens-la.
+   //      ATTENTION : cette entree ne passe par AUCUN des gardes d entree --
+   //      ni touche de bordure, ni ecartement, ni plafond de renforts. C est
+   //      voulu (c est une entree de momentum, pas de grille) mais cela veut
+   //      dire qu elle peut s ouvrir n importe ou dans le canal.
+   if(InpRetournSuivre)
+     {
+      bool sens = (g_sensRet > 0);          // canal haussier -> on achete
+      int  s2 = (sens ? 0 : 1);
+      int  n2; double v2, m2, t2;
+      Cote(sens, n2, v2, m2, t2);
+      if(n2 == 0)                           // jamais par-dessus un panier existant
+        {
+         double lot = LotNorme(InpRetournSuivreLot > 0.0 ? InpRetournSuivreLot : InpLotBase);
+         double a2 = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+         double b2 = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+         double sl2 = (InpSLposeInit > 0 ? NiveauSLpose(sens, a2, b2) : 0.0);
+         bool ok2 = sens ? trade.Buy(lot, _Symbol, 0.0, sl2, 0.0, "CSG SUIVI A")
+                         : trade.Sell(lot, _Symbol, 0.0, sl2, 0.0, "CSG SUIVI V");
+         if(ok2)
+           {
+            g_dernierAjout[s2] = sens ? a2 : b2;
+            g_sensEntree[s2] = g_sensRet;   // la these est le NOUVEAU sens
+            if(InpJournal)
+               PrintFormat("SUIVI IMPULSION : %s %.2f lot apres %s", (sens ? "achat" : "vente"), lot, r);
+           }
+         else if(InpJournal)
+            PrintFormat("SUIVI IMPULSION refuse : %d", trade.ResultRetcode());
+        }
+     }
+   return(true);
+  }
+
 void OnTick()
   {
    MajPicEquite();
@@ -1905,6 +2002,7 @@ void OnTick()
    MajCanalSup();
    MajMarche();
    MajCanal2();
+   MajSensRetourn();
 
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
@@ -1930,6 +2028,23 @@ void OnTick()
      { g_dernierAjout[1] = 0.0; g_partielPris[1] = false; g_medPartiel[1] = 0.0;
        g_vertPyr[1] = 0; g_vertClose[1] = 0;
        if(InpJournal) Print("cote VENTE vide : memoire d ecartement remise a zero"); }
+   // 15. le sens du canal au moment ou le cote s est ouvert, pour la sortie sur
+   //     retournement. Mis a la PREMIERE position du cote, efface quand le cote
+   //     se vide. Un renfort ne le change pas : la these a juger est celle de
+   //     l entree, pas celle du dernier ajout.
+   if(nA == 0) g_sensEntree[0] = 0;
+   else if(g_sensEntree[0] == 0) g_sensEntree[0] = g_sensRet;
+   if(nV == 0) g_sensEntree[1] = 0;
+   else if(g_sensEntree[1] == 0) g_sensEntree[1] = g_sensRet;
+   // 15. la sortie elle-meme, avant toute autre : si le canal s est retourne
+   //     contre un cote, ce cote se solde et on ne juge rien d autre ce tick.
+   if(InpRetournSortie)
+     {
+      bool fret = false;
+      if(nA > 0 && SortieRetourn(true,  nA, netA)) fret = true;
+      if(nV > 0 && SortieRetourn(false, nV, netV)) fret = true;
+      if(fret) return;
+     }
    if(nA > 0 && g_paqDebut[0] == 0) g_paqDebut[0] = TimeCurrent();
    if(nV > 0 && g_paqDebut[1] == 0) g_paqDebut[1] = TimeCurrent();
    if(nA == 0) g_paqDebut[0] = 0;
