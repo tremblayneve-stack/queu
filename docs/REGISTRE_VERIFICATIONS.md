@@ -7535,9 +7535,19 @@ un ordre reel. A 17:19:09, cinquante minutes apres la relance :
 
 L ancienne base etait 0,01. Voir **0,05** prouve que `InpLotBase` a bien pris.
 
-**Ce que ce seul ordre ne prouve pas** : le multiplicateur. Il faut un deuxieme cran pour trancher
-entre 0,15 (ecart constant de 0,10, ce que le proprietaire veut) et 0,06 (rapport x3, la martingale).
-A 17:20 le panier est a `nA=0 nV=1` : le deuxieme cran n est pas encore tombe.
+Le deuxieme cran est tombe a 17:22:04, trois minutes plus tard :
+
+    deal #353792550 sell 0.05 BTCUSD at 45249.83
+    deal #353792747 sell 0.15 BTCUSD at 45267.67
+
+**0,05 puis 0,15 : l ecart est constant a 0,10.** La martingale aurait passe 0,06 (rapport x3). Le
+multiplicateur est donc bien a 1,0, et l echelle complete est etablie : 0.05 / 0.15 / 0.25 / 0.35 /
+0.45 / 0.55, soit 1,80 BTC grille pleine.
+
+Preuve par les deux premiers crans seulement : les crans 3 a 6 restent deduits de la formule
+`(InpLotBase + InpLotIncrement * k) * InpLotMult^k`, pas observes. Avec un multiplicateur a 1,0 la
+formule est lineaire, donc un troisieme cran a 0,25 serait une confirmation de plus, pas une
+surprise.
 
 ### Ce que la martingale a coute pendant les treize heures d attente
 
