@@ -7503,3 +7503,65 @@ rien non plus de l esperance : -2 563 $ est un tirage, pas une moyenne.
 
 Et le fait brut a retenir : **une seule journee ordinaire a coute 2,1 % du compte**, sans krach, sans
 nouvelle, avec un prix qui a simplement oscille.
+
+---
+
+## 89. L echelle du 13 decembre, remise et PROUVEE par le premier lot passe
+
+MT5 ferme proprement le 15 decembre a 16:29:04, correction posee a 16:29:40, terminal relance a
+16:30:00 et authentifie a 16:30:05 (0 position, 0 ordre).
+
+    InpLotBase       0.01  ->  0.05
+    InpLotIncrement  0.01  ->  0.1
+    InpLotMult        3.0  ->  1.0
+
+Echelle attendue : 0.05 / 0.15 / 0.25 / 0.35 / 0.45 / 0.55 = **1,80 BTC** grille pleine, au lieu de
+20,05. Le 6e cran tombe de 14,58 a 0,55 BTC.
+
+### Les controles du fichier
+
+    garde    chart01.chr.avant_lots13_20261215_162940
+    diff     EXACTEMENT 3 lignes changees (78, 79, 80), rien d autre
+    BOM      fffe (UTF-16LE) conserve
+    entrees  80 Inp avant, 80 apres
+    chart02  (le NAS) intact, horodatage inchange
+
+### La preuve par le direct
+
+La banniere du CSG **n imprime pas** l echelle de lots : le seul moyen de verifier etait d attendre
+un ordre reel. A 17:19:09, cinquante minutes apres la relance :
+
+    deal #353792550 sell 0.05 BTCUSD at 45249.83
+
+L ancienne base etait 0,01. Voir **0,05** prouve que `InpLotBase` a bien pris.
+
+**Ce que ce seul ordre ne prouve pas** : le multiplicateur. Il faut un deuxieme cran pour trancher
+entre 0,15 (ecart constant de 0,10, ce que le proprietaire veut) et 0,06 (rapport x3, la martingale).
+A 17:20 le panier est a `nA=0 nV=1` : le deuxieme cran n est pas encore tombe.
+
+### Ce que la martingale a coute pendant les treize heures d attente
+
+Entre minuit et 16h29 le 15 decembre, avant la correction :
+
+    8 paniers soldes
+      7 gagnants : +3 585.83 $
+      1 perdant  : -3 546.83 $   <- grille pleine a 20.05 BTC, SL panier
+      --------------------------
+      NET DE LA NUIT : +39.00 $
+
+**Quatre grilles pleines a 20,05 BTC en une nuit.** Trois ont ete sauvees, une a ete stoppee -- et
+ce seul panier a repris 99 % du gain des sept autres. Le compte a fini la nuit a **+39 $**, soit
+l equivalent d une piece de monnaie apres huit paniers et 942 000 $ d exposition repetee quatre fois.
+
+C est la meme signature que la section 88 (38 gagnants contre 3 perdants, net -2 563 $), vue sur un
+echantillon plus petit : la martingale **ne gagne pas, elle attend**.
+
+### Ce qui reste a faire, et qui n est pas regle
+
+Le SL panier reste a **3 000 $**, qui sur 1,80 BTC vaut **1 667 $ de course adverse** au lieu de 150.
+Il ne se declenchera donc pratiquement plus. Ce n est pas un reglage valide : la section 85 a montre
+que 2 000 $ ne vaut mieux que sur la martingale nue, et **aucun seuil n a jamais passe la regle sur
+une grille a lots fixes**. A mesurer.
+
+Et le rappel de la section 87 : cette echelle **ruine quand meme** un compte de 10 000 $ en 13 a 19
+jours. Onze fois moins brutale, pas viable.
