@@ -7451,3 +7451,55 @@ de `r4` ne passe par aucun garde d entree. Memes fenetres partiellement brulees 
 code lui-meme n est verifie que par ses effets : `InpJournal` etait eteint, donc la ligne
 « SORTIE RETOURNEMENT » n a jamais ete imprimee -- ce qui prouve qu il agit, c est que les cellules
 different du temoin (jusqu a +2 147 trades).
+
+---
+
+## 88. La journee du 14 decembre EN DIRECT : la signature de la martingale, grandeur nature
+
+Pendant que le proprietaire attendait pour fermer MT5, son compte 399 a trade treize heures avec la
+martingale rechargee (0.01 de base, multiplicateur 3, six crans, SL panier 3000 $). C est la
+premiere fois que le registre dispose d une journee ENTIERE en direct sur cette configuration.
+
+    41 paniers soldes
+      38 gagnants : +3 978.95 $
+       3 perdants : -6 541.91 $
+      ------------------------
+      NET DU JOUR : -2 562.96 $
+
+**93 % de paniers gagnants, et le compte perd quand meme 2 563 $.** C est la signature exacte de la
+martingale : elle gagne presque toujours un peu, et perd rarement enormement.
+
+### Les trois perdants
+
+    PAQUET STOP sens=A n=6 vol=20.05 pnl=-3 016.73    <- SL panier declenche
+    PAQUET STOP sens=A n=6 vol=20.05 pnl=-3 280.79    <- SL panier declenche
+    PAQUET MEDIANE sens=V n=2 vol=4.37 pnl=  -244.39
+
+Les deux gros sont des **grilles pleines a 20,05 BTC** arretees par le SL panier. A eux deux :
+**-6 297 $**, soit 158 % du gain de toute la journee.
+
+Le depassement du seuil se mesure : le SL est regle a 3 000 $ et les paniers se soldent a 3 017 et
+3 281 $. Le second depasse de **281 $**, parce qu a 20,05 BTC il suffit de **14 $ de prix** entre
+deux ticks pour franchir cette somme. Le seuil n est donc pas un plafond, c est une intention.
+
+### Huit paniers au plafond en une journee
+
+`plafond=OUI` apparait **huit fois**. Huit fois dans la journee la grille est montee a 20,05 BTC,
+soit 942 000 $ d exposition sur un compte de 120 000. Deux ont ete arretes par le SL, deux ont ete
+sauves par le verrou (+358 et +369 $), les autres se sont soldes autrement.
+
+Autrement dit : **la pile de 20 BTC du matin n etait pas un accident, c est le regime normal** de
+cette configuration. Elle s est reproduite huit fois le meme jour.
+
+### Ce que cela confirme, et ce que cela ne prouve pas
+
+Cela **confirme en direct** ce que les bancs annoncaient : la martingale gagne souvent et perd gros,
+et le net est negatif. Le rapport 38 contre 3 est exactement ce que les rapports de test montrent
+(facteur de profit sous 1 avec un fort taux de reussite).
+
+Cela ne prouve PAS que le banc et le direct donnent les memes chiffres -- question ouverte de la
+section 44 : aucun rejeu de cette journee avec cette configuration n a ete fait. Une journee ne dit
+rien non plus de l esperance : -2 563 $ est un tirage, pas une moyenne.
+
+Et le fait brut a retenir : **une seule journee ordinaire a coute 2,1 % du compte**, sans krach, sans
+nouvelle, avec un prix qui a simplement oscille.
