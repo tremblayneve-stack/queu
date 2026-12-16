@@ -8618,3 +8618,97 @@ spread, pas de moi), 191 158 octets.
 
 `InpGestZone = false` par defaut : **rien ne change sur le NAS en service tant
 qu on ne le demande pas.** Et rien n est mesure.
+
+---
+
+## 75. Le SL panier, les 14 passes : AUCUN niveau ne passe. Je corrige la section 71.
+
+La batterie du SL panier est complete. La section 71 recommandait 300 $ sur la foi
+de **10 passes sur 14**. Avec les quatre dernieres, cette recommandation **ne tient
+plus**. Je la retire.
+
+### Les deux fenetres, en entier
+
+Fenetre 2026.04 -- la fenetre entiere fait 5 464 bougies M5, soit 19,0 jours :
+
+| cellule | jours | % fenetre | sommet | net | DD % | trades |
+|---|---|---|---|---|---|---|
+| sl0000 | 13,7 | 72 % | +854 | -9 938 | 99,4 | 2 108 |
+| sl0150 | **19,0** | **100 %** | +528 | -9 971 | 99,8 | **3 392** |
+| sl0300 | 16,8 | 88 % | **+1 194** | -9 940 | 99,9 | 2 870 |
+| sl0600 | 15,7 | 83 % | +649 | -9 866 | 98,7 | 2 525 |
+| sl1200 | 13,7 | 72 % | +854 | -9 894 | 99,0 | 2 110 |
+| sl2400 | 13,7 | 72 % | +854 | -9 938 | 99,4 | 2 108 |
+| sl3000 | 13,7 | 72 % | +854 | -9 938 | 99,4 | 2 108 |
+
+Fenetre 2026.08 -- la fenetre entiere fait 35 045 bougies M5, soit 121,7 jours :
+
+| cellule | jours | % fenetre | sommet | net | DD % | trades |
+|---|---|---|---|---|---|---|
+| sl0000 | 18,8 | 15 % | +254 | **-12 128** | **120,8** | 2 334 |
+| sl0150 | 18,9 | 16 % | +205 | -9 950 | 99,5 | 2 697 |
+| sl0300 | 19,1 | 16 % | +254 | -9 973 | 99,7 | 2 518 |
+| sl0600 | **121,7** | **100 %** | +254 | -10 255 | 102,5 | 2 478 |
+| sl1200 | 19,5 | 16 % | +254 | -10 397 | 103,9 | 2 470 |
+| sl2400 | 19,0 | 16 % | +261 | -9 921 | 99,3 | 2 362 |
+| sl3000 | 19,0 | 16 % | +254 | -9 958 | 99,6 | 2 361 |
+
+### Les quatre conditions
+
+**Condition 1 (battre le temoin sur CHAQUE fenetre, tenue ET sommet) : aucune
+cellule ne passe.** Pas une seule des six.
+
+**Condition 3 (meme classement sur les deux fenetres) : echouee.**
+
+```
+202604 : sl0300 > sl0000 > sl1200 > sl2400 > sl3000 > sl0600 > sl0150
+202608 : sl2400 > sl0000 > sl0300 > sl0600 > sl1200 > sl3000 > sl0150
+```
+
+Le premier de la premiere fenetre est troisieme sur la seconde ; le premier de la
+seconde est quatrieme sur la premiere. Seul sl0150 est constant -- **constamment
+dernier**.
+
+### Ma prediction pre-enregistree : a moitie fausse
+
+Je predisais que sl0300 ferait PIRE que le temoin. Sur le sommet il fait **+340 $
+de mieux** sur la premiere fenetre et **egal** sur la seconde. Je me suis trompe
+dans ce sens-la. J avais raison sur sl0150 (pire sur les deux) et sur le fait que
+les quatre seuils hauts seraient plats (ecart maximal 205 $ puis 7 $).
+
+### LE PIEGE, encore une fois
+
+**sl0600 tient 121,7 jours sur la deuxieme fenetre** -- 100 % de la fenetre, 6,5
+fois le temoin. Et son sommet est **+254**, exactement celui du temoin. Et sur la
+premiere fenetre il tient 15,7 jours avec un sommet de +649, **sous** les +854 du
+temoin.
+
+C est le piege de la tenue sans sommet, paye pour la troisieme fois : la duree
+seule ne vaut rien si le compte ne monte pas pendant qu il dure.
+
+### Ce qui reste VRAI, et c est le seul acquis
+
+Sans stop, sur la deuxieme fenetre, le compte finit a **-12 128 $ sur un depot de
+10 000** : un **solde negatif**, avec un DD de 120,8 %. Les sept niveaux de stop le
+plafonnent entre -9 866 et -10 397 $.
+
+**Un SL panier, a n importe quel niveau, empeche le solde de passer sous zero.**
+C est le seul effet qui tienne sur la fenetre ou il comptait. Ce n est pas un
+avantage, c est un garde-fou.
+
+### Et le cout du resserrement, visible
+
+sl0150 fait **3 392 trades** la ou le temoin en fait 2 108 : **+61 %**. Un stop
+serre hache les paniers et fait payer un aller-retour de plus a chaque fois. C est
+pour cela qu il est constamment dernier au sommet.
+
+### Conclusion, et ce que je recommande maintenant
+
+Garder un SL panier **comme garde-fou de solde**, pas comme reglage de rendement.
+N importe quel niveau entre 150 et 3 000 $ remplit cet office. En dessous de 600 $
+il hache ; au-dessus de 1 200 $ il ne se declenche presque jamais mais suffit
+quand meme a empecher le negatif.
+
+**Je ne recommande plus 300 $ comme un choix mesure.** Rien dans ces 14 passes ne
+distingue 300 de 600 ni de 2 400. Le 300 $ reste defendable par la geometrie
+(section 71 : une demi-largeur de canal a plein panier), pas par le banc.
