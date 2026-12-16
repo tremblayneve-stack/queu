@@ -2536,3 +2536,43 @@ virtuelle journalisee), presets M15 et H1, simulateur `tools/canal_contact_sim.p
 `tools/tests/test_canal_contact.py`, mission `docs/MISSION_CLAUDE_CODE_CANAL_CONTACT.md`
 (testeur PU Prime en ticks reels, M15, H1, H1 + RSI H4, 2025 et 2026 separement, criteres fixes).
 NON compile (pas de MetaTrader dans le conteneur).
+
+## 36. CanalContact : la taille du lot selon le RSI (16 decembre 2026)
+
+Idee de l'utilisateur : au contact de la ligne haute, vendre plus gros quand le RSI est plus haut
+(RSI 55 -> 0,1 lot, 65 -> 0,2, 75 -> 0,3 ; achat symetrique). Mesure sur les trades de la version simple
+(contact, canal 120, TP mediane), Binance M1, RSI 14 de Wilder des bougies FERMEES, lu "dans le sens du
+trade" (RSI pour une vente, 100 - RSI pour un achat). Les seuils 55 / 65 / 75 sont ceux de l'utilisateur,
+fixes avant de regarder.
+
+R moyen par trade selon le RSI de la TF du canal au moment de l'entree (SL 1 ATR) :
+
+| TF, annee | < 55 | 55-65 | 65-75 | >= 75 |
+|---|---|---|---|---|
+| M5 2025 | +0,40 | +0,24 | +0,09 | **-0,09** |
+| M5 2026 | +0,22 | +0,33 | +0,08 | **-0,15** |
+| M15 2025 | +0,38 | +0,28 | +0,20 | **-0,08** |
+| M15 2026 | +0,53 | +0,21 | +0,13 | **-0,05** |
+| H1 2025 | +0,78 | +0,47 | -0,05 | **-0,12** |
+| H1 2026 | +0,47 | +0,47 | +0,34 | **-0,26** |
+
+Plus le RSI est fort dans le sens oppose au trade, **moins** le retour a la mediane marche : un prix qui
+touche le haut du canal avec un RSI >= 75 a de l'elan et continue souvent (meme effet que la section 23).
+Meme sens en SL 2 ATR (moins marque). Avec le RSI H4 a la place : pas de tendance reguliere.
+
+Total sur l'annee **a risque moyen egal** (tailles divisees par leur moyenne), M15 SL 1 ATR, 2025 / 2026
+(pire baisse en R) :
+
+| Taille | 2025 | 2026 |
+|---|---|---|
+| egale (base) | +272 (40) | +226 (46) |
+| 1/1/2/3 (idee de l'utilisateur) | +175 (45) | +139 (54) |
+| 1/1/2/3 et rien sous 55 | +156 (50) | +98 (79) |
+| 3/2/1/1 (l'inverse) | +350 (40) | +331 (49) |
+| egale, mais **pas de trade si >= 75** | +299 (31) | +260 (38) |
+
+L'idee 1/1/2/3 fait moins bien que la taille egale dans les 12 cases (M5 / M15 / H1, SL 1 et 2, 2025 et 2026) ;
+l'inverse 3/2/1/1 fait mieux dans 11 sur 12 (H1 SL 2 2025 : +27 contre +30). ATTENTION : l'inverse et le
+filtre >= 75 ont ete choisis APRES avoir vu ces chiffres ; seule la verification sur PU Prime (testeur MT5)
+peut les confirmer. Ajoutes a `CanalContact.mq5` (`InpRsiTfMode` 1 / 2 / 3, eteint par defaut) et a
+`tools/canal_contact_sim.py --rsi-mode`, mission mise a jour (6 passes de plus).

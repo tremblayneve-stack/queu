@@ -1,4 +1,4 @@
-; CanalContact - BTCUSD, canal M15 (reglages mesures, registre 33-35)
+; CanalContact - BTCUSD, canal M15 (reglages mesures, registre 33-36)
 ; SIGNAUX SEULEMENT par defaut
 InpTradeEnabled=false
 InpMagic=20261240
@@ -12,6 +12,10 @@ InpSlAtr=1.0
 InpRsiH4Filtre=false
 InpRsiH4Haut=70.0
 InpRsiH4Bas=30.0
+InpRsiTfMode=0
+InpRsiTfSeuil1=55.0
+InpRsiTfSeuil2=65.0
+InpRsiTfSeuil3=75.0
 InpRisquePct=0.25
 InpAchats=true
 InpVentes=true

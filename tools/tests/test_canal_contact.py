@@ -86,6 +86,35 @@ class TestSimulateur(unittest.TestCase):
         self.assertLessEqual(len(Tf), len(self.T) + 5)
 
 
+class TestTailleRsi(unittest.TestCase):
+    def test_paliers(self):
+        f = cc.poids_rsi
+        self.assertEqual([f(1, e) for e in (40, 55, 64.9, 65, 74.9, 75, 90)], [1, 1, 1, 2, 2, 3, 3])
+        self.assertEqual([f(2, e) for e in (40, 55, 65, 75)], [3, 2, 1, 1])
+        self.assertEqual([f(3, e) for e in (40, 74.9, 75)], [1, 1, 0])
+        self.assertEqual(f(0, 90), 1)
+        self.assertEqual(f(1, None), 1)
+
+    def test_rsi_bougies_fermees(self):
+        m1 = m1_synthetique(3000)
+        a = cc.rsi_fermees(m1)
+        b = cc.rsi_fermees(m1[:2000])
+        self.assertEqual(a[:2000], b)                       # aucune bougie future
+        self.assertIsNone(a[14])
+        self.assertIsNotNone(a[15])
+
+    def test_mode3_retire_les_ventes_a_rsi_fort(self):
+        m1 = m1_synthetique()
+        T = cc.simule(m1, 15, 1.0, rsi_mode=3)
+        self.assertTrue(all(x['rsi'] is None or x['rsi'] < 75 for x in T))
+        T1 = cc.simule(m1, 15, 1.0, rsi_mode=1)
+        T0 = cc.simule(m1, 15, 1.0)
+        self.assertEqual([x['t'] for x in T1], [x['t'] for x in T0])   # meme trades, tailles differentes
+        r0, r1 = cc.resume(T0), cc.resume(T1)
+        self.assertAlmostEqual(r1['total_r'], sum(x['r'] * cc.poids_rsi(1, x['rsi']) for x in T0), 6)
+        self.assertNotEqual(r0['total_r'], r1['total_r'])
+
+
 class TestEA(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -95,6 +124,7 @@ class TestEA(unittest.TestCase):
     def test_securite(self):
         self.assertEqual(self.inp['InpTradeEnabled'], 'false')
         self.assertEqual(self.inp['InpRsiH4Filtre'], 'false')
+        self.assertEqual(self.inp['InpRsiTfMode'], '0')
         self.assertIn('MQL_TESTER) ? InpPrefixeTest', self.s)
         self.assertTrue(all(ord(ch) < 128 for ch in self.s))
         with open(EA, 'rb') as f:
@@ -119,6 +149,15 @@ class TestEA(unittest.TestCase):
         self.assertIn('double sd = MathSqrt(s2 / n);', s)              # meme canal que la V2
         self.assertIn('CopyClose(_Symbol, tf, 0, n, c)', s)            # bougie en cours incluse
         self.assertIn('if(bid <= g_vSl) FinVirtuelle("SL", bid); else if(bid >= g_vTp)', s)   # SL avant TP
+
+    def test_rsi_tf(self):
+        s = self.s
+        self.assertEqual([float(self.inp['InpRsiTfSeuil%d' % k]) for k in (1, 2, 3)], list(cc.SEUILS))
+        self.assertIn('CopyRates(_Symbol, Tf(InpCanalTF), 1, 1000, r)', s)       # bougies fermees
+        self.assertIn('double e = (sens < 0) ? g_rsiTf : 100.0 - g_rsiTf;', s)
+        self.assertIn('int t1[4] = {1, 1, 2, 3};', s)
+        self.assertIn('int t2[4] = {3, 2, 1, 1};', s)
+        self.assertIn('InpRisquePct * poids / 100.0', s)
 
     def test_numero_magique_unique(self):
         mag = self.inp['InpMagic']

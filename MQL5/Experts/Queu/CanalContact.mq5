@@ -15,6 +15,10 @@
 //|     suivante de la TF du canal ;                                 |
 //|   - option : filtre RSI H4 (pas de vente si RSI 14 H4 > 70,      |
 //|     pas d'achat si < 30), eteint par defaut.                     |
+//|   - option : RSI 14 de la TF du canal (bougies fermees), lu      |
+//|     "dans le sens du trade" (RSI a la vente, 100-RSI a l'achat) :|
+//|     1 = taille 1/1/2/3 (<55, 55-65, 65-75, >=75), 2 = 3/2/1/1,   |
+//|     3 = pas de trade si >= 75. Eteint par defaut (section 36).   |
 //|  Taille : perte au SL = InpRisquePct % du solde.                 |
 //|                                                                  |
 //|  Simulateur identique : tools/canal_contact_sim.py               |
@@ -46,8 +50,14 @@ input bool   InpRsiH4Filtre    = false;      // Filtre RSI H4 (pas de vente si >
 input double InpRsiH4Haut      = 70.0;       // RSI 14 H4 au-dessus -> pas de vente
 input double InpRsiH4Bas       = 30.0;       // RSI 14 H4 en dessous -> pas d'achat
 
+input group "=== RSI de la TF du canal (section 36) ==="
+input int    InpRsiTfMode      = 0;          // 0 rien, 1 taille 1/1/2/3, 2 taille 3/2/1/1, 3 pas de trade si >= seuil 3
+input double InpRsiTfSeuil1    = 55.0;       // Seuil 1 (RSI dans le sens du trade)
+input double InpRsiTfSeuil2    = 65.0;       // Seuil 2
+input double InpRsiTfSeuil3    = 75.0;       // Seuil 3
+
 input group "=== Risque ==="
-input double InpRisquePct      = 0.25;       // Risque par trade (% du solde)
+input double InpRisquePct      = 0.25;       // Risque par trade et par unite de taille (% du solde)
 input bool   InpAchats         = true;       // Autoriser les achats
 input bool   InpVentes         = true;       // Autoriser les ventes
 
@@ -63,10 +73,13 @@ datetime g_h4 = 0;                 // derniere bougie H4 lue pour le RSI
 datetime g_barreRefus = 0;         // bougie du dernier refus du filtre (comptage)
 double   g_rsiH4 = 50.0;
 bool     g_rsiOk = false;
+datetime g_rsiTfBarre = 0;         // bougie de la TF du canal deja lue pour le RSI
+double   g_rsiTf = -1.0;           // -1 = pas encore disponible
 // position virtuelle (mode signaux seulement) et suivi de la position reelle
 int      g_vSens = 0;              // 0 = aucune, 1 = achat, -1 = vente
 double   g_vEntree = 0, g_vTp = 0, g_vSl = 0;
 datetime g_vTemps = 0;
+int      g_vPoids = 1;
 bool     g_reelOuverte = false;
 int      g_nbEntrees = 0, g_nbTp = 0, g_nbSl = 0, g_nbFiltre = 0;
 double   g_totalR = 0;
@@ -161,13 +174,48 @@ void MajRsiH4()
   }
 
 //+------------------------------------------------------------------+
-double Lot(bool achat, double entree, double stop)
+//| RSI 14 de Wilder des bougies FERMEES de la TF du canal            |
+//+------------------------------------------------------------------+
+void MajRsiTf(datetime barre)
+  {
+   if(barre == g_rsiTfBarre) return;
+   MqlRates r[];
+   ArraySetAsSeries(r, false);
+   int n = CopyRates(_Symbol, Tf(InpCanalTF), 1, 1000, r);
+   if(n <= 15) return;
+   double mg = 0, mp = 0;
+   for(int i = 1; i <= 14; i++)
+     { double d = r[i].close - r[i - 1].close; if(d > 0) mg += d; else mp -= d; }
+   mg /= 14.0; mp /= 14.0;
+   for(int i = 15; i < n; i++)
+     {
+      double d = r[i].close - r[i - 1].close;
+      mg = (mg * 13.0 + (d > 0 ? d : 0.0)) / 14.0;
+      mp = (mp * 13.0 + (d < 0 ? -d : 0.0)) / 14.0;
+     }
+   g_rsiTf = (mp == 0.0) ? 100.0 : 100.0 - 100.0 / (1.0 + mg / mp);
+   g_rsiTfBarre = barre;
+  }
+
+//--- taille en unites de risque selon le RSI dans le sens du trade (0 = pas de trade)
+int PoidsRsi(int sens)
+  {
+   if(InpRsiTfMode == 0 || g_rsiTf < 0.0) return(1);
+   double e = (sens < 0) ? g_rsiTf : 100.0 - g_rsiTf;
+   int palier = (e >= InpRsiTfSeuil1 ? 1 : 0) + (e >= InpRsiTfSeuil2 ? 1 : 0) + (e >= InpRsiTfSeuil3 ? 1 : 0);
+   if(InpRsiTfMode == 1) { int t1[4] = {1, 1, 2, 3}; return(t1[palier]); }
+   if(InpRsiTfMode == 2) { int t2[4] = {3, 2, 1, 1}; return(t2[palier]); }
+   return(palier == 3 ? 0 : 1);
+  }
+
+//+------------------------------------------------------------------+
+double Lot(bool achat, double entree, double stop, int poids)
   {
    double perte1 = 0.0;
    if(!OrderCalcProfit(achat ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, _Symbol, 1.0, entree, stop, perte1)) return(0.0);
    perte1 = MathAbs(perte1);
    if(perte1 <= 0.0) return(0.0);
-   double risque = AccountInfoDouble(ACCOUNT_BALANCE) * InpRisquePct / 100.0;
+   double risque = AccountInfoDouble(ACCOUNT_BALANCE) * InpRisquePct * poids / 100.0;
    double pas  = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
    double vmin = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
    double vmax = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);
@@ -190,12 +238,12 @@ bool NotrePosition()
 
 void FinVirtuelle(string motif, double sortie)
   {
-   double r = (g_vSens > 0 ? sortie - g_vEntree : g_vEntree - sortie) / MathAbs(g_vEntree - g_vSl);
+   double r = g_vPoids * (g_vSens > 0 ? sortie - g_vEntree : g_vEntree - sortie) / MathAbs(g_vEntree - g_vSl);
    g_totalR += r;
    if(motif == "TP") g_nbTp++; else g_nbSl++;
-   Ecrire("trades", "entree;sens;prix;tp;sl;sortie;motif;prix_sortie;r",
+   Ecrire("trades", "entree;sens;prix;tp;sl;taille;sortie;motif;prix_sortie;r",
           T(g_vTemps) + ";" + (g_vSens > 0 ? "ACHAT" : "VENTE") + ";" + P(g_vEntree) + ";" + P(g_vTp) + ";" +
-          P(g_vSl) + ";" + T(TimeCurrent()) + ";" + motif + ";" + P(sortie) + ";" + DoubleToString(r, 4));
+          P(g_vSl) + ";" + (string)g_vPoids + ";" + T(TimeCurrent()) + ";" + motif + ";" + P(sortie) + ";" + DoubleToString(r, 4));
    g_vSens = 0;
    g_barreSortie = iTime(_Symbol, Tf(InpCanalTF), 0);
   }
@@ -205,7 +253,7 @@ int OnInit()
   {
    if(Tf(InpCanalTF) == PERIOD_CURRENT)
      { Print("CCONTACT : InpCanalTF doit valoir 1, 5, 15, 30, 60 ou 240"); return(INIT_PARAMETERS_INCORRECT); }
-   if(InpCanalPeriode < 20 || InpSlAtr <= 0 || InpRisquePct <= 0)
+   if(InpCanalPeriode < 20 || InpSlAtr <= 0 || InpRisquePct <= 0 || InpRsiTfMode < 0 || InpRsiTfMode > 3)
      { Print("CCONTACT : reglages incoherents"); return(INIT_PARAMETERS_INCORRECT); }
    g_trade.SetExpertMagicNumber(InpMagic);
    g_trade.SetDeviationInPoints(InpDeviationPts);
@@ -219,7 +267,7 @@ int OnInit()
 
 void OnDeinit(const int reason)
   {
-   PrintFormat("CCONTACT : %d entrees, %d TP, %d SL, %d refusees par le filtre RSI H4%s",
+   PrintFormat("CCONTACT : %d entrees, %d TP, %d SL, %d bougies refusees par un filtre RSI%s",
                g_nbEntrees, g_nbTp, g_nbSl, g_nbFiltre,
                InpTradeEnabled ? "" : StringFormat(", total virtuel %+.1f R", g_totalR));
   }
@@ -273,28 +321,41 @@ void OnTick()
         }
      }
 
+   int poids = 1;
+   if(InpRsiTfMode != 0)
+     {
+      MajRsiTf(barre);
+      poids = PoidsRsi(sens);
+      if(poids == 0)
+        {
+         if(barre != g_barreRefus) { g_nbFiltre++; g_barreRefus = barre; }
+         return;
+        }
+     }
+
    double tp = NormalizeDouble(g_med, _Digits);
    double sl = NormalizeDouble(entree - sens * InpSlAtr * g_atr, _Digits);
    g_nbEntrees++;
 
    if(!InpTradeEnabled)
      {
-      g_vSens = sens; g_vEntree = entree; g_vTp = tp; g_vSl = sl; g_vTemps = TimeCurrent();
+      g_vSens = sens; g_vEntree = entree; g_vTp = tp; g_vSl = sl; g_vTemps = TimeCurrent(); g_vPoids = poids;
       PrintFormat("CCONTACT SIGNAL %s  entree %s  TP %s  SL %s", sens > 0 ? "ACHAT" : "VENTE", P(entree), P(tp), P(sl));
       return;
      }
 
    double niveau = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
    if(MathAbs(entree - sl) <= niveau || MathAbs(tp - entree) <= niveau) return;
-   double lot = Lot(sens > 0, entree, sl);
+   double lot = Lot(sens > 0, entree, sl, poids);
    string res;
    if(lot <= 0.0) res = "lot trop petit pour le risque";
    else if(sens > 0 ? g_trade.Buy(lot, _Symbol, 0.0, sl, tp, InpComment)
                     : g_trade.Sell(lot, _Symbol, 0.0, sl, tp, InpComment))
      { res = "ORDRE"; g_reelOuverte = true; }
    else res = "refus courtier " + (string)g_trade.ResultRetcode();
-   Ecrire("ordres", "temps;sens;prix;tp;sl;atr;lot;resultat",
+   Ecrire("ordres", "temps;sens;prix;tp;sl;atr;rsi_tf;taille;lot;resultat",
           T(TimeCurrent()) + ";" + (sens > 0 ? "ACHAT" : "VENTE") + ";" + P(entree) + ";" + P(tp) + ";" +
-          P(sl) + ";" + P(g_atr) + ";" + DoubleToString(lot, 2) + ";" + res);
+          P(sl) + ";" + P(g_atr) + ";" + DoubleToString(g_rsiTf, 1) + ";" + (string)poids + ";" +
+          DoubleToString(lot, 2) + ";" + res);
   }
 //+------------------------------------------------------------------+

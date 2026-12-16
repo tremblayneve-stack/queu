@@ -57,7 +57,7 @@ python tools\canal_contact_sim.py --m1 <bougies.csv> --du 2025-01-01 --au 2026-0
 python tools\canal_contact_sim.py --m1 <bougies.csv> --du 2026-01-01 --au 2026-12-01 --tf 15 --sl 1 --csv C:\MT5_work\resultats\ccontact\sim_m15_2026.csv
 ```
 
-Puis la meme chose avec `--tf 60`, puis `--tf 60 --rsi-h4`. Rapporter les lignes de resume.
+Puis la meme chose avec `--tf 60`, puis `--tf 60 --rsi-h4`, puis `--tf 15 --rsi-mode 1`, `2` et `3`. Rapporter les lignes de resume.
 Reperes Binance M1 (section 35) : M15 ~1 700 trades/an, H1 ~400, H1 + RSI H4 ~340.
 
 ## Etape 3 : le testeur, ticks reels
@@ -68,6 +68,13 @@ Reperes Binance M1 (section 35) : M15 ~1 700 trades/an, H1 ~400, H1 + RSI H4 ~34
   1. `CanalContact_BTCUSD_M15.set` ;
   2. `CanalContact_BTCUSD_H1.set` ;
   3. `CanalContact_BTCUSD_H1.set` avec `InpRsiH4Filtre=true`.
+- Puis, avec le reglage 1 (M15) seulement, trois passes de plus sur les deux periodes (6 passes) :
+  `InpRsiTfMode=1` (taille 1/1/2/3 quand le RSI de la TF monte : l idee de l utilisateur),
+  `InpRsiTfMode=2` (taille 3/2/1/1 : l inverse), `InpRsiTfMode=3` (pas de trade si RSI >= 75).
+  Pour comparer a risque moyen egal, diviser le net des modes 1 et 2 par la taille moyenne
+  (colonne `taille` de `BT_CCONTACT_BTCUSD_ordres.csv`). Section 36 du registre : sur Binance, le
+  mode 1 fait MOINS bien, les modes 2 et 3 mieux, les deux annees ; les modes 2 et 3 ont ete trouves
+  en regardant ces donnees, donc le testeur PU Prime est leur seule vraie verification.
 - Partout `InpTradeEnabled=true` (testeur seulement). Puis refaire le meilleur avec un **delai d execution
   aleatoire** (glissement).
 
