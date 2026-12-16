@@ -7964,3 +7964,44 @@ moyen), PF, drawdown max en R.
   variantes choisies APRES avoir vu ces donnees. Seul le testeur PU Prime (avec glissement) tranche.
 - Ajoute a l'EA : `InpRsiTfMode=4`, `InpSuiviDeclAtr` / `InpSuiviDistAtr` (eteints par defaut),
   presets `CanalContact_BTCUSD_M15_suivi.set` et `_H1_suivi.set`.
+
+---
+
+## 64. La navette de zone en zone : codee, mesuree, REFUTEE
+
+Le proprietaire a vu, le 15 decembre, son FVGLE tenir une VENTE de score 59 et
+refuser EN SILENCE un ACHAT de score 79 alors que le prix etait dans une zone
+d achat. La cause etait `RiskGate` : `if(InpSensUnique && CountDir(-dir) > 0)`.
+Il a demande deux choses : viser la zone SUIVANTE au lieu d un multiple de R, et
+fermer le sens oppose pour prendre le nouveau. Les deux sont codees
+(`CibleZone()`, `Retourner()`, neuf entrees, `g_dernierRetourn`), compilees sans
+erreur, et eteintes par defaut.
+
+Sept cellules, deux fenetres de quatre mois, NAS100.s M5, ticks reels, 10 000 $.
+
+| cellule | net f1 | net f2 | PF f1 | PF f2 | trades f1 |
+|---|---|---|---|---|---|
+| n0_temoin | +46 | -707 | 1.01 | 0.70 | 292 |
+| n1_fvg | -478 | -611 | 0.90 | 0.79 | 295 |
+| n2_poche | +296 | -589 | 1.06 | 0.84 | 300 |
+| n3_deux | -675 | -267 | 0.86 | 0.91 | 290 |
+| n4_poche2 | +208 | -735 | 1.04 | 0.72 | 306 |
+| n5_deux_retour | -721 | -270 | 0.60 | 0.91 | **85** |
+| n6_retour_seul | +66 | -608 | 1.02 | 0.77 | 298 |
+
+Deux cellules passent la condition 1 (`n2_poche`, `n6_retour_seul`). **La
+condition 3 echoue completement** : le classement des sept cellules n a RIEN de
+commun entre les deux fenetres. `n4_poche2` est deuxieme sur la premiere et
+dernier sur la seconde ; `n3_deux` est dernier sur la premiere et premier sur la
+seconde. C est la signature d un classement tire au sort.
+
+**Aucune cellule ne passe les quatre conditions.** Ma prediction
+pre-enregistree tient, y compris sur le retournement : `n5_deux_retour` tombe a
+PF 0,60 avec 85 trades au lieu de 292 -- il ferme des positions pour en ouvrir
+d autres et paie deux peages pour ca.
+
+Et le fait le plus lourd : le **temoin** fait +46 $ puis -707 $. Le robot n a pas
+d avantage a ameliorer. On ne gagne rien a mieux viser quand la these d entree
+ne vaut rien -- ce que la section 46 disait deja avec 20 cellules.
+
+Les deux mecanismes restent dans le code, a `false`. Le 399 est inchange.
