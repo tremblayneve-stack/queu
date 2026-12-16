@@ -197,3 +197,37 @@ class TestCanalSim(unittest.TestCase):
         import csg_sim as cs
         cfg = dict(cs.DEFAUT)
         self.assertEqual([cs.lot_cran(cfg, k) for k in range(6)], [0.01, 0.06, 0.27, 1.08, 4.05, 14.58])
+
+
+class TestCanalExcursions(unittest.TestCase):
+    """Sortie en 2 TP de tools/canal_excursions.py (version simple 1 position)."""
+
+    def setUp(self):
+        import canal_excursions as ce
+        self.ce = ce
+        # achat a 1017 (bid 1000 + spread 17), TP1 1100, TP2 1200, SL 950
+        self.m1 = [(0, 1000, 1000, 1000, 1000), (60, 1000, 1110, 1000, 1100),
+                   (120, 1100, 1100, 1010, 1010), (180, 1010, 1010, 940, 950)]
+
+    def test_spread_une_seule_fois(self):
+        g, m, _ = self.ce.denoue(self.m1, 0, 1, 1017, 1100, 950)
+        self.assertEqual((g, m), (83, 'TP'))
+
+    def test_100_pct_identique(self):
+        a = self.ce.denoue(self.m1, 0, 1, 1017, 1100, 950)
+        b = self.ce.denoue2(self.m1, 0, 1, 1017, 1100, 1200, 950, 1.0, True)
+        self.assertEqual(a, b)
+
+    def test_sl_remonte_a_l_entree(self):
+        g, m, j = self.ce.denoue2(self.m1, 0, 1, 1017, 1100, 1200, 950, 0.5, True)
+        self.assertEqual((round(g, 6), m, j), (41.5, 'BE', 2))     # 50 % x 83 + 50 % x 0
+
+    def test_sl_fixe(self):
+        g, m, j = self.ce.denoue2(self.m1, 0, 1, 1017, 1100, 1200, 950, 0.5, False)
+        self.assertEqual((round(g, 6), m, j), (8.0, 'TP1+SL', 3))  # 50 % x 83 + 50 % x (-67)
+
+    def test_vente_tp2(self):
+        m1 = [(0, 1000, 1000, 1000, 1000), (60, 1000, 1000, 880, 890), (120, 890, 890, 780, 790)]
+        # vente au bid 1000 : sortie quand le ask (bas + 17) atteint le TP
+        g, m, _ = self.ce.denoue2(m1, 0, -1, 1000, 900, 800, 1050, 0.3, True)
+        self.assertEqual((round(g, 6), m), (round(0.3 * 100 + 0.7 * 200, 6), 'TP2'))

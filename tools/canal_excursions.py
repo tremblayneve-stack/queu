@@ -125,9 +125,9 @@ def denoue(m1, i0, sens, entree, tp, sl, max_bougies=1440):
         _, o, h, l, c = m1[j]
         if sens > 0:
             if l <= sl:
-                return min(o, sl) - entree - SPREAD, 'SL', j
+                return min(o, sl) - entree, 'SL', j
             if h >= tp:
-                return max(o, tp) - entree - SPREAD, 'TP', j
+                return max(o, tp) - entree, 'TP', j
         else:
             if h + SPREAD >= sl:
                 return entree - max(o + SPREAD, sl), 'SL', j
@@ -135,10 +135,71 @@ def denoue(m1, i0, sens, entree, tp, sl, max_bougies=1440):
                 return entree - min(o + SPREAD, tp), 'TP', j
     j = min(len(m1) - 1, i0 + max_bougies)
     c = m1[j][4]
-    return ((c - entree - SPREAD) if sens > 0 else (entree - c - SPREAD)), 'TEMPS', j
+    return ((c - entree) if sens > 0 else (entree - c - SPREAD)), 'TEMPS', j
 
 
-def strategie(m1, periode, mode, sl_atr, force=1.0):
+def denoue2(m1, i0, sens, entree, tp1, tp2, sl, f1, be, max_bougies=1440):
+    """Sortie en DEUX morceaux, gain en dollars par unite (1 BTC) :
+    f1 (0..1) ferme a tp1 (mediane), le reste (1 - f1) a tp2 (ligne opposee).
+    be=True : une fois tp1 touche, le SL du reste remonte au prix d'entree.
+    Prudent : SL compte avant TP dans une bougie ; apres tp1, rien d'autre dans la meme bougie.
+    Avec f1 = 0, tp1 ne ferme rien mais sert quand meme de declencheur du SL a l'entree."""
+    if f1 >= 1.0:
+        g, m, j = denoue(m1, i0, sens, entree, tp1, sl, max_bougies)
+        return g, m, j
+    acquis, reste, stop, tp1_fait = 0.0, 1.0, sl, False
+    fin = min(len(m1), i0 + 1 + max_bougies)
+    for j in range(i0 + 1, fin):
+        _, o, h, l, c = m1[j]
+        if sens > 0:
+            if l <= stop:
+                g = min(o, stop) - entree
+                return acquis + reste * g, ('BE' if tp1_fait and be else ('TP1+SL' if tp1_fait else 'SL')), j
+            if tp1_fait and h >= tp2:
+                return acquis + reste * (max(o, tp2) - entree), 'TP2', j
+            if not tp1_fait and h >= tp1:
+                acquis += f1 * (max(o, tp1) - entree)
+                reste -= f1
+                tp1_fait = True
+                if be:
+                    stop = entree
+                if reste <= 1e-9:
+                    return acquis, 'TP1', j
+        else:
+            if h + SPREAD >= stop:
+                g = entree - max(o + SPREAD, stop)
+                return acquis + reste * g, ('BE' if tp1_fait and be else ('TP1+SL' if tp1_fait else 'SL')), j
+            if tp1_fait and l + SPREAD <= tp2:
+                return acquis + reste * (entree - min(o + SPREAD, tp2)), 'TP2', j
+            if not tp1_fait and l + SPREAD <= tp1:
+                acquis += f1 * (entree - min(o + SPREAD, tp1))
+                reste -= f1
+                tp1_fait = True
+                if be:
+                    stop = entree
+                if reste <= 1e-9:
+                    return acquis, 'TP1', j
+    j = min(len(m1) - 1, i0 + max_bougies)
+    c = m1[j][4]
+    return acquis + reste * ((c - entree) if sens > 0 else (entree - c - SPREAD)), 'TEMPS', j
+
+
+def _bornes(fin, t0, t1):
+    """Indices [a, b) des bougies M1 de fin dont le temps est dans [t0, t1)."""
+    ts = [x[0] for x in fin] if not hasattr(fin, '_ts') else fin._ts
+    return bisect.bisect_left(ts, t0), bisect.bisect_left(ts, t1)
+
+
+class _Fin(list):
+    """Bougies M1 + index des temps (pour denouer les trades a la minute pres)."""
+    def __init__(self, m1):
+        super().__init__(m1)
+        self._ts = [x[0] for x in m1]
+
+
+def strategie(m1, periode, mode, sl_atr, force=1.0, f1=1.0, be=True, fin=None, tf=1):
+    """fin = bougies M1 (_Fin) si m1 est une TF superieure : signal sur la TF du canal,
+    TP / SL / remontee du SL juges minute par minute (moins de cas 'SL et TP dans la meme bougie')."""
     """Trades de la version simple : dict(i, t, sens, entree, tp_dist, sl_dist, gain, motif)."""
     trades = []
     libre_apres = -1                # une position a la fois : index de bougie ou elle est denouee
@@ -179,14 +240,26 @@ def strategie(m1, periode, mode, sl_atr, force=1.0):
         tp_d, sl_d = abs(tp - entree), abs(entree - sl)
         if tp_d <= SPREAD or sl_d <= 0:
             continue
-        gain, motif, j = denoue(m1, i, sig, entree, tp, sl)
+        tp2 = 2 * tp - (entree - SPREAD if sig > 0 else entree)   # ligne opposee au moment de l'entree
+        if fin is None:
+            gain, motif, j = denoue2(m1, i, sig, entree, tp, tp2, sl, f1, be)
+        else:
+            a, b = _bornes(fin, t, t + 60 * tf)
+            k = a
+            while k < b - 1 and not ((fin[k][2] >= p) if sig < 0 else (fin[k][3] <= p)):
+                k += 1
+            gain, motif, jf = denoue2(fin, k, sig, entree, tp, tp2, sl, f1, be, max_bougies=1440 * tf)
+            tj = fin[jf][0]
+            j = i
+            while j + 1 < len(m1) and m1[j + 1][0] <= tj:
+                j += 1
         libre_apres = j                 # une position a la fois
         trades.append({'i': i, 't': t, 'sens': sig, 'entree': entree, 'tp_d': tp_d, 'sl_d': sl_d,
-                       'gain': gain, 'r': gain / sl_d, 'motif': motif})
+                       'tp2_d': abs(tp2 - entree), 'gain': gain, 'r': gain / sl_d, 'motif': motif, 'f1': f1, 'be': be})
     return trades
 
 
-def temoin(m1, trades, par_trade=20, graine=7):
+def temoin(m1, trades, par_trade=20, graine=7, fin=None, tf=1):
     """Entrees au hasard, meme heure de la journee, meme sens, memes distances TP/SL ($)."""
     g = random.Random(graine)
     par_heure = {}
@@ -201,8 +274,14 @@ def temoin(m1, trades, par_trade=20, graine=7):
                 continue
             e = m1[i][4] if tr['sens'] < 0 else m1[i][4] + SPREAD
             tp = e - tr['tp_d'] if tr['sens'] < 0 else e + tr['tp_d']
+            tp2 = e - tr.get('tp2_d', 2 * tr['tp_d']) if tr['sens'] < 0 else e + tr.get('tp2_d', 2 * tr['tp_d'])
             sl = e + tr['sl_d'] if tr['sens'] < 0 else e - tr['sl_d']
-            gain, _, _ = denoue(m1, i, tr['sens'], e, tp, sl)
+            if fin is None:
+                gain, _, _ = denoue2(m1, i, tr['sens'], e, tp, tp2, sl, tr.get('f1', 1.0), tr.get('be', True))
+            else:
+                a, b = _bornes(fin, m1[i][0], m1[i][0] + 60 * tf)
+                gain, _, _ = denoue2(fin, b - 1, tr['sens'], e, tp, tp2, sl, tr.get('f1', 1.0),
+                                     tr.get('be', True), max_bougies=1440 * tf)
             rs.append(gain / tr['sl_d'])
     return rs
 

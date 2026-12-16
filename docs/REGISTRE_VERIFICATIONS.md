@@ -2459,3 +2459,47 @@ Verdict :
 - Cette serie a teste 4 UT x 2 periodes x 3 SL ; la meilleure case est donc optimiste. Candidat seulement :
   **M15/120 toucher SL 1 ATR** et **H1/120 toucher SL 1-2 ATR**, a confirmer sur les prix PU Prime (testeur MT5)
   avant tout robot.
+
+## 34. Version simple : 1 TP a la mediane ou 2 TP (mediane + ligne opposee) ? (16 decembre 2026)
+
+Question de l'utilisateur : pourquoi un seul TP a la mediane ? Mesure de 9 sorties sur la version simple
+"toucher" (1 position, entree au contact de la ligne, sans martingale), Binance M1, 2025 et 2026 jan.-nov.,
+M5 / M15 / H1, canal 120 et 200, SL 1 et 2 ATR (12 reglages x 2 ans), temoin au hasard (meme heure, meme sens,
+memes distances TP1 / TP2 / SL, meme partage).
+
+Sorties : 100 % a la mediane ; puis 70/30, 50/50, 30/70, 0/100 (part fermee a la mediane / part a la ligne
+opposee du moment de l'entree), avec le SL du reste **remonte au prix d'entree** apres le 1er TP, ou **laisse
+fixe**. Prudent : SL compte avant TP dans une meme minute, rien d'autre dans la minute du 1er TP.
+TP et SL juges **a la minute** meme quand le canal est en M15 / H1 (`strategie(..., fin=_Fin(m1), tf=...)`).
+
+**Correction de la section 33** : `denoue` retirait l'ecart de 17 $ deux fois sur les ACHATS (deja dans le prix
+d'entree). Corrige ; les achats y etaient trop penalises. Les ECARTS au hasard bougent peu (le temoin avait le
+meme defaut), les R moyens montent : M5/120 SL 1 ATR passe de -0,01 a +0,09 R en 2026 (mais pire baisse ~120 R).
+
+Resultat (total en R sur l'annee, meme risque par trade) :
+
+| Sortie | Meilleure des 9 (sur 24 cases) | Positive ET meilleure que le hasard les 2 ans (sur 12 reglages) |
+|---|---|---|
+| **100 % a la mediane** | **20** | **12 / 12** |
+| 70/30, SL a l'entree | 0 | 9 |
+| 50/50, SL a l'entree | 0 | 7 |
+| 30/70, SL a l'entree | 0 | 5 |
+| 0/100, SL a l'entree | 3 | 4 |
+| 70/30 / 50/50 / 30/70 / 0/100, SL fixe | 0 / 0 / 0 / 1 | 7 / 5 / 5 / 5 |
+
+Exemples (2025 || 2026) :
+
+| Reglage | 100 % mediane | 50/50, SL a l'entree | 70/30, SL a l'entree |
+|---|---|---|---|
+| M15/120 SL 1 ATR | +272 R / +226 R | +195 R / +49 R | +177 R / +62 R |
+| H1/120 SL 1 ATR | +44 R / +82 R | +17 R / +30 R | +23 R / +33 R |
+| H1/120 SL 2 ATR | +30 R / +39 R | +12 R / +5 R | +13 R / +8 R |
+
+Pourquoi : environ 24 % des trades touchent la mediane ; parmi eux, **environ la moitie seulement** va jusqu'a
+la ligne opposee (11-14 % des trades), l'autre moitie revient a l'entree. Et tant que le reste est ouvert,
+aucun nouveau trade n'est pris (une position a la fois) : 30 a 40 % de trades en moins. Par trade, le 2 TP est
+parfois meilleur (ex. M15/120 SL 1 ATR 2025, M15/200 SL 2 ATR), mais jamais les deux annees de suite de facon
+reguliere.
+
+Verdict : **garder le TP unique a 100 % sur la mediane** pour la version simple. INDICATIF (Binance, non calibre
+PU Prime ; 9 sorties x 12 reglages testes).
