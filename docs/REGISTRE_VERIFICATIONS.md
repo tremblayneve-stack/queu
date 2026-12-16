@@ -8236,3 +8236,97 @@ cru le banc libre. Les reglages des rapports produits ont ete verifies dans le
 HTML (`InpCanal2Per`, `InpStopPanierUSD`) : ils sont bons, seuls des rapports
 manquent. `tools/rattrapage.ps1` refait les 14 passes perdues dans une seule
 boucle. **Regle : un seul lanceur par banc, jamais deux en attente.**
+
+---
+
+## 69. Verification de fond en comble, 16 decembre
+
+Demande du proprietaire : « double check tout en profondeur de fond en comble
+sans rien oublier ». Ce qui suit est mesure, pas suppose.
+
+### Ce qui est conforme
+
+**Le depot.** Propre, rien de non commite, local et distant au meme commit.
+
+**Les lots du 399.** `InpLotBase=0.05`, `InpLotIncrement=0.1`, `InpLotMult=1.0`,
+6 crans -> **0,05 / 0,15 / 0,25 / 0,35 / 0,45 / 0,55**, total 1,80 BTC. C est
+exactement ce qu il a demande. `InpCooldownH=0.0` : aucune pause apres un SL
+panier, conformement a « je ne veux pas de 30 a 60 minutes de blocage a cause
+d un SL PANIER ».
+
+**Un seul expert par graphique.** chart01 = CANAL_SCALP_GRID_V2 sur BTCUSD ;
+chart02 = FvgLiquidityEngine sur NAS100.s. Le `name=Main` de chart01 est
+l indicateur de prix, pas un deuxieme robot.
+
+**Le robot qui tourne EST le depot.** En retirant du depot le bloc du panneau,
+il reste **une ligne vide** de difference avec la source du 399. Rien n a derive.
+
+**Les 58 rapports des cinq batteries du jour** (navette, cc, pslpanier, p2gard,
+p3gard) portent **exactement** les reglages annonces : `InpNavetteQuoi`,
+`InpCanalTF`, `InpRsiTfMode`, `InpSuiviDeclAtr`, `InpStopPanierUSD`,
+`InpCanal2Per`, `InpTradeEnabled`. Zero ecart. Le piege de la section 44 n a
+frappe nulle part.
+
+**Depot 10 000 $, bon symbole, bonne periode** sur les 58.
+
+**Les ticks sont reels partout**, y compris sur les anciennes batteries.
+Verification independante du drapeau `-Model` : le rapport **ticks par bougie**.
+Un modele OHLC M1 en donnerait environ 20 par bougie M5 ; on mesure de **230 a
+2 259**, sur `csg_matrice` (105 rapports), `csg_tfper` (90), `csg_confirm` (72),
+`batt1` (72), `calib` (108) et les autres. **Aucun resultat passe n est
+contamine par Model=1.**
+
+### Le defaut le plus lourd : le SL du quart de canal n est JAMAIS pose
+
+| jour | SL refuses | SL poses |
+|---|---|---|
+| 11 dec. | 3 | 0 |
+| 12 dec. | 24 | 0 |
+| 13 dec. | 13 | 0 |
+| 14 dec. | 26 | 0 |
+| 15 dec. | 14 | 0 |
+| 16 dec. | 8 | 0 |
+
+**88 refus, zero pose.** Le journal dit pourquoi :
+
+```
+SL REFUSE achat : niveau 45065.43 derriere le marche (bid 45070.25 ask 45087.30,
+                  marge mini 34.10, quart de canal 95.69) -- FERMETURE du cote
+```
+
+La geometrie ne marche pas. Le niveau vise est `entree moyenne + quart de
+canal`. Au moment ou le partiel se declenche, l entree moyenne s est deja
+rapprochee de la mediane -- ici elle est a 44 969,74 et le prix a 45 070,25, soit
+100,5 $ au-dessus, pour un quart de 95,69 $. Le stop tombe donc **4,8 $ sous le
+bid**, alors que le courtier exige **34 $**. Il est refuse, et la regle du
+proprietaire (« si le courtier refuse on ferme la position ») ferme le cote.
+
+Le runner ne court donc **jamais** jusqu a la ligne opposee : il est solde au
+marche des que le partiel passe. La regle protege -- elle ne laisse rien de nu --
+mais elle supprime la deuxieme moitie de la sortie 80/20.
+
+### Et ce que les fermetures au marche ont coute, mesure
+
+876 fermetures par ordre au marche du 12 au 16 decembre, lues dans le journal des
+trades (prix d ouverture contre prix d execution) :
+
+- **545 en profit (62 %)**, 331 en perte ;
+- **cumul : -3 363,60 $**, soit **-3,84 $ par fermeture**.
+
+Gagner 62 % du temps et perdre quand meme : les gains sont petits et les pertes
+grosses. C est la signature de la grille, pas un accident.
+
+### Les autres defauts, moindres
+
+1. **22 lanceurs anciens n ont pas de `-Model`**, donc ils retomberaient sur le
+   defaut OHLC M1 (`criblage.ps1` ligne 37). Aucun resultat passe n est touche
+   -- la preuve par les ticks ci-dessus -- mais le piege attend quiconque les
+   reutilise. A corriger avant de relancer l un d eux.
+2. **La banniere ment** : elle imprime `SL runners=MI-CHEMIN entree/mediane`
+   alors que le calcul est le QUART de canal (ligne 1100). Cosmetique, mais
+   trompeur. Demande une fermeture de MT5.
+3. **Le FVGLE tourne avec `InpTradeEnabled=true` et `InpRiskPct=0.5`** sur un
+   robot refute deux fois (sections 46 et 64). C est un choix du proprietaire.
+4. **La gestion par zone opposee du NAS, demandee le 16 decembre, N EST PAS
+   ECRITE.** Une premiere tentative de patch a echoue sur une ancre et rien n a
+   ete ecrit : la source est intacte. Le travail reste entier.
