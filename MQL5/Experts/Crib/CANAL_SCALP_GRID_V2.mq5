@@ -494,6 +494,28 @@ void Droite(string nom, datetime t1, double p1, datetime t2, double p2,
    ObjectSetString(0, nom, OBJPROP_TOOLTIP, info);
   }
 
+//--- 16 decembre, le proprietaire : « la je sais meme pas quel canal on utilise
+//    pour trader, les 2 ont l air la meme periode ». Mesure faite le meme jour :
+//    les deux canaux se croisent, et AU MOINS UNE de leurs trois lignes se
+//    superpose a sa jumelle 33,7 % du temps -- une fois sur trois. Le code est
+//    bon (periodes 80 et 200, verifiees), c est l oeil qui ne peut pas trancher.
+//    Donc on ECRIT la periode au bout de chaque canal.
+void Etiquette(string nom, datetime t, double prix, string txt, color col, int taille)
+  {
+   if(ObjectFind(0, nom) < 0)
+     {
+      ObjectCreate(0, nom, OBJ_TEXT, 0, t, prix);
+      ObjectSetInteger(0, nom, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, nom, OBJPROP_HIDDEN, true);
+      ObjectSetInteger(0, nom, OBJPROP_ANCHOR, ANCHOR_LEFT);
+     }
+   ObjectMove(0, nom, 0, t, prix);
+   ObjectSetString(0, nom, OBJPROP_TEXT, txt);
+   ObjectSetString(0, nom, OBJPROP_FONT, "Consolas");
+   ObjectSetInteger(0, nom, OBJPROP_FONTSIZE, taille);
+   ObjectSetInteger(0, nom, OBJPROP_COLOR, col);
+  }
+
 void DessineCanal()
   {
    if(!InpDessinCanal || MQLInfoInteger(MQL_OPTIMIZATION)) return;
@@ -522,6 +544,11 @@ void DessineCanal()
           "mediane de la regression (" + sens + ")");
    Droite("CSG_c_bas",  t1, m1 - dev, t2, m2 - dev, coul, STYLE_SOLID, 2,
           "canal bas (" + sens + ")");
+
+   //--- l etiquette du canal de TRADING, au bout de sa ligne haute
+   Etiquette("CSG_c_lbl", t2, m2 + dev,
+             StringFormat("  <- TRADING  x%d  (%s)", InpCanalPeriode, sens),
+             coul, InpPanneauTaille + 1);
 
    //--- LE PRIX REELLEMENT PAYE, demande du 12 decembre.
    // Le graphique dessine le BID. Or une VENTE s ouvre au bid mais se FERME a
@@ -556,9 +583,18 @@ void DessineCanal()
             double q1 = b2;
             double q2 = a2 * (InpCanal2Per - 1) + b2;
             string ig = "canal gardien, periode " + IntegerToString(InpCanal2Per);
+            //--- 16 decembre : le proprietaire veut « juste le gardien toujours
+            //    bleu ». Il l est deja, et sans condition -- InpCoulGardien est
+            //    passee telle quelle, alors que le canal de TRADING, lui, bascule
+            //    vert/rouge selon la pente. Le bleu est donc le seul repere qui ne
+            //    change jamais. Je remets ses traits comme ils etaient : plein en
+            //    haut et en bas, pointille au milieu, comme le canal de trading.
             Droite("CSG_c_g2h", g1, q1 + d2, t2, q2 + d2, InpCoulGardien, STYLE_SOLID, 1, ig + " (haut)");
             Droite("CSG_c_g2m", g1, q1,      t2, q2,      InpCoulGardien, STYLE_DOT,   1, ig + " (milieu)");
             Droite("CSG_c_g2b", g1, q1 - d2, t2, q2 - d2, InpCoulGardien, STYLE_SOLID, 1, ig + " (bas)");
+            Etiquette("CSG_c_g2lbl", t2, q2 + d2,
+                      StringFormat("  <- gardien  x%d  (dessin seul)", InpCanal2Per),
+                      InpCoulGardien, InpPanneauTaille);
            }
         }
      }
@@ -567,6 +603,7 @@ void DessineCanal()
       ObjectDelete(0, "CSG_c_g2h");
       ObjectDelete(0, "CSG_c_g2m");
       ObjectDelete(0, "CSG_c_g2b");
+      ObjectDelete(0, "CSG_c_g2lbl");
      }
    ChartRedraw(0);
   }
