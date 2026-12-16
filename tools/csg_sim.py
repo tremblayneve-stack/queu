@@ -37,6 +37,7 @@ Bibliotheque standard seulement.
 """
 import argparse
 import csv
+import gzip
 import json
 import math
 import sys
@@ -66,7 +67,8 @@ DEFAUT = {
 def charge_m1(chemin, du=None, au=None):
     """Liste de (t, o, h, l, c), t en secondes (heure serveur traitee comme UTC)."""
     out = []
-    with open(chemin, encoding='utf-8') as f:
+    ouvrir = gzip.open if chemin.endswith('.gz') else open
+    with ouvrir(chemin, 'rt', encoding='utf-8') as f:
         r = csv.reader(f, delimiter=';')
         next(r)
         for x in r:

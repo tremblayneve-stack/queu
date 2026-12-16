@@ -51,3 +51,6 @@ Canal contact (`CanalContact.mq5`, BTC, version simple de la grille SANS marting
 de la ligne, TP mediane, SL 1 ATR ; magic 20261240, signaux seulement par defaut) : suivre
 **`docs/MISSION_CLAUDE_CODE_CANAL_CONTACT.md`** (fichier autonome). Logique identique a `tools/canal_contact_sim.py` ;
 tests : `python -m pytest tools/tests/test_canal_contact.py -q`.
+
+Publier les donnees pour le Claude du cloud (reglages `.set` de la grille en demo, bougies BTCUSD PU Prime M1/M5
+depuis 2025, historique des trades ; AUCUN ordre) : suivre **`docs/MISSION_CLAUDE_CODE_PUBLIER_DONNEES.md`**.
