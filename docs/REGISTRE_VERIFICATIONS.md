@@ -8120,3 +8120,52 @@ Dans la V2 **en service sur le 399**, `InpCanal2Per` n apparait que dans le bloc
 de DESSIN (lignes 536 a 547). `g_canal2Dehors`, `g_canal2Haut`, `MajCanal2` :
 **zero occurrence**. La ligne bleue qu il regarde depuis des jours ne bloque
 rien du tout. Le garde mesure ici n existe que dans la V2G, au banc.
+
+---
+
+## 67. Le gardien ne transfere pas sur 2025, et j avais predit l inverse
+
+Confirmation pre-enregistree de la section 66, sur deux fenetres de **2025** que
+cette mesure n avait jamais vues. Memes cellules, memes reglages : les huit
+rapports portent bien `InpCanal2Per` = 0, 140, 160 et 180, verifie dans le HTML.
+
+| periode | jours 2025.04 | sommet | jours 2025.08 | sommet |
+|---|---|---|---|---|
+| temoin | **0,5** | +99 | **0,8** | +4 638 |
+| 140 | 0,5 | +198 | 2,2 | +3 142 |
+| 160 | 0,5 | +147 | 2,2 | +6 080 |
+| 180 | 0,5 | +147 | 2,2 | +6 985 |
+
+**Le 160 echoue.** Et 140 et 180 aussi. Aucune des trois periodes ne bat le
+temoin sur les deux criteres et sur les deux fenetres.
+
+### Ma prediction etait fausse, et pas dans le sens que je croyais
+
+J avais ecrit : « Je m attends a voir la **tenue confirmee** sur 2025 pour les
+trois periodes, et le **sommet non confirme**. » C est l inverse qui s est
+produit.
+
+- La **tenue ne transfere pas** : sur 2025.04, le temoin et les trois gardiens
+  meurent tous en 0,5 jour. Le gardien n enleve rien du tout. Sur 2026, le meme
+  reglage faisait passer 0,5 jour a 12,3. L effet de famille que j appelais « le
+  resultat le plus solide de tout ce depot » a la section 66 **n existe que sur
+  2026**.
+- Le **sommet** est le seul endroit ou quelque chose bouge, et seulement sur
+  2025.08 : le 180 atteint +6 985 $ et le 160 +6 080 $ contre +4 638 $ au temoin.
+  Un seul cas sur quatre, apres que ce meme critere ait deja echoue ailleurs :
+  c est du bruit.
+
+### Ce que ca coute a la section 66
+
+Elle est **retiree**. Sa phrase « l effet de famille est net et il transfere »
+etait vraie sur les deux fenetres qu elle regardait et fausse des qu on en ouvre
+une troisieme. C est la quatrieme fois dans ce depot qu un resultat « solide »
+meurt sur une fenetre neuve (sections 35, 51, 53, 84). La lecon ne change pas :
+deux fenetres ne suffisent pas, et un effet qui depend de l annee n est pas un
+effet.
+
+### Et le compte, lui
+
+Les huit cellules finissent entre -9 524 et -10 103 $ sur un depot de 10 000 $.
+Le 180 ruine le compte sur 2025.08 (drawdown du solde a 100 %). Rien de ce qui a
+ete essaye sur cette grille ne change sa fin.
