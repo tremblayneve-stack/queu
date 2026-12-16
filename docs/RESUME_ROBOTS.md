@@ -117,7 +117,8 @@ Sur Binance : +6 % en 2025 (faible) et +39 % en 2026. Le test strict est raté d
 4. CanalContact — ta grille SANS martingale (une seule position)
 ====================================================================
 Fichier : MQL5/Experts/Queu/CanalContact.mq5 — numéro magique 20261240
-Réglages : MQL5/Presets/CanalContact_BTCUSD_M15.set et CanalContact_BTCUSD_H1.set
+Réglages : MQL5/Presets/CanalContact_BTCUSD_M15.set et _H1.set (de base) ;
+          CanalContact_BTCUSD_M15_suivi.set et _H1_suivi.set (version améliorée, section 39)
 Simulateur : tools/canal_contact_sim.py — Mission : docs/MISSION_CLAUDE_CODE_CANAL_CONTACT.md
 
 FONCTIONNEMENT
@@ -137,7 +138,10 @@ PARAMÈTRES
 - InpRsiTfMode (0 = éteint) : le RSI 14 de l'unité de temps du canal, lu dans le sens du trade.
   1 = taille 1/1/2/3 quand le RSI monte (ton idée) ;
   2 = taille 3/2/1/1 (l'inverse) ;
-  3 = pas de trade quand le RSI est à 75 ou plus.
+  3 = pas de trade quand le RSI est à 75 ou plus ;
+  4 = taille 3/2/1 ET pas de trade au-dessus du seuil 3 (75 en M15, 70 en H1 dans les réglages _suivi).
+- InpSuiviDeclAtr (0 = éteint ; 0,65 dans les réglages _suivi) : stop suiveur. Une fois le prix à 0,65 ATR
+  de l'entrée, le SL suit le meilleur prix à InpSuiviDistAtr (0,5) ATR, et ne recule jamais.
   Les seuils InpRsiTfSeuil1/2/3 valent 55, 65 et 75.
 - InpRisquePct 0,25 % par unité de taille ; InpAchats / InpVentes.
 
@@ -148,6 +152,9 @@ CE QUE LES MESURES DISENT
 - Le M1 perd : le spread de 17 $ mange le gain.
 - Plus le RSI est haut au moment du contact, moins le trade est bon. Ton idée 1/1/2/3 fait moins bien partout ; l'inverse et le blocage à 75 font mieux. Ces deux-là ont été trouvés en regardant les données : ils sont à confirmer sur PU Prime.
 - Le filtre RSI H4 aide nettement en H1.
+- Section 39 : le stop suiveur est le plus gros gain (PF environ 1,7 à 1,9 au lieu de 1,2), et avec le
+  mode 4 le PF passe à 2,1 à 2,8. Le filtre de mèche fait perdre, le filtre d'heures ne change presque rien.
+  Ces chiffres sont « trop beaux » : à confirmer sur PU Prime, avec glissement.
 
 ====================================================================
 5. FundingExtremeBTC — le contre-pied du levier excessif

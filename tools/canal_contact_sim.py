@@ -12,7 +12,9 @@ Regle (version simple mesuree aux sections 33-35 du registre) :
   - option RSI de la TF du canal (14, Wilder, bougies FERMEES), "dans le sens du trade"
     (RSI pour une vente, 100 - RSI pour un achat) ; mode 0 = rien, 1 = taille 1/1/2/3 quand il monte
     (<55 / 55-65 / 65-75 / >=75 : l'idee de l'utilisateur), 2 = taille 3/2/1/1 (l'inverse),
-    3 = pas de trade si >= 75 (section 36) ;
+    3 = pas de trade si >= 75 (section 36), 4 = taille 3/2/1 ET pas de trade si >= seuil 3 (section 39) ;
+  - option stop suiveur (section 39) : une fois le prix a `declenche` ATR de l'entree vers la mediane,
+    le SL suit le meilleur prix a `distance` ATR (il ne recule jamais) ;
   - option (eteinte par defaut) : filtre RSI H4 = pas de vente si le RSI 14 H4 (bougies fermees,
     Wilder) est au-dessus de 70, pas d'achat s'il est sous 30.
 Le moteur est `canal_excursions.strategie(mode='toucher', f1=1.0)` ; TP et SL juges a la minute.
@@ -72,11 +74,13 @@ def rsi_fermees(m1, n=14):
     return out
 
 
-def poids_rsi(mode, e):
+def poids_rsi(mode, e, seuils=SEUILS):
     """Taille (en unites de risque) selon le RSI dans le sens du trade e ; 0 = pas de trade."""
     if mode == 0 or e is None:
         return 1
-    palier = sum(e >= s for s in SEUILS)          # 0: <55, 1: 55-65, 2: 65-75, 3: >=75
+    palier = sum(e >= s for s in seuils)          # 0: <55, 1: 55-65, 2: 65-75, 3: >=75
+    if mode == 4:
+        return (3, 2, 1, 0)[palier]
     if mode == 1:
         return (1, 1, 2, 3)[palier]
     if mode == 2:
@@ -84,7 +88,7 @@ def poids_rsi(mode, e):
     return 0 if palier == 3 else 1                # mode 3
 
 
-def simule(brut, tf, sl_atr, rsi_h4=False, periode=PERIODE, rsi_mode=0):
+def simule(brut, tf, sl_atr, rsi_h4=False, periode=PERIODE, rsi_mode=0, seuils=SEUILS, suivi=None):
     """brut = bougies M1 (t, o, h, l, c). Rend la liste des trades (dict, avec 'poids')."""
     m1 = ce.agrege(brut, tf)
     fin = ce._Fin(brut) if tf > 1 else None
@@ -98,22 +102,26 @@ def simule(brut, tf, sl_atr, rsi_h4=False, periode=PERIODE, rsi_mode=0):
     def f(i, t, sig, p, bas, med, haut, atr):
         if f4 is not None and not f4(i, t, sig, p, bas, med, haut, atr):
             return False
-        return poids_rsi(rsi_mode, sens_rsi(i, sig)) > 0
+        return poids_rsi(rsi_mode, sens_rsi(i, sig), seuils) > 0
     T = ce.strategie(m1, periode, 'toucher', sl_atr, 0, 1.0, True, fin=fin, tf=tf,
-                     filtre=f if (rsi_h4 or rsi_mode == 3) else None)
+                     filtre=f if (rsi_h4 or rsi_mode in (3, 4)) else None, suivi_atr=suivi)
     for x in T:
         x['rsi'] = sens_rsi(x['i'], x['sens'])
-        x['poids'] = poids_rsi(rsi_mode, x['rsi'])
+        x['poids'] = poids_rsi(rsi_mode, x['rsi'], seuils)
     return T
 
 
 def resume(T):
-    rs = [x['r'] * x.get('poids', 1) for x in T]
+    p = [x.get('poids', 1) for x in T]
+    mp = (sum(p) / len(p)) if p else 1.0
+    rs = [x['r'] * w / mp for x, w in zip(T, p)]          # ramene au meme risque moyen qu'une taille egale
     m, se = ce.stats_r(rs)
     cum = pic = dd = 0.0
     for x in rs:
         cum += x; pic = max(pic, cum); dd = max(dd, pic - cum)
+    gp, gl = sum(r for r in rs if r > 0), -sum(r for r in rs if r < 0)
     return {'trades': len(T), 'tp_pct': 100.0 * sum(x['motif'] == 'TP' for x in T) / max(1, len(T)),
+            'pf': (gp / gl) if gl > 0 else float('inf'),
             'r_moyen': m, 'r_erreur': se, 'total_r': sum(rs), 'pire_baisse_r': dd}
 
 
@@ -125,16 +133,21 @@ def main():
     ap.add_argument('--sl', type=float, default=1.0, help='SL en ATR')
     ap.add_argument('--rsi-h4', action='store_true', help='filtre RSI H4')
     ap.add_argument('--rsi-mode', type=int, default=0,
-                    help='RSI de la TF : 0 rien, 1 taille 1/1/2/3, 2 taille 3/2/1/1, 3 pas de trade si >= 75')
+                    help='RSI de la TF : 0 rien, 1 taille 1/1/2/3, 2 taille 3/2/1/1, 3 pas de trade si >= 75, '
+                         '4 taille 3/2/1 et pas de trade si >= seuil 3')
+    ap.add_argument('--seuil3', type=float, default=75.0, help='3e seuil RSI (75 ; 70 teste en H1)')
+    ap.add_argument('--suivi', help='stop suiveur "declenche,distance" en ATR, ex. 0.65,0.5')
     ap.add_argument('--csv', help='ecrire la liste des trades (pour comparer au journal de l EA)')
     a = ap.parse_args()
     brut = cs.charge_m1(a.m1, cs.jour(a.du), cs.jour(a.au))
-    T = simule(brut, a.tf, a.sl, a.rsi_h4, rsi_mode=a.rsi_mode)
+    sv = tuple(float(v) for v in a.suivi.split(',')) if a.suivi else None
+    T = simule(brut, a.tf, a.sl, a.rsi_h4, rsi_mode=a.rsi_mode, seuils=(SEUILS[0], SEUILS[1], a.seuil3), suivi=sv)
     r = resume(T)
-    print('CanalContact M%d canal %d SL %g ATR%s, RSI mode %d : %d trades, TP %.1f %%, R moyen %+.3f +/- %.3f, '
-          'total %+.1f R, pire baisse %.1f R'
-          % (a.tf, PERIODE, a.sl, ' + RSI H4' if a.rsi_h4 else '', a.rsi_mode, r['trades'], r['tp_pct'],
-             r['r_moyen'], r['r_erreur'], r['total_r'], r['pire_baisse_r']))
+    print('CanalContact M%d canal %d SL %g ATR%s, RSI mode %d (seuil3 %g)%s : %d trades, TP %.1f %%, '
+          'R moyen %+.3f +/- %.3f, total %+.1f R, PF %.2f, pire baisse %.1f R'
+          % (a.tf, PERIODE, a.sl, ' + RSI H4' if a.rsi_h4 else '', a.rsi_mode, a.seuil3,
+             (', suivi %s ATR' % a.suivi) if a.suivi else '', r['trades'], r['tp_pct'],
+             r['r_moyen'], r['r_erreur'], r['total_r'], r['pf'], r['pire_baisse_r']))
     if a.csv:
         with open(a.csv, 'w', encoding='utf-8') as f:
             f.write('temps_serveur;sens;entree;tp;sl;resultat;r;rsi;poids\n')

@@ -18,7 +18,12 @@
 //|   - option : RSI 14 de la TF du canal (bougies fermees), lu      |
 //|     "dans le sens du trade" (RSI a la vente, 100-RSI a l'achat) :|
 //|     1 = taille 1/1/2/3 (<55, 55-65, 65-75, >=75), 2 = 3/2/1/1,   |
-//|     3 = pas de trade si >= 75. Eteint par defaut (section 36).   |
+//|     3 = pas de trade si >= 75, 4 = taille 3/2/1 ET pas de trade  |
+//|     si >= seuil 3. Eteint par defaut (sections 36 et 39).        |
+//|   - option : stop suiveur. Une fois le prix a InpSuiviDeclAtr ATR|
+//|     de l'entree, le SL suit le meilleur prix des bougies M1      |
+//|     FERMEES a InpSuiviDistAtr ATR (il ne recule jamais). Comme   |
+//|     le simulateur : mis a jour une fois par minute.              |
 //|  Taille : perte au SL = InpRisquePct % du solde.                 |
 //|                                                                  |
 //|  Simulateur identique : tools/canal_contact_sim.py               |
@@ -51,10 +56,14 @@ input double InpRsiH4Haut      = 70.0;       // RSI 14 H4 au-dessus -> pas de ve
 input double InpRsiH4Bas       = 30.0;       // RSI 14 H4 en dessous -> pas d'achat
 
 input group "=== RSI de la TF du canal (section 36) ==="
-input int    InpRsiTfMode      = 0;          // 0 rien, 1 taille 1/1/2/3, 2 taille 3/2/1/1, 3 pas de trade si >= seuil 3
+input int    InpRsiTfMode      = 0;          // 0 rien, 1 taille 1/1/2/3, 2 taille 3/2/1/1, 3 pas de trade si >= seuil 3, 4 = 2 + 3
 input double InpRsiTfSeuil1    = 55.0;       // Seuil 1 (RSI dans le sens du trade)
 input double InpRsiTfSeuil2    = 65.0;       // Seuil 2
 input double InpRsiTfSeuil3    = 75.0;       // Seuil 3
+
+input group "=== Stop suiveur (section 39) ==="
+input double InpSuiviDeclAtr   = 0.0;        // Declenchement : gain de X ATR (0 = pas de stop suiveur ; teste : 0.65)
+input double InpSuiviDistAtr   = 0.5;        // Distance du stop au meilleur prix, en ATR
 
 input group "=== Risque ==="
 input double InpRisquePct      = 0.25;       // Risque par trade et par unite de taille (% du solde)
@@ -80,6 +89,11 @@ int      g_vSens = 0;              // 0 = aucune, 1 = achat, -1 = vente
 double   g_vEntree = 0, g_vTp = 0, g_vSl = 0;
 datetime g_vTemps = 0;
 int      g_vPoids = 1;
+bool     g_vSuivi = false;         // le stop virtuel a-t-il deja suivi le prix ?
+// stop suiveur : ATR et meilleur prix depuis l'entree (position reelle ou virtuelle)
+double   g_sAtr = 0, g_sMeil = 0;
+datetime g_sEntreeM1 = 0, g_sDerM1 = 0;
+int      g_nbSuivi = 0;
 bool     g_reelOuverte = false;
 int      g_nbEntrees = 0, g_nbTp = 0, g_nbSl = 0, g_nbFiltre = 0;
 double   g_totalR = 0;
@@ -205,6 +219,7 @@ int PoidsRsi(int sens)
    int palier = (e >= InpRsiTfSeuil1 ? 1 : 0) + (e >= InpRsiTfSeuil2 ? 1 : 0) + (e >= InpRsiTfSeuil3 ? 1 : 0);
    if(InpRsiTfMode == 1) { int t1[4] = {1, 1, 2, 3}; return(t1[palier]); }
    if(InpRsiTfMode == 2) { int t2[4] = {3, 2, 1, 1}; return(t2[palier]); }
+   if(InpRsiTfMode == 4) { int t4[4] = {3, 2, 1, 0}; return(t4[palier]); }
    return(palier == 3 ? 0 : 1);
   }
 
@@ -238,9 +253,9 @@ bool NotrePosition()
 
 void FinVirtuelle(string motif, double sortie)
   {
-   double r = g_vPoids * (g_vSens > 0 ? sortie - g_vEntree : g_vEntree - sortie) / MathAbs(g_vEntree - g_vSl);
+   double r = g_vPoids * (g_vSens > 0 ? sortie - g_vEntree : g_vEntree - sortie) / (InpSlAtr * g_sAtr);
    g_totalR += r;
-   if(motif == "TP") g_nbTp++; else g_nbSl++;
+   if(motif == "TP") g_nbTp++; else g_nbSl++;          // SL et SUIVI comptes ensemble
    Ecrire("trades", "entree;sens;prix;tp;sl;taille;sortie;motif;prix_sortie;r",
           T(g_vTemps) + ";" + (g_vSens > 0 ? "ACHAT" : "VENTE") + ";" + P(g_vEntree) + ";" + P(g_vTp) + ";" +
           P(g_vSl) + ";" + (string)g_vPoids + ";" + T(TimeCurrent()) + ";" + motif + ";" + P(sortie) + ";" + DoubleToString(r, 4));
@@ -249,11 +264,68 @@ void FinVirtuelle(string motif, double sortie)
   }
 
 //+------------------------------------------------------------------+
+//| Stop suiveur : rend le nouveau stop (ou le stop actuel)           |
+//| Une fois par bougie M1 fermee apres la minute d'entree, comme le  |
+//| simulateur : meilleur prix = plus haut (achat) ou plus bas + ecart|
+//| (vente) des bougies M1 fermees.                                   |
+//+------------------------------------------------------------------+
+double Suivi(int sens, double entree, double stop, double ecart)
+  {
+   if(InpSuiviDeclAtr <= 0.0 || g_sAtr <= 0.0) return(stop);
+   datetime m1 = iTime(_Symbol, PERIOD_M1, 1);              // derniere bougie M1 fermee
+   if(m1 == 0 || m1 <= g_sEntreeM1 || m1 == g_sDerM1) return(stop);
+   g_sDerM1 = m1;
+   if(sens > 0) g_sMeil = MathMax(g_sMeil, iHigh(_Symbol, PERIOD_M1, 1));
+   else         g_sMeil = MathMin(g_sMeil, iLow(_Symbol, PERIOD_M1, 1) + ecart);
+   double fav = (sens > 0) ? g_sMeil - entree : entree - g_sMeil;
+   if(fav < InpSuiviDeclAtr * g_sAtr) return(stop);
+   double nv = NormalizeDouble(g_sMeil - sens * InpSuiviDistAtr * g_sAtr, _Digits);
+   if(sens > 0 ? nv > stop : nv < stop) return(nv);
+   return(stop);
+  }
+
+void DebutSuivi(double entree, double atr)
+  {
+   g_sAtr = atr; g_sMeil = entree;
+   g_sEntreeM1 = iTime(_Symbol, PERIOD_M1, 0); g_sDerM1 = 0;
+   GlobalVariableSet("CCONTACT_" + (string)InpMagic + "_atr", atr);
+  }
+
+//--- position reelle : deplace le SL chez le courtier si le stop suiveur avance
+void SuiviReel(double ecart)
+  {
+   if(InpSuiviDeclAtr <= 0.0) return;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != (long)InpMagic || PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      int sens = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? 1 : -1;
+      double ouv = PositionGetDouble(POSITION_PRICE_OPEN), sl = PositionGetDouble(POSITION_SL), tp = PositionGetDouble(POSITION_TP);
+      if(g_sAtr <= 0.0)          // apres un redemarrage : on reprend l'ATR memorise
+        {
+         string gv = "CCONTACT_" + (string)InpMagic + "_atr";
+         if(!GlobalVariableCheck(gv)) return;
+         g_sAtr = GlobalVariableGet(gv); g_sMeil = ouv;
+         g_sEntreeM1 = (datetime)PositionGetInteger(POSITION_TIME); g_sDerM1 = 0;
+        }
+      double nv = Suivi(sens, ouv, sl, ecart);
+      if(nv == sl) return;
+      double niveau = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
+      double prix = (sens > 0) ? SymbolInfoDouble(_Symbol, SYMBOL_BID) : SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+      if(MathAbs(prix - nv) <= niveau) return;
+      if(sens > 0 ? nv >= prix : nv <= prix) return;            // deja depasse : le courtier fermera au SL actuel
+      if(g_trade.PositionModify(t, nv, tp)) g_nbSuivi++;
+      return;
+     }
+  }
+
+//+------------------------------------------------------------------+
 int OnInit()
   {
    if(Tf(InpCanalTF) == PERIOD_CURRENT)
      { Print("CCONTACT : InpCanalTF doit valoir 1, 5, 15, 30, 60 ou 240"); return(INIT_PARAMETERS_INCORRECT); }
-   if(InpCanalPeriode < 20 || InpSlAtr <= 0 || InpRisquePct <= 0 || InpRsiTfMode < 0 || InpRsiTfMode > 3)
+   if(InpCanalPeriode < 20 || InpSlAtr <= 0 || InpRisquePct <= 0 || InpRsiTfMode < 0 || InpRsiTfMode > 4 || InpSuiviDeclAtr < 0 || InpSuiviDistAtr <= 0)
      { Print("CCONTACT : reglages incoherents"); return(INIT_PARAMETERS_INCORRECT); }
    g_trade.SetExpertMagicNumber(InpMagic);
    g_trade.SetDeviationInPoints(InpDeviationPts);
@@ -267,8 +339,8 @@ int OnInit()
 
 void OnDeinit(const int reason)
   {
-   PrintFormat("CCONTACT : %d entrees, %d TP, %d SL, %d bougies refusees par un filtre RSI%s",
-               g_nbEntrees, g_nbTp, g_nbSl, g_nbFiltre,
+   PrintFormat("CCONTACT : %d entrees, %d TP, %d SL ou stop suiveur, %d deplacements du stop suiveur, %d bougies refusees par un filtre RSI%s",
+               g_nbEntrees, g_nbTp, g_nbSl, g_nbSuivi, g_nbFiltre,
                InpTradeEnabled ? "" : StringFormat(", total virtuel %+.1f R", g_totalR));
   }
 
@@ -284,17 +356,22 @@ void OnTick()
    if(InpTradeEnabled)
      {
       bool ouverte = NotrePosition();
-      if(g_reelOuverte && !ouverte) g_barreSortie = barre;     // vient de sortir (TP ou SL du courtier)
+      if(g_reelOuverte && !ouverte) { g_barreSortie = barre; g_sAtr = 0.0; }  // vient de sortir (TP ou SL du courtier)
       g_reelOuverte = ouverte;
-      if(ouverte) return;
+      if(ouverte) { SuiviReel(ask - bid); return; }
      }
    else if(g_vSens != 0)
      {
       // memes declencheurs que le courtier : achat sur le bid, vente sur le ask ; SL avant TP
       if(g_vSens > 0)
-        { if(bid <= g_vSl) FinVirtuelle("SL", bid); else if(bid >= g_vTp) FinVirtuelle("TP", bid); }
+        { if(bid <= g_vSl) FinVirtuelle(g_vSuivi ? "SUIVI" : "SL", bid); else if(bid >= g_vTp) FinVirtuelle("TP", bid); }
       else
-        { if(ask >= g_vSl) FinVirtuelle("SL", ask); else if(ask <= g_vTp) FinVirtuelle("TP", ask); }
+        { if(ask >= g_vSl) FinVirtuelle(g_vSuivi ? "SUIVI" : "SL", ask); else if(ask <= g_vTp) FinVirtuelle("TP", ask); }
+      if(g_vSens != 0)
+        {
+         double nv = Suivi(g_vSens, g_vEntree, g_vSl, ask - bid);
+         if(nv != g_vSl) { g_vSl = nv; g_vSuivi = true; g_nbSuivi++; }
+        }
       return;
      }
 
@@ -340,6 +417,8 @@ void OnTick()
      {
       g_nbEntrees++;
       g_vSens = sens; g_vEntree = entree; g_vTp = tp; g_vSl = sl; g_vTemps = TimeCurrent(); g_vPoids = poids;
+      g_vSuivi = false;
+      DebutSuivi(entree, g_atr);
       PrintFormat("CCONTACT SIGNAL %s  entree %s  TP %s  SL %s", sens > 0 ? "ACHAT" : "VENTE", P(entree), P(tp), P(sl));
       return;
      }
@@ -351,7 +430,7 @@ void OnTick()
    if(lot <= 0.0) res = "lot trop petit pour le risque";
    else if(sens > 0 ? g_trade.Buy(lot, _Symbol, 0.0, sl, tp, InpComment)
                     : g_trade.Sell(lot, _Symbol, 0.0, sl, tp, InpComment))
-     { res = "ORDRE"; g_reelOuverte = true; g_nbEntrees++; }
+     { res = "ORDRE"; g_reelOuverte = true; g_nbEntrees++; DebutSuivi(entree, g_atr); }
    else res = "refus courtier " + (string)g_trade.ResultRetcode();
    if(res != "ORDRE") g_barreSortie = barre;     // echec : on ne reessaie pas a chaque tick, bougie suivante
    Ecrire("ordres", "temps;sens;prix;tp;sl;atr;rsi_tf;taille;lot;resultat",

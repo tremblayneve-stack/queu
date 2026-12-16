@@ -1,5 +1,5 @@
-; CanalContact - BTCUSD, canal H1 (reglages mesures, registre 33-36)
-; SIGNAUX SEULEMENT par defaut
+; CanalContact - BTCUSD, canal H1 (reglages mesures, registre 33-39)
+; SIGNAUX SEULEMENT par defaut ; options (RSI, stop suiveur) eteintes
 InpTradeEnabled=false
 InpMagic=20261240
 InpComment=CCONTACT
@@ -16,6 +16,8 @@ InpRsiTfMode=0
 InpRsiTfSeuil1=55.0
 InpRsiTfSeuil2=65.0
 InpRsiTfSeuil3=75.0
+InpSuiviDeclAtr=0.0
+InpSuiviDistAtr=0.5
 InpRisquePct=0.25
 InpAchats=true
 InpVentes=true

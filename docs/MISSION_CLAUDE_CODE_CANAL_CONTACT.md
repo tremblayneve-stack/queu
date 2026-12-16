@@ -75,6 +75,14 @@ Reperes Binance M1 (section 35) : M15 ~1 700 trades/an, H1 ~400, H1 + RSI H4 ~34
   (colonne `taille` de `BT_CCONTACT_BTCUSD_ordres.csv`). Section 36 du registre : sur Binance, le
   mode 1 fait MOINS bien, les modes 2 et 3 mieux, les deux annees ; les modes 2 et 3 ont ete trouves
   en regardant ces donnees, donc le testeur PU Prime est leur seule vraie verification.
+- **Section 39 (version amelioree)** : deux reglages de plus, sur les deux periodes (4 passes) :
+  `CanalContact_BTCUSD_M15_suivi.set` et `CanalContact_BTCUSD_H1_suivi.set`
+  (RSI de la TF : taille 3/2/1 et rien au-dela de 75 en M15, de 70 en H1 ; stop suiveur : une fois le
+  prix a 0,65 ATR de l entree, le SL suit le meilleur prix a 0,5 ATR). Puis le H1_suivi avec
+  `InpRsiH4Filtre=true` (2 passes). Comparer a la version de base : **PF et drawdown max**, pas seulement le net.
+  ATTENTION : sur Binance ces reglages sont « trop beaux » (PF 2 a 2,8) ; le stop suiveur est mis a jour
+  une fois par minute et le glissement n est pas modele : c est la passe la plus importante a faire aussi
+  avec le delai d execution aleatoire.
 - Partout `InpTradeEnabled=true` (testeur seulement). Puis refaire le meilleur avec un **delai d execution
   aleatoire** (glissement).
 

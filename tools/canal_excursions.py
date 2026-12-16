@@ -118,34 +118,46 @@ def resume_sorties(S, jours):
     return '\n'.join(lignes)
 
 
-def denoue(m1, i0, sens, entree, tp, sl, max_bougies=1440):
+def denoue(m1, i0, sens, entree, tp, sl, max_bougies=1440, suivi=None):
     """Resultat en dollars par unite (1 BTC) d'une position ouverte pendant la bougie i0,
-    jugee a partir de la bougie suivante. SL compte avant TP dans une meme bougie."""
+    jugee a partir de la bougie suivante. SL compte avant TP dans une meme bougie.
+    suivi = (declenche, distance) en DOLLARS : des que le meilleur prix atteint depuis l'entree
+    depasse l'entree de `declenche`, le stop suit ce meilleur prix a `distance` (il ne recule
+    jamais) ; le nouveau stop vaut a partir de la bougie suivante (prudent)."""
+    meil, bouge = entree, False
     for j in range(i0 + 1, min(len(m1), i0 + 1 + max_bougies)):
         _, o, h, l, c = m1[j]
         if sens > 0:
             if l <= sl:
-                return min(o, sl) - entree, 'SL', j
+                return min(o, sl) - entree, ('SUIVI' if bouge else 'SL'), j
             if h >= tp:
                 return max(o, tp) - entree, 'TP', j
+            if suivi:
+                meil = max(meil, h)
+                if meil - entree >= suivi[0] and meil - suivi[1] > sl:
+                    sl, bouge = meil - suivi[1], True
         else:
             if h + SPREAD >= sl:
-                return entree - max(o + SPREAD, sl), 'SL', j
+                return entree - max(o + SPREAD, sl), ('SUIVI' if bouge else 'SL'), j
             if l + SPREAD <= tp:
                 return entree - min(o + SPREAD, tp), 'TP', j
+            if suivi:
+                meil = min(meil, l + SPREAD)
+                if entree - meil >= suivi[0] and meil + suivi[1] < sl:
+                    sl, bouge = meil + suivi[1], True
     j = min(len(m1) - 1, i0 + max_bougies)
     c = m1[j][4]
     return ((c - entree) if sens > 0 else (entree - c - SPREAD)), 'TEMPS', j
 
 
-def denoue2(m1, i0, sens, entree, tp1, tp2, sl, f1, be, max_bougies=1440):
+def denoue2(m1, i0, sens, entree, tp1, tp2, sl, f1, be, max_bougies=1440, suivi=None):
     """Sortie en DEUX morceaux, gain en dollars par unite (1 BTC) :
     f1 (0..1) ferme a tp1 (mediane), le reste (1 - f1) a tp2 (ligne opposee).
     be=True : une fois tp1 touche, le SL du reste remonte au prix d'entree.
     Prudent : SL compte avant TP dans une bougie ; apres tp1, rien d'autre dans la meme bougie.
     Avec f1 = 0, tp1 ne ferme rien mais sert quand meme de declencheur du SL a l'entree."""
     if f1 >= 1.0:
-        g, m, j = denoue(m1, i0, sens, entree, tp1, sl, max_bougies)
+        g, m, j = denoue(m1, i0, sens, entree, tp1, sl, max_bougies, suivi)
         return g, m, j
     acquis, reste, stop, tp1_fait = 0.0, 1.0, sl, False
     fin = min(len(m1), i0 + 1 + max_bougies)
@@ -197,7 +209,7 @@ class _Fin(list):
         self._ts = [x[0] for x in m1]
 
 
-def strategie(m1, periode, mode, sl_atr, force=1.0, f1=1.0, be=True, fin=None, tf=1, filtre=None):
+def strategie(m1, periode, mode, sl_atr, force=1.0, f1=1.0, be=True, fin=None, tf=1, filtre=None, suivi_atr=None):
     """fin = bougies M1 (_Fin) si m1 est une TF superieure : signal sur la TF du canal,
     TP / SL / remontee du SL juges minute par minute (moins de cas 'SL et TP dans la meme bougie')."""
     """Trades de la version simple : dict(i, t, sens, entree, tp_dist, sl_dist, gain, motif)."""
@@ -241,14 +253,15 @@ def strategie(m1, periode, mode, sl_atr, force=1.0, f1=1.0, be=True, fin=None, t
         if tp_d <= SPREAD or sl_d <= 0:
             continue
         tp2 = 2 * tp - (entree - SPREAD if sig > 0 else entree)   # ligne opposee au moment de l'entree
+        sv = None if not suivi_atr else (suivi_atr[0] * atr, suivi_atr[1] * atr)
         if fin is None:
-            gain, motif, j = denoue2(m1, i, sig, entree, tp, tp2, sl, f1, be)
+            gain, motif, j = denoue2(m1, i, sig, entree, tp, tp2, sl, f1, be, suivi=sv)
         else:
             a, b = _bornes(fin, t, t + 60 * tf)
             k = a
             while k < b - 1 and not ((fin[k][2] >= p) if sig < 0 else (fin[k][3] <= p)):
                 k += 1
-            gain, motif, jf = denoue2(fin, k, sig, entree, tp, tp2, sl, f1, be, max_bougies=1440 * tf)
+            gain, motif, jf = denoue2(fin, k, sig, entree, tp, tp2, sl, f1, be, max_bougies=1440 * tf, suivi=sv)
             tj = fin[jf][0]
             j = i
             while j + 1 < len(m1) and m1[j + 1][0] <= tj:

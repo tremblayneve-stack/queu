@@ -92,6 +92,8 @@ class TestTailleRsi(unittest.TestCase):
         self.assertEqual([f(1, e) for e in (40, 55, 64.9, 65, 74.9, 75, 90)], [1, 1, 1, 2, 2, 3, 3])
         self.assertEqual([f(2, e) for e in (40, 55, 65, 75)], [3, 2, 1, 1])
         self.assertEqual([f(3, e) for e in (40, 74.9, 75)], [1, 1, 0])
+        self.assertEqual([f(4, e) for e in (40, 55, 65, 75)], [3, 2, 1, 0])
+        self.assertEqual(f(4, 71, (55, 65, 70)), 0)
         self.assertEqual(f(0, 90), 1)
         self.assertEqual(f(1, None), 1)
 
@@ -111,8 +113,37 @@ class TestTailleRsi(unittest.TestCase):
         T0 = cc.simule(m1, 15, 1.0)
         self.assertEqual([x['t'] for x in T1], [x['t'] for x in T0])   # meme trades, tailles differentes
         r0, r1 = cc.resume(T0), cc.resume(T1)
-        self.assertAlmostEqual(r1['total_r'], sum(x['r'] * cc.poids_rsi(1, x['rsi']) for x in T0), 6)
+        w = [cc.poids_rsi(1, x['rsi']) for x in T0]
+        mw = sum(w) / len(w)                                   # ramene au meme risque moyen
+        self.assertAlmostEqual(r1['total_r'], sum(x['r'] * wi / mw for x, wi in zip(T0, w)), 6)
         self.assertNotEqual(r0['total_r'], r1['total_r'])
+
+
+class TestSuivi(unittest.TestCase):
+    def test_stop_suit_et_ne_recule_pas(self):
+        # achat a 1017, TP 1500, SL 900, suivi : declenche a 100 $, distance 50 $
+        m1 = [(0, 1000, 1000, 1000, 1000), (60, 1000, 1130, 1000, 1120),   # meilleur 1130 -> stop 1080
+              (120, 1120, 1125, 1090, 1100),                                  # 1090 > 1080 : rien
+              (180, 1100, 1100, 1070, 1075)]                                  # touche 1080
+        g, m, j = ce.denoue(m1, 0, 1, 1017, 1500, 900, suivi=(100, 50))
+        self.assertEqual((g, m, j), (63, 'SUIVI', 3))
+        g0, m0, _ = ce.denoue(m1, 0, 1, 1017, 1500, 900)
+        self.assertEqual(m0, 'TEMPS')
+
+    def test_vente(self):
+        # vente au bid 1000 ; meilleur ask = bas + 17 = 887 -> stop 937 a partir de la minute suivante
+        m1 = [(0, 1000, 1000, 1000, 1000), (60, 1000, 1000, 870, 880), (120, 880, 925, 880, 920)]
+        g, m, j = ce.denoue(m1, 0, -1, 1000, 500, 1100, suivi=(100, 50))
+        self.assertEqual((g, m, j), (63, 'SUIVI', 2))
+
+    def test_meme_resultat_sans_suivi(self):
+        m1 = m1_synthetique(20000)
+        a = cc.simule(m1, 15, 1.0)
+        b = cc.simule(m1, 15, 1.0, suivi=None)
+        self.assertEqual([x['r'] for x in a], [x['r'] for x in b])
+        c = cc.simule(m1, 15, 1.0, suivi=(0.65, 0.5))
+        self.assertTrue(any(x['motif'] == 'SUIVI' for x in c))
+        self.assertTrue(all(x['r'] > 0 for x in c if x['motif'] == 'SUIVI'))   # verrouille >= 0,15 R
 
 
 class TestEA(unittest.TestCase):
@@ -145,10 +176,10 @@ class TestEA(unittest.TestCase):
         self.assertIn('double sl = NormalizeDouble(entree - sens * InpSlAtr * g_atr, _Digits);', s)
         self.assertIn('if(tpDist <= ecart) return;', s)
         self.assertIn('if(barre == 0 || barre <= g_barreSortie) return;', s)
-        self.assertIn('if(ouverte) return;', s)                        # une position a la fois
+        self.assertIn('if(ouverte) { SuiviReel(ask - bid); return; }', s)   # une position a la fois
         self.assertIn('double sd = MathSqrt(s2 / n);', s)              # meme canal que la V2
         self.assertIn('CopyClose(_Symbol, tf, 0, n, c)', s)            # bougie en cours incluse
-        self.assertIn('if(bid <= g_vSl) FinVirtuelle("SL", bid); else if(bid >= g_vTp)', s)   # SL avant TP
+        self.assertIn('if(bid <= g_vSl) FinVirtuelle(g_vSuivi ? "SUIVI" : "SL", bid); else if(bid >= g_vTp)', s)   # SL avant TP
 
     def test_rsi_tf(self):
         s = self.s
@@ -158,6 +189,16 @@ class TestEA(unittest.TestCase):
         self.assertIn('int t1[4] = {1, 1, 2, 3};', s)
         self.assertIn('int t2[4] = {3, 2, 1, 1};', s)
         self.assertIn('InpRisquePct * poids / 100.0', s)
+        self.assertIn('int t4[4] = {3, 2, 1, 0};', s)
+
+    def test_suivi(self):
+        s = self.s
+        self.assertEqual(float(self.inp['InpSuiviDeclAtr']), 0.0)          # eteint par defaut
+        self.assertEqual(float(self.inp['InpSuiviDistAtr']), 0.5)
+        self.assertIn('datetime m1 = iTime(_Symbol, PERIOD_M1, 1);', s)    # bougies M1 fermees
+        self.assertIn('if(m1 == 0 || m1 <= g_sEntreeM1 || m1 == g_sDerM1) return(stop);', s)
+        self.assertIn('else         g_sMeil = MathMin(g_sMeil, iLow(_Symbol, PERIOD_M1, 1) + ecart);', s)
+        self.assertIn('if(sens > 0 ? nv > stop : nv < stop) return(nv);', s)   # ne recule jamais
 
     def test_numero_magique_unique(self):
         mag = self.inp['InpMagic']
@@ -175,6 +216,15 @@ class TestEA(unittest.TestCase):
             v = dict(l.split('=', 1) for l in lire(p).splitlines() if '=' in l and not l.startswith(';'))
             self.assertEqual(set(v), set(self.inp))
             self.assertEqual(v['InpCanalTF'], tf)
+            self.assertEqual(v['InpTradeEnabled'], 'false')
+
+    def test_presets_suivi(self):
+        for nom, tf, s3 in (('M15_suivi', '15', '75.0'), ('H1_suivi', '60', '70.0')):
+            p = os.path.join(RACINE, 'MQL5', 'Presets', 'CanalContact_BTCUSD_%s.set' % nom)
+            v = dict(l.split('=', 1) for l in lire(p).splitlines() if '=' in l and not l.startswith(';'))
+            self.assertEqual(set(v), set(self.inp))
+            self.assertEqual((v['InpCanalTF'], v['InpRsiTfMode'], v['InpRsiTfSeuil3'], v['InpSuiviDeclAtr']),
+                             (tf, '4', s3, '0.65'))
             self.assertEqual(v['InpTradeEnabled'], 'false')
 
 

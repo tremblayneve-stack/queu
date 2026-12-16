@@ -2617,3 +2617,31 @@ Meme resultat en SL 2 ATR.
   donne presque le meme resultat que sur M1 : M15 SL 1 ATR 2026 = +222,5 R (M5) contre +226,0 R (M1).
 - Rappel des limites : prix Binance, rien n'est compile ni teste dans MT5 ; les modes RSI 2 et 3 ont ete trouves
   en regardant les donnees ; la grille V2 n'est toujours pas calibree (`.set` de l'utilisateur attendu).
+
+## 39. CanalContact : les 5 idees de l'utilisateur (16 decembre 2026)
+
+Prix Binance M1, canal 120, SL 1 ATR, 2025 pour choisir || 2026 pour confirmer. Total en R (meme risque
+moyen), PF, drawdown max en R.
+
+| Variante | M15 2025 ‖ 2026 | H1 2025 ‖ 2026 |
+|---|---|---|
+| base | +272 / PF 1,21 ‖ +226 / 1,19 | +44 / 1,14 ‖ +82 / 1,27 |
+| 1. filtre de meche (>= 0,4 ATR ou corps <= 60 %), il faut attendre la fermeture | -164 ‖ -228 | -30 ‖ -32 |
+| 2. RSI de la TF, taille 3/2/1, rien >= 75 | +357 ‖ +366 | +102 ‖ +117 |
+| 2. idem, rien >= 70 | +301 ‖ +388 | +159 (PF 1,79) ‖ +112 |
+| 2. RSI H4 seul | +262 ‖ +215 | +68 ‖ +124 |
+| 3. stop au prix d'entree a 0,6 ATR | +482 ‖ +512 | +135 ‖ +122 |
+| 3. stop suiveur 0,5 ATR des 0,65 ATR | +755 / PF 1,68 / DD 19,5 ‖ +728 / 1,77 / 16,7 | +210 / 1,90 / 6,4 ‖ +194 / 1,85 / 12,8 |
+| 4. pas de 00 h a 06 h UTC | +247 ‖ +260 | +55 ‖ +103 |
+| suiveur + RSI 3/2/1 rien >= 75 (M15) / >= 70 (H1) | +932 / PF 2,13 / DD 11,7 ‖ +850 / 2,21 | PF 2,80 ‖ 2,67 |
+
+- 1 rejete : attendre la fermeture de la bougie fait rater le contact (l'entree a la fermeture perd deja).
+- 3a (« sortir 100 % a la mediane ») : c'est deja la regle.
+- 3b : le plus gros gain. Controle : des entrees AU HASARD avec le meme stop suiveur restent perdantes
+  (M15 : -0,14 R et -0,04 R par trade), donc ce n'est pas un pur artefact du simulateur. Avec le suiveur,
+  le TP n'est atteint qu'environ 1 fois sur 100 : la sortie est presque toujours le stop suiveur.
+- 4 : mitige, non retenu. 5 : H1 = meilleurs PF et drawdown, M15 = plus de R au total.
+- RESERVES : resultat « trop beau » ; resolution a la minute ; glissement non modele ; plusieurs
+  variantes choisies APRES avoir vu ces donnees. Seul le testeur PU Prime (avec glissement) tranche.
+- Ajoute a l'EA : `InpRsiTfMode=4`, `InpSuiviDeclAtr` / `InpSuiviDistAtr` (eteints par defaut),
+  presets `CanalContact_BTCUSD_M15_suivi.set` et `_H1_suivi.set`.
