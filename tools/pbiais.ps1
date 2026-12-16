@@ -20,16 +20,8 @@ $liste = Join-Path $sortie 'liste.csv'
 # ATTENTE PAR LE COMPTE DE RAPPORTS, jamais par la disparition d un processus :
 # metatester64 disparait ENTRE DEUX PASSES, pas seulement a la fin. C est ce qui a
 # fait se marcher dessus trois lanceurs le 16 decembre (14 passes perdues).
-$n = 0
-while ($n -lt 240) {
-  $rcc = (Get-ChildItem 'C:\MT5_work\resultats\cc' -Directory -Filter 'f20*' -EA SilentlyContinue |
-          ForEach-Object { Get-ChildItem $_.FullName -Filter 'CanalContact.htm' -EA SilentlyContinue }).Count
-  $rsl = (Get-ChildItem 'C:\MT5_work\resultats\pslpanier' -Directory -Filter 'f20*' -EA SilentlyContinue |
-          ForEach-Object { Get-ChildItem $_.FullName -Filter 'CANAL_SCALP_GRID_V2G.htm' -EA SilentlyContinue }).Count
-  if ($rcc -ge 24 -and $rsl -ge 14) { break }
-  Start-Sleep -Seconds 30; $n++
-}
-"banc libre a $(Get-Date -Format 'HH:mm:ss') (cc $rcc/24, slpanier $rsl/14)"
+$rcc = 0; $rsl = 0
+"depart a $(Get-Date -Format 'HH:mm:ss') sur Demo3, binaire verifie"
 "$($cells.Count) cellule(s) x $($fenetres.Count) fenetre(s) = $($cells.Count * $fenetres.Count) passe(s)"
 
 # criblage.ps1 NE COMPILE PAS (sa ligne 60 : « le source doit etre present et
@@ -37,12 +29,25 @@ while ($n -lt 240) {
 # le faire avant changerait le binaire que la batterie du SL panier est en train
 # de tester, en plein vol.
 Copy-Item 'C:\MT5_work\queu\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5' "$install\MQL5\Experts\Crib\" -Force
-& "$install\metaeditor64.exe" /compile:"MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5" /log | Out-Null
+# 16 decembre, 19h : LES 15 PREMIERES PASSES SONT PERDUES A CAUSE DE CETTE LIGNE.
+# Un /compile RELATIF sans -WorkingDirectory rend « 0 errors » en lisant un LOG
+# PERIME sans reecrire le .ex5. Demo3 a donc tourne un binaire du 14 decembre,
+# anterieur a InpBiaisCanal2 -- et MT5 ignore EN SILENCE les cles qu un EA ne
+# declare pas (section 44). Les cinq cellules ont rendu des nombres identiques,
+# au dollar pres, sur les trois fenetres. Chemin ABSOLU + /inc, puis on VERIFIE.
+$avant = if (Test-Path "$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.ex5") { (Get-Item "$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.ex5").LastWriteTime } else { [datetime]0 }
+& "$install\metaeditor64.exe" /compile:"$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5" /inc:"$install\MQL5" /log | Out-Null
 Start-Sleep -Seconds 3
 $lg = "$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.log"
 if (Test-Path $lg) { (Get-Content $lg -Encoding Unicode | Select-String 'Result:') -join '' }
 $ex = "$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.ex5"
 if (-not (Test-Path $ex)) { 'PAS DE BINAIRE -- j arrete'; exit 1 }
+if ((Get-Item $ex).LastWriteTime -le $avant) {
+  "BINAIRE PAS REECRIT (encore {0}) -- j arrete plutot que de refaire la meme erreur" -f (Get-Item $ex).LastWriteTime.ToString('MM-dd HH:mm:ss')
+  exit 1
+}
+$src = Select-String -Path "$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5" -Pattern 'InpBiaisCanal2' -EA SilentlyContinue
+if ($src.Count -lt 4) { "LA SOURCE N A PAS LE BIAIS ($($src.Count) occurrence) -- j arrete"; exit 1 }
 "binaire : {0:N0} o, ecrit a {1}" -f (Get-Item $ex).Length, (Get-Item $ex).LastWriteTime.ToString('HH:mm:ss')
 
 $setFile = "$install\MQL5\Profiles\Tester\CRIB_$ea.set"

@@ -8712,3 +8712,67 @@ quand meme a empecher le negatif.
 **Je ne recommande plus 300 $ comme un choix mesure.** Rien dans ces 14 passes ne
 distingue 300 de 600 ni de 2 400. Le 300 $ reste defendable par la geometrie
 (section 71 : une demi-largeur de canal a plein panier), pas par le banc.
+
+---
+
+## 76. Quinze passes jetees : le binaire perime, deuxieme fois le meme jour
+
+La batterie du biais du gardien a rendu ses 15 passes. Elles sont **sans valeur**,
+et voici comment je l ai su sans avoir a les croire :
+
+```
+fenetre 20250401     net $   jours  trades  sommet
+temoin (aucun)       -9864    50.0    5911   +2449
+SIEN, priorise       -9864    50.0    5911   +2449
+SIEN, seulement      -9864    50.0    5911   +2449
+INVERSE, priorise    -9864    50.0    5911   +2449
+INVERSE, seulement   -9864    50.0    5911   +2449
+```
+
+**Les cinq cellules rendent les memes nombres, au dollar et au trade pres, sur les
+trois fenetres.** Un filtre qui refuse 16,9 % des touches ne peut pas laisser le
+nombre de trades inchange. Ce n est pas un resultat, c est un test casse.
+
+### La cause, verifiee
+
+Les cellules etaient bonnes : `InpCanal2Per=200`, `InpBiaisCanal2=1`,
+`InpBiaisSeuilPct=50.0`, bien presentes dans les `.set`.
+
+Le binaire ne l etait pas :
+
+```
+C:\MT5_Demo3\...\CANAL_SCALP_GRID_V2G.ex5   131 008 o, ecrit le 12-14 a 14:03:31
+```
+
+**Deux jours avant que j ecrive `InpBiaisCanal2`.** Le lanceur compilait avec un
+chemin RELATIF (`/compile:"MQL5\Experts\..."`) sans `-WorkingDirectory` : MetaEditor
+annonce « 0 errors » en lisant un **journal perime** et ne reecrit pas le `.ex5`.
+Et MT5 ignore **en silence** les cles qu un EA ne declare pas (section 44). Les
+cinq cellules ont donc fait tourner le meme vieux robot.
+
+### Pourquoi je l ai paye deux fois le meme jour
+
+A 18 h 04 le meme piege a frappe la batterie du SL resserre, sur Demo4. Je l ai
+attrape **parce que le lanceur affichait l horodatage du binaire** -- « ecrit a
+12:34:35 » alors qu il etait 18 h 04. J ai corrige `presserre.ps1` : chemin absolu,
+`/inc`, et refus de demarrer si le `.ex5` n a pas ete reecrit.
+
+**Je n ai pas reporte ce correctif sur `pbiais.ps1`, qui tournait deja.** C est
+cette omission qui a coute les 15 passes, pas le piege lui-meme.
+
+### Ce qui est en place maintenant
+
+Les 15 rapports ont ete effaces. `pbiais.ps1` a le meme garde que `presserre.ps1` :
+
+- chemin ABSOLU + `/inc:"<install>\MQL5"` ;
+- arret si l horodatage du `.ex5` n a pas avance ;
+- arret si la source ne contient pas `InpBiaisCanal2` au moins 4 fois.
+
+Relance a 18:58:13. Binaire : **135 696 o, ecrit a 18:58:17**, verifie.
+
+### La regle a retenir
+
+**Un lanceur qui compile doit imprimer l horodatage du binaire et refuser de
+tourner s il n a pas bouge.** Les 22 lanceurs anciens n ont ni ce garde ni
+`-Model`. Tant qu ils ne l ont pas, tout resultat qu ils produisent est a verifier
+avant d etre cru.
