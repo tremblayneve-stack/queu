@@ -8499,3 +8499,68 @@ les deux se superposent souvent. Rien a corriger dans le dessin.
 Pour les distinguer vraiment il faudrait soit une periode beaucoup plus longue,
 soit une unite de temps differente -- il n existe pas d entree `InpCanal2TF`
 aujourd hui.
+
+---
+
+## 73. Le SL qui se resserre avec le nombre de crans
+
+Idee du proprietaire, mot pour mot : « peut-etre simplement baser le SL sur le
+nombre de lots ouverts. Plus il y a de lots ouverts, plus le SL se resserre, pour
+que quand le dernier renfort se pose on soit expose beaucoup donc on risque moins.
+(on sait que la plupart du temps le dernier renfort rapporte gros) »
+
+### Ce que ca donne, chiffre
+
+Le seuil n est plus un montant mais une **course adverse permise**, en largeurs du
+canal 80 (mediane 342 $ en M1), qui retrecit a chaque cran. Le montant en dollars
+en decoule : `course x largeur x volume`.
+
+Avec une course de 2,0 largeurs au premier cran et un resserrement de x0,75 :
+
+| cran | volume | course permise | SL en dollars |
+|---|---|---|---|
+| 1 | 0,05 BTC | 684 $ (2,00 larg) | 34 $ |
+| 2 | 0,20 BTC | 513 $ (1,50 larg) | 103 $ |
+| 3 | 0,45 BTC | 385 $ (1,12 larg) | 173 $ |
+| 4 | 0,80 BTC | 289 $ (0,84 larg) | 231 $ |
+| 5 | 1,25 BTC | 216 $ (0,63 larg) | 271 $ |
+| 6 | 1,80 BTC | 162 $ (0,47 larg) | **292 $** |
+
+Le plafond en dollars (292 $) tombe tout seul a cote du 300 $ retenu par la
+section 71 -- mais il est atteint **progressivement**, et la laisse est bien plus
+courte en dollars sur les premiers crans.
+
+Avec un resserrement plus fort (x0,60), le montant **redescend** apres le 4e cran
+(118 -> 111 -> 96 $) : le resserrement bat la croissance du volume. C est un
+regime different, et il merite d etre teste.
+
+### L hypothese « le dernier renfort rapporte gros » : NON TRANCHEE
+
+Mesure par cran, identifie par la taille du lot d ouverture, le 16 decembre :
+
+| cran | lot | fermetures | volume | pnl total | pnl par BTC |
+|---|---|---|---|---|---|
+| 1 | 0,05 | 34 | 1,46 | +45,40 $ | +31,09 $ |
+| 2 | 0,15 | 18 | 2,08 | +8,24 $ | +3,96 $ |
+| 3 | 0,25 | 14 | 2,82 | **+184,85 $** | **+65,55 $** |
+| 4 | 0,35 | 6 | 2,10 | -34,12 $ | -16,25 $ |
+| 5 | 0,45 | 4 | 1,80 | -39,98 $ | -22,21 $ |
+| 6 | 0,55 | 4 | 2,20 | +36,71 $ | +16,69 $ |
+
+Le cran 6 est bien **positif** (+36,71 $) : son intuition n est pas refutee. Mais
+les crans 4 et 5 perdent, et il n y a que **4 fermetures** sur chacun des trois
+derniers crans. Quatre observations ne distinguent pas une competence d un coup de
+chance. **Cette mesure ne tranche rien, ni dans un sens ni dans l autre.**
+
+Ce qu elle dit de solide : le cran 3 est le meilleur des six, de loin.
+
+### Ce qui est code
+
+`SeuilPanier(n, vol)` dans la V2, quatre entrees (`InpStopMode`, `InpStopCourse`,
+`InpStopResserre`, `InpStopPlancher`), mode 0 par defaut donc **rien ne change tant
+qu on ne le demande pas**. Le seuil est calcule sur le cote le PLUS charge, pas sur
+le total : c est lui qui porte le risque. Compile 0 erreur, 0 avertissement,
+96 670 octets, au banc d abord.
+
+**Rien n est mesure.** Il faut une batterie pour savoir si ca vaut mieux que le
+300 $ fixe de la section 71.

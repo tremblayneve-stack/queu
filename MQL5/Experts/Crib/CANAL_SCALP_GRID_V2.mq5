@@ -241,6 +241,17 @@ input double InpSortiePartMed    = 80.0;   // % soldes a la MEDIANE du canal ; l
 
 input group "Plancher"
 input double InpStopPanierUSD  = 20.0;   // perte totale qui solde tout (0 = aucun)
+//--- 16 decembre, idee du proprietaire : « peut-etre simplement baser le SL sur le
+//    nombre de lots ouverts. Plus il y a de lots ouverts, plus le SL se resserre,
+//    pour que quand le dernier renfort se pose on soit expose beaucoup donc on
+//    risque moins. »
+//    Mode 1 : le seuil n est plus un montant fixe mais une COURSE ADVERSE permise,
+//    exprimee en largeurs du canal, qui retrecit a chaque cran ouvert. Le montant
+//    en dollars en decoule : course x largeur x volume du cote.
+input int    InpStopMode       = 0;      // 0 = dollars fixes (ci-dessus) | 1 = course de canal qui se resserre
+input double InpStopCourse     = 2.0;    //   mode 1 : course permise au 1er cran, en largeurs de canal
+input double InpStopResserre   = 0.75;   //   mode 1 : resserrement par cran supplementaire (1.0 = aucun)
+input double InpStopPlancher   = 0.30;   //   mode 1 : course minimale, en largeurs (garde-fou)
 //--- COUPE-CIRCUIT DE QUEUE (15 aout, idee Jeremy). Mesure : les episodes qui
 //    n'ont PAS sature la grille ne descendent jamais sous -111 $ (p30) ou
 //    -149 $ (p120) ; TOUTES les grosses pertes viennent d'episodes ou le
@@ -1089,6 +1100,37 @@ void FermerFraction(bool achat, double pct)
      }
   }
 
+//+------------------------------------------------------------------+
+//|  LE SEUIL DU SL PANIER, selon le nombre de crans ouverts.         |
+//|                                                                   |
+//|  Mode 0 : le montant fixe d avant, inchange.                      |
+//|  Mode 1 : l idee du proprietaire. La course adverse permise part  |
+//|  de InpStopCourse largeurs de canal au premier cran et se         |
+//|  resserre de InpStopResserre a chaque cran supplementaire, sans   |
+//|  jamais descendre sous InpStopPlancher largeur.                   |
+//|                                                                   |
+//|  Pourquoi la largeur du canal et pas un montant : c est la seule  |
+//|  unite qui suit la volatilite. Un seuil en dollars absolus ne     |
+//|  veut rien dire quand le volume va de 0,05 a 1,80 BTC -- mesure   |
+//|  faite le 16 decembre : a 3000 $ il exigeait 4,9 largeurs de      |
+//|  canal a plein panier, donc il ne se declenchait jamais.          |
+//+------------------------------------------------------------------+
+double SeuilPanier(int n, double vol)
+  {
+   if(InpStopMode == 0 || n <= 0 || vol <= 0.0)
+      return InpStopPanierUSD;
+   double larg = g_haut - g_bas;
+   if(larg <= 0.0)
+      return InpStopPanierUSD;                       // canal pas encore calcule
+   double course = InpStopCourse * MathPow(InpStopResserre, n - 1);
+   if(course < InpStopPlancher)
+      course = InpStopPlancher;
+   double tick = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
+   double size = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);
+   double parPoint = (size > 0.0 ? tick / size : 1.0);   // $ par unite de prix, par lot
+   return course * larg * vol * parPoint;
+  }
+
 //--- stop au break-even sur ce qui reste d'un sens
 void BreakEven(bool achat)
   {
@@ -1427,11 +1469,16 @@ void OnTick()
    //    - conditionnel : seulement si la grille est PLEINE, ce qui laisse
    //      passer tous les cycles normaux et ne coupe que les accidents.
    //    Dans les deux cas, on observe ensuite un cooldown.
-   if(InpStopPanierUSD > 0.0 && (nA + nV) > 0)
+   if((InpStopPanierUSD > 0.0 || InpStopMode == 1) && (nA + nV) > 0)
      {
       double netTotal = netA + netV;
       bool pleine = (nA >= InpMaxParSens || nV >= InpMaxParSens);
-      if(netTotal <= -InpStopPanierUSD && (!InpDeclSLmaxRenfort || pleine))
+      //--- le seuil depend maintenant du cote le PLUS charge : c est lui qui porte
+      //    le risque, et c est sur lui que le proprietaire veut resserrer.
+      int    nMax   = MathMax(nA, nV);
+      double volMax = (nA >= nV ? volA : volV);
+      double seuil  = SeuilPanier(nMax, volMax);
+      if(seuil > 0.0 && netTotal <= -seuil && (!InpDeclSLmaxRenfort || pleine))
         {
          PaquetDebut();
          ToutFermer(pleine ? "coupe-circuit grille pleine" : "plancher de perte");
