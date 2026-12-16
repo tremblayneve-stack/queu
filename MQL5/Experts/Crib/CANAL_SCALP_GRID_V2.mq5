@@ -69,7 +69,17 @@ input group "Sortie"
 input double InpPartMediane    = 80.0;   // % du panier ferme au retour a la mediane
 input bool   InpBEapresPartiel = true;   // stop des runners au break-even ensuite
 input double InpBEmargeAtr     = 0.05;   // marge du BE, en ATR
-input bool   InpDessinCanal  = true;   // Dessiner les lignes du canal et les niveaux de declenchement
+input bool   InpDessinCanal  = true;   // Dessiner les lignes du canal et les niveaux de declenchement
+
+//--- PANNEAU DE P&L PAR PANIER (demande du proprietaire, 16 decembre).
+//    L onglet « Trade » de MT5 donne le profit POSITION PAR POSITION. Le robot,
+//    lui, decide sur le NET DU COTE : c est ce net que InpStopPanierUSD surveille,
+//    et il n apparait nulle part dans le terminal. Ce panneau l affiche, avec la
+//    distance qui reste avant le SL panier.
+input bool   InpPanneau      = true;   // Afficher le panneau de P&L par panier (coin haut gauche)
+input int    InpPanneauX     = 10;     //   sa distance au bord gauche, en pixels
+input int    InpPanneauY     = 20;     //   sa distance au bord haut, en pixels
+input int    InpPanneauTaille= 9;      //   taille de la police
 input int    InpCanal2Per    = 200;    // Canal GARDIEN : periode (0 = ne pas le dessiner)
 input double InpCanal2Dev    = 2.0;    // Canal GARDIEN : largeur, en ecarts-type
 input color  InpCoulHausse   = clrMediumSeaGreen;  // couleur du canal quand il MONTE
@@ -331,6 +341,7 @@ void OnDeinit(const int raison)
   {
    if(h_ichi != INVALID_HANDLE) IndicatorRelease(h_ichi);
    ObjectsDeleteAll(0, "CSG_c_");
+   ObjectsDeleteAll(0, "CSG_p_");
    ChartRedraw(0);
   }
 
@@ -1182,6 +1193,97 @@ bool DeclProfit(bool achat)
    return(InpDeclProfit == 1 ? true : net > 0.0);
   }
 
+//+------------------------------------------------------------------+
+//|  LE PANNEAU. Ecrit une ligne par objet OBJ_LABEL, prefixe CSG_p_,  |
+//|  pour que OnDeinit les enleve sans toucher aux lignes du canal     |
+//|  (prefixe CSG_c_). Aucun calcul propre : il recoit ce que OnTick   |
+//|  a deja mesure, donc il ne peut pas afficher autre chose que ce    |
+//|  que le robot utilise pour decider.                                |
+//+------------------------------------------------------------------+
+void Ligne(int i, string texte, color couleur)
+  {
+   string nom = "CSG_p_" + IntegerToString(i);
+   if(ObjectFind(0, nom) < 0)
+     {
+      ObjectCreate(0, nom, OBJ_LABEL, 0, 0, 0);
+      ObjectSetInteger(0, nom, OBJPROP_CORNER, CORNER_LEFT_UPPER);
+      ObjectSetInteger(0, nom, OBJPROP_XDISTANCE, InpPanneauX);
+      ObjectSetInteger(0, nom, OBJPROP_YDISTANCE, InpPanneauY + i * (InpPanneauTaille + 6));
+      ObjectSetString(0, nom, OBJPROP_FONT, "Consolas");
+      ObjectSetInteger(0, nom, OBJPROP_FONTSIZE, InpPanneauTaille);
+      ObjectSetInteger(0, nom, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, nom, OBJPROP_HIDDEN, true);
+      ObjectSetInteger(0, nom, OBJPROP_BACK, false);
+     }
+   ObjectSetString(0, nom, OBJPROP_TEXT, texte);
+   ObjectSetInteger(0, nom, OBJPROP_COLOR, couleur);
+  }
+
+string Dollars(double v)
+  {
+   return((v >= 0 ? "+" : "-") + DoubleToString(MathAbs(v), 2) + " $");
+  }
+
+void Panneau(double ask, double bid, int nA, int nV, double volA, double volV,
+             double moyA, double moyV, double netA, double netV)
+  {
+   if(!InpPanneau) { ObjectsDeleteAll(0, "CSG_p_"); return; }
+
+   color blanc = clrSilver, vert = clrLimeGreen, rouge = clrTomato, gris = clrDimGray;
+   double net = netA + netV;
+   int i = 0;
+
+   Ligne(i++, StringFormat("CSG  %s  canal M%d x%d  dev %.1f",
+         _Symbol, InpCanalTF, InpCanalPeriode, InpCanalDev), clrGold);
+   Ligne(i++, StringFormat("  haut %s", DoubleToString(g_haut, _Digits)), blanc);
+   Ligne(i++, StringFormat("  med  %s   <- cible du partiel", DoubleToString(g_med, _Digits)), blanc);
+   Ligne(i++, StringFormat("  bas  %s", DoubleToString(g_bas, _Digits)), blanc);
+   Ligne(i++, StringFormat("  spread %.2f $   ATR %.2f   tol %.2f",
+         ask - bid, g_atr, InpTolAtr * g_atr), gris);
+
+   if(nA > 0)
+      Ligne(i++, StringFormat("ACHATS  %d pos  %.2f lot  moy %s  net %s",
+            nA, volA, DoubleToString(moyA, _Digits), Dollars(netA)),
+            netA >= 0 ? vert : rouge);
+   else
+      Ligne(i++, "ACHATS  --", gris);
+
+   if(nV > 0)
+      Ligne(i++, StringFormat("VENTES  %d pos  %.2f lot  moy %s  net %s",
+            nV, volV, DoubleToString(moyV, _Digits), Dollars(netV)),
+            netV >= 0 ? vert : rouge);
+   else
+      Ligne(i++, "VENTES  --", gris);
+
+   if(nA + nV > 0)
+     {
+      Ligne(i++, StringFormat("PANIER  %d pos  %.2f lot  net %s",
+            nA + nV, volA + volV, Dollars(net)), net >= 0 ? vert : rouge);
+      if(InpStopPanierUSD > 0.0)
+        {
+         // le SL panier se declenche quand le net du COTE descend sous -InpStopPanierUSD.
+         // On affiche donc la marge du cote le PLUS expose, pas celle du total.
+         double pire = MathMin(nA > 0 ? netA : 0.0, nV > 0 ? netV : 0.0);
+         double reste = InpStopPanierUSD + pire;
+         Ligne(i++, StringFormat("SL panier %.0f $  ->  il reste %.2f $",
+               InpStopPanierUSD, reste),
+               reste > InpStopPanierUSD * 0.5 ? gris : rouge);
+        }
+      else
+         Ligne(i++, "SL panier ETEINT", rouge);
+     }
+   else
+     {
+      Ligne(i++, "PANIER  a plat", gris);
+      Ligne(i++, StringFormat("SL panier %.0f $   pause %.1f h",
+            InpStopPanierUSD, InpCooldownH), gris);
+     }
+
+   // on efface les lignes d un affichage precedent plus long que celui-ci
+   for(int k = i; k < 12; k++) ObjectDelete(0, "CSG_p_" + IntegerToString(k));
+   ChartRedraw(0);
+  }
+
 void OnTick()
   {
    if(!MajCanal()) return;
@@ -1194,6 +1296,8 @@ void OnTick()
    int nA, nV; double volA, volV, moyA, moyV, netA, netV;
    Cote(true,  nA, volA, moyA, netA);
    Cote(false, nV, volV, moyV, netV);
+
+   Panneau(ask, bid, nA, nV, volA, volV, moyA, moyV, netA, netV);
 
    // DEFAUT CORRIGE (2026-12-10, observe en direct par le proprietaire).
    // g_dernierAjout ne retombait a zero que dans ToutFermer() : cible
