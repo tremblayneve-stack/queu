@@ -439,6 +439,13 @@ input double InpRetournSuivreLot = 0.0;  //     son lot (0 = InpLotBase)
 // cote plein (InpMaxParSens crans). Jamais plus large que InpStopPanierUSD.
 // Equivaut a garder la meme DISTANCE de prix entre le prix moyen et le stop.
 input bool   InpStopProp       = false;  // 15. SL panier proportionnel aux lots ouverts
+//--- 16 decembre, idee du proprietaire : le garde-fou 15 garde une COURSE ADVERSE
+//    CONSTANTE a tous les crans (seuil / volume = InpStopPanierUSD / g_volPlein).
+//    Lui veut qu elle RETRECISSE : « plus il y a de lots ouverts, plus le SL se
+//    resserre, pour que quand le dernier renfort se pose on soit expose beaucoup
+//    donc on risque moins. » Ce facteur l applique, cran par cran.
+input double InpStopResserre   = 1.0;    // 21. resserrement par cran (1.0 = aucun, 0.75 = son idee)
+input double InpStopPlancher   = 0.15;   //     fraction minimale du seuil plein (garde-fou)
 
 // 16. FILTRE RSI H4 (demande du 13 decembre). Le seul signal du depot qui a passe
 // un test pre-enregistre (registre, section 23) : sur le BTC en H4, un RSI 14 > 70
@@ -2270,6 +2277,16 @@ void OnTick()
       double seuilStop = InpStopPanierUSD;
       if(InpStopProp && g_volPlein > 0.0)            // 15. le seuil suit les lots ouverts
          seuilStop = InpStopPanierUSD * MathMin(1.0, VolumeTotal() / g_volPlein);
+      //--- 21. le resserrement par cran. Le garde-fou 15 laisse la course adverse
+      //    CONSTANTE ; ce facteur la fait retrecir. Compte sur le cote le plus
+      //    charge, car c est lui qui porte le risque.
+      if(InpStopResserre > 0.0 && InpStopResserre < 1.0)
+        {
+         int    nMax = MathMax(nA, nV);
+         double f    = MathPow(InpStopResserre, MathMax(0, nMax - 1));
+         if(f < InpStopPlancher) f = InpStopPlancher;
+         seuilStop *= f;
+        }
       if(netTotal <= -seuilStop && (!InpDeclSLmaxRenfort || pleine))
         {
          PaquetDebut();
