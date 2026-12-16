@@ -381,6 +381,7 @@ struct PosMeta
    datetime zBarre;       // derniere bougie LTF comptee
    int      zBarres;      // bougies passees sous le frein
    double   zTPorig;      // le TP d avant, pour le relacher
+   bool     zPercee;      // cette zone a deja ete percee : ne plus la refreiner
   };
 
 struct NewsEvent { datetime ny; string label; };
@@ -1926,6 +1927,15 @@ void GererZone(int i, bool newBar)
          return;
       if(sc < (double)InpGestScoreMin)
          return;
+      //--- 16 decembre : SANS CE GARDE, le frein oscille. Le prix perce la zone a
+      //    60 %, le frein se relache (zFrein = false) ; au tick suivant ce meme
+      //    bloc retrouve LA MEME zone, son bord est encore devant le prix, donc il
+      //    repose le frein -- et le bloc 2 le relache aussitot. Deux
+      //    PositionModify par tick, en boucle. On refuse donc la zone deja percee ;
+      //    une zone NEUVE, elle, freine tout de suite.
+      if(g_pos[i].zPercee && MathAbs(haut - g_pos[i].zHaut) < Pt()
+         && MathAbs(bas - g_pos[i].zBas) < Pt())
+         return;
       //--- le TP resserre : le bord de la zone, moins une marge. S il est deja
       //    derriere le prix, la zone est franchie : rien a freiner.
       double tp = (dir > 0 ? haut - InpGestTPmargeATR * atr : bas + InpGestTPmargeATR * atr);
@@ -1947,6 +1957,7 @@ void GererZone(int i, bool newBar)
       g_pos[i].zMeil   = px;
       g_pos[i].zBarre  = 0;
       g_pos[i].zBarres = 0;
+      g_pos[i].zPercee = false;
       LogDec("FREIN_POSE", dir, -1, bas, haut, sc, g_pos[i].conf, "",
              StringFormat("%s note %.0f | TP %s -> %s | SL %s", quoi, sc,
                           FP(g_pos[i].zTPorig), FP(tp), FP(sl)));
@@ -1975,6 +1986,7 @@ void GererZone(int i, bool newBar)
       if(g_trade.PositionModify(g_pos[i].ticket, PositionGetDouble(POSITION_SL), g_pos[i].zTPorig))
         {
          g_pos[i].zFrein = false;
+         g_pos[i].zPercee = true;      // ne plus refreiner sur celle-ci
          LogDec("FREIN_RELACHE", dir, -1, g_pos[i].zBas, g_pos[i].zHaut, g_pos[i].zScore,
                 g_pos[i].conf, "", StringFormat("zone percee a %.0f %% -- TP rendu a %s",
                                                 100.0 * franchi, FP(g_pos[i].zTPorig)));

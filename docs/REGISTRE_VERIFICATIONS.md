@@ -8564,3 +8564,57 @@ le total : c est lui qui porte le risque. Compile 0 erreur, 0 avertissement,
 
 **Rien n est mesure.** Il faut une batterie pour savoir si ca vaut mieux que le
 300 $ fixe de la section 71.
+
+---
+
+## 74. La gestion par zone du NAS : codee, et un defaut d oscillation corrige
+
+Demande du proprietaire, mot pour mot : « je veux que la version reagisse en
+attribuant des points de qualite a chaque fvg/liquidite pour gerer les positions.
+Si il est long dans un fvg haussier de 80 points et arrive en profit dans une
+poche de liquidite qui annonce une baisse, a la place de closer la position il
+ajuste le SL plus serre en profit et rapproche aussi son TP, en regardant
+l evolution du prix dans le fvg/poche de liquidite pour decider comment gerer la
+suite. »
+
+### La note de qualite, 0 a 100
+
+**Un FVG** (`NoteFvg`) : taille 0-30 (`30 x min(1, hauteur / 1,5 ATR)` -- c est la
+« fvg de 80 points » du proprietaire, rapportee a la volatilite du moment) ;
+fraicheur FRESH 25, TOUCHED 12, REACTION 5 ; unite de temps MTF/HTF 20, LTF 8 ;
+nee d un balayage +15 ; proximite 0-10.
+
+**Une poche** (`NotePoche`) : aimant 30 + 25 si elle n a pas encore ete balayee +
+15 + proximite.
+
+### Les quatre temps de la gestion
+
+1. **Poser le frein.** La position est en profit d au moins `InpGestRmin` R, une
+   zone opposee de note >= `InpGestScoreMin` est devant : le TP est ramene au bord
+   PROCHE de la zone moins `InpGestTPmargeATR` ATR, et le stop remonte pour garder
+   `InpGestSLgardePct` % du profit courant. Le TP d origine est memorise.
+2. **La zone est PERCEE** (`InpGestPercePct` % franchis) : elle a parle et elle a
+   eu tort. Le TP d origine est rendu, on laisse courir. Le stop resserre reste --
+   `Tighten` n eloigne jamais un stop.
+3. **Le prix RECULE** de `InpGestReculPct` % de son avance : la zone tient, on sort.
+4. **Ni l un ni l autre** apres `InpGestObsBarres` bougies : on resserre encore, en
+   gardant une part du MEILLEUR prix au lieu du prix d entree dans la zone.
+
+### LE DEFAUT TROUVE EN RELISANT, ET CORRIGE
+
+Sans garde, **le frein oscille**. Le prix perce la zone a 60 %, le temps 2 relache
+le frein (`zFrein = false`) ; au tick suivant le temps 1 retrouve **la meme zone**,
+son bord est encore devant le prix (`franchi` 60 % < 100 %), donc il repose le
+frein -- et le temps 2 le relache aussitot. **Deux `PositionModify` par tick, en
+boucle.** C est la meme famille que la tempete de 6 294 modifications refusees qui
+a rempli 5,9 Go de journal au banc.
+
+Correctif : un champ `zPercee`. Une zone deja percee n est plus refreinee ; une
+zone NEUVE, elle, freine tout de suite -- ce qui est exactement le comportement
+voulu, zone apres zone.
+
+Compile : 0 erreur, 1 avertissement **pre-existant** (ligne 2147, la porte de
+spread, pas de moi), 191 158 octets.
+
+`InpGestZone = false` par defaut : **rien ne change sur le NAS en service tant
+qu on ne le demande pas.** Et rien n est mesure.
