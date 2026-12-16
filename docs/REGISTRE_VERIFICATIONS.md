@@ -2576,3 +2576,29 @@ l'inverse 3/2/1/1 fait mieux dans les 12. ATTENTION : l'inverse et le
 filtre >= 75 ont ete choisis APRES avoir vu ces chiffres ; seule la verification sur PU Prime (testeur MT5)
 peut les confirmer. Ajoutes a `CanalContact.mq5` (`InpRsiTfMode` 1 / 2 / 3, eteint par defaut) et a
 `tools/canal_contact_sim.py --rsi-mode`, mission mise a jour (6 passes de plus).
+
+## 37. Taille selon le RSI : les petites TF (M1, M3) (16 decembre 2026)
+
+Meme mesure que la section 36 (contact de la ligne, canal 120, TP mediane, Binance M1, RSI 14 des bougies
+fermees de la TF du canal, lu dans le sens du trade), sur M1 et M3. R moyen par trade, SL 1 ATR :
+
+| TF, annee | < 55 | 55-65 | 65-75 | >= 75 |
+|---|---|---|---|---|
+| M1 2025 | -0,03 | -0,07 | -0,12 | **-0,28** |
+| M1 2026 | -0,25 | -0,29 | -0,42 | **-0,75** |
+| M3 2025 | +0,14 | +0,25 | +0,07 | **-0,06** |
+| M3 2026 | +0,13 | +0,17 | -0,05 | **-0,20** |
+
+Totaux SL 1 ATR, 2025 / 2026 (taille egale ; 1/1/2/3 et 3/2/1/1 ramenees au meme risque moyen ;
+"rien >= 75" = simplement les trades retires) :
+
+| Taille | M1 | M3 | M5 (rappel) |
+|---|---|---|---|
+| egale | -3 954 / -12 419 R | +796 / -174 R | +602 / +440 R |
+| 1/1/2/3 (idee de l'utilisateur) | -4 773 / -14 156 R | +424 / -625 R | +297 / +120 R |
+| 3/2/1/1 | -3 345 / -11 127 R | +1 100 / +247 R | +916 / +706 R |
+| rien >= 75 | -2 230 / -7 740 R | +925 / +242 R | +721 / +622 R |
+
+Meme sens sur les petites TF : plus le RSI est fort contre le trade, plus le trade est mauvais. En M1 TOUT
+perd : avec un ATR M1 de quelques dizaines de dollars, l'ecart fixe de 17 $ mange le gain (section 33).
+Meme resultat en SL 2 ATR.
