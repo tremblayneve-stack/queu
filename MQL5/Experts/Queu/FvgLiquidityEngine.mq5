@@ -179,6 +179,29 @@ input string InpNewsFile          = "VMODEL22_news.csv"; // Meme format que les 
 input int    InpNewsBeforeMin     = 15;        // Minutes avant
 input int    InpNewsAfterMin      = 30;        // Minutes apres
 
+input group "=== Gestion par la zone opposee (16 decembre) ==="
+//--- Demande du proprietaire, mot pour mot : « je veux que la version reagisse
+//    en attribuant des points de qualite a chaque fvg/liquidite pour gerer les
+//    positions. Si il est long dans un fvg haussier de 80 points et arrive en
+//    profit dans une poche de liquidite qui annonce une baisse, a la place de
+//    closer la position il ajuste le SL plus serre en profit et rapproche aussi
+//    son tp, en regardant l evolution du prix dans le fvg/poche pour decider
+//    comment gerer la suite. »
+//
+//    Chaque zone devant la position recoit une NOTE DE QUALITE de 0 a 100.
+//    Au-dessus du seuil, on pose un FREIN -- on ne ferme pas : le stop est
+//    resserre dans le profit, le TP est ramene au bord de la zone. Ensuite on
+//    observe ce que le prix fait DANS la zone : s il la perce, on relache le TP
+//    et on laisse courir ; s il recule, le stop resserre prend la main.
+input bool   InpGestZone       = false;  // gerer la position selon la zone opposee
+input int    InpGestScoreMin   = 40;     //   note minimale de la zone pour reagir (0-100)
+input double InpGestRmin       = 0.5;    //   profit minimal avant de reagir, en R
+input double InpGestSLgardePct = 50.0;   //   garder ce % du profit courant comme stop
+input double InpGestTPmargeATR = 0.15;   //   TP ramene au bord de la zone, moins X ATR
+input int    InpGestObsBarres  = 3;      //   bougies LTF d observation avant de reserrer
+input double InpGestPercePct   = 60.0;   //   % de la zone franchi -> percee, on relache
+input double InpGestReculPct   = 40.0;   //   % de recul depuis le meilleur -> on sort
+
 input group "=== Navette de zone en zone / zone to zone ==="
 input bool   InpNavette        = false;  // la cible est la zone suivante, pas un multiple de R
 input int    InpNavetteQuoi    = 2;      // 0 = FVG seuls, 1 = poches seules, 2 = les deux
@@ -349,6 +372,15 @@ struct PosMeta
    string   flags;
    string   closeReason;
    int      tries;
+   //--- frein de zone opposee (16 decembre)
+   bool     zFrein;       // le frein est-il pose ?
+   double   zHaut, zBas;  // la zone qui l a declenche
+   double   zScore;       // sa note de qualite
+   double   zEntree;      // le prix a l instant de la pose
+   double   zMeil;        // le meilleur prix atteint depuis
+   datetime zBarre;       // derniere bougie LTF comptee
+   int      zBarres;      // bougies passees sous le frein
+   double   zTPorig;      // le TP d avant, pour le relacher
   };
 
 struct NewsEvent { datetime ny; string label; };
@@ -1540,6 +1572,8 @@ void SavePos(int i)
    GVS(PK(t, "mae"), g_pos[i].mae);
    GVS(PK(t, "score"), g_pos[i].score);
    GVS(PK(t, "conf"), g_pos[i].conf);
+   GVS(PK(t, "zfr"), g_pos[i].zFrein ? 1 : 0);
+   GVS(PK(t, "ztp"), g_pos[i].zTPorig);
   }
 
 int FindPos(ulong ticket)
@@ -1758,6 +1792,7 @@ void ManageAll(bool newBar)
          if(LastPivotLTF(g_pos[i].dir, g_pos[i].dir > 0 ? Bid() : Ask(), lvl))
             Tighten(i, g_pos[i].dir > 0 ? lvl - InpTrailBufferATR * g_tf[LE_LTF].atr : lvl + InpTrailBufferATR * g_tf[LE_LTF].atr + spread, "TRAIL");
         }
+      GererZone(i, newBar);
       SavePos(i);
      }
    int w = 0;
@@ -1777,6 +1812,199 @@ void ManageAll(bool newBar)
 //+------------------------------------------------------------------+
 //| Entree / entry                                                    |
 //+------------------------------------------------------------------+
+//+------------------------------------------------------------------+
+//+------------------------------------------------------------------+
+//|  LA NOTE DE QUALITE D UNE ZONE (0-100).                           |
+//|                                                                   |
+//|  Cinq composantes, chacune justifiee :                            |
+//|   - taille  (0-30) : une zone epaisse resiste plus qu une mince.  |
+//|                      Le proprietaire parle d un « fvg de 80       |
+//|                      points » : la taille est bien ce qu il       |
+//|                      regarde en premier.                          |
+//|   - fraicheur (0-25) : une zone jamais touchee a encore tous ses  |
+//|                      ordres ; une zone deja rejetee les a perdus. |
+//|   - unite de temps (0-20) : une zone M15 engage plus de monde     |
+//|                      qu une zone M5.                              |
+//|   - balayage (0-15) : nee d un sweep, donc d une prise de         |
+//|                      liquidite reelle et pas d un simple trou.    |
+//|   - proximite (0-10) : plus elle est proche, plus elle est        |
+//|                      immediate.                                   |
+//+------------------------------------------------------------------+
+double NoteFvg(int k, double px, double atr)
+  {
+   double h = g_fvg[k].top - g_fvg[k].bot;
+   if(h <= 0.0 || atr <= 0.0)
+      return 0.0;
+   double n = 30.0 * MathMin(1.0, h / (1.5 * atr));
+   if(g_fvg[k].state == FS_FRESH)         n += 25.0;
+   else if(g_fvg[k].state == FS_TOUCHED)  n += 12.0;
+   else if(g_fvg[k].state == FS_REACTION) n += 5.0;
+   n += (g_fvg[k].tf == LE_MTF ? 20.0 : (g_fvg[k].tf == LE_HTF ? 20.0 : 8.0));
+   if(g_fvg[k].sweep)
+      n += 15.0;
+   double mil = 0.5 * (g_fvg[k].top + g_fvg[k].bot);
+   n += 10.0 * MathMax(0.0, 1.0 - MathAbs(px - mil) / (2.0 * atr));
+   return MathMin(100.0, n);
+  }
+
+//--- Une poche de liquidite non balayee : c est un aimant, et son balayage
+//    retourne le prix. C est exactement le cas que decrit le proprietaire --
+//    « une poche de liquidite qui annonce une baisse ». Elle n a pas de hauteur
+//    propre : on lui donne l epaisseur deja utilisee ailleurs dans ce robot.
+double NotePoche(int k, double px, double atr)
+  {
+   if(atr <= 0.0)
+      return 0.0;
+   double n = 30.0;                                  // l aimant vaut la taille
+   n += (g_pool[k].swept ? 5.0 : 25.0);              // fraicheur
+   n += 15.0;                                        // un niveau, pas un trou
+   n += 10.0 * MathMax(0.0, 1.0 - MathAbs(px - g_pool[k].level) / (2.0 * atr));
+   return MathMin(100.0, n);
+  }
+
+//+------------------------------------------------------------------+
+//|  LA ZONE OPPOSEE LA PLUS PROCHE, et sa note.                      |
+//|                                                                   |
+//|  Pour une position LONGUE, ce qui parle contre elle au-dessus du  |
+//|  prix : un FVG BAISSIER, ou une poche de liquidite non balayee    |
+//|  (side > 0). Symetrique pour une position courte.                 |
+//|  Rend la zone qui CONTIENT le prix si elle existe, sinon rien :   |
+//|  le frein ne se pose que lorsque le prix est DEDANS.              |
+//+------------------------------------------------------------------+
+bool ZoneOpposee(int dir, double px, double &sc, double &haut, double &bas, string &quoi)
+  {
+   double atr = g_tf[LE_LTF].atr;
+   if(atr <= 0.0)
+      return false;
+   sc = -1.0;
+   for(int k = 0; k < ArraySize(g_fvg); k++)
+     {
+      if(g_fvg[k].state == FS_DEAD)      continue;
+      if(g_fvg[k].dir == dir)            continue;      // elle va dans notre sens
+      if(px < g_fvg[k].bot || px > g_fvg[k].top) continue;
+      double n = NoteFvg(k, px, atr);
+      if(n > sc)
+        { sc = n; haut = g_fvg[k].top; bas = g_fvg[k].bot; quoi = "FVG " + (g_fvg[k].dir > 0 ? "haussier" : "baissier"); }
+     }
+   double e = InpLiqEpaisseurATR * atr;
+   for(int k = 0; k < ArraySize(g_pool); k++)
+     {
+      if(g_pool[k].swept)                continue;      // deja prise
+      if(g_pool[k].side != dir)          continue;      // pas devant nous
+      double t = g_pool[k].level + 0.5 * e, b = g_pool[k].level - 0.5 * e;
+      if(px < b || px > t)               continue;
+      double n = NotePoche(k, px, atr);
+      if(n > sc)
+        { sc = n; haut = t; bas = b; quoi = "poche " + PoolName(g_pool[k].type); }
+     }
+   return (sc >= 0.0);
+  }
+
+//+------------------------------------------------------------------+
+//|  LE FREIN. On ne ferme pas : on resserre le stop dans le profit,  |
+//|  on ramene le TP au bord de la zone, puis on OBSERVE.             |
+//+------------------------------------------------------------------+
+void GererZone(int i, bool newBar)
+  {
+   if(!InpGestZone)
+      return;
+   if(!PositionSelectByTicket(g_pos[i].ticket))
+      return;
+   double atr = g_tf[LE_LTF].atr;
+   if(atr <= 0.0)
+      return;
+   int    dir = g_pos[i].dir;
+   double px  = (dir > 0 ? Bid() : Ask());
+
+   //================= 1) le frein n est pas pose : faut-il le poser ? ========
+   if(!g_pos[i].zFrein)
+     {
+      if(CurR(i) < InpGestRmin)
+         return;                                        // pas encore en profit
+      double sc = 0, haut = 0, bas = 0; string quoi = "";
+      if(!ZoneOpposee(dir, px, sc, haut, bas, quoi))
+         return;
+      if(sc < (double)InpGestScoreMin)
+         return;
+      //--- le TP resserre : le bord de la zone, moins une marge. S il est deja
+      //    derriere le prix, la zone est franchie : rien a freiner.
+      double tp = (dir > 0 ? haut - InpGestTPmargeATR * atr : bas + InpGestTPmargeATR * atr);
+      if((dir > 0 && tp <= px) || (dir < 0 && tp >= px))
+         return;
+      //--- le stop resserre : garder une part du profit courant.
+      double gain = (px - g_pos[i].entry) * dir;
+      double sl   = g_pos[i].entry + dir * gain * InpGestSLgardePct / 100.0;
+      g_pos[i].zTPorig = PositionGetDouble(POSITION_TP);
+      if(g_trade.PositionModify(g_pos[i].ticket, PositionGetDouble(POSITION_SL), NormPrice(tp)))
+         g_pos[i].zFrein = true;
+      else
+         return;                                        // nouvel essai au tick suivant
+      Tighten(i, sl, "FREIN_SL");
+      g_pos[i].zHaut   = haut;
+      g_pos[i].zBas    = bas;
+      g_pos[i].zScore  = sc;
+      g_pos[i].zEntree = px;
+      g_pos[i].zMeil   = px;
+      g_pos[i].zBarre  = 0;
+      g_pos[i].zBarres = 0;
+      LogDec("FREIN_POSE", dir, -1, bas, haut, sc, g_pos[i].conf, "",
+             StringFormat("%s note %.0f | TP %s -> %s | SL %s", quoi, sc,
+                          FP(g_pos[i].zTPorig), FP(tp), FP(sl)));
+      return;
+     }
+
+   //================= 2) le frein est pose : on observe ======================
+   if((dir > 0 && px > g_pos[i].zMeil) || (dir < 0 && px < g_pos[i].zMeil))
+      g_pos[i].zMeil = px;
+   if(newBar)
+     {
+      datetime b = iTime(g_sym, g_tfs[LE_LTF], 0);
+      if(b != g_pos[i].zBarre)
+        { g_pos[i].zBarre = b; g_pos[i].zBarres++; }
+     }
+   double prof = g_pos[i].zHaut - g_pos[i].zBas;
+   if(prof <= 0.0)
+      return;
+
+   //--- a) la zone est PERCEE : le prix l a traversee dans notre sens. Elle a
+   //    parle et elle a eu tort. On relache le TP et on laisse courir ; le stop
+   //    resserre, lui, reste -- Tighten n eloigne jamais un stop.
+   double franchi = (dir > 0 ? (px - g_pos[i].zBas) : (g_pos[i].zHaut - px)) / prof;
+   if(franchi >= InpGestPercePct / 100.0)
+     {
+      if(g_trade.PositionModify(g_pos[i].ticket, PositionGetDouble(POSITION_SL), g_pos[i].zTPorig))
+        {
+         g_pos[i].zFrein = false;
+         LogDec("FREIN_RELACHE", dir, -1, g_pos[i].zBas, g_pos[i].zHaut, g_pos[i].zScore,
+                g_pos[i].conf, "", StringFormat("zone percee a %.0f %% -- TP rendu a %s",
+                                                100.0 * franchi, FP(g_pos[i].zTPorig)));
+        }
+      return;
+     }
+
+   //--- b) le prix RECULE depuis son meilleur : la zone tient. On sort.
+   double avance = (g_pos[i].zMeil - g_pos[i].zEntree) * dir;
+   if(avance > 0.0)
+     {
+      double recul = (g_pos[i].zMeil - px) * dir;
+      if(recul >= avance * InpGestReculPct / 100.0)
+        {
+         ClosePos(i, "FREIN_RECUL");
+         return;
+        }
+     }
+
+   //--- c) elle ne perce pas et ne recule pas : apres N bougies, on reserre
+   //    encore, en gardant une part du MEILLEUR prix au lieu du prix d entree
+   //    dans la zone.
+   if(g_pos[i].zBarres >= InpGestObsBarres)
+     {
+      double g2 = (g_pos[i].zMeil - g_pos[i].entry) * dir;
+      if(g2 > 0.0)
+         Tighten(i, g_pos[i].entry + dir * g2 * InpGestSLgardePct / 100.0, "FREIN_SL2");
+     }
+  }
+
 //+------------------------------------------------------------------+
 //| NAVETTE : la cible est la zone suivante, pas un multiple de R.    |
 //|                                                                   |

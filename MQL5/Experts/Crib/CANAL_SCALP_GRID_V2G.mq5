@@ -398,6 +398,8 @@ input double InpAdxSeuil       = 30.0;
 // ce qu'il y rentre. Positions ouvertes gerees normalement (sorties et SL panier
 // restent actifs : le gel ne ferme rien et ne retire aucune protection).
 input int    InpCanal2Per      = 0;      // 14. periode du canal gardien (0 = inactif)
+input int    InpBiaisCanal2    = 0;      // 20. biais du gardien : 0 inactif | 1 priorise | 2 seulement | 3 INVERSE priorise | 4 INVERSE seulement
+input double InpBiaisSeuilPct  = 50.0;   //     frontiere, en % de la hauteur du gardien (50 = deux moities exactes)
 input double InpCanal2Dev      = 2.0;    //     demi-largeur, en ecarts-types
 input double InpCanal2Pct      = 100.0;  //     bloque des que le prix depasse ce % de la demi-largeur (100 = hors du canal ; 80 = proche du bord)
 //--- 12 decembre, demande du proprietaire : « va falloir qu un SL se pose pour les
@@ -1784,6 +1786,56 @@ void MajRsiH4()
    g_rsiH4Sens = (g_rsiH4 > InpRsiH4Haut) ? 1 : ((g_rsiH4 < InpRsiH4Bas) ? -1 : 0);
   }
 
+//+------------------------------------------------------------------+
+//|  20. LE BIAIS DU CANAL GARDIEN (16 decembre).                     |
+//|                                                                   |
+//|  Demande du proprietaire, mot pour mot : « quand le prix est dans |
+//|  la partie basse du canal 200 on priorise ou meme prend seulement |
+//|  les positions LONG a la touche du bas du canal 80, et inversement|
+//|  quand le prix est dans la partie haute du canal 200 on priorise  |
+//|  ou prend seulement des positions short a la touche de la ligne   |
+//|  superieure du canal p80. »                                       |
+//|                                                                   |
+//|  Rien de nouveau n est mesure : g_canal2Haut et g_canal2Bas sont  |
+//|  deja tenus a jour par MajCanal2(). On ne fait que lire OU le     |
+//|  prix se trouve dedans, et refuser le sens contraire.             |
+//|                                                                   |
+//|  InpBiaisSeuilPct = 50 partitionne exactement le gardien en deux  |
+//|  moities. En dessous de 50, il reste une bande NEUTRE au milieu ou|
+//|  les deux sens restent permis : c est ce qui permet de tester     |
+//|  « seulement les extremites » sans changer le reste du robot.     |
+//+------------------------------------------------------------------+
+bool BiaisBloque(bool achat, int n, double bid)
+  {
+   if(InpBiaisCanal2 == 0 || InpCanal2Per <= 0)
+      return false;
+   double h = g_canal2Haut - g_canal2Bas;
+   if(h <= 0.0)
+      return false;                                   // gardien pas encore calcule
+   double pos = (bid - g_canal2Bas) / h;              // 0 = bas du gardien, 1 = haut
+   double s   = InpBiaisSeuilPct / 100.0;
+   int    favori = 0;                                 // +1 achat, -1 vente, 0 neutre
+   if(pos <= s)
+      favori = 1;                                     // partie BASSE -> on veut du LONG
+   else if(pos >= 1.0 - s)
+      favori = -1;                                    // partie HAUTE -> on veut du SHORT
+   //--- 16 decembre : les modes 3 et 4 INVERSENT le favori. Mesure sur les vrais
+   // prix du courtier, 1 008 397 bougies M1 : les touches que le biais du
+   // proprietaire REFUSE rendent +0,11 R a une heure, contre -0,02 R pour celles
+   // qu il garde. Six cellules sur six (2025 et 2026, horizons 30, 60 et 120 min)
+   // disent la meme chose. Acheter le bas du canal 80 quand on est dans la partie
+   // HAUTE du gardien, c est acheter un creux dans une tendance haussiere.
+   if(InpBiaisCanal2 >= 3)
+      favori = -favori;
+   if(favori == 0)
+      return false;                                   // bande neutre : rien n est bloque
+   if((achat && favori > 0) || (!achat && favori < 0))
+      return false;                                   // c est le sens favorise
+   if(InpBiaisCanal2 == 2 || InpBiaisCanal2 == 4)
+      return true;                                    // « seulement » : contraire interdit
+   return (n > 0);                                    // « priorise » : contraire = 1er cran seul
+  }
+
 //--- 14. le prix est-il sorti du canal gardien (meme TF, periode InpCanal2Per) ?
 //    Meme calcul que MajCanal (bougie en cours incluse), a chaque tick.
 void MajCanal2()
@@ -2559,7 +2611,7 @@ void OnTick()
      }
 
    // vente sur la ligne haute (en mode 1, la touche n'ouvre que le PREMIER cran)
-   if(toucheHaut && !PenteBloque(false) && (InpModeRenfort == 0 ? nV < MaxRenforts() : nV == 0))
+   if(toucheHaut && !PenteBloque(false) && !BiaisBloque(false, nV, bid) && (InpModeRenfort == 0 ? nV < MaxRenforts() : nV == 0))
      {
       if(g_dernierAjout[1] == 0.0 || (bid - g_dernierAjout[1]) >= InpEcartMinAtr * g_atr)
         {
@@ -2570,7 +2622,7 @@ void OnTick()
         }
      }
    // achat sur la ligne basse (idem)
-   if(toucheBas && !PenteBloque(true) && (InpModeRenfort == 0 ? nA < MaxRenforts() : nA == 0))
+   if(toucheBas && !PenteBloque(true) && !BiaisBloque(true, nA, bid) && (InpModeRenfort == 0 ? nA < MaxRenforts() : nA == 0))
      {
       if(g_dernierAjout[0] == 0.0 || (g_dernierAjout[0] - ask) >= InpEcartMinAtr * g_atr)
         {
