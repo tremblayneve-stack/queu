@@ -179,6 +179,16 @@ input string InpNewsFile          = "VMODEL22_news.csv"; // Meme format que les 
 input int    InpNewsBeforeMin     = 15;        // Minutes avant
 input int    InpNewsAfterMin      = 30;        // Minutes apres
 
+input group "=== Navette de zone en zone / zone to zone ==="
+input bool   InpNavette        = false;  // la cible est la zone suivante, pas un multiple de R
+input int    InpNavetteQuoi    = 2;      // 0 = FVG seuls, 1 = poches seules, 2 = les deux
+input int    InpNavetteSaut    = 1;      // 1 = la zone suivante, 2 = celle d apres
+input double InpNavetteMinATR  = 0.5;    // distance minimale de la cible, en ATR LTF
+input bool   InpNavetteExige   = false;  // vrai = refuser l entree s il n y a aucune zone devant
+input bool   InpRetourne       = false;  // fermer le sens oppose et prendre celui-ci
+input double InpRetourneMarge  = 10.0;   // le nouveau score doit battre l ancien de tant de points
+input int    InpRetourneBars   = 6;      // bougies LTF minimales entre deux retournements
+
 input group "=== Visuel et journaux / visual & logs ==="
 input bool   InpDrawFVG           = true;      // Dessiner les FVG valides (M15)
 input bool   InpDrawLiquidity     = true;      // Dessiner les niveaux de liquidite
@@ -360,6 +370,7 @@ Sweep       g_sweep[];
 Candidate   g_cand[];
 Shadow      g_sh[];
 PosMeta     g_pos[];
+datetime    g_dernierRetourn = 0;   // navette : dernier retournement, pour le frein
 NewsEvent   g_news[];
 
 int         g_htfTrend = 0;     // +1 / -1 / 0
@@ -1766,8 +1777,137 @@ void ManageAll(bool newBar)
 //+------------------------------------------------------------------+
 //| Entree / entry                                                    |
 //+------------------------------------------------------------------+
+//+------------------------------------------------------------------+
+//| NAVETTE : la cible est la zone suivante, pas un multiple de R.    |
+//|                                                                   |
+//| Demande du proprietaire le 2026-12-15 : une version qui se promene|
+//| d un FVG a une poche de liquidite, ou a un autre FVG, ou a la     |
+//| deuxieme poche.                                                   |
+//|                                                                   |
+//| Rend le bord PROCHE de la zone visee : le premier prix qui la     |
+//| touche. Viser son milieu supposerait que le prix entre dedans, ce |
+//| qu on ne sait pas d avance.                                       |
+//+------------------------------------------------------------------+
+bool CibleZone(int dir, double depuis, double &cible, string &quoi)
+  {
+   double bord[];
+   string nom[];
+   int    n    = 0;
+   double mini = InpNavetteMinATR * g_tf[LE_LTF].atr;
+   if(mini <= 0)
+      return false;
+
+   if(InpNavetteQuoi != 1)                      // les FVG encore vivants
+      for(int i = 0; i < ArraySize(g_fvg); i++)
+        {
+         if(g_fvg[i].state == FS_DEAD)
+            continue;
+         double b = (dir > 0) ? g_fvg[i].bot : g_fvg[i].top;
+         if(dir > 0 ? (b <= depuis + mini) : (b >= depuis - mini))
+            continue;
+         ArrayResize(bord, n + 1);
+         ArrayResize(nom,  n + 1);
+         bord[n] = b;
+         nom[n]  = "FVG " + TfStr(g_fvg[i].tf);
+         n++;
+        }
+
+   if(InpNavetteQuoi != 0)                      // les poches pas encore balayees
+      for(int i = 0; i < ArraySize(g_pool); i++)
+        {
+         if(g_pool[i].swept)
+            continue;
+         double b = g_pool[i].level;
+         if(dir > 0 ? (b <= depuis + mini) : (b >= depuis - mini))
+            continue;
+         ArrayResize(bord, n + 1);
+         ArrayResize(nom,  n + 1);
+         bord[n] = b;
+         nom[n]  = "poche";
+         n++;
+        }
+
+   if(n == 0)
+      return false;
+
+   for(int i = 1; i < n; i++)                   // tri par distance croissante
+      for(int j = i; j > 0; j--)
+        {
+         bool avant = (dir > 0) ? (bord[j] < bord[j - 1]) : (bord[j] > bord[j - 1]);
+         if(!avant)
+            break;
+         double tb = bord[j]; bord[j] = bord[j - 1]; bord[j - 1] = tb;
+         string tn = nom[j];  nom[j]  = nom[j - 1];  nom[j - 1]  = tn;
+        }
+
+   int k = InpNavetteSaut - 1;
+   if(k < 0)
+      k = 0;
+   if(k >= n)                                   // moins de zones que demande
+      k = n - 1;
+   cible = NormPrice(bord[k]);
+   quoi  = StringFormat("%s, %d-e sur %d devant, a %s", nom[k], k + 1, n, FP(cible));
+   return true;
+  }
+
+//+------------------------------------------------------------------+
+//| RETOURNEMENT : fermer le sens oppose et prendre celui-ci.         |
+//|                                                                   |
+//| Observe en direct le 2026-12-15 : le robot tenait une VENTE de    |
+//| score 59 ouverte a 19h49 et a refuse EN SILENCE un ACHAT de score |
+//| 79 a 20h44, parce que InpSensUnique ne sait que refuser.          |
+//|                                                                   |
+//| Deux freins, sans lesquels il ferait l aller-retour a chaque      |
+//| contact en payant le spread et la commission deux fois :          |
+//|   - le nouveau score doit battre l ancien d au moins la marge     |
+//|   - un nombre minimal de bougies LTF depuis le dernier retournement|
+//+------------------------------------------------------------------+
+bool Retourner(int dir, const Eval &e, string &why)
+  {
+   if(g_dernierRetourn > 0
+      && TimeCurrent() - g_dernierRetourn < (datetime)(InpRetourneBars * TfSec(LE_LTF)))
+     {
+      why = StringFormat("retournement trop recent (%d bougies LTF de delai)", InpRetourneBars);
+      return false;
+     }
+
+   double adverse = -1;                         // le meilleur score encore ouvert en face
+   for(int i = 0; i < ArraySize(g_pos); i++)
+      if(g_pos[i].active && g_pos[i].dir == -dir && g_pos[i].score > adverse)
+         adverse = g_pos[i].score;
+   if(adverse < 0)
+     { why = "aucune position opposee a fermer"; return false; }
+   if(e.score < adverse + InpRetourneMarge)
+     {
+      why = StringFormat("score %.0f ne bat pas %.0f + %.0f de marge", e.score, adverse, InpRetourneMarge);
+      return false;
+     }
+
+   int ferme = 0;
+   for(int i = ArraySize(g_pos) - 1; i >= 0; i--)
+      if(g_pos[i].active && g_pos[i].dir == -dir)
+         if(g_trade.PositionClose(g_pos[i].ticket))
+            ferme++;
+   if(ferme == 0)
+     { why = "la fermeture du sens oppose a echoue"; return false; }
+
+   g_dernierRetourn = TimeCurrent();
+   PrintFormat("[FVGLE] RETOURNEMENT : %d position(s) %s fermee(s) | score %.0f contre %.0f",
+               ferme, DirStr(-dir), e.score, adverse);
+   return true;
+  }
+
 bool TryEnter(int dir, FVG &f, const Eval &e, string &why)
   {
+   // Navette : avant tout garde, si une position opposee tient et que le
+   // retournement est permis, on la ferme pour prendre celle-ci. Sinon
+   // RiskGate la refuse en silence, ce que le proprietaire a vu le 15.
+   if(InpRetourne && CountDir(-dir) > 0)
+     {
+      string pr = "";
+      if(!Retourner(dir, e, pr))
+        { why = "retournement refuse : " + pr; return false; }
+     }
    if(!RiskGate(dir, why))
       return false;
    double bid = Bid(), ask = Ask(), spread = ask - bid;
@@ -1817,7 +1957,23 @@ bool TryEnter(int dir, FVG &f, const Eval &e, string &why)
      }
    else
      {
-      ok = (dir > 0) ? g_trade.Buy(lot, g_sym, 0, sl, 0, InpComment) : g_trade.Sell(lot, g_sym, 0, sl, 0, InpComment);
+      // Navette : la cible est la zone suivante. On la pose comme TP de
+      // l ordre, donc le courtier la tient meme si le robot est coupe.
+      double tp = 0;
+      if(InpNavette)
+        {
+         string quoi = "";
+         if(CibleZone(dir, entry, tp, quoi))
+            PrintFormat("[FVGLE] NAVETTE : cible %s", quoi);
+         else
+           {
+            if(InpNavetteExige)
+              { why = "navette : aucune zone devant"; return false; }
+            tp = 0;
+            Print("[FVGLE] NAVETTE : aucune zone devant, retour aux TP en R");
+           }
+        }
+      ok = (dir > 0) ? g_trade.Buy(lot, g_sym, 0, sl, tp, InpComment) : g_trade.Sell(lot, g_sym, 0, sl, tp, InpComment);
       uint rc = g_trade.ResultRetcode();
       if(ok && (rc == TRADE_RETCODE_DONE || rc == TRADE_RETCODE_PLACED || rc == TRADE_RETCODE_DONE_PARTIAL))
         {
