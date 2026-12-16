@@ -8059,3 +8059,64 @@ bougies puis lissage vers la plus recente), le canal reprend exactement la
 regression de la V2, `tpDist <= ecart` refuse une mediane plus proche que le
 spread, et un echec d ordre renvoie a la bougie suivante au lieu de reessayer a
 chaque tick.
+
+---
+
+## 66. Le gardien 140 et 180 : il achete du temps, il ne sauve pas le compte
+
+Mesure demandee le 15 decembre (« Mesure 140 et 180 d abord »). Grille x3 sur
+6 crans, SL panier 3 000 $, depot 10 000 $, BTCUSD M5, ticks reels, deux fenetres
+de quatre mois. Six cellules : sans gardien, puis periode 120, 140, 160, 180, 200.
+
+### La tenue
+
+| periode | jours f1 | jours f2 |
+|---|---|---|
+| aucun (temoin) | **0,5** | **2,7** |
+| 120 | 9,7 | 2,5 |
+| 140 | 12,3 (borne) | 8,6 |
+| 160 | 9,7 | 11,0 (borne) |
+| 180 | 8,7 | 8,7 |
+| 200 | 6,1 | 9,8 |
+
+**L effet de famille est net et il transfere** : toute periode de 140 ou plus
+multiplie la tenue sur les deux fenetres, de 0,5 a 8-12 jours et de 2,7 a 8-11
+jours. Le 120 est le seul qui ne transfere pas (2,5 contre 2,7 : egalite).
+
+C est le resultat le plus solide de tout ce qui a ete mesure sur cette grille.
+
+### Le sommet, parce que la tenue seule est un piege
+
+| periode | sommet f1 | sommet f2 |
+|---|---|---|
+| aucun | +2 234 | +1 697 |
+| 120 | +497 | +764 |
+| 140 | **+7 175** | +1 181 |
+| 160 | +2 813 | +2 072 |
+| 180 | +1 222 | **+2 557** |
+| 200 | +1 967 | +998 |
+
+Le +7 175 $ du 140 sur la premiere fenetre est spectaculaire -- et il ne se
+reproduit pas : la meme cellule ne fait que +1 181 $ sur la seconde, l avant
+dernier des six. Le meilleur sommet de la seconde fenetre est le 180, qui etait
+cinquieme sur la premiere. **Le classement des periodes n a rien de commun entre
+les deux fenetres.** Aucune periode n est selectionnable.
+
+Et le temoin atteint +2 234 $ en **une demi-journee**. Un sommet sans sa date ne
+vaut rien : il dit qu un instant a existe ou l argent etait retirable, pas qu on
+savait quand.
+
+### Ce qui reste vrai apres
+
+Les six cellules finissent entre -8 788 et -10 533 $ sur un depot de 10 000 $.
+Le gardien ne change pas la fin, il change sa vitesse. Sur la question du
+proprietaire -- « monter assez haut assez longtemps pour retirer » -- il donne
+8 a 12 jours au lieu d une demi-journee, ce qui est enorme, mais le sommet n est
+pas plus haut de maniere fiable et sa date reste inconnue.
+
+### Et ce que le proprietaire voit sur son ecran n est pas ce gardien
+
+Dans la V2 **en service sur le 399**, `InpCanal2Per` n apparait que dans le bloc
+de DESSIN (lignes 536 a 547). `g_canal2Dehors`, `g_canal2Haut`, `MajCanal2` :
+**zero occurrence**. La ligne bleue qu il regarde depuis des jours ne bloque
+rien du tout. Le garde mesure ici n existe que dans la V2G, au banc.
