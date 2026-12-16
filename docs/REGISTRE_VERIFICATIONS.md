@@ -8387,3 +8387,115 @@ deploye sur le 399 : il faut MT5 ferme, et le panier n est pas a plat.
 
 La V2G du banc n a jamais eu la regle « fermer si refuse » (`InpFermeSiSLrefuse`
 y est absent), donc rien a porter -- mais elle teste l ancien comportement.
+
+---
+
+## 71. Le SL panier calibre pour les lots fixes
+
+Le proprietaire : « le SL panier de 3000 $ ne fait plus aucun sens avec mes lots
+fixes. mesure l estimation de profit que chaque lot rapporte en moyenne et
+calibre-moi un SL qui fait du sens. »
+
+### Ce qu un panier gagnant rapporte vraiment
+
+Le 16 decembre est la **seule journee 100 % en lots fixes** : les 13, 14 et 15,
+l ancienne echelle martingale (0,01 / 0,06 / 0,27 / 1,08 / 4,05 / 14,58) tournait
+encore en parallele, donc ces jours-la ne mesurent pas l echelle actuelle.
+
+13 paniers fermes a la mediane, lus dans le journal du robot :
+
+| crans | paniers | volume moyen | gain moyen | par BTC |
+|---|---|---|---|---|
+| 1 | 4 | 0,040 | **+4,06 $** | +101,56 $ |
+| 2 | 6 | 0,287 | **+27,56 $** | +96,13 $ |
+| 3 | 1 | 0,640 | +19,02 $ | +29,72 $ |
+| 4 | 2 | 1,430 | **-26,37 $** | -18,44 $ |
+
+Moyenne tous paniers : **+11,37 $**. Par BTC ferme : +27,49 $.
+
+A noter : au-dela de 2 crans le gain par BTC s effondre, et a 4 crans il devient
+negatif. Les renforts profonds ne rapportent pas, ils diluent.
+
+### Ce que 3000 $ exige comme mouvement adverse
+
+| crans | volume | 3000 $ atteint a |
+|---|---|---|
+| 1 | 0,05 BTC | 60 000 $ de course (136 % du prix) |
+| 2 | 0,20 BTC | 15 000 $ (34 %) |
+| 4 | 0,80 BTC | 3 750 $ (8,5 %) |
+| 6 | 1,80 BTC | **1 667 $ (3,8 %)** |
+
+La largeur mediane du canal 80 en M1, mesuree sur 6 000 instants, vaut **342 $**
+(1er quartile 228, 3e quartile 539, 9e decile 802). Il faudrait donc **4,9
+largeurs de canal** pour declencher un SL de 3000 $ a plein panier. Le proprietaire
+a raison : ce seuil ne veut plus rien dire.
+
+### Et le banc le confirme, chiffre pour chiffre
+
+Fenetre 2026.04, echelle fixe, meme grille :
+
+| SL panier | net | tenue | sommet |
+|---|---|---|---|
+| 0 (aucun) | -9 938 $ | 13,7 j | +854 |
+| 150 | -9 971 $ | **19,0 j** | +528 |
+| 300 | -9 940 $ | 16,8 j | **+1 194** |
+| 600 | -9 866 $ | 15,7 j | +649 |
+| 1200 | -9 894 $ | 13,7 j | +854 |
+| 2400 | **-9 938 $** | **13,7 j** | **+854** |
+| 3000 | **-9 938 $** | **13,7 j** | **+854** |
+
+Les cellules 0, 2400 et 3000 donnent **les trois memes nombres**. Le stop ne se
+declenche jamais : il est decoratif. Celui de 1200 ne change presque rien non plus.
+
+Sur la deuxieme fenetre, sans stop le compte finit a **-12 128 $** sur un depot de
+10 000 -- il passe en NEGATIF. Avec 150 ou 300, la perte est plafonnee a -9 950 $.
+C est le seul benefice clairement etabli : **empecher le solde de passer sous zero**.
+
+### Le reglage retenu : 300 $
+
+- **Geometrie** : a 6 crans, 300 $ = 167 $ de course, soit une demi-largeur de
+  canal ; a 4 crans = 375 $, soit une largeur pleine. Il se declenche donc quand
+  le canal est reellement casse, aux tailles ou ca compte.
+- **Banc** : il se declenche (contrairement a tout ce qui est >= 600), et il donne
+  le meilleur sommet de la premiere fenetre.
+- **Proportion** : 300 $ efface 26 paniers gagnants moyens ; 3000 $ en effacait 264.
+
+L alternative defendable est **150 $** : meilleure tenue (19,0 j contre 16,8), mais
+sommet plus bas (+528 contre +1 194). Les 4 passes qui manquent sur la deuxieme
+fenetre trancheront.
+
+**Ce qui reste faux dans tous les cas** : les sept cellules finissent entre -9 866
+et -12 128 $. Le SL panier change la vitesse et le plancher de la ruine, pas son
+existence.
+
+---
+
+## 72. Les deux canaux se ressemblent, et ce n est pas un defaut
+
+Le proprietaire : « les 2 canaux ont l air d etre sur la meme periode de temps. »
+
+Les reglages en service sont pourtant bien distincts : `InpCanalPeriode=80`,
+`InpCanal2Per=200`, meme TF (M1), meme largeur (2 ecarts-type). Le code de dessin
+appelle bien `Regression(tf, InpCanal2Per, ...)` et trace de la bougie 199 a
+maintenant.
+
+Mesure du rapport des largeurs sur 4 000 instants recents :
+
+| | rapport 200 / 80 |
+|---|---|
+| 1er decile | x0,98 |
+| 1er quartile | x1,21 |
+| **mediane** | **x1,56** |
+| 3e quartile | x2,11 |
+| 9e decile | x2,79 |
+
+Et l ecart entre les deux medianes vaut 0,36 largeur de canal 80 (mediane).
+
+**Dans 31 % des instants le canal 200 fait moins de 1,3 fois la largeur du 80.**
+C est la regression elle-meme : multiplier la periode par 2,5 n elargit le canal
+que de la racine du rapport des variances, pas du rapport des durees. A l oeil,
+les deux se superposent souvent. Rien a corriger dans le dessin.
+
+Pour les distinguer vraiment il faudrait soit une periode beaucoup plus longue,
+soit une unite de temps differente -- il n existe pas d entree `InpCanal2TF`
+aujourd hui.

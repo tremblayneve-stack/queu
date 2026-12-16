@@ -1255,55 +1255,37 @@ void Panneau(double ask, double bid, int nA, int nV, double volA, double volV,
   {
    if(!InpPanneau) { ObjectsDeleteAll(0, "CSG_p_"); return; }
 
-   color blanc = clrSilver, vert = clrLimeGreen, rouge = clrTomato, gris = clrDimGray;
+   //--- 16 decembre, demande du proprietaire, mot pour mot : « je veux pas voir
+   //    csg btcusd canal m1 x80 ni le SL panier et la pause dans le petit tableau.
+   //    je veux le petit tableau ecrit en jaune pour bien le voir. »
+   //    Donc : pas d en-tete, aucune ligne de SL panier ni de pause, tout en jaune.
+   color jaune = clrYellow;
    double net = netA + netV;
    int i = 0;
 
-   Ligne(i++, StringFormat("CSG  %s  canal M%d x%d  dev %.1f",
-         _Symbol, InpCanalTF, InpCanalPeriode, InpCanalDev), clrGold);
-   Ligne(i++, StringFormat("  haut %s", DoubleToString(g_haut, _Digits)), blanc);
-   Ligne(i++, StringFormat("  med  %s   <- cible du partiel", DoubleToString(g_med, _Digits)), blanc);
-   Ligne(i++, StringFormat("  bas  %s", DoubleToString(g_bas, _Digits)), blanc);
+   Ligne(i++, StringFormat("  haut %s", DoubleToString(g_haut, _Digits)), jaune);
+   Ligne(i++, StringFormat("  med  %s   <- cible du partiel", DoubleToString(g_med, _Digits)), jaune);
+   Ligne(i++, StringFormat("  bas  %s", DoubleToString(g_bas, _Digits)), jaune);
    Ligne(i++, StringFormat("  spread %.2f $   ATR %.2f   tol %.2f",
-         ask - bid, g_atr, InpTolAtr * g_atr), gris);
+         ask - bid, g_atr, InpTolAtr * g_atr), jaune);
 
    if(nA > 0)
       Ligne(i++, StringFormat("ACHATS  %d pos  %.2f lot  moy %s  net %s",
-            nA, volA, DoubleToString(moyA, _Digits), Dollars(netA)),
-            netA >= 0 ? vert : rouge);
+            nA, volA, DoubleToString(moyA, _Digits), Dollars(netA)), jaune);
    else
-      Ligne(i++, "ACHATS  --", gris);
+      Ligne(i++, "ACHATS  --", jaune);
 
    if(nV > 0)
       Ligne(i++, StringFormat("VENTES  %d pos  %.2f lot  moy %s  net %s",
-            nV, volV, DoubleToString(moyV, _Digits), Dollars(netV)),
-            netV >= 0 ? vert : rouge);
+            nV, volV, DoubleToString(moyV, _Digits), Dollars(netV)), jaune);
    else
-      Ligne(i++, "VENTES  --", gris);
+      Ligne(i++, "VENTES  --", jaune);
 
    if(nA + nV > 0)
-     {
       Ligne(i++, StringFormat("PANIER  %d pos  %.2f lot  net %s",
-            nA + nV, volA + volV, Dollars(net)), net >= 0 ? vert : rouge);
-      if(InpStopPanierUSD > 0.0)
-        {
-         // le SL panier se declenche quand le net du COTE descend sous -InpStopPanierUSD.
-         // On affiche donc la marge du cote le PLUS expose, pas celle du total.
-         double pire = MathMin(nA > 0 ? netA : 0.0, nV > 0 ? netV : 0.0);
-         double reste = InpStopPanierUSD + pire;
-         Ligne(i++, StringFormat("SL panier %.0f $  ->  il reste %.2f $",
-               InpStopPanierUSD, reste),
-               reste > InpStopPanierUSD * 0.5 ? gris : rouge);
-        }
-      else
-         Ligne(i++, "SL panier ETEINT", rouge);
-     }
+            nA + nV, volA + volV, Dollars(net)), jaune);
    else
-     {
-      Ligne(i++, "PANIER  a plat", gris);
-      Ligne(i++, StringFormat("SL panier %.0f $   pause %.1f h",
-            InpStopPanierUSD, InpCooldownH), gris);
-     }
+      Ligne(i++, "PANIER  a plat", jaune);
 
    // on efface les lignes d un affichage precedent plus long que celui-ci
    for(int k = i; k < 12; k++) ObjectDelete(0, "CSG_p_" + IntegerToString(k));
