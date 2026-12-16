@@ -2602,3 +2602,18 @@ Totaux SL 1 ATR, 2025 / 2026 (taille egale ; 1/1/2/3 et 3/2/1/1 ramenees au meme
 Meme sens sur les petites TF : plus le RSI est fort contre le trade, plus le trade est mauvais. En M1 TOUT
 perd : avec un ATR M1 de quelques dizaines de dollars, l'ecart fixe de 17 $ mange le gain (section 33).
 Meme resultat en SL 2 ATR.
+
+## 38. Double verification de l'ensemble (16 decembre 2026)
+
+- Suite complete : **192 tests passent** ; `check_mql5_syntax` : 34/34 fichiers corrects.
+- `CANAL_SCALP_GRID_V2.mq5` : non modifie (dernier changement = celui du Claude local, b55547c).
+- `CanalContact.mq5` relu ligne a ligne contre `tools/canal_contact_sim.py` : canal (120, bougie en cours,
+  ecart-type sur n), ATR (14, bougie en cours), entree au bid, TP mediane, SL ATR, attente de la bougie suivante,
+  filtre RSI H4 et RSI de la TF (bougies fermees, sens du trade) : identiques.
+  Deux corrections : (1) apres un refus du courtier ou un lot trop petit, l'EA attendait le tick suivant et
+  pouvait reessayer a chaque tick ; il attend maintenant la bougie suivante ; (2) le compteur d'entrees ne compte
+  plus les ordres refuses.
+- Le simulateur sur bougies **M5** (repli prevu par la mission si le M1 de PU Prime ne remonte pas a 2025)
+  donne presque le meme resultat que sur M1 : M15 SL 1 ATR 2026 = +222,5 R (M5) contre +226,0 R (M1).
+- Rappel des limites : prix Binance, rien n'est compile ni teste dans MT5 ; les modes RSI 2 et 3 ont ete trouves
+  en regardant les donnees ; la grille V2 n'est toujours pas calibree (`.set` de l'utilisateur attendu).

@@ -335,10 +335,10 @@ void OnTick()
 
    double tp = NormalizeDouble(g_med, _Digits);
    double sl = NormalizeDouble(entree - sens * InpSlAtr * g_atr, _Digits);
-   g_nbEntrees++;
 
    if(!InpTradeEnabled)
      {
+      g_nbEntrees++;
       g_vSens = sens; g_vEntree = entree; g_vTp = tp; g_vSl = sl; g_vTemps = TimeCurrent(); g_vPoids = poids;
       PrintFormat("CCONTACT SIGNAL %s  entree %s  TP %s  SL %s", sens > 0 ? "ACHAT" : "VENTE", P(entree), P(tp), P(sl));
       return;
@@ -351,8 +351,9 @@ void OnTick()
    if(lot <= 0.0) res = "lot trop petit pour le risque";
    else if(sens > 0 ? g_trade.Buy(lot, _Symbol, 0.0, sl, tp, InpComment)
                     : g_trade.Sell(lot, _Symbol, 0.0, sl, tp, InpComment))
-     { res = "ORDRE"; g_reelOuverte = true; }
+     { res = "ORDRE"; g_reelOuverte = true; g_nbEntrees++; }
    else res = "refus courtier " + (string)g_trade.ResultRetcode();
+   if(res != "ORDRE") g_barreSortie = barre;     // echec : on ne reessaie pas a chaque tick, bougie suivante
    Ecrire("ordres", "temps;sens;prix;tp;sl;atr;rsi_tf;taille;lot;resultat",
           T(TimeCurrent()) + ";" + (sens > 0 ? "ACHAT" : "VENTE") + ";" + P(entree) + ";" + P(tp) + ";" +
           P(sl) + ";" + P(g_atr) + ";" + DoubleToString(g_rsiTf, 1) + ";" + (string)poids + ";" +
