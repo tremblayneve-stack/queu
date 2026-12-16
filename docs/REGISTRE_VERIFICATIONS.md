@@ -8330,3 +8330,60 @@ grosses. C est la signature de la grille, pas un accident.
 4. **La gestion par zone opposee du NAS, demandee le 16 decembre, N EST PAS
    ECRITE.** Une premiere tentative de patch a echoue sur une ancre et rien n a
    ete ecrit : la source est intacte. Le travail reste entier.
+
+---
+
+## 70. Le correctif du SL : rabattre au lieu de renoncer
+
+La section 69 a mesure le defaut : 88 refus, zero stop pose. Deux faits ont
+oriente le correctif.
+
+**1. La marge qui refusait n etait pas celle du courtier.** Dans les 89 refus du
+journal, `marge mini` vaut **exactement 2 x spread**, jamais plus :
+
+```
+spread 17.05 | 2x spread 34.10 | marge annoncee 34.10
+spread 17.10 | 2x spread 34.20 | marge annoncee 34.20
+spread 16.95 | 2x spread 33.90 | marge annoncee 33.90
+```
+
+Le code calcule `margeBE = max(STOPS_LEVEL + spread, 2 x spread)`. Puisque le
+maximum tombe toujours sur `2 x spread`, c est que `STOPS_LEVEL * _Point` est
+**inferieur a un spread**. Autrement dit : le courtier acceptait le stop ; c est
+mon propre garde-fou qui le refusait.
+
+**2. Pas un seul stop n a jamais ete accepte.** `accepted modify ... sl:` dans le
+journal des trades du 12 au 16 decembre : **0**. Le runner n a jamais eu de stop.
+
+### Ce qui change
+
+Au lieu de renoncer et de fermer, le niveau est **rabattu** sur le plus proche
+qui passe -- `bid - marge` pour un achat, `ask + marge` pour une vente -- a
+condition qu il reste du bon cote de l entree moyenne, donc qu il protege encore
+un gain. La regle du proprietaire, « obligatoirement un SL se pose », est tenue.
+Sa deuxieme phrase, « si le courtier refuse on ferme la position », ne s applique
+plus qu au cas ou meme le niveau rabattu figerait une perte.
+
+### Ce que ca aurait donne, rejoue sur les 89 refus
+
+| | |
+|---|---|
+| stop reellement pose apres rabat | **51 (57 %)** |
+| cote encore ferme, aucun gain a proteger | 38 (43 %) |
+
+Exemples lus dans le journal :
+
+```
+vente  entree moy 47524.28 | quart voulait 47490.15 | RABATTU a 47511.28 | +13.00/lot
+achat  entree moy 47567.21 | quart voulait 47623.92 | RABATTU a 47572.77 |  +5.56/lot
+vente  entree moy 47772.05 | quart voulait 47717.47 | RABATTU a 47717.54 | +54.51/lot
+```
+
+Les gains proteges sont modestes -- de 5,56 a 54,51 $ par lot -- mais le runner
+survit au lieu d etre solde au marche.
+
+Compile sur banc : **0 erreur, 0 avertissement, 95 632 octets**. Pas encore
+deploye sur le 399 : il faut MT5 ferme, et le panier n est pas a plat.
+
+La V2G du banc n a jamais eu la regle « fermer si refuse » (`InpFermeSiSLrefuse`
+y est absent), donc rien a porter -- mais elle teste l ancien comportement.

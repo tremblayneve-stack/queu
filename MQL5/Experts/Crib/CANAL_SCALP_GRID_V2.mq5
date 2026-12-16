@@ -1132,22 +1132,48 @@ void BreakEven(bool achat)
    bool   place = achat ? (be <= bidBE - margeBE) : (be >= askBE + margeBE);
    if(!place)
      {
-      //--- "si le courtier refuse on ferme la position". Le niveau du quart de canal
-      // est derriere le marche : il n y a aucun stop posable, donc plus de protection
-      // possible sur le reste. On le solde au lieu de le laisser nu.
-      if(InpFermeSiSLrefuse)
+      //--- 16 decembre 2026 : LE CORRECTIF, apres mesure.
+      // Du 11 au 16 decembre : 88 refus et PAS UN SEUL stop pose. Verifie dans le
+      // journal des trades : zero "accepted modify ... sl:" en six jours.
+      // Et la marge qui refusait n etait meme pas celle du courtier --
+      // margeBE valait 2 x spread dans les 88 cas, donc SYMBOL_TRADE_STOPS_LEVEL
+      // est inferieur a un spread. C est MON propre garde-fou qui bloquait.
+      // Fermer le cote etait alors un abandon deguise : le runner etait solde au
+      // marche au lieu de courir jusqu a la ligne opposee.
+      // On RABAT desormais le niveau sur le plus proche qui passe. Le stop est un
+      // peu moins serre que le quart de canal, mais il EXISTE : la regle du
+      // proprietaire, "obligatoirement un SL se pose", est enfin tenue.
+      double rabat = NormalizeDouble(achat ? bidBE - margeBE : askBE + margeBE, _Digits);
+      //--- il ne protege un gain que s il reste du bon cote de l entree moyenne.
+      bool utile = achat ? (rabat > moy) : (rabat < moy);
+      if(utile)
         {
-         PrintFormat("SL REFUSE %s : niveau %.2f derriere le marche (bid %.2f ask %.2f, marge mini %.2f, quart de canal %.2f) -- FERMETURE du cote",
-                     (achat ? "achat" : "vente"), be, bidBE, askBE, margeBE, (g_haut - g_bas) / 4.0);
+         if(InpJournal)
+            PrintFormat("SL RABATTU %s : quart de canal %.2f trop pres du marche (bid %.2f ask %.2f, marge %.2f) -- pose a %.2f, gain protege %.2f par lot",
+                        (achat ? "achat" : "vente"), be, bidBE, askBE, margeBE, rabat,
+                        (achat ? rabat - moy : moy - rabat));
+         be    = rabat;
+         place = true;
+        }
+      //--- "si le courtier refuse on ferme la position". On n en arrive la que si
+      // MEME le niveau rabattu serait du mauvais cote de l entree moyenne : il n y
+      // a alors aucun gain a proteger, seulement une perte a figer. On solde.
+      else if(InpFermeSiSLrefuse)
+        {
+         PrintFormat("SL IMPOSSIBLE %s : meme rabattu a %.2f il est du mauvais cote de l entree moyenne %.2f (bid %.2f ask %.2f) -- FERMETURE du cote",
+                     (achat ? "achat" : "vente"), rabat, moy, bidBE, askBE);
          FermerCote(achat);
          g_beAttente[cote] = false;
          return;
         }
-      if(InpJournal && !g_beAttente[cote])
-         PrintFormat("BE EN ATTENTE %s : niveau %.2f derriere le marche (bid %.2f ask %.2f, marge mini %.2f) -- aucun gain a proteger, rien envoye",
-                     (achat ? "achat" : "vente"), be, bidBE, askBE, margeBE);
-      g_beAttente[cote] = true;
-      return;
+      if(!place)
+        {
+         if(InpJournal && !g_beAttente[cote])
+            PrintFormat("BE EN ATTENTE %s : niveau %.2f derriere le marche (bid %.2f ask %.2f, marge mini %.2f) -- aucun gain a proteger, rien envoye",
+                        (achat ? "achat" : "vente"), be, bidBE, askBE, margeBE);
+         g_beAttente[cote] = true;
+         return;
+        }
      }
    if(g_beAttente[cote] && InpJournal)
       PrintFormat("BE POSABLE %s : niveau %.2f (bid %.2f ask %.2f)",
