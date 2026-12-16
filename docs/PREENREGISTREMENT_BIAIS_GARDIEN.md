@@ -75,3 +75,33 @@ je le dirai.
 - grille : la sienne en service (0,05 / +0,1 / x1,0 / 6 crans, SL panier 3000 $)
 - gardien 200, frontiere a 50 % (deux moities exactes)
 - lu sur la TENUE (`Bars` x 5 min) **et** le SOMMET, jamais l un sans l autre
+
+---
+
+## Les quatre cas, dans les termes du proprietaire
+
+Il a precise : « justement on achete pas dans la partie haute, on vend seulement ! »
+Voici donc les quatre combinaisons separees, rendement a une heure en R, chacune
+dans le sens que sa regle prendrait. Le cout du spread vaut environ 0,13 R.
+
+| cas | ce que sa regle fait | touches | rendement |
+|---|---|---|---|
+| touche BAS + partie BASSE | **elle ACHETE** | 56 886 | **-0,0393 R** +/- 0,0207 |
+| touche HAUT + partie HAUTE | **elle VEND** | 54 980 | **+0,0018 R** +/- 0,0203 |
+| touche BAS + partie HAUTE | elle ne fait rien | 10 916 | +0,0738 R +/- 0,0440 |
+| touche HAUT + partie BASSE | elle ne fait rien | 11 915 | **+0,1438 R** +/- 0,0465 |
+
+**Les deux trades que sa regle garde sont les deux qui ne marchent pas**
+(-0,039 R et +0,002 R). **Les deux qu elle refuse sont les deux qui marchent.**
+
+Et ce n est pas une affaire d achat : le meilleur des quatre, **+0,1438 R**, est une
+VENTE -- la touche de la bande haute alors que le prix est dans la partie BASSE du
+gardien. Sa regle l interdit. C est aussi le seul des quatre qui depasse le cout du
+spread, et de peu.
+
+Pour lever toute ambiguite, les deux contre-sens ont ete mesures aussi : vendre a la
+touche BASSE dans la partie haute rend **-0,0738 R**, acheter a la touche HAUTE dans
+la partie basse rend **-0,1438 R**. Prendre le sens contraire a la bande touchee est
+donc toujours perdant -- la bande, elle, donne bien le sens.
+
+Le mode inverse (3 et 4) garde exactement les deux cas qui marchent.
