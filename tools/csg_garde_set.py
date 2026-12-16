@@ -76,7 +76,8 @@ GARDE = {
     'InpJourneeMax': 'false', 'InpJourneeX': '1.5', 'InpJourneeJours': '20',
     'InpSpreadPause': 'false', 'InpSpreadX': '3.0',
     'InpAdxPause': 'false', 'InpAdxTF': '5', 'InpAdxLen': '14', 'InpAdxSeuil': '30.0',
-    'InpCanal2Per': '0', 'InpCanal2Dev': '2.0', 'InpStopProp': 'false',
+    'InpCanal2Per': '0', 'InpCanal2Dev': '2.0', 'InpCanal2Pct': '100.0', 'InpStopProp': 'false',
+    'InpRsiH4Filtre': 'false', 'InpRsiH4Haut': '70.0', 'InpRsiH4Bas': '30.0',
 }
 # Sortie 80/20 : 80 % du cote ferme au retour a la mediane, 20 % de runner au
 # break-even (mode 0 de la V2). Les sorties qui la remplaceraient sont coupees.
@@ -190,6 +191,17 @@ def variantes(cfg):
     # 15. SL panier proportionnel aux lots ouverts, seul puis avec le gardien 200
     un['36_stop_prop'] = {'InpStopProp': 'true'}
     un['37_gardien200_stop_prop'] = {'InpCanal2Per': '200', 'InpStopProp': 'true'}
+    # 16. filtre RSI H4 (signal de la section 23), seul puis avec le gardien 200
+    un['38_rsi_h4'] = {'InpRsiH4Filtre': 'true'}
+    un['39_rsi_h4_gardien200'] = {'InpRsiH4Filtre': 'true', 'InpCanal2Per': '200'}
+    # simulateur (registre, section 31, NON calibre) : periode 200 / 300 du canal, meilleure
+    # sur 2025 ET 2026 avec les deux bases calmes. A verifier ici, en ticks reels.
+    x15 = {'InpLotMult': '1.5', 'InpMaxParSens': '4'}
+    un['40_x15_4pos'] = dict(x15)
+    un['41_x15_4pos_p200'] = dict(x15, InpCanalPeriode='200')
+    un['42_x15_4pos_p300'] = dict(x15, InpCanalPeriode='300')
+    un['43_D_p200'] = dict(VERSION_D, InpCanalPeriode='200')
+    un['44_D_p300'] = dict(VERSION_D, InpCanalPeriode='300')
     return un
 
 

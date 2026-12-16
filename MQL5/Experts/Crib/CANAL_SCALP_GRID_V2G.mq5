@@ -399,6 +399,7 @@ input double InpAdxSeuil       = 30.0;
 // restent actifs : le gel ne ferme rien et ne retire aucune protection).
 input int    InpCanal2Per      = 0;      // 14. periode du canal gardien (0 = inactif)
 input double InpCanal2Dev      = 2.0;    //     demi-largeur, en ecarts-types
+input double InpCanal2Pct      = 100.0;  //     bloque des que le prix depasse ce % de la demi-largeur (100 = hors du canal ; 80 = proche du bord)
 //--- 12 decembre, demande du proprietaire : « va falloir qu un SL se pose pour les
 //    positions deja ouvertes quand le gardien empeche les renforts ». Jusqu ici le gel
 //    arretait les renforts et laissait les positions nues : le SL dur de saturation
@@ -436,6 +437,16 @@ input double InpRetournSuivreLot = 0.0;  //     son lot (0 = InpLotBase)
 // cote plein (InpMaxParSens crans). Jamais plus large que InpStopPanierUSD.
 // Equivaut a garder la meme DISTANCE de prix entre le prix moyen et le stop.
 input bool   InpStopProp       = false;  // 15. SL panier proportionnel aux lots ouverts
+
+// 16. FILTRE RSI H4 (demande du 13 decembre). Le seul signal du depot qui a passe
+// un test pre-enregistre (registre, section 23) : sur le BTC en H4, un RSI 14 > 70
+// annonce plutot une CONTINUATION a la hausse, un RSI < 30 a la baisse. La grille
+// fait l'inverse (elle vend les hausses). Ici : RSI H4 (bougie fermee, Wilder) au-
+// dessus de InpRsiH4Haut -> aucune VENTE (ni 1re ni renfort) ; sous InpRsiH4Bas ->
+// aucun ACHAT. Rien n'est ferme. Meme calcul que RsiSuiviH4.mq5.
+input bool   InpRsiH4Filtre    = false;  // 16. pas de grille contre un RSI H4 extreme
+input double InpRsiH4Haut      = 70.0;   //     RSI H4 au-dessus : pas de vente
+input double InpRsiH4Bas       = 30.0;   //     RSI H4 en dessous : pas d'achat
 
 //--- INSTRUMENTATION (15 aout) : mesurer ce qui doit dimensionner le SL de
 //    panier — a quelle frequence le plafond de renforts est atteint, et
@@ -480,6 +491,10 @@ bool     g_jourBloque = false;
 double   g_spreadRef = 0;       // 12. spread moyen, en points
 int      h_adx = INVALID_HANDLE;// 13.
 bool     g_canal2Dehors = false;// 14.
+int      g_rsiH4Sens = 0;       // 16. +1 = RSI H4 haut (pas de vente), -1 = bas (pas d'achat)
+datetime g_rsiH4Bar = 0;        // 16.
+double   g_rsiH4 = 50.0;        // 16.
+int      g_rsiH4Refus = 0;      // 16.
 datetime g_canal2Depuis = 0;
 long     g_canal2Secondes = 0;
 int      g_canal2Nb = 0;
@@ -548,6 +563,7 @@ void OnDeinit(const int raison)
       if(g_canal2Dehors) g_canal2Secondes += (long)(TimeCurrent() - g_canal2Depuis);
       PrintFormat("V2G : canal gardien %d : %d sortie(s), %.1f h hors du canal au total", InpCanal2Per, g_canal2Nb, g_canal2Secondes / 3600.0);
      }
+   if(InpRsiH4Filtre) PrintFormat("V2G : filtre RSI H4 : %d entree(s) refusee(s)", g_rsiH4Refus);
    if(InpSupBord)    PrintFormat("V2G : bordure TF sup : %d tentative(s) d entree refusee(s)", g_fortNb[7]);
      }
    if(InpVerrouBascule) PrintFormat("V2G : %d bascule(s) du canal, donc %d verrou(s) de %.1f h", g_nbBascules, g_nbBascules, InpVerrouHeures);
@@ -1374,6 +1390,7 @@ bool InitGardeFous()
    g_supBar = 0; g_supN = 0; g_supSansVente = false; g_supSansAchat = false;
    g_jourBar = 0; g_jourMoy = 0; g_jourBloque = false; g_spreadRef = 0;
    g_canal2Dehors = false; g_canal2Depuis = 0; g_canal2Secondes = 0; g_canal2Nb = 0;
+   g_rsiH4Sens = 0; g_rsiH4Bar = 0; g_rsiH4 = 50.0; g_rsiH4Refus = 0;
    if(InpCanal2Per > 0 && InpCanal2Per < 20) { Print("V2G : InpCanal2Per >= 20"); return(false); }
    if(InpAdxPause && h_adx == INVALID_HANDLE)
      {
@@ -1742,6 +1759,31 @@ void MajCanalSup()
      }
   }
 
+//--- 16. RSI 14 de Wilder sur les bougies H4 FERMEES, recalcule a chaque
+//    nouvelle bougie H4 (1000 bougies d'amorce). Meme calcul que RsiSuiviH4.mq5.
+void MajRsiH4()
+  {
+   if(!InpRsiH4Filtre) return;
+   datetime b = iTime(_Symbol, PERIOD_H4, 0);
+   if(b == 0 || b == g_rsiH4Bar) return;
+   double c[];
+   ArraySetAsSeries(c, false);
+   int n = CopyClose(_Symbol, PERIOD_H4, 1, 1000, c);
+   if(n <= 15) return;
+   g_rsiH4Bar = b;
+   double mg = 0, mp = 0;
+   for(int i = 1; i <= 14; i++) { double d = c[i] - c[i - 1]; if(d > 0) mg += d; else mp -= d; }
+   mg /= 14.0; mp /= 14.0;
+   for(int i = 15; i < n; i++)
+     {
+      double d = c[i] - c[i - 1];
+      mg = (mg * 13.0 + (d > 0 ? d : 0.0)) / 14.0;
+      mp = (mp * 13.0 + (d < 0 ? -d : 0.0)) / 14.0;
+     }
+   g_rsiH4 = (mp == 0.0) ? 100.0 : 100.0 - 100.0 / (1.0 + mg / mp);
+   g_rsiH4Sens = (g_rsiH4 > InpRsiH4Haut) ? 1 : ((g_rsiH4 < InpRsiH4Bas) ? -1 : 0);
+  }
+
 //--- 14. le prix est-il sorti du canal gardien (meme TF, periode InpCanal2Per) ?
 //    Meme calcul que MajCanal (bougie en cours incluse), a chaque tick.
 void MajCanal2()
@@ -1760,9 +1802,10 @@ void MajCanal2()
    if(sd <= 0.0) return;
    double m = a * (n - 1) + b;
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID), ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
-   g_canal2Haut = m + InpCanal2Dev * sd;
+   g_canal2Haut = m + InpCanal2Dev * sd;      // les bandes pleines, pour le SL de gel (14b)
    g_canal2Bas  = m - InpCanal2Dev * sd;
-   bool dehors = (bid > g_canal2Haut || ask < g_canal2Bas);
+   double lim = InpCanal2Dev * sd * InpCanal2Pct / 100.0;   // 13 decembre : bloquer AVANT la sortie
+   bool dehors = (bid > m + lim || ask < m - lim);
    if(dehors && !g_canal2Dehors)
      {
       g_canal2Nb++; g_canal2Depuis = TimeCurrent();
@@ -1868,6 +1911,13 @@ bool PeutRenforcer(bool achat, int k, double lot)
         { NoteBlocage(StringFormat("vente cran %d refusee : tendance haussiere forte (Ichimoku M%d)", k + 1, InpIchiFiltreTF)); return(false); }
       if(achat && g_ichiTend < 0)
         { NoteBlocage(StringFormat("achat cran %d refuse : tendance baissiere forte (Ichimoku M%d)", k + 1, InpIchiFiltreTF)); return(false); }
+     }
+   if(InpRsiH4Filtre && ((!achat && g_rsiH4Sens > 0) || (achat && g_rsiH4Sens < 0)))
+     {
+      g_rsiH4Refus++;
+      NoteBlocage(StringFormat("%s cran %d refuse : RSI H4 %.1f (%s)", achat ? "achat" : "vente", k + 1, g_rsiH4,
+                               g_rsiH4Sens > 0 ? "force haussiere" : "force baissiere"));
+      return(false);
      }
    if(InpExpoMaxLots > 0.0)
      {
@@ -2003,6 +2053,7 @@ void OnTick()
    MajMarche();
    MajCanal2();
    MajSensRetourn();
+   MajRsiH4();
 
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);

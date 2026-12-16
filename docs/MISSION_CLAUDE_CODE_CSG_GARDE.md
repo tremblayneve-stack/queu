@@ -28,6 +28,7 @@ de `tools/set_depuis_graphique.py` restent valables.
 | 13 | ADX | `InpAdxPause`, `InpAdxTF`, `InpAdxLen`, `InpAdxSeuil` | ADX(14) de la derniere bougie M5 fermee >= 30 -> pause 30 min |
 | 14 | Canal gardien (idee de l utilisateur, 12 decembre) | `InpCanal2Per`, `InpCanal2Dev` | 2e canal sur la **meme TF** que le canal du robot, mais plus long (ex. robot sur 80, gardien sur 120). Prix dans le gardien : rien ne change. Prix **sorti** du gardien : tout est **gele** (aucune entree ni renfort, rien n est ferme) jusqu a ce qu il y rentre ; sorties et SL panier restent actifs, et pendant le gel la grille compte comme pleine pour le coupe-circuit (`InpDeclSLmaxRenfort`). Fin de journal : `V2G : canal gardien N : X sortie(s), Y h hors du canal` |
 | 15 | SL panier proportionnel (12 decembre) | `InpStopProp` | `InpStopPanierUSD` est pense pour une grille pleine ; avec moins de positions il devient trop permissif. Seuil = `InpStopPanierUSD` x lots ouverts / lots d un cote plein, jamais plus large que le reglage. Meme distance de prix entre prix moyen et stop, quelle que soit la taille du panier. Le journal affiche le montant par lot |
+| 16 | Filtre RSI H4 (13 decembre) | `InpRsiH4Filtre` | Le signal qui a passe le test pre-enregistre (registre, section 23). RSI 14 H4 (bougie fermee, Wilder) > 70 -> aucune VENTE ; < 30 -> aucun ACHAT (1re position et renforts). Rien n est ferme. Variantes 38 (seul) et 39 (avec le gardien 200). Voir aussi `docs/MISSION_CLAUDE_CODE_RSI_SUIVI_H4.md` |
 
 Tous sont **eteints par defaut** : sans eux, la V2G doit faire exactement ce que fait la V2.
 Numero magique par defaut **970610** (la V2 : 970600).
@@ -65,7 +66,7 @@ Un dossier de sortie **different** par phase (`-Sortie`), sinon les resultats se
 | Phase | Quoi | Passes | Porte pour continuer |
 |---|---|---|---|
 | 1 | Controle : la V2G sans garde-fou = la V2 | 1 | -5 964 $ sur 2026.08-12 |
-| 2 | Tri rapide sur les VRAIS SL panier | 10 SL x 38 variantes, fenetres de 1-2 jours | au moins un SL reproduit |
+| 2 | Tri rapide sur les VRAIS SL panier | 10 SL x 45 variantes, fenetres de 1-2 jours | au moins un SL reproduit |
 | 3 | Choisir la BASE : lots et ecart | 13 variantes x 2 fenetres | aucune (au pire, la base reste l original) |
 | 4 | Protections retenues en 2, posees SUR la base | survivantes x 2 fenetres | au moins une protection utile |
 | 5 | Combiner les protections utiles (3 au plus) | 1 a 3 x 2 fenetres | la combinaison fait mieux que la meilleure seule |
@@ -171,7 +172,7 @@ case isolee.
 ```powershell
 powershell -File tools\csg_garde.ps1
 ```
-Il fabrique 38 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
+Il fabrique 45 jeux de reglages (`tools/csg_garde_set.py`) : aucun garde-fou, chacun des cinq seul,
 les cinq ensemble, le verrou de bascule seul, les versions B, C et D, puis le detecteur de mouvement
 fort : chacun des trois detecteurs seul et les trois ensemble, puis le canal TF sup (sortie M5,
 bordure M5, les deux en M3, les deux en M5), journee, spread, ADX, et 10 (M5) + 11 + 12 + 13 ensemble, la **grille ecart x lots** ci-dessous, et le canal gardien (periode 1,5 x et 2 x celle de
@@ -221,7 +222,7 @@ Demande de l utilisateur : sur ses vrais SL panier, les garde-fous auraient-ils 
    Un SL panier = des positions « CSG A/V<n> » fermees ensemble (moins de 60 s) pour au moins 20 $ de
    perte (`--seuil` = le `InpStopPanierUSD` de l utilisateur s il est different). Les 10 plus recents.
    Recopier la liste dans le registre.
-3. Rejouer chaque evenement avec les 38 variantes (ticks reels, du jour du debut du panier au lendemain du
+3. Rejouer chaque evenement avec les 45 variantes (ticks reels, du jour du debut du panier au lendemain du
    stop, sur le symbole de l evenement) :
    ```powershell
    powershell -File tools\csg_sl_reels.ps1
@@ -233,6 +234,22 @@ Demande de l utilisateur : sur ses vrais SL panier, les garde-fous auraient-ils 
 5. **Le piege** : un filtre juge seulement sur les jours de perte parait toujours bon (un robot qui ne trade
    pas ne perd jamais). Un garde-fou n est retenu que s il aide sur les SL reels **ET** ne degrade pas les
    periodes completes de l etape 3. Le dire en ces termes a l utilisateur.
+
+## Etape 6 (a la demande) : la version EPUREE reglee comme le demo
+
+L utilisateur veut envoyer a un ami `MQL5/Experts/Crib/CANAL_SCALP_GRID_V2_EPURE.mq5` (la methode seule,
+19 reglages) **exactement** comme la V2 qui tourne sur son demo. Ses valeurs sont dans le graphique :
+
+```powershell
+python tools\csg_epure_reglages.py --reglages <le chartNN.chr du graphique de la V2 sur le demo> --sortie C:\MT5_work\resultats\CANAL_SCALP_GRID_V2_EPURE.mq5
+```
+
+(`--reglages` accepte aussi un `.set` enregistre depuis l onglet Parametres du robot.)
+- **OK** : la copie ecrite a pour valeurs par defaut celles du demo (numero magique compris). La compiler
+  dans MetaEditor (0 erreur), puis la donner a l utilisateur avec la liste « Valeurs reprises du demo ».
+- **REFUS** : une option retiree de la version epuree est ACTIVE sur le demo (l outil la nomme). Ne PAS
+  bricoler : le dire a l utilisateur ; l option doit etre remise dans la version epuree.
+- Ne jamais la poser sur un graphique : c est un fichier a donner, pas a lancer.
 
 ## Interdits
 

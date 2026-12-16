@@ -1,5 +1,10 @@
 # Mission pour Claude Code — Funding extrême BTC (poste Windows avec MetaTrader 5)
 
+> **REGLE PRIORITAIRE (13 decembre 2026)** : l utilisateur refuse toute donnee anterieure au
+> **1er janvier 2025** (le marche du BTC a change). Les dates 2020, 2021 et 2023 plus bas sont
+> **remplacees** : telechargement et testeur a partir du 2025.01.01 ; reglages choisis sur **2025**,
+> confirmes sur **2026**. Moins d historique = moins de trades : le dire avec chaque resultat.
+
 Ce fichier est **autonome** : il suffit à tout faire pour ce robot. Il est
 destiné à Claude Code, lancé sur l'ordinateur de l'utilisateur, où MetaTrader 5
 (PU Prime) est installé et connecté.

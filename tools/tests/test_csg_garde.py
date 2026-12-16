@@ -121,7 +121,7 @@ class TestV2G(unittest.TestCase):
         self.assertIn('InpJourneeMax && g_jourBloque', pr)
         v = cg.variantes({'InpMaxParSens': '6'})
         self.assertEqual(v['17_sup_tous_m3']['InpSupTF'], '3')
-        self.assertEqual(len(v), 38)
+        self.assertEqual(len(v), 45)
         self.assertEqual(v['37_gardien200_stop_prop'], {'InpCanal2Per': '200', 'InpStopProp': 'true'})
         ot = self.g[self.g.index('void OnTick()'):]
         self.assertIn('seuilStop = InpStopPanierUSD * MathMin(1.0, VolumeTotal() / g_volPlein);', ot)  # jamais plus large
@@ -318,3 +318,93 @@ class TestSLReels(unittest.TestCase):
             os.makedirs(d)
             open(os.path.join(d, sl.EA + '.htm'), 'w').write(rapport([('2026.10.01 11:05:00', 'out', '5.00', '')]))
             self.assertEqual(sl.main(['lire', '--evenements', ev, '--dossier', t]), 2)
+
+
+EPURE = os.path.join(RACINE, 'MQL5', 'Experts', 'Crib', 'CANAL_SCALP_GRID_V2_EPURE.mq5')
+# reglages de test retires de la version epuree, et la valeur NEUTRE que celle-ci suppose
+RETIRES_NEUTRES = {
+    'InpPenteMaxDeg': '0.0', 'InpBasculeDeg': '0.0', 'InpModeSortie': '0', 'InpCanalFige': 'false',
+    'InpSLsatFibo': '0', 'InpSLsuiveur': 'false', 'InpSLposeInit': '0', 'InpRatchetMed': 'false',
+    'InpModeRenfort': '0', 'InpCibleParUnite': '0.0', 'InpTrailPoints': '0.0', 'InpCloseVert': 'false',
+    'InpIchiSortie': '0', 'InpFermSiPositif': 'false', 'InpFermTousVerts': 'false',
+    'InpMedSiProfit': 'false', 'InpSLdollar': '0.0', 'InpTrailDollar': '0.0', 'InpSortieSimple': 'false',
+    'InpDeclSLmaxRenfort': 'false', 'InpSLavantPause': '1',
+}
+
+
+class TestEpure(unittest.TestCase):
+    def test_reglages(self):
+        v2, e = entrees(lire(V2)), entrees(lire(EPURE))
+        self.assertEqual(e['InpMagic'], '970620')
+        for k, v in e.items():                       # chaque reglage garde existe dans la V2, meme defaut
+            self.assertIn(k, v2)
+            if k != 'InpMagic':
+                self.assertEqual(v, v2[k], k)
+        for k, v in RETIRES_NEUTRES.items():         # chaque option retiree est neutre par defaut dans la V2
+            self.assertNotIn(k, e)
+            self.assertEqual(v2[k], v, k)
+        self.assertEqual(len(e), 19)
+
+    def test_meme_mecanique(self):
+        g, e = lire(V2), lire(EPURE)
+        for f in ('bool MajCanal()', 'void Cote(', 'double LotNorme(', 'void BreakEven('):
+            a = corps(g, f).replace('int n = PeriodeCourante();', 'int n = InpCanalPeriode;')
+            a = a.replace('   g_penteBrute = a;\n', '')
+            self.assertEqual(re.sub(r'\s+', ' ', a), re.sub(r'\s+', ' ', corps(e, f)), f)
+        self.assertIn('LotNorme((InpLotBase + InpLotIncrement * k) * MathPow(InpLotMult, (double)k))', e)
+        ot = corps(e, 'void OnTick()')
+        self.assertLess(ot.index('SL PANIER'), ot.index('SORTIE 80/20'))
+        self.assertLess(ot.index('SORTIE 80/20'), ot.index('ENTREES'))
+        self.assertIn('(bid - g_dernierAjout[1]) >= InpEcartMinAtr * g_atr', ot)
+        self.assertEqual(sum(1 for c in e if ord(c) > 127), 0)   # commentaires sans accents
+        with open(EPURE, 'rb') as f:
+            self.assertEqual(f.read(3), b'\xef\xbb\xbf')         # marque BOM pour MetaEditor
+
+
+class TestEpureReglages(unittest.TestCase):
+    """L'outil qui regle la version epuree comme le robot du demo."""
+
+    def _demo(self, d, **chg):
+        s = lire(V2)
+        v = dict(re.findall(r'^\s*input\s+(?!group)\w+\s+(\w+)\s*=\s*([^;]+?)\s*;', s, re.M))
+        v.update(chg)
+        p = os.path.join(d, 'demo.set')
+        with open(p, 'w', encoding='utf-16') as f:
+            f.write(''.join('%s=%s||0||0||0||N\n' % kv for kv in v.items()))
+        return p
+
+    def _lance(self, d, p):
+        import subprocess
+        out = os.path.join(d, 'out.mq5')
+        r = subprocess.run([sys.executable, os.path.join(RACINE, 'tools', 'csg_epure_reglages.py'),
+                            '--reglages', p, '--sortie', out], capture_output=True, text=True)
+        return r, out
+
+    def test_reprend_les_valeurs_du_demo(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            r, out = self._lance(d, self._demo(d, InpLotMult='3.0', InpMaxParSens='6',
+                                               InpStopPanierUSD='3000', InpCanalPeriode='100'))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            e = entrees(lire(out))
+            self.assertEqual((e['InpLotMult'], e['InpMaxParSens'], e['InpStopPanierUSD'],
+                              e['InpCanalPeriode'], e['InpMagic']), ('3.0', '6', '3000', '100', '970600'))
+            with open(out, 'rb') as f:
+                self.assertEqual(f.read(3), b'\xef\xbb\xbf')
+
+    def test_refuse_si_option_retiree_active(self):
+        import tempfile
+        for k, v in (('InpSortieSimple', 'true'), ('InpPenteMaxDeg', '20'), ('InpSLavantPause', '2'),
+                     ('InpDeclSLmaxRenfort', 'true'), ('InpModeSortie', '1')):
+            with tempfile.TemporaryDirectory() as d:
+                r, out = self._lance(d, self._demo(d, **{k: v}))
+                self.assertEqual(r.returncode, 1, k)
+                self.assertIn(k, r.stdout)
+                self.assertFalse(os.path.exists(out))
+
+    def test_toutes_les_entrees_v2_classees(self):
+        sys.path.insert(0, os.path.join(RACINE, 'tools'))
+        import csg_epure_reglages as cer
+        v2, e = entrees(lire(V2)), entrees(lire(EPURE))
+        for k in v2:
+            self.assertTrue(k in e or k in cer.NEUTRES or k in cer.SANS_EFFET or k == 'InpSLavantPause', k)

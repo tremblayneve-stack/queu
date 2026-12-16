@@ -7575,3 +7575,392 @@ une grille a lots fixes**. A mesurer.
 
 Et le rappel de la section 87 : cette echelle **ruine quand meme** un compte de 10 000 $ en 13 a 19
 jours. Onze fois moins brutale, pas viable.
+
+---
+
+# ANNEXE S -- MESURES DE L AUTRE SESSION (simulateur Python, prix Binance)
+
+Ces sections viennent de la session qui travaille sans MetaTrader. Elles sont
+numerotees S29 a S39 parce que leurs numeros d origine (29 a 39) etaient DEJA
+pris par mes propres sections, ecrites en parallele. Rien n y est mesure sur les
+prix de PU Prime ni avec le spread reel : ce sont des comparaisons entre versions,
+pas des verdicts. Ce qui y est annonce reste A CONFIRMER au banc.
+
+---
+
+1. **Confirmer le balayage sur une seconde fenetre** : la monotonie tient-elle
+   hors de 2026-08..12 ? Sans cela, « 1,00 » est un reglage choisi sur une
+   seule periode.
+2. **Exporter l historique long de NAS100.s et XAUUSD.s** et rejouer la cellule
+   pre-enregistree de la section 23 dessus. Le M5 de NAS100.s, SP500.s, DJ30.s
+   et GER40.s du 2025.01.02 au 2026.11.30 est desormais exporte
+   (`C:\MT5_work\bougies`, section 26.1) ; XAUUSD.s reste a faire.
+3. **Ecrire l EA correspondant** a cette cellule et le mesurer en ticks reels.
+4. Toute mesure d un EA de l utilisateur part desormais de **ses** reglages,
+   extraits du graphique, et non des defauts du code (24.1).
+
+---
+
+## S29. LA CELLULE DE LA SECTION 23 REJOUEE SUR UNE AUTRE SOURCE DE PRIX (Binance)
+
+13 decembre 2026, dans le conteneur Linux (pas de MetaTrader). Donnees : bougies 5 min
+**BTCUSDT de Binance** (data.binance.vision), 2023-01 -> 2026-11, 411 824 bougies,
+converties en heure serveur PU Prime (NY + 7 h) par `tools/binance_m5.py` pour garder
+les bornes H4 du courtier. Code : `tools/confirme_btc_2025.py` **inchange**, seul le
+fichier de prix change. EA : `RsiSuiviH4.mq5` (section 23 transformee en robot,
+simulateur `tools/rsi_suivi_sim.py` teste identique au code de recherche).
+
+### 29.1 Le test pre-enregistre, meme regle, meme fenetre, autres prix
+
+| | PU Prime (section 23) | **Binance** |
+|---|---|---|
+| fenetre | 2025-01 -> 2026-11 | 2025-01 -> 2026-11 |
+| entrees | 441 | **447** |
+| part d achats | 52,8 % | 52,6 % |
+| ecart apparie (heure, sens) | +0,3941 +/- 0,1380 | **+0,3523 +/- 0,1361** |
+| erreur type corrigee du chevauchement | 0,1608 | 0,1585 |
+| p corrige | 0,0080 | **0,0160** |
+| borne basse a 95 % | +0,0791 | **+0,0416** |
+| verdict du critere fige (p < 0,05 ET borne basse > 0,06) | PASSE | **NE PASSE PAS, de peu** |
+
+| Affirmation | Statut | Preuve |
+|---|---|---|
+| L effet se **reproduit** sur une source de prix independante | **PROUVE** | meme signe, meme taille (+0,35 contre +0,39), p corrige 0,016 |
+| Il passe le critere strict sur Binance | **PROUVE QUE NON** | borne basse +0,042, sous le plancher de bruit 0,06. Le critere n est PAS assoupli apres coup |
+| Le temoin reste plat | **PROUVE** | bruit pur H4 +0,0148 +/- 0,1449 |
+| 2023-2024 sur Binance (la periode de recherche) | **COHERENT** | ecart +0,6516 +/- 0,2219 corrige, p 0,0005 (PU Prime : +0,6715) |
+
+### 29.2 En argent, simulateur de l EA, couts SUPPOSES
+
+Risque 0,25 % par trade, somme simple ; ecart suppose 15 $ par BTC, frais de nuit des
+achats 34,97 $ par BTC et par nuit (regle du depot). **Ces chiffres contiennent la
+derive du marche** (BTC de 16 500 a 93 000 $ en 2023-2024) : seul l ecart apparie
+ci-dessus la retire.
+
+| annee | trades | achats | moyenne nette | PF | resultat | pire baisse |
+|---|---|---|---|---|---|---|
+| 2023 | 311 | 72 % | +1,285 R | 3,09 | +99,9 % | 11,3 % |
+| 2024 | 271 | 82 % | +0,461 R | 1,66 | +31,2 % | 20,4 % |
+| 2025 | 237 | 58 % | +0,103 R | 1,14 | +6,1 % | 11,5 % |
+| 2026 (jan-nov) | 210 | 45 % | +0,741 R | 2,18 | +38,9 % | 9,4 % |
+
+Point de risque mesure : jusqu a **24 positions ouvertes en meme temps** (moyenne 1,55),
+soit 6 % du compte expose au pire moment avec 0,25 % par trade.
+
+### 29.3 Ce qui reste
+
+Le testeur MT5 en ticks reels sur les prix et les frais de PU Prime
+(`docs/MISSION_CLAUDE_CODE_RSI_SUIVI_H4.md`). Rien ci-dessus ne le remplace.
+
+---
+
+## S30. CANAL GARDIEN LONG ET « PROCHE DU BORD » : simulateur NON calibre
+
+13 decembre 2026, conteneur Linux. `tools/csg_sim.py` sur les bougies M1 de **Binance**
+2025-01 -> 2026-11 (ecart 17 $, frais de nuit des achats). **Ce simulateur ne reproduit
+pas le backtest PU Prime de reference** (24.2 : -5 964 $ ; lui : +21 836 $ sur la meme
+fenetre ; reglages reels de l utilisateur inconnus) : tout ce qui suit est **indicatif**.
+
+Gardien de periode 200 / 300 / 480 / 720 (meme TF que le canal), qui bloque les entrees
+des que le prix depasse 100 % (hors du canal), 80 % ou 60 % de sa demi-largeur
+(`InpCanal2Pct`, nouveau). 2025 et 2026 jouees separement. Net $ / perte max :
+
+| base | sans gardien 2025 | sans gardien 2026 | meilleur gardien 2025 | meme gardien 2026 |
+|---|---|---|---|---|
+| lots fixes 0,01/0,05/0,1/0,3/0,6/1 | +9 615 / 17 % | +7 867 / 38 % | 720,100 % : +3 474 / 21 % | +1 778 / 40 % |
+| x1,5, 4 positions | +1 958 / 5,5 % | +686 / 8,9 % | 720,100 % : +1 105 / 3,2 % | -86 / 8,6 % |
+| x3, 6 positions (utilisateur) | **compte vide** | +73 064 / 60 % | aucune structure : 5 comptes vides sur 26 cellules, au hasard | |
+
+| Affirmation | Statut |
+|---|---|
+| Dans ce simulateur, le gardien (toutes periodes, tous seuils) **n ameliore pas** les deux bases stables : « sans gardien » est meilleur en 2025 ET en 2026 | **INDICATIF** (simulateur non calibre) |
+| Avec x3 les resultats n ont aucune structure (compte vide ou +70 000 $ selon des cellules voisines) : une martingale x3 ne se regle pas, elle se tire a pile ou face | **INDICATIF**, coherent avec 24.3 et 25 |
+| La base x1,5 / 4 positions est la seule a perte max < 10 % sur les deux annees | **INDICATIF** |
+
+---
+
+## S31. GRANDE SERIE DANS LE SIMULATEUR (NON calibre) : 44 idees, deux bases, 2025 et 2026
+
+`tools/csg_sim.py`, bougies M1 de Binance, chaque idee changee SEULE a partir de deux bases :
+**x1,5 / 4 positions** et **lots fixes 0,01/0,05/0,1/0,3/0,6/1** (6 positions). Rappel : ce
+simulateur est **plus optimiste** que le testeur PU Prime (section 30) ; la base elle-meme
+gagne dans les deux annees, ce que le testeur ne montre pas. Seules les **comparaisons**
+entre idees ont un sens, et avec 44 idees plusieurs battront la base par hasard.
+
+| base (net $ / perte max) | 2025 | 2026 |
+|---|---|---|
+| x1,5 / 4 positions | +1 958 / 5,5 % | +686 / 8,9 % |
+| lots fixes | +9 615 / 17,4 % | +7 867 / 37,7 % |
+
+Ce qui ressort de facon **coherente** (meilleur que la base en 2025 ET 2026, sur LES DEUX bases,
+sans perte max plus grande) : **periode du canal 200** (x1,5 : +2 112 / 5,7 % et +1 620 / 5,8 % ;
+lots fixes : +10 895 / 22 % et +11 651 / 21 %) et **periode 300** (x1,5 : +2 202 / 7,2 % et
++2 684 / 7,3 % ; lots fixes : +20 313 / 25 % et +13 518 / 55 %, perte max plus grande).
+
+| Affirmation | Statut |
+|---|---|
+| Un canal plus long (200-300) bat la periode 120 sur les deux annees et les deux bases | **INDICATIF** -- a verifier en ticks reels (variantes 41 a 44 de la mission CSG) |
+| Plus de positions (10) ou la sortie 100 % a la bordure gagnent plus mais avec une perte max bien plus grande (jusqu a 69 %) | **INDICATIF** -- c est plus de risque, pas un meilleur robot |
+| Avec x1,5 / 4 positions, le SL panier (300 a 3 000 $, proportionnel ou aucun) ne se declenche presque jamais : il ne change rien | **INDICATIF** |
+| Un plus grand ecart (2-3 ATR) donne la plus petite perte max (1-6 %) mais le plus petit gain | **INDICATIF**, coherent avec 24.3 (prouve en ticks reels) |
+| Heures, weekend, sortie au temps, un seul sens, tolerance, 2 entrees par bougie : rien de coherent | **INDICATIF** |
+
+---
+
+## S32. CANAL 200 / 300, SORTIE 80/20 OU BORDURE, AVEC OU SANS GARDIEN (simulateur NON calibre)
+
+120 simulations : 3 bases de lots x periode 200 / 300 x sortie 80/20 / 100 % a la bordure opposee
+x gardien (aucun ; 2x plus long, bloque hors du canal, a 80 % ou a 60 % de la demi-largeur ;
+3x plus long a 80 %) x 2025 / 2026. Binance M1, memes reserves qu en 30 et 31.
+
+| Affirmation | Statut |
+|---|---|
+| Le gardien **degrade** le resultat dans presque toutes les cellules, sur les trois bases (ex. x1,5 / 4 / P200 / 80-20 : sans gardien +2 112 et +1 620 $ ; avec, +386 a +845 $) | **INDICATIF** |
+| x3 / 6 positions vide le compte dans **30 cellules sur 40**, sans structure (compte vide ou +190 000 $ entre cellules voisines) | **INDICATIF** -- pile ou face, confirme 30 et 31 |
+| Version la plus stable : **x1,5 / 4 positions, periode 200, sans gardien** -- 80/20 : +2 112 / 5,7 % et +1 620 / 5,8 % ; bordure 100 % : +2 115 / 7,9 % et +2 891 / 8,7 % | **INDICATIF** -- a verifier en ticks reels (variante 41, et la meme avec `InpSortieSimple=true`) |
+| Avec les lots fixes, la sortie bordure fait monter la perte max a 40-92 % | **INDICATIF** |
+
+## S33. Gain par cran de renfort, sorties du canal, et version simple 1 position (14 decembre 2026)
+
+Donnees : Binance BTCUSDT M1, 2025 (choisir) et 2026 jan.-nov. (confirmer). Simulateur `tools/csg_sim.py`
+NON calibre sur PU Prime (section 30) : montants indicatifs, comparaisons seulement. Outil des sorties et
+de la version simple : `tools/canal_excursions.py` (temoin = entrees au hasard, meme heure, meme sens, memes TP/SL en $,
+spread 17 $).
+
+### 33.1 Qui rapporte : le dernier renfort ?
+
+| Base | Annee | Net | Paniers montes au dernier cran | Gain de ces paniers | Perdants parmi eux |
+|---|---|---|---|---|---|
+| x3 / 6 / P120 (config utilisateur) | 2025 | compte vide | 7 (12 %) | **-23 688 $** | 6 sur 7 |
+| x3 / 6 / P120 | 2026 | +73 064 $ | 15 (8,5 %) | +44 421 $ | 7 sur 15 |
+| x3 / 6 / P200 | 2025 | compte vide | 4 (20 %) | **-16 132 $** | 4 sur 4 |
+| x3 / 6 / P200 | 2026 | +177 413 $ | 41 (14 %) | +120 513 $ | 19 sur 41 |
+| x1,5 / 4 / P200 | 2025 | +2 112 $ | 26 (38 %) | +957 $ | 9 sur 26 |
+| x1,5 / 4 / P200 | 2026 | +1 620 $ | 25 (45 %) | +1 065 $ | 7 sur 25 |
+| lots fixes / P200 | 2025 | +10 895 $ | 12 (18 %) | +3 491 $ | 4 sur 12 |
+| lots fixes / P200 | 2026 | +11 651 $ | 11 (20 %) | +8 377 $ | 4 sur 11 |
+
+Les paniers qui s'arretent aux crans 1-2 rapportent en moyenne +3 a +36 $ : presque rien. **En x3, le dernier cran
+decide tout** : il fait la plus grosse part du gain les bonnes annees et vide le compte les mauvaises
+(environ 1 panier sur 2 au cran 6 finit perdant). Avec x1,5 ou les lots fixes, le dernier cran reste positif les
+deux annees, avec environ 1 panier perdant sur 3.
+
+### 33.2 Sorties du canal (canal 120, regression incluant la bougie en cours)
+
+| UT | Sorties / jour | Distance mediane au-dela de la ligne | 90 % | 99 % | Sorties >= 2 ATR / jour | revenues en 4 h |
+|---|---|---|---|---|---|---|
+| M1 | 82-105 | 0,5 ATR | 2,4-2,8 ATR | 5-6 ATR | ~13-14 | 100 % |
+| M5 | 27-28 | 0,4 ATR | 1,8-2,0 | 4,0-4,4 | ~2,2-2,6 | 100 % |
+| M15 | 10 | 0,4 ATR | 1,7 | 3,8-4,1 | ~0,7 | 91-96 % |
+| H1 | 2,5 | -- | -- | -- | ~0,2 | 29-40 % |
+
+En largeurs du canal (ligne -> mediane = 1) : mediane 0,10-0,14, 90 % ~0,6, 99 % ~1,5-1,8.
+**Biais** : le canal inclut la bougie en cours, donc la ligne suit le prix ; le "100 % reviennent" sur M1/M5 vient
+en partie de la ligne qui rejoint le prix, pas seulement du prix qui revient.
+
+### 33.3 Version simple : 1 position, TP = mediane, SL fixe, sans martingale
+
+R moyen par trade (+/- erreur type), ecart contre le temoin au hasard :
+
+| Reglage | 2025 | ecart | 2026 | ecart |
+|---|---|---|---|---|
+| **retour** (entree a la reintegration apres une sortie >= 1-3 ATR), toutes UT | -0,04 a -0,30 | **negatif partout** | -0,19 a -0,34 | **negatif partout** |
+| toucher M1/120 SL 1-3 ATR | -0,12 a -0,37 | +0,08 a +0,15 | (idem) | -- spread 17 $ tue tout |
+| toucher M5/120 SL 1 ATR | +0,045 +/- 0,032 | +0,19 | -0,014 +/- 0,035 | +0,22 |
+| toucher M15/120 SL 1 ATR | +0,156 +/- 0,058 | +0,21 | +0,058 +/- 0,059 | +0,19 |
+| toucher H1/120 SL 1 ATR | +0,162 +/- 0,110 | +0,15 | +0,150 +/- 0,117 | +0,21 |
+| toucher H1/120 SL 2 ATR | +0,107 +/- 0,091 | +0,11 | +0,113 +/- 0,098 | +0,17 |
+
+Verdict :
+- Entrer **au retour dans le canal** apres une sortie forte fait **moins bien que le hasard**, partout, les deux annees.
+- Entrer **au contact de la ligne** (contre-tendance, TP mediane) bat le hasard partout. Ce n'est
+  positif apres spread qu'en M15 et H1 (et pas significatif seul : 1 a 2 erreurs types, ~390 trades/an en H1).
+- Cette serie a teste 4 UT x 2 periodes x 3 SL ; la meilleure case est donc optimiste. Candidat seulement :
+  **M15/120 toucher SL 1 ATR** et **H1/120 toucher SL 1-2 ATR**, a confirmer sur les prix PU Prime (testeur MT5)
+  avant tout robot.
+
+## S34. Version simple : 1 TP a la mediane ou 2 TP (mediane + ligne opposee) ? (16 decembre 2026)
+
+Question de l'utilisateur : pourquoi un seul TP a la mediane ? Mesure de 9 sorties sur la version simple
+"toucher" (1 position, entree au contact de la ligne, sans martingale), Binance M1, 2025 et 2026 jan.-nov.,
+M5 / M15 / H1, canal 120 et 200, SL 1 et 2 ATR (12 reglages x 2 ans), temoin au hasard (meme heure, meme sens,
+memes distances TP1 / TP2 / SL, meme partage).
+
+Sorties : 100 % a la mediane ; puis 70/30, 50/50, 30/70, 0/100 (part fermee a la mediane / part a la ligne
+opposee du moment de l'entree), avec le SL du reste **remonte au prix d'entree** apres le 1er TP, ou **laisse
+fixe**. Prudent : SL compte avant TP dans une meme minute, rien d'autre dans la minute du 1er TP.
+TP et SL juges **a la minute** meme quand le canal est en M15 / H1 (`strategie(..., fin=_Fin(m1), tf=...)`).
+
+**Correction de la section 33** : `denoue` retirait l'ecart de 17 $ deux fois sur les ACHATS (deja dans le prix
+d'entree). Corrige ; les achats y etaient trop penalises. Les ECARTS au hasard bougent peu (le temoin avait le
+meme defaut), les R moyens montent : M5/120 SL 1 ATR passe de -0,01 a +0,09 R en 2026 (mais pire baisse ~120 R).
+
+Resultat (total en R sur l'annee, meme risque par trade) :
+
+| Sortie | Meilleure des 9 (sur 24 cases) | Positive ET meilleure que le hasard les 2 ans (sur 12 reglages) |
+|---|---|---|
+| **100 % a la mediane** | **20** | **12 / 12** |
+| 70/30, SL a l'entree | 0 | 9 |
+| 50/50, SL a l'entree | 0 | 7 |
+| 30/70, SL a l'entree | 0 | 5 |
+| 0/100, SL a l'entree | 3 | 4 |
+| 70/30 / 50/50 / 30/70 / 0/100, SL fixe | 0 / 0 / 0 / 1 | 7 / 5 / 5 / 5 |
+
+Exemples (2025 || 2026) :
+
+| Reglage | 100 % mediane | 50/50, SL a l'entree | 70/30, SL a l'entree |
+|---|---|---|---|
+| M15/120 SL 1 ATR | +272 R / +226 R | +195 R / +49 R | +177 R / +62 R |
+| H1/120 SL 1 ATR | +44 R / +82 R | +17 R / +30 R | +23 R / +33 R |
+| H1/120 SL 2 ATR | +30 R / +39 R | +12 R / +5 R | +13 R / +8 R |
+
+Pourquoi : environ 24 % des trades touchent la mediane ; parmi eux, **environ la moitie seulement** va jusqu'a
+la ligne opposee (11-14 % des trades), l'autre moitie revient a l'entree. Et tant que le reste est ouvert,
+aucun nouveau trade n'est pris (une position a la fois) : 30 a 40 % de trades en moins. Par trade, le 2 TP est
+parfois meilleur (ex. M15/120 SL 1 ATR 2025, M15/200 SL 2 ATR), mais jamais les deux annees de suite de facon
+reguliere.
+
+Verdict : **garder le TP unique a 100 % sur la mediane** pour la version simple. INDICATIF (Binance, non calibre
+PU Prime ; 9 sorties x 12 reglages testes).
+
+## S35. Version simple : trois ameliorations testees, puis le robot CanalContact (16 decembre 2026)
+
+Base : contact de la ligne, canal 120, TP 100 % mediane, 1 position (section 34). Binance M1, TP/SL juges a
+la minute. Trois filtres decides avant de regarder, chacun seul :
+- **RSI H4** : pas de vente si RSI 14 H4 (bougies fermees) > 70, pas d'achat s'il est < 30 ;
+- **pente** : pas de vente si la mediane a monte de plus de 0,1 (ou 0,2) ATR par bougie sur les 10 dernieres
+  bougies fermees (achat symetrique) ;
+- **largeur** : seulement si la demi-largeur du canal fait au moins 2 (ou 3) ATR.
+
+Total en R sur l'annee (pire baisse en R) :
+
+| Reglage | base | RSI H4 | pente 0,1 | pente 0,2 | largeur 2 ATR | largeur 3 ATR |
+|---|---|---|---|---|---|---|
+| M15 SL 1, 2025 | +272 (40) | +262 (40) | +156 (63) | +240 (45) | +252 (38) | +173 (30) |
+| M15 SL 1, 2026 | +226 (46) | +215 (42) | +229 (29) | +262 (41) | +186 (48) | +151 (34) |
+| M15 SL 2, 2025 | +84 (26) | +96 (24) | +69 (24) | +83 (29) | +76 (30) | +49 (28) |
+| M15 SL 2, 2026 | +26 (48) | +43 (41) | +100 (20) | +44 (46) | +13 (47) | +30 (31) |
+| H1 SL 1, 2025 | +44 (41) | **+68 (20)** | +48 (25) | +50 (39) | +45 (36) | +17 (27) |
+| H1 SL 1, 2026 | +82 (20) | **+124 (16)** | +62 (22) | +94 (17) | +58 (22) | +57 (23) |
+| H1 SL 2, 2025 | +30 (16) | +24 (13) | +29 (12) | +15 (22) | +29 (15) | +13 (12) |
+| H1 SL 2, 2026 | +39 (15) | +58 (15) | +33 (11) | +50 (15) | +23 (16) | +16 (15) |
+
+Verdict : aucun filtre n'aide partout. **Largeur** : jamais utile. **Pente** : instable d'une annee a l'autre.
+**RSI H4** : meilleur les deux annees en H1 SL 1 ATR (gain x1,5, pire baisse divisee par 2) et en M15 SL 2,
+un peu moins bon en M15 SL 1 (-4 %), moins bon en 2025 en H1 SL 2. C'est la combinaison avec la seule idee
+deja confirmee du depot (section 23), donc gardee comme **option a mesurer**, eteinte par defaut.
+
+Robot ecrit : `MQL5/Experts/Queu/CanalContact.mq5` (magic 20261240, signaux seulement par defaut : position
+virtuelle journalisee), presets M15 et H1, simulateur `tools/canal_contact_sim.py`, tests
+`tools/tests/test_canal_contact.py`, mission `docs/MISSION_CLAUDE_CODE_CANAL_CONTACT.md`
+(testeur PU Prime en ticks reels, M15, H1, H1 + RSI H4, 2025 et 2026 separement, criteres fixes).
+NON compile (pas de MetaTrader dans le conteneur).
+
+## S36. CanalContact : la taille du lot selon le RSI (16 decembre 2026)
+
+Idee de l'utilisateur : au contact de la ligne haute, vendre plus gros quand le RSI est plus haut
+(RSI 55 -> 0,1 lot, 65 -> 0,2, 75 -> 0,3 ; achat symetrique). Mesure sur les trades de la version simple
+(contact, canal 120, TP mediane), Binance M1, RSI 14 de Wilder des bougies FERMEES, lu "dans le sens du
+trade" (RSI pour une vente, 100 - RSI pour un achat). Les seuils 55 / 65 / 75 sont ceux de l'utilisateur,
+fixes avant de regarder.
+
+R moyen par trade selon le RSI de la TF du canal au moment de l'entree (SL 1 ATR) :
+
+| TF, annee | < 55 | 55-65 | 65-75 | >= 75 |
+|---|---|---|---|---|
+| M5 2025 | +0,40 | +0,24 | +0,09 | **-0,09** |
+| M5 2026 | +0,22 | +0,33 | +0,08 | **-0,15** |
+| M15 2025 | +0,38 | +0,28 | +0,20 | **-0,08** |
+| M15 2026 | +0,53 | +0,21 | +0,13 | **-0,05** |
+| H1 2025 | +0,78 | +0,47 | -0,05 | **-0,12** |
+| H1 2026 | +0,47 | +0,47 | +0,34 | **-0,26** |
+
+Plus le RSI est fort dans le sens oppose au trade, **moins** le retour a la mediane marche : un prix qui
+touche le haut du canal avec un RSI >= 75 a de l'elan et continue souvent (meme effet que la section 23).
+Meme sens en SL 2 ATR (moins marque). Avec le RSI H4 a la place : pas de tendance reguliere.
+
+Total sur l'annee **a risque moyen egal** (tailles divisees par leur moyenne), M15 SL 1 ATR, 2025 / 2026
+(pire baisse en R) :
+
+| Taille | 2025 | 2026 |
+|---|---|---|
+| egale (base) | +272 (40) | +226 (46) |
+| 1/1/2/3 (idee de l'utilisateur) | +175 (45) | +139 (54) |
+| 1/1/2/3 et rien sous 55 | +156 (50) | +98 (79) |
+| 3/2/1/1 (l'inverse) | +350 (40) | +331 (49) |
+| egale, mais **pas de trade si >= 75** | +299 (31) | +260 (38) |
+
+L'idee 1/1/2/3 fait moins bien que la taille egale dans les 12 cases (M5 / M15 / H1, SL 1 et 2, 2025 et 2026) ;
+l'inverse 3/2/1/1 fait mieux dans les 12. ATTENTION : l'inverse et le
+filtre >= 75 ont ete choisis APRES avoir vu ces chiffres ; seule la verification sur PU Prime (testeur MT5)
+peut les confirmer. Ajoutes a `CanalContact.mq5` (`InpRsiTfMode` 1 / 2 / 3, eteint par defaut) et a
+`tools/canal_contact_sim.py --rsi-mode`, mission mise a jour (6 passes de plus).
+
+## S37. Taille selon le RSI : les petites TF (M1, M3) (16 decembre 2026)
+
+Meme mesure que la section 36 (contact de la ligne, canal 120, TP mediane, Binance M1, RSI 14 des bougies
+fermees de la TF du canal, lu dans le sens du trade), sur M1 et M3. R moyen par trade, SL 1 ATR :
+
+| TF, annee | < 55 | 55-65 | 65-75 | >= 75 |
+|---|---|---|---|---|
+| M1 2025 | -0,03 | -0,07 | -0,12 | **-0,28** |
+| M1 2026 | -0,25 | -0,29 | -0,42 | **-0,75** |
+| M3 2025 | +0,14 | +0,25 | +0,07 | **-0,06** |
+| M3 2026 | +0,13 | +0,17 | -0,05 | **-0,20** |
+
+Totaux SL 1 ATR, 2025 / 2026 (taille egale ; 1/1/2/3 et 3/2/1/1 ramenees au meme risque moyen ;
+"rien >= 75" = simplement les trades retires) :
+
+| Taille | M1 | M3 | M5 (rappel) |
+|---|---|---|---|
+| egale | -3 954 / -12 419 R | +796 / -174 R | +602 / +440 R |
+| 1/1/2/3 (idee de l'utilisateur) | -4 773 / -14 156 R | +424 / -625 R | +297 / +120 R |
+| 3/2/1/1 | -3 345 / -11 127 R | +1 100 / +247 R | +916 / +706 R |
+| rien >= 75 | -2 230 / -7 740 R | +925 / +242 R | +721 / +622 R |
+
+Meme sens sur les petites TF : plus le RSI est fort contre le trade, plus le trade est mauvais. En M1 TOUT
+perd : avec un ATR M1 de quelques dizaines de dollars, l'ecart fixe de 17 $ mange le gain (section 33).
+Meme resultat en SL 2 ATR.
+
+## S38. Double verification de l'ensemble (16 decembre 2026)
+
+- Suite complete : **192 tests passent** ; `check_mql5_syntax` : 34/34 fichiers corrects.
+- `CANAL_SCALP_GRID_V2.mq5` : non modifie (dernier changement = celui du Claude local, b55547c).
+- `CanalContact.mq5` relu ligne a ligne contre `tools/canal_contact_sim.py` : canal (120, bougie en cours,
+  ecart-type sur n), ATR (14, bougie en cours), entree au bid, TP mediane, SL ATR, attente de la bougie suivante,
+  filtre RSI H4 et RSI de la TF (bougies fermees, sens du trade) : identiques.
+  Deux corrections : (1) apres un refus du courtier ou un lot trop petit, l'EA attendait le tick suivant et
+  pouvait reessayer a chaque tick ; il attend maintenant la bougie suivante ; (2) le compteur d'entrees ne compte
+  plus les ordres refuses.
+- Le simulateur sur bougies **M5** (repli prevu par la mission si le M1 de PU Prime ne remonte pas a 2025)
+  donne presque le meme resultat que sur M1 : M15 SL 1 ATR 2026 = +222,5 R (M5) contre +226,0 R (M1).
+- Rappel des limites : prix Binance, rien n'est compile ni teste dans MT5 ; les modes RSI 2 et 3 ont ete trouves
+  en regardant les donnees ; la grille V2 n'est toujours pas calibree (`.set` de l'utilisateur attendu).
+
+## S39. CanalContact : les 5 idees de l'utilisateur (16 decembre 2026)
+
+Prix Binance M1, canal 120, SL 1 ATR, 2025 pour choisir || 2026 pour confirmer. Total en R (meme risque
+moyen), PF, drawdown max en R.
+
+| Variante | M15 2025 ‖ 2026 | H1 2025 ‖ 2026 |
+|---|---|---|
+| base | +272 / PF 1,21 ‖ +226 / 1,19 | +44 / 1,14 ‖ +82 / 1,27 |
+| 1. filtre de meche (>= 0,4 ATR ou corps <= 60 %), il faut attendre la fermeture | -164 ‖ -228 | -30 ‖ -32 |
+| 2. RSI de la TF, taille 3/2/1, rien >= 75 | +357 ‖ +366 | +102 ‖ +117 |
+| 2. idem, rien >= 70 | +301 ‖ +388 | +159 (PF 1,79) ‖ +112 |
+| 2. RSI H4 seul | +262 ‖ +215 | +68 ‖ +124 |
+| 3. stop au prix d'entree a 0,6 ATR | +482 ‖ +512 | +135 ‖ +122 |
+| 3. stop suiveur 0,5 ATR des 0,65 ATR | +755 / PF 1,68 / DD 19,5 ‖ +728 / 1,77 / 16,7 | +210 / 1,90 / 6,4 ‖ +194 / 1,85 / 12,8 |
+| 4. pas de 00 h a 06 h UTC | +247 ‖ +260 | +55 ‖ +103 |
+| suiveur + RSI 3/2/1 rien >= 75 (M15) / >= 70 (H1) | +932 / PF 2,13 / DD 11,7 ‖ +850 / 2,21 | PF 2,80 ‖ 2,67 |
+
+- 1 rejete : attendre la fermeture de la bougie fait rater le contact (l'entree a la fermeture perd deja).
+- 3a (« sortir 100 % a la mediane ») : c'est deja la regle.
+- 3b : le plus gros gain. Controle : des entrees AU HASARD avec le meme stop suiveur restent perdantes
+  (M15 : -0,14 R et -0,04 R par trade), donc ce n'est pas un pur artefact du simulateur. Avec le suiveur,
+  le TP n'est atteint qu'environ 1 fois sur 100 : la sortie est presque toujours le stop suiveur.
+- 4 : mitige, non retenu. 5 : H1 = meilleurs PF et drawdown, M15 = plus de R au total.
+- RESERVES : resultat « trop beau » ; resolution a la minute ; glissement non modele ; plusieurs
+  variantes choisies APRES avoir vu ces donnees. Seul le testeur PU Prime (avec glissement) tranche.
+- Ajoute a l'EA : `InpRsiTfMode=4`, `InpSuiviDeclAtr` / `InpSuiviDistAtr` (eteints par defaut),
+  presets `CanalContact_BTCUSD_M15_suivi.set` et `_H1_suivi.set`.

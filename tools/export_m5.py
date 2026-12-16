@@ -18,6 +18,7 @@ travaille en direct.
 """
 import argparse
 import csv
+import gzip
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -32,6 +33,8 @@ def main():
     ap.add_argument('--au', required=True)
     ap.add_argument('--sortie', default=r'C:\MT5_work\bougies')
     ap.add_argument('--symboles', nargs='*', default=SYMBOLES)
+    ap.add_argument('--tf', choices=('M1', 'M5'), default='M5', help='unite des bougies (M1 ou M5)')
+    ap.add_argument('--gzip', action='store_true', help='ecrire un .csv.gz (pour GitHub : fichier 4 a 5 fois plus petit)')
     a = ap.parse_args()
 
     try:
@@ -67,7 +70,7 @@ def main():
         while t < d1:
             fin = min(t + timedelta(days=32), d1)
             for essai in range(3):
-                r = mt5.copy_rates_range(sym, mt5.TIMEFRAME_M5, t, fin)
+                r = mt5.copy_rates_range(sym, mt5.TIMEFRAME_M1 if a.tf == 'M1' else mt5.TIMEFRAME_M5, t, fin)
                 if r is not None and len(r):
                     for x in r:
                         lignes[int(x['time'])] = x
@@ -80,8 +83,10 @@ def main():
             continue
 
         cles = sorted(lignes)
-        chemin = os.path.join(a.sortie, '%s_M5.csv' % sym.replace('.', '_'))
-        with open(chemin, 'w', newline='', encoding='utf-8') as f:
+        chemin = os.path.join(a.sortie, '%s_%s.csv' % (sym.replace('.', '_'), a.tf)) + ('.gz' if a.gzip else '')
+        ouvrir = (lambda c: gzip.open(c, 'wt', newline='', encoding='utf-8')) if a.gzip else \
+                 (lambda c: open(c, 'w', newline='', encoding='utf-8'))
+        with ouvrir(chemin) as f:
             w = csv.writer(f, delimiter=';')
             w.writerow(['temps_serveur', 'open', 'high', 'low', 'close', 'volume', 'spread'])
             for k in cles:
@@ -93,8 +98,8 @@ def main():
         si = mt5.symbol_info(sym)
         pr = datetime.fromtimestamp(cles[0], timezone.utc)
         de = datetime.fromtimestamp(cles[-1], timezone.utc)
-        # Trous : une bougie M5 toutes les 5 minutes, hors fermeture du marche.
-        attendu = (cles[-1] - cles[0]) // 300 + 1
+        # Trous : une bougie toutes les 1 ou 5 minutes, hors fermeture du marche.
+        attendu = (cles[-1] - cles[0]) // (60 if a.tf == 'M1' else 300) + 1
         print('%-10s : %6d bougies  %s -> %s  point=%g  couverture %.1f %% des creneaux'
               % (sym, len(cles), pr.strftime('%Y.%m.%d %H:%M'), de.strftime('%Y.%m.%d %H:%M'),
                  si.point if si else 0, 100.0 * len(cles) / max(attendu, 1)))
