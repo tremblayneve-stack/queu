@@ -197,7 +197,7 @@ class _Fin(list):
         self._ts = [x[0] for x in m1]
 
 
-def strategie(m1, periode, mode, sl_atr, force=1.0, f1=1.0, be=True, fin=None, tf=1):
+def strategie(m1, periode, mode, sl_atr, force=1.0, f1=1.0, be=True, fin=None, tf=1, filtre=None):
     """fin = bougies M1 (_Fin) si m1 est une TF superieure : signal sur la TF du canal,
     TP / SL / remontee du SL juges minute par minute (moins de cas 'SL et TP dans la meme bougie')."""
     """Trades de la version simple : dict(i, t, sens, entree, tp_dist, sl_dist, gain, motif)."""
@@ -211,7 +211,7 @@ def strategie(m1, periode, mode, sl_atr, force=1.0, f1=1.0, be=True, fin=None, t
                 sig = -1
             elif p <= bas:
                 sig = 1
-            if sig and i > libre_apres:
+            if sig and i > libre_apres and (filtre is None or filtre(i, t, sig, p, bas, med, haut, atr)):
                 entree = p if sig < 0 else p + SPREAD
                 tp = med
                 sl = entree + sl_atr * atr if sig < 0 else entree - sl_atr * atr

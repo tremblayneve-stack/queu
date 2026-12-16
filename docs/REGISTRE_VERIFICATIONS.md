@@ -2503,3 +2503,36 @@ reguliere.
 
 Verdict : **garder le TP unique a 100 % sur la mediane** pour la version simple. INDICATIF (Binance, non calibre
 PU Prime ; 9 sorties x 12 reglages testes).
+
+## 35. Version simple : trois ameliorations testees, puis le robot CanalContact (16 decembre 2026)
+
+Base : contact de la ligne, canal 120, TP 100 % mediane, 1 position (section 34). Binance M1, TP/SL juges a
+la minute. Trois filtres decides avant de regarder, chacun seul :
+- **RSI H4** : pas de vente si RSI 14 H4 (bougies fermees) > 70, pas d'achat s'il est < 30 ;
+- **pente** : pas de vente si la mediane a monte de plus de 0,1 (ou 0,2) ATR par bougie sur les 10 dernieres
+  bougies fermees (achat symetrique) ;
+- **largeur** : seulement si la demi-largeur du canal fait au moins 2 (ou 3) ATR.
+
+Total en R sur l'annee (pire baisse en R) :
+
+| Reglage | base | RSI H4 | pente 0,1 | pente 0,2 | largeur 2 ATR | largeur 3 ATR |
+|---|---|---|---|---|---|---|
+| M15 SL 1, 2025 | +272 (40) | +262 (40) | +156 (63) | +240 (45) | +252 (38) | +173 (30) |
+| M15 SL 1, 2026 | +226 (46) | +215 (42) | +229 (29) | +262 (41) | +186 (48) | +151 (34) |
+| M15 SL 2, 2025 | +84 (26) | +96 (24) | +69 (24) | +83 (29) | +76 (30) | +49 (28) |
+| M15 SL 2, 2026 | +26 (48) | +43 (41) | +100 (20) | +44 (46) | +13 (47) | +30 (31) |
+| H1 SL 1, 2025 | +44 (41) | **+68 (20)** | +48 (25) | +50 (39) | +45 (36) | +17 (27) |
+| H1 SL 1, 2026 | +82 (20) | **+124 (16)** | +62 (22) | +94 (17) | +58 (22) | +57 (23) |
+| H1 SL 2, 2025 | +30 (16) | +24 (13) | +29 (12) | +15 (22) | +29 (15) | +13 (12) |
+| H1 SL 2, 2026 | +39 (15) | +58 (15) | +33 (11) | +50 (15) | +23 (16) | +16 (15) |
+
+Verdict : aucun filtre n'aide partout. **Largeur** : jamais utile. **Pente** : instable d'une annee a l'autre.
+**RSI H4** : meilleur les deux annees en H1 SL 1 ATR (gain x1,5, pire baisse divisee par 2) et en M15 SL 2,
+un peu moins bon en M15 SL 1 (-4 %), moins bon en 2025 en H1 SL 2. C'est la combinaison avec la seule idee
+deja confirmee du depot (section 23), donc gardee comme **option a mesurer**, eteinte par defaut.
+
+Robot ecrit : `MQL5/Experts/Queu/CanalContact.mq5` (magic 20261240, signaux seulement par defaut : position
+virtuelle journalisee), presets M15 et H1, simulateur `tools/canal_contact_sim.py`, tests
+`tools/tests/test_canal_contact.py`, mission `docs/MISSION_CLAUDE_CODE_CANAL_CONTACT.md`
+(testeur PU Prime en ticks reels, M15, H1, H1 + RSI H4, 2025 et 2026 separement, criteres fixes).
+NON compile (pas de MetaTrader dans le conteneur).

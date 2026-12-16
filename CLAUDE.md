@@ -46,3 +46,8 @@ RSI suivi H4 (`RsiSuiviH4.mq5`, BTC H4, la seule idee qui a passe un test pre-en
 magic 20261230, signaux seulement par defaut) : suivre **`docs/MISSION_CLAUDE_CODE_RSI_SUIVI_H4.md`** (fichier autonome).
 Logique identique a `tools/rsi_suivi_sim.py` ; tests : `python -m pytest tools/tests/test_rsi_suivi.py -q`.
 Son filtre dans la grille = garde-fou 16 de la V2G (`InpRsiH4Filtre`).
+
+Canal contact (`CanalContact.mq5`, BTC, version simple de la grille SANS martingale : 1 position au contact
+de la ligne, TP mediane, SL 1 ATR ; magic 20261240, signaux seulement par defaut) : suivre
+**`docs/MISSION_CLAUDE_CODE_CANAL_CONTACT.md`** (fichier autonome). Logique identique a `tools/canal_contact_sim.py` ;
+tests : `python -m pytest tools/tests/test_canal_contact.py -q`.
