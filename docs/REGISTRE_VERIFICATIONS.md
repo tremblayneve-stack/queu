@@ -8169,3 +8169,70 @@ effet.
 Les huit cellules finissent entre -9 524 et -10 103 $ sur un depot de 10 000 $.
 Le 180 ruine le compte sur 2025.08 (drawdown du solde a 100 %). Rien de ce qui a
 ete essaye sur cette grille ne change sa fin.
+
+---
+
+## 68. CanalContact sur les vrais prix : le M15 perd, le H1 est a l equilibre, le stop suiveur est refute
+
+Mesure en cours, **14 passes sur 24**. Ce qui suit est partiel et sera complete,
+mais trois faits sont deja etablis sur les fenetres disponibles. BTCUSD, ticks
+reels de PU Prime, depot 10 000 $, `InpTradeEnabled=true`, risque 0,25 % par
+unite de taille.
+
+### 1. L unite de temps decide, et c est le spread qui parle
+
+| unite | version | net f1 (2025.04) | net f2 (2026.04) | PF |
+|---|---|---|---|---|
+| M15 | base | -1 787 | -1 317 | 0,86 / 0,89 |
+| H1 | base | **-66** | **+72** | 0,98 / 1,02 |
+
+Huit cellules M15 sur huit sont perdantes (PF 0,79 a 0,92). En H1 la base est a
+**exactement zero** : -66 $ puis +72 $ sur quatre mois, avec 156 et 170 trades.
+
+C est la loi du cout du spread selon l unite de temps, deja chiffree dans ce
+registre (0,209 R en M5 contre 0,019 R en H4), vue de l autre bout : en M1 le
+peage tue, en M15 il mange tout plus un peu, en H1 il arrive a egalite.
+
+**Trois cellules rentables sur 14, toutes en H1.** La meilleure est
+`cc_h1_rsi4` sur 2025.04 : +513 $, PF 1,15, 125 trades -- mais voir la section 65,
+le mode 4 triple la mise, donc ce +513 $ a ete pris avec jusqu a 0,75 % de risque
+par trade et non 0,25 %.
+
+### 2. Le stop suiveur est REFUTE : 4 comparaisons sur 4
+
+L autre session l annonce comme « le plus gros gain », PF de ~1,2 a 1,7-1,9.
+
+| unite | fenetre | net base -> suivi | PF | trades |
+|---|---|---|---|---|
+| M15 | 2025.04 | -1 787 -> -1 903 | 0,86 -> 0,84 | 700 -> 1 242 |
+| M15 | 2026.04 | -1 317 -> -2 026 | 0,89 -> 0,83 | 699 -> 1 224 |
+| H1 | 2025.04 | -66 -> -153 | 0,98 -> 0,95 | 156 -> 309 |
+| H1 | 2026.04 | +72 -> -494 | 1,02 -> 0,86 | 170 -> 343 |
+
+**Quatre sur quatre dans le mauvais sens**, et le PF baisse aussi. J avais predit
+« PF en hausse, net en baisse » : c est PIRE que ma prediction, les deux baissent.
+
+Le mecanisme est visible dans la derniere colonne : le suiveur **double** le
+nombre de trades, parce qu il coupe avant la mediane. Chaque coupure paie un
+aller-retour de plus. Sur les prix de Binance sans spread, ce surcout est
+invisible ; chez PU Prime il coute 17 $ par coupure.
+
+### 3. Ce qui pourrait avoir de la valeur
+
+La methode **nue en H1** -- contact de la ligne, TP a la mediane, une position,
+aucun renfort -- et rien d autre. A l equilibre, elle ne fait pas gagner
+d argent ; elle fait ne pas en perdre, ce qui, apres onze idees refutees dans ce
+depot, est une premiere.
+
+Les 10 passes manquantes portent sur aout-decembre 2026. Si le H1 y reste a
+l equilibre ou au-dessus, c est le premier candidat serieux du depot. Sinon,
+CanalContact rejoint les autres.
+
+### Note de methode : trois lanceurs se sont marches dessus
+
+Les 10 rapports manquants ne sont pas un resultat : trois lanceurs attendaient
+que `metatester64` disparaisse, et il disparait **entre deux passes**. Chacun a
+cru le banc libre. Les reglages des rapports produits ont ete verifies dans le
+HTML (`InpCanal2Per`, `InpStopPanierUSD`) : ils sont bons, seuls des rapports
+manquent. `tools/rattrapage.ps1` refait les 14 passes perdues dans une seule
+boucle. **Regle : un seul lanceur par banc, jamais deux en attente.**
