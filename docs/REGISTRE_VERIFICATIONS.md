@@ -8005,3 +8005,57 @@ d avantage a ameliorer. On ne gagne rien a mieux viser quand la these d entree
 ne vaut rien -- ce que la section 46 disait deja avec 20 cellules.
 
 Les deux mecanismes restent dans le code, a `false`. Le 399 est inchange.
+
+---
+
+## 65. CanalContact : deux choses que le code fait et que l annonce ne dit pas
+
+Lecture ligne par ligne de `MQL5/Experts/Queu/CanalContact.mq5` (441 lignes),
+avant d interpreter le moindre chiffre. Le robot compile sans erreur ni
+avertissement et sa mecanique est propre. Deux points changent la lecture des
+resultats annonces.
+
+### 1. Le « mode RSI 4 » n est pas un filtre : il triple la mise
+
+`PoidsRsi()` rend un poids de 3, 2, 1 ou 0 selon le palier du RSI, et `Lot()`
+l utilise ainsi :
+
+```cpp
+double risque = AccountInfoDouble(ACCOUNT_BALANCE) * InpRisquePct * poids / 100.0;
+```
+
+Le poids **multiplie le risque**. Avec `InpRisquePct = 0,25` et le mode 4, un
+trade risque donc 0,75 %, 0,50 %, 0,25 % ou rien -- pas 0,25 % partout. Comparer
+le net du mode 4 a celui de la base ne compare donc pas un filtre a son absence :
+ca compare aussi deux tailles de position. Un net trois fois plus gros n est pas
+un avantage, c est un levier.
+
+Consequence pratique pour les comptes demo : le mode 4 porte le risque par trade
+a 0,75 % du solde. Sur 10 000 $, 75 $ au lieu de 25 $.
+
+### 2. Les achats paient un spread de plus que les ventes
+
+Les deux contacts sont testes sur le **bid** :
+
+```cpp
+if(bid >= g_haut && InpVentes) sens = -1;
+else if(bid <= g_bas && InpAchats) sens = 1;
+```
+
+Pour une vente, on vend au bid, exactement sur la ligne. Pour un achat, il faut
+que le **bid** descende a la ligne basse, donc l ask est un spread au-dessus : on
+achete 17 $ **au-dessus** de la ligne. L asymetrie est de un spread entier, et
+elle ne touche qu un sens. C est le meme defaut que la section 55 a trouve dans
+la V2 ; ici il n est pas corrige.
+
+Ca n invalide rien : le robot est seulement un peu plus severe a l achat qu a la
+vente. Mais si une mesure montre les ventes meilleures que les achats, la cause
+est peut-etre la, et non dans le marche.
+
+### Ce qui est propre
+
+Le RSI de Wilder est calcule correctement (amorcage sur les 14 plus anciennes
+bougies puis lissage vers la plus recente), le canal reprend exactement la
+regression de la V2, `tpDist <= ecart` refuse une mediane plus proche que le
+spread, et un echec d ordre renvoie a la bougie suivante au lieu de reessayer a
+chaque tick.
