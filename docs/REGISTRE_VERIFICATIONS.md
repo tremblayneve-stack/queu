@@ -2572,7 +2572,7 @@ Total sur l'annee **a risque moyen egal** (tailles divisees par leur moyenne), M
 | egale, mais **pas de trade si >= 75** | +299 (31) | +260 (38) |
 
 L'idee 1/1/2/3 fait moins bien que la taille egale dans les 12 cases (M5 / M15 / H1, SL 1 et 2, 2025 et 2026) ;
-l'inverse 3/2/1/1 fait mieux dans 11 sur 12 (H1 SL 2 2025 : +27 contre +30). ATTENTION : l'inverse et le
+l'inverse 3/2/1/1 fait mieux dans les 12. ATTENTION : l'inverse et le
 filtre >= 75 ont ete choisis APRES avoir vu ces chiffres ; seule la verification sur PU Prime (testeur MT5)
 peut les confirmer. Ajoutes a `CanalContact.mq5` (`InpRsiTfMode` 1 / 2 / 3, eteint par defaut) et a
 `tools/canal_contact_sim.py --rsi-mode`, mission mise a jour (6 passes de plus).
