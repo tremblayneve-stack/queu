@@ -8776,3 +8776,152 @@ Relance a 18:58:13. Binaire : **135 696 o, ecrit a 18:58:17**, verifie.
 tourner s il n a pas bouge.** Les 22 lanceurs anciens n ont ni ce garde ni
 `-Model`. Tant qu ils ne l ont pas, tout resultat qu ils produisent est a verifier
 avant d etre cru.
+
+---
+
+## 77. LE BIAIS INVERSE : la premiere chose de ce depot qui passe la condition 1
+
+Les 15 passes refaites sur un binaire verifie (135 696 o, 18:58:17). Les cinq
+cellules rendent cette fois des nombres differents -- le reglage agit.
+
+### Les trois fenetres
+
+```
+=== 2025.04 -> 2025.08 ===
+cellule               net $   jours  trades   sommet   DD bal.   solde
+temoin (aucun)        -9864    50.0    5911    +2449    98.91%     136
+SIEN, priorise        -9876    64.7    7080    +2398    98.99%     124
+SIEN, seulement       -9967    50.0    4953    +1572    99.71%      33
+INVERSE, priorise     -9818   105.8    7509    +1437    98.40%     182
+INVERSE, SEULEMENT    -8191   119.7    4586    +2956    93.11%    1809
+
+=== 2026.04 -> 2026.08 ===
+temoin (aucun)        -9874    29.2    3261    +1375    98.90%     126
+SIEN, priorise       -10297    31.9    3280    +1110   102.67%    -297
+SIEN, seulement      -10221    31.9    2945     +967   102.01%    -221
+INVERSE, priorise     -7630   121.2    8122     +796    79.94%    2370
+INVERSE, SEULEMENT    -4753   121.2    4312    +1480    57.04%    5247
+
+=== 2026.08 -> 2026.12 ===
+temoin (aucun)        -9864    27.8    2918     +695    98.72%     136
+SIEN, priorise       -10143    27.8    2753     +482   101.36%    -143
+SIEN, seulement       -9953    31.5    2930     +288    99.55%      47
+INVERSE, priorise     -8853   121.7    8037     +567    91.48%    1147
+INVERSE, SEULEMENT    -6299   121.7    4014     +957    67.21%    3701
+```
+
+### Le verdict, condition par condition
+
+**Condition 1 (battre le temoin sur CHAQUE fenetre, tenue ET sommet) :**
+
+| cellule | tenue | sommet |
+|---|---|---|
+| SIEN, priorise | 2/3 | **0/3** |
+| SIEN, seulement | 2/3 | **0/3** |
+| INVERSE, priorise | 3/3 | **0/3** |
+| **INVERSE, SEULEMENT** | **3/3** | **3/3** |
+
+**Condition 3 (meme classement) :** le classement par le sommet donne
+
+```
+2025.04 : INV seul > temoin > SIEN pri > SIEN seul > INV pri
+2026.04 : INV seul > temoin > SIEN pri > SIEN seul > INV pri
+2026.08 : INV seul > temoin > INV pri  > SIEN pri  > SIEN seul
+```
+
+**Les deux premieres places sont identiques sur les trois fenetres.** Seules les
+places 3 a 5 se melangent. C est la premiere fois dans ce depot que le haut d un
+classement tient sur trois fenetres.
+
+### Et le chiffre que je n attendais pas
+
+**INVERSE SEULEMENT n est RUINEE sur aucune fenetre.**
+
+```
+DD balance : 93,11 %  |  57,04 %  |  67,21 %
+solde final : 1 809 $ |  5 247 $  |  3 701 $
+```
+
+Le temoin, lui, est a **98,72 - 98,91 %** sur les trois : il lui reste 136 $ sur
+10 000. Une transaction de plus et il disparait. Le biais inverse laisse entre
+18 % et 52 % du compte vivant, et il **traverse la fenetre entiere** (121,2 et
+121,7 jours = 100 % de la fenetre, donc tenue bornee par le bas).
+
+### SON biais a lui est refute, et il est PIRE que de ne rien faire
+
+Les deux formes « SIEN » perdent le sommet sur les trois fenetres, et sur deux
+fenetres elles poussent le solde **en NEGATIF** (-297 $ et -143 $) la ou le temoin
+finissait a +126 et +136. Prioriser ses achats dans la partie basse du gardien
+coute de l argent.
+
+### La mesure sur 1 008 397 bougies avait raison
+
+Le 16 decembre j avais mesure, sur les prix eux-memes et avant tout backtest :
+
+```
+autorisees par son biais  111 866 touches  brut -0,0191 R
+refusees  par son biais    22 831 touches  brut +0,1103 R
+ecart : -0,1181 +/- 0,0353 R  (6,7 ecarts-type), 6 cellules sur 6
+```
+
+Le banc le confirme par un chemin completement independant. **Deux methodes, meme
+conclusion : les touches que son biais refuse sont les bonnes.**
+
+### CE QUI RESTE FAUX, et il faut le dire
+
+**Ca perd toujours de l argent.** Facteur de profit 0,80 / 0,85 / 0,80 -- en dessous
+de 1 sur les trois fenetres. Le meilleur resultat est -4 753 $ sur un depot de
+10 000, soit **-47,5 %**. Ce n est pas un systeme rentable : c est un systeme qui
+perd moins vite et qui laisse le compte en vie.
+
+### Les deux conditions qui manquent
+
+**Condition 2 (les voisines)** : le seuil est fige a 50 % de la hauteur du gardien.
+Il faut 40 % et 60 % pour savoir si le 50 est un pic ou un plateau.
+
+**Condition 4 (le raffinement)** : a chaque fois que j ai raffine une grille dans ce
+depot, le pic s est deplace. Tant que ce test n est pas fait, **INVERSE SEULEMENT
+n est pas un reglage, c est un candidat.**
+
+---
+
+## 78. Le SL qui se resserre : la tenue oui, le sommet non, la ruine quand meme
+
+Les 12 passes. **La fenetre 2025.04 est VIDE** -- les quatre passes rendent 0 trade,
+l historique de Demo4 ne couvre pas cette plage. Il reste deux fenetres utilisables.
+
+```
+=== 2026.04 ===
+cellule            net $   jours  trades  sommet   DD      solde   PF
+temoin 3000 fixe  -10116    13.6    2116    +892  101,08%    -116  0,65
+fixe 300          -10018    15.5    2669   +1375  100,16%     -18  0,69
+course CONSTANTE   -9938    13.6    2131    +838   99,42%      62  0,66
+SON IDEE x0,75    -10023   121,2    2663    +869  100,21%     -23  0,68
+
+=== 2026.08 ===
+temoin 3000 fixe   -9931    18.9    2369    +306   99,32%      69  0,56
+fixe 300           -9970    19.1    2552    +257   99,71%      30  0,58
+course CONSTANTE   -9961    19.0    2395    +258   99,62%      39  0,56
+SON IDEE x0,75     -9996    19.4    2607    +246   99,96%       4  0,58
+```
+
+**Son idee tient 121,2 jours sur la premiere fenetre contre 13,6 au temoin** -- 8,9
+fois plus. Et son sommet est **+869 contre +892** : trois dollars de moins. La
+quatrieme fois que la tenue sans sommet se presente.
+
+Bilan : tenue 2/3, sommet **0/3**. Les quatre cellules ruinent (DD 99,3 a 101,1 %).
+
+### MA PREDICTION ETAIT FAUSSE
+
+J avais ecrit, avant la mesure : « je predis que r3 fera MOINS BIEN que r1 sur la
+tenue », en raisonnant que leur plafond est le meme (292 contre 300 $) la ou les
+paniers meurent, et que r3 couperait trop tot les petits paniers.
+
+**Resultat : r3 fait 121,2 jours, r1 en fait 15,5.** Mon raisonnement sur le
+plafond etait faux -- ce sont justement les petits paniers coupes tot qui
+prolongent la vie du compte, pas l inverse. Le proprietaire avait raison sur la
+mecanique.
+
+Il avait tort, en revanche, sur le resultat : couper tot ne fait pas monter le
+compte plus haut. Et sur « le dernier renfort rapporte gros », la mesure du
+16 decembre reste non tranchee (4 fermetures par cran).
