@@ -9027,3 +9027,127 @@ echoue sur le sommet ; la condition 4 (raffinement) n est pas faite. Ce qui
 tient apres 12 passes de plus, c est qu il est le seul reglage de ce depot qui
 laisse le compte en vie sur trois fenetres -- et qu il perd quand meme de
 l argent, facteur de profit 0,80 a 0,85.
+
+---
+
+## 80. La condition 4 echoue, et le SOMMET est un critere gagnable par une cellule ruinee
+
+18 passes, 6 cellules x 3 fenetres, Demo3, binaire verifie (136 478 o, reecrit
+a 22:50:26), ticks reels, depot 10 000 $, sa grille en service.
+
+### Les trois fenetres
+
+```
+2025.04-08            net $   jours  sommet  solde  DD bal.  trades    PF
+temoin (aucun)        -9864    50.0   +2449    136   98.91%    5911  0.88
+seuil 20 %            -9862    64.7   +2557    138   98.90%    5438  0.87
+seuil 30 %            -9936    80.7   +4017     64   99.54%    5668  0.86
+seuil 50 %  ancre     -8191   119.7   +2956   1809   93.11%    4586  0.84
+seuil 70 %            -9968   106.8   +1281     32   99.71%    4728  0.83
+seuil 80 %            -9822    79.3     +13    178   98.22%    3874  0.81
+
+2026.04-08            net $   jours  sommet  solde  DD bal.  trades    PF
+temoin (aucun)        -9874    29.2   +1375    126   98.90%    3261  0.73
+seuil 20 %            -9869    37.6   +1519    131   98.86%    2958  0.70
+seuil 30 %            -9962    62.8   +1486     38   99.67%    3974  0.74
+seuil 50 %  ancre     -4753   121.2   +1480   5247   57.04%    4312  0.85
+seuil 70 %            -9127   121.2    +925    873   92.56%    5073  0.80
+seuil 80 %           -10018    81.8    +581    -18  100.17%    3868  0.76
+
+2026.08-12            net $   jours  sommet  solde  DD bal.  trades    PF
+temoin (aucun)        -9864    27.8    +695    136   98.72%    2918  0.69
+seuil 20 %            -9988    49.2    +861     12   99.89%    3909  0.74
+seuil 30 %            -9871    54.5    +618    129   98.78%    3503  0.71
+seuil 50 %  ancre     -6299   121.7    +957   3701   67.21%    4014  0.80
+seuil 70 %            -9934   112.1    +402     66   99.36%    4752  0.77
+seuil 80 %            -9985    51.5    +348     15   99.86%    2538  0.63
+```
+
+### La condition 4 echoue : trois fenetres, trois pics
+
+```
+fenetre      20 %     30 %     50 %     70 %     80 %     pic
+2025.04     +2557    +4017    +2956    +1281      +13     a 30 %
+2026.04     +1519    +1486    +1480     +925     +581     a 20 %
+2026.08      +861     +618     +957     +402     +348     a 50 %
+```
+
+Le pic se deplace a chaque fenetre. C est la neuvieme fois dans ce depot.
+
+### LE RESULTAT QUI COMPTE : le sommet est gagnable par une cellule ruinee
+
+Le plus haut sommet des 18 passes est **s30 sur 2025.04 : +4017 $**. Son solde
+final est de **64 $**. Le compte est mort.
+
+La regle de lecture posee d avance dans
+`PREENREGISTREMENT_RAFFINEMENT_SEUIL.md` se declenche donc :
+
+> Si le sommet continue de monter quand le seuil baisse pendant que le solde
+> s effondre, alors le sommet cesse d etre un critere utilisable pour cette
+> famille. Dans ce cas je ne couronne pas s20 : je dis que le critere est casse.
+
+Et la preuve que la condition 1 ne separe plus rien :
+
+```
+cellule        tenue   sommet   verdict condition 1   solde final
+seuil 20 %      3/3      3/3    PASSE                 138 / 131 /   12
+seuil 50 %      3/3      3/3    PASSE                1809 / 5247 / 3701
+```
+
+**Les deux passent la condition 1, et l un est ruine.** La tenue et le sommet,
+ensemble, ne suffisent pas. Il faut le solde.
+
+### Ce qui, lui, ne bouge pas : le 50 gagne 3 fenetres sur 3, sur les DEUX
+
+```
+cellule          DD balance                     solde final
+temoin     98.91 / 98.90 / 98.72           136 /  126 /  136
+seuil 20   98.90 / 98.86 / 99.89           138 /  131 /   12
+seuil 30   99.54 / 99.67 / 98.78            64 /   38 /  129
+seuil 50   93.11 / 57.04 / 67.21          1809 / 5247 / 3701
+seuil 70   99.71 / 92.56 / 99.36            32 /  873 /   66
+seuil 80   98.22 / 100.17 / 99.86          178 /  -18 /   15
+```
+
+Sur les trois fenetres, le 50 a **le drawdown le plus bas ET le solde le plus
+haut des six**, sans exception. Son PIRE solde (1 809 $) vaut **2,1 fois le
+MEILLEUR solde de tout le reste** (873 $, s70 sur 2026.04).
+
+Et le 80 pousse le solde **en negatif** (-18 $) : DD 100,17 %.
+
+### Mes predictions, et celle qui s est effondree
+
+| prediction | resultat |
+|---|---|
+| s30 et s20 ruinent (solde <= 300 $) | **vrai, 6 cellules sur 6** (le seuil de DD a 99 % etait un peu haut : 98,9 sur deux) |
+| leur sommet >= celui de s40 | **a moitie** : s30 2/3, s20 1/3 |
+| s80 pire des six sur le sommet, 3 fenetres | **vrai, 3/3** (+13, +581, +348, dernier partout) |
+| s50 meilleur des six sur DD ET solde, 3 fenetres | **vrai, 3/3** |
+| les six perdent encore | **vrai** (PF 0,63 a 0,88) |
+| **s30 ~ 8 850 et s20 ~ 11 150 trades sur 2026.04** | **FAUX, d un facteur 2 a 4** : 3 974 et 2 958 |
+
+Cette derniere est la plus instructive. Mon raisonnement etait : bande morte
+plus large → moins de blocages → plus de trades. **Il est refute.** Le s20 fait
+MOINS de trades que le s50 (2 958 contre 4 312) parce qu il meurt en 37,6 jours
+quand le s50 en tient 121,2. **Le nombre de trades est gouverne par la survie,
+pas par le filtre.** Je l avais a l envers.
+
+### Et le rho s est deplace
+
+Sur les 12 passes de la section 79, le sommet suivait le nombre de trades a
+rho +0,71. Sur ces 18 : **rho +0,53, et il change de signe d une fenetre a
+l autre** (+0,43, -0,37, +0,37). L association n est donc ni etablie ni
+ecartee : elle est instable. Mon lecteur imprime « le sommet tient » parce que
+0,53 est sous mon seuil de 0,6 ; c est trop affirmatif pour une statistique qui
+change de signe, et il ne faut pas le lire comme une conclusion.
+
+### Verdict
+
+Le seuil **50 % n est le pic d aucune courbe de sommet** et la condition 4
+echoue. Mais il est, sur six cellules et trois fenetres independantes, **le
+seul reglage de ce depot qui laisse le compte en vie** -- et le seul critere
+qui le montre est le solde final, parce que le sommet se laisse gagner par une
+cellule morte.
+
+Il perd toujours de l argent : facteur de profit 0,80 a 0,85, meilleur net
+-4 753 $ sur 10 000.
