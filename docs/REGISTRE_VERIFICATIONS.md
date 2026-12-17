@@ -9277,3 +9277,79 @@ deux fenetres.** Son intuition etait juste.
 Rien de ce qui precede n annule le constat du drawdown : le seuil 50 a toujours
 le repli le plus bas et le solde final le plus haut des six. Mais sur le critere
 qu il vient de poser, ces deux-la ne sont pas ce qu on cherche.
+
+---
+
+## 82. Le frein de la bougie sur les lots fixes : le signe de l effet change avec la fenetre
+
+Les 15 passes de `pfixe`, finies le 17 decembre a 14:07 sur Demo3 (binaire
+135 734 o verifie reecrit a 13:50:59, les 15 rapports presents). Meme robot que
+le raffinement -- les lots fixes du proprietaire, `InpLotMult=1.0`, base 0.05,
+increment 0.1, biais du gardien eteint -- avec le seul frein du pic ajoute.
+
+    2025.04-08         gain $   facteur   jours   PF
+    temoin (eteint)     +2448      --      50.0  0.88
+    p05  (5 bougies)    +5643    2.31x     77.5  0.86
+    p10 (10 bougies)    +5786    2.36x     70.0  0.86
+    p20 (20 bougies)    +6436    2.63x     69.8  0.86
+    p50 (50 bougies)    +5328    2.18x     64.7  0.87
+
+    2026.04-08         gain $   facteur   jours   PF
+    temoin (eteint)     +1375      --      29.2  0.73
+    p05                  +221    0.16x     60.9  0.67
+    p10                  +681    0.50x     34.7  0.58
+    p20                  +347    0.25x     33.1  0.59
+    p50                  +371    0.27x     31.0  0.60
+
+    2026.08-12         gain $   facteur   jours   PF
+    temoin (eteint)      +663      --      27.8  0.69
+    p05                  +385    0.58x     51.6  0.65
+    p10                  +355    0.54x     51.5  0.67
+    p20                  +215    0.32x     41.9  0.64
+    p50                  +687    1.04x     47.3  0.69
+
+### Le verdict
+
+**Le signe de l effet change avec la fenetre.** Sur 2025.04 les quatre reglages
+multiplient le gain retirable par 2,2 a 2,6. Sur 2026.04 les quatre le divisent
+par 2 a 6. Ce n est pas un avantage bruyant : c est un avantage sur une fenetre
+et un handicap sur les deux autres.
+
+Condition 1 : p05 1/3, p10 1/3, p20 1/3, p50 2/3. **Aucun reglage ne passe.**
+
+Condition 2 : trois fenetres, trois classements differents --
+`p20>p10>p05>p50`, puis `p10>p50>p20>p05`, puis `p50>p05>p10>p20`. Aucune paire
+ne garde son ordre. **Dixieme fois dans ce depot.**
+
+La regle posee d avance se declenche : les quatre facteurs medians (0,32 / 0,54 /
+0,58 / 1,04) sont sous 1,20. **Le frein de la bougie est un remede a la
+martingale, pas une amelioration des lots fixes.** Sur la martingale x3 il
+battait le temoin 4 reglages sur 4 et 2 fenetres sur 2, par des facteurs de 2 a
+8 -- mais ce temoin-la mourait en 0,5 et 2,7 jours. Ce qu il soignait etait le
+danger que la martingale fabrique elle-meme. Douzieme idee tombee.
+
+### Et le piege de la section 77, pour la troisieme fois
+
+    tient PLUS LONGTEMPS que son temoin : 12 / 12
+    monte MOINS HAUT que son temoin     :  7 / 12
+
+Le frein fait durer **sans exception**, sur les douze cellules. Et dans sept cas
+sur douze il fait durer **plus pauvre**. C est exactement le piege de la section
+77, retrouve sur une troisieme famille : la tenue n est pas le gain. Un robot
+qu on empeche de se renforcer survit plus longtemps parce qu il risque moins --
+et gagne moins pour la meme raison.
+
+### Mes predictions, ecrites d avance
+
+| prediction | resultat |
+|---|---|
+| l avantage se reduit a un facteur median de 1,0 a 1,5 | **FAUSSE** : 0,32 a 1,04, donc sous mon plancher. Le frein ne se reduit pas, il nuit |
+| 2 chances sur 3 qu un reglage passe la condition 1 en 3/3 | **FAUSSE** : aucun, le meilleur fait 2/3 |
+| la condition 2 echoue, classement different par fenetre | **JUSTE**, trois fenetres trois classements |
+| la tenue augmente partout | **JUSTE, 12 sur 12** |
+| aucune cellule en profit, PF entre 0,70 et 0,95 | **a moitie** : aucune en profit, mais le PF descend a 0,58, sous mon plancher |
+
+Deux justes sur cinq. Les deux fausses le sont dans le meme sens : **j ai
+surestime le frein**, comme j avais surestime le seuil 50 a la section 81. Le
+biais est le meme a chaque fois -- je prete a l idee du proprietaire plus de
+force qu elle n en a, puis la mesure la retire.
