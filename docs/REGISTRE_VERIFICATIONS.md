@@ -9151,3 +9151,129 @@ cellule morte.
 
 Il perd toujours de l argent : facteur de profit 0,80 a 0,85, meilleur net
 -4 753 $ sur 10 000.
+
+---
+
+## 81. Le re-jugement sur le gain retirable : mon sommet etait faux, et le seuil 50 tombe
+
+Le 17 decembre, le proprietaire pose le critere lui-meme : « je suis conscient
+que ces possible finir par une ruine du compte, mais si plusieur profit sont
+fait en premier ces viable en quelque sorte pour moi. »
+
+Donc ni le solde final (que j avais ajoute a la section 80), ni le sommet de
+l equity. Le critere est le **GAIN RETIRABLE** : le sommet du SOLDE moins le
+depot -- l argent ferme, encaisse, qu il aurait pu sortir du compte.
+
+### Il se lit exactement, et mon ancien chiffre etait faux
+
+Le rapport MT5 donne deux fois le meme repli :
+
+    Balance Drawdown Maximal:   12 312.75 (98.91%)
+    Balance Drawdown Relative:  98.91% (12 312.75)
+
+Le pourcentage est le creux rapporte au SOMMET de ce repli. Donc :
+
+    sommet = 12 312.75 / 0.9891 = 12 448.52 $
+
+Aucune supposition. Controle independant par `depot - BalanceDrawdownAbsolute +
+BalanceDrawdownMaximal`, valable quand le creux final est le creux global :
+**ecart maximal de 0,49 $ sur les 18 passes du raffinement**, et sous 1,35 $ sur
+les 170 passes relues.
+
+Mon ancienne formule -- `depot + net + repli` -- ajoutait le repli au solde
+FINAL au lieu du CREUX. Juste pour une cellule qui meurt en bas. **Fausse, et
+surestimant, pour toute cellule qui remonte.** L erreur n est pas petite :
+
+    2025.04   seuil 50   mon chiffre +2956   exact +1590   surestime de 1366 $
+    2026.04   seuil 50   mon chiffre +1480   exact  +744   surestime de  736 $
+    2025.04   seuil 30   mon chiffre +4017   exact +3999   surestime de   18 $
+
+L erreur frappe fort les cellules qui survivent et a peine celles qui meurent.
+Elle a donc **systematiquement flatte les reglages que je defendais.**
+
+### Le seuil 50 tombe
+
+Classement par gain retirable, fenetre par fenetre, les 18 passes du
+raffinement (lots fixes du proprietaire, biais INVERSE SEULEMENT) :
+
+    2025.04   r30 +3999 > r20 +2558 > TEMOIN +2448 > r50 +1590 > r70 +1223 > r80  +17
+    2026.04   r20 +1519 > r30 +1486 > TEMOIN +1375 > r70  +746 > r50  +744 > r80 +577
+    2026.08   r20  +796 > TEMOIN +663 > r30  +616 > r70  +386 > r80  +339 > r50 +322
+
+**Le seuil 50 est dernier ou avant-dernier sur les trois fenetres.** Il tenait
+le compte en vie 121 jours -- et ne montait jamais assez pour qu on retire. Sur
+le critere du proprietaire, c est un echec, pas un candidat.
+
+Et la famille entiere du biais du gardien tombe avec lui. Les 15 passes de
+`pbiais`, quatre variantes x trois fenetres :
+
+    variante                  2025.04   2026.04   2026.08   bat le temoin
+    b1 sien priorise           +2352     +1110      +450        0 / 3
+    b2 sien seulement          +1489      +959      +255        0 / 3
+    b3 inverse priorise        +1386      +431      +173        0 / 3
+    b4 inverse seulement       +1590      +744      +322        0 / 3
+    b0 TEMOIN                  +2448     +1375      +663          --
+
+**Zero sur douze.** Aucune variante du gardien, ni la sienne ni l inverse, ne
+bat « ne rien faire » sur une seule fenetre. La onzieme idee tombee.
+
+Le seul reglage du raffinement qui passe la condition 1 est le **seuil 20**,
+3 sur 3 (+2558/+2448, +1519/+1375, +796/+663) -- mais ses voisins le
+contredisent (r30 le bat sur 2025.04) et son avantage median est de 1,15.
+
+### Ce que je n avais jamais lu, et qui ecrase tout le reste
+
+La batterie `ppicref` -- le frein de la bougie, SON idee du 14 decembre :
+`InpPicAtrMult=3.0` (bougie dont l etendue vaut 3 fois la moyenne),
+`InpPicPauseMin=30`, et la seule chose qui varie est sur combien de bougies
+porte la moyenne.
+
+    cellule              2026.04    2026.08    bat le temoin
+    r00 TEMOIN            +1638      +2338         --
+    r05  (5 bougies)     +13071      +4523        2 / 2
+    r10 (10 bougies)      +5940      +2890        2 / 2
+    r20 (20 bougies)      +3987      +3273        2 / 2
+    r50 (50 bougies)      +7920      +8729        2 / 2
+
+**Quatre reglages sur quatre, deux fenetres sur deux, par des facteurs de 2 a
+8.** Ce n est pas « le reglage X est le pic » -- c est le frein lui-meme qui
+gagne, quel que soit son reglage. C est le resultat le plus solide de ce depot
+sur le critere du proprietaire.
+
+### Mais il y a un confondant, et il faut le dire
+
+Le temoin de `ppicref` tient **0,5 et 2,7 jours**. Celui du raffinement en tient
+50,0 / 29,2 / 27,8. Les deux ne sont pas le meme robot :
+
+    ppicref   InpLotMult=3.0   InpLotBase=0.01   <- la MARTINGALE x3
+    praff     InpLotMult=1.0   InpLotBase=0.05   <- les lots fixes du proprietaire
+
+Un robot qui meurt en douze heures n a pas le temps de monter. Une part de
+l ecart n est donc pas « le frein fait gagner » mais « le frein empeche de
+mourir tout de suite ». Les deux tableaux ci-dessus **ne se comparent pas.**
+
+Et le trou est complet : **29 cellules testent le frein du pic, les 29 sont sur
+la martingale x3. Aucune sur les lots fixes** -- donc aucune sur ce qui tourne
+sur le 399. C est la mesure lancee le 17 decembre a 13:50 (`pfixe`, 15 passes),
+avec sa prediction ecrite d avance dans
+`docs/PREENREGISTREMENT_PIC_LOTS_FIXES.md`.
+
+### Une question du 14 decembre, repondue au passage
+
+« le 1h de pause es peux etre trop long aussi, 15m ou 30m pourrais etre mieux ».
+La batterie `p2pause`, sur le gain retirable :
+
+    duree de pause     2026.04   2026.08   bat le temoin
+    temoin (aucune)     +1638     +2338        --
+    15 minutes          +1702     +1065       1 / 2
+    30 minutes          +3322     +2825       2 / 2
+    60 minutes          +1369     +1392       0 / 2
+
+**30 minutes est la seule duree qui passe. 60 minutes est pire que rien sur les
+deux fenetres.** Son intuition etait juste.
+
+### Ce qui reste vrai de la section 80
+
+Rien de ce qui precede n annule le constat du drawdown : le seuil 50 a toujours
+le repli le plus bas et le solde final le plus haut des six. Mais sur le critere
+qu il vient de poser, ces deux-la ne sont pas ce qu on cherche.
