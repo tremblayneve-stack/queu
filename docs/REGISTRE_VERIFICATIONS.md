@@ -8925,3 +8925,105 @@ mecanique.
 Il avait tort, en revanche, sur le resultat : couper tot ne fait pas monter le
 compte plus haut. Et sur « le dernier renfort rapporte gros », la mesure du
 16 decembre reste non tranchee (4 fermetures par cran).
+
+---
+
+## 79. La condition 2 du biais inverse ECHOUE : le 50 n est pas un pic
+
+12 passes, 4 cellules x 3 fenetres, Demo3, binaire verifie (136 882 o, reecrit
+a 21:39:52), ticks reels, depot 10 000 $, sa grille en service.
+
+### Les trois fenetres
+
+```
+2025.04-08            net $   jours  sommet  solde  DD bal.  trades    PF
+temoin (aucun)        -9864    50.0   +2449    136   98.91%    5911  0.88
+seuil 40 %            -9890   108.7   +3428    110   99.18%    5925  0.86
+seuil 50 %  candidat  -8191   119.7   +2956   1809   93.11%    4586  0.84
+seuil 60 %            -9924   107.5   +1576     76   99.34%    4422  0.82
+
+2026.04-08            net $   jours  sommet  solde  DD bal.  trades    PF
+temoin (aucun)        -9874    29.2   +1375    126   98.90%    3261  0.73
+seuil 40 %            -8792   121.2   +1600   1208   90.51%    6084  0.83
+seuil 50 %  candidat  -4753   121.2   +1480   5247   57.04%    4312  0.85
+seuil 60 %            -5411   121.2   +1042   4589   58.34%    4653  0.85
+
+2026.08-12            net $   jours  sommet  solde  DD bal.  trades    PF
+temoin (aucun)        -9864    27.8    +695    136   98.72%    2918  0.69
+seuil 40 %            -9945    86.7    +362     55   99.47%    4107  0.73
+seuil 50 %  candidat  -6299   121.7    +957   3701   67.21%    4014  0.80
+seuil 60 %            -8726   121.7   +1314   1274   95.34%    4527  0.77
+```
+
+### La condition 2 : le 50 n est un pic sur AUCUNE fenetre
+
+```
+2025.04 : 40=+3428  50=+2956  60=+1576   pente DESCENDANTE
+2026.04 : 40=+1600  50=+1480  60=+1042   pente DESCENDANTE
+2026.08 : 40=+362   50=+957   60=+1314   pente MONTANTE
+```
+
+Sur deux fenetres le vrai pic serait **sous 40**, sur la troisieme **au-dessus
+de 60**. Le classement s inverse completement :
+
+```
+2025.04 : s40 > s50 > temoin > s60
+2026.04 : s40 > s50 > temoin > s60
+2026.08 : s60 > s50 > temoin > s40     <- l ordre exactement retourne
+```
+
+La premiere et la derniere place echangent entre deux fenetres voisines. C est
+la signature du surajustement deja documentee a la section 50 : **la reponse ne
+suit pas le reglage, elle suit la fenetre.**
+
+### Ce qui survit quand meme, et c est le point
+
+Le 50 est le meilleur des trois sur le **drawdown** et sur le **solde final**,
+sur les trois fenetres, sans exception :
+
+```
+            DD bal.                      solde final
+s40    99.18 / 90.51 / 99.47        110 / 1208 /   55
+s50    93.11 / 57.04 / 67.21       1809 / 5247 / 3701
+s60    99.34 / 58.34 / 95.34         76 / 4589 / 1274
+temoin 98.91 / 98.90 / 98.72        136 /  126 /  136
+```
+
+Et il passe la condition 1 (tenue 3/3 **et** sommet 3/3) la ou le 40 fait 2/3
+et le 60 fait 1/3.
+
+Donc : **la frontiere a 50 % n est pas le maximum du sommet, mais elle est le
+minimum de la ruine.** Les deux voisines montent plus haut sur une fenetre et
+s ecrasent sur les autres ; le 50 est le seul des trois qui ne ruine nulle part.
+
+### Ma prediction, et ce qu elle a rate
+
+Ecrite dans `PREENREGISTREMENT_SEUIL_BIAIS.md` avant les passes :
+
+| prediction | resultat |
+|---|---|
+| s60 pire que s50 sur le sommet, 3 fenetres | **2 sur 3** -- faux sur 2026.08 (+1314 contre +957) |
+| s40 pire que s50 sur le sommet | **FAUX** : le 40 bat le 50 sur deux fenetres |
+| s50 est le pic, condition 2 passe | **FAUX** : aucune fenetre ne le montre en pic |
+| les quatre perdent encore | **vrai** (PF 0.69 a 0.88) |
+
+Mon raisonnement sur le penchant short (le 60 est a 75 % short sur un marche
+qui a baisse de 52 %) explique bien deux fenetres sur trois, pas la troisieme.
+Et il ne disait rien du 40, dont la bande morte de 20 % se revele AIDER le
+sommet tout en ruinant le solde -- exactement le compromis que je n avais pas vu.
+
+### Un defaut de mon propre lecteur, attrape ici
+
+`lit_pseuil.py` lisait `Balance Drawdown Maximal` avec `nb()`, qui prend le
+PREMIER nombre du champ « 12 312.75 (98.91%) » : les dollars, pas le
+pourcentage. La premiere lecture affichait donc « DD 12312.75 % ». Corrige par
+une fonction `pct()` qui lit ce qu il y a entre parentheses. Le sommet et la
+tenue n etaient pas touches.
+
+### Verdict
+
+**INVERSE SEULEMENT a 50 % reste un candidat, et rien de plus.** La condition 2
+echoue sur le sommet ; la condition 4 (raffinement) n est pas faite. Ce qui
+tient apres 12 passes de plus, c est qu il est le seul reglage de ce depot qui
+laisse le compte en vie sur trois fenetres -- et qu il perd quand meme de
+l argent, facteur de profit 0,80 a 0,85.
