@@ -9353,3 +9353,87 @@ Deux justes sur cinq. Les deux fausses le sont dans le meme sens : **j ai
 surestime le frein**, comme j avais surestime le seuil 50 a la section 81. Le
 biais est le meme a chaque fois -- je prete a l idee du proprietaire plus de
 force qu elle n en a, puis la mesure la retire.
+
+---
+
+## 83. La fenetre aveugle fait tomber le frein, et montre pourquoi il brillait
+
+Les 20 passes de `pmart`, finies le 17 decembre a 14:29 sur Demo3 (binaire
+135 598 o verifie reecrit a 14:12:27, 20 rapports sur 20). La martingale x3,
+`InpLotMult=3.0`, base 0.01, le seul frein du pic ajoute. **Quatre** fenetres :
+les deux de `ppicref`, la troisieme qui manquait (2025.04-08) et une quatrieme
+choisie AVANT de rien savoir d elle (2025.08-12).
+
+### Les deux fenetres de 2026 se reproduisent au dollar pres
+
+Refaites sur le binaire neuf, les dix cellules de 2026 rendent **exactement** le
+meme gain retirable qu au 14 decembre : ecart de 0 $ sur les dix. Le binaire du
+14 decembre etait donc bon, et la refonte n a rien coute qu une confirmation.
+C est la premiere fois dans ce depot qu une batterie est reproduite a l identique
+sur un autre binaire.
+
+### Le verdict, et il vient de la fenetre aveugle
+
+    reglage   2025.04(favorable)  2025.08 AVEUGLE   2026.04   2026.08   cond. 1
+    r05             20.14x             0.10x         7.98x     1.93x    3 / 4
+    r10             20.41x             0.16x         3.63x     1.24x    3 / 4
+    r20             27.95x             0.24x         2.43x     1.40x    3 / 4
+    r50              0.03x             0.24x         4.84x     3.73x    2 / 4
+
+    temoin            +63 $          +4566 $       +1638 $   +2338 $
+
+**Sur la fenetre aveugle, zero reglage sur quatre bat le temoin** -- et pas de
+peu : par des facteurs de 0,10 a 0,24, soit 4 a 10 fois PIRE que ne rien faire.
+Aucun reglage ne passe 4/4.
+
+La regle posee d avance se declenche, mot pour mot : « s il echoue sur la
+fenetre aveugle, je conclus que les deux fenetres de `ppicref` etaient un coup
+de chance de selection, et le frein tombe entierement -- sur la martingale comme
+sur les lots fixes. » **Treizieme idee tombee.**
+
+Condition 2 : quatre fenetres, quatre classements differents
+(`r20>r10>r05>r50`, `r20=r50>r10>r05`, `r05>r50>r10>r20`, `r50>r05>r20>r10`).
+**Onzieme fois.**
+
+### Et voici POURQUOI il brillait
+
+    fenetre              temoin $   facteur median du frein
+    2025.04                   +63        20.30x
+    2026.04                 +1638         4.24x
+    2026.08                 +2338         1.67x
+    2025.08 AVEUGLE         +4566         0.20x
+
+**Ordre exactement inverse, quatre fenetres sur quatre, rho de Spearman =
+-1,00.** Plus le temoin reussit, moins le frein sert -- et quand le temoin
+reussit vraiment, le frein nuit.
+
+Avec n = 4, un classement parfaitement inverse arrive par hasard une fois sur 24
+(p = 0,042) : ce n est pas une preuve statistique a soi seul. Mais le mecanisme
+se voit a l oeil nu. Le temoin de 2025.04 fait **+63 $ en 63 trades et meurt en
+douze heures** : le battre d un facteur 28 ne veut rien dire, il n a pas trade.
+Celui de 2026.04 meurt en 0,5 jour, celui de 2026.08 en 2,7.
+
+**Le frein n ajoute pas de gain. Il change le moment de la mort.** La ou la
+martingale meurt avant d avoir monte, retarder la mort ressemble a un gain. La
+ou elle a un vrai parcours -- le +4566 de la fenetre aveugle -- le frein le
+coupe.
+
+C est la meme lecon que la section 82 (tenir plus longtemps 12 fois sur 12,
+monter moins haut 7 fois sur 12) et que la section 77, vue cette fois de
+l interieur : **un temoin qui meurt vite n est pas un point de comparaison.**
+
+### Mes predictions, ecrites d avance
+
+| prediction | resultat |
+|---|---|
+| 2025.04 : au moins un reglage bat le temoin (~80 %) | **JUSTE**, trois sur quatre -- et sans valeur, comme annonce |
+| 2025.08 aveugle : je refuse de parier, 50/50 | tranche CONTRE le frein, 0 sur 4 |
+| la condition 2 echoue, classement different par fenetre (9/10) | **JUSTE**, quatre fenetres quatre classements |
+| le temoin meurt sous 5 jours et les freinees tiennent plus, 8/8 | **a moitie** : temoin 0,5 et 0,8 j oui, mais 6/8 seulement -- r50 fait 0,8 j sur 2025.04 et r05 fait 0,7 j sur la fenetre aveugle, PLUS COURT que son temoin |
+| au moins une cellule au-dessus de +10 000 $ (7/10) | **JUSTE**, +13 071 $ sur 2026.04 |
+| aucune cellule en profit, PF sous 1,00 | **JUSTE**, maximum 0,84 |
+
+Quatre justes, une a moitie, et le seul pari que j ai refuse de prendre s est
+tranche contre l idee. C est la premiere fois de la serie que mes predictions ne
+penchent pas toutes du meme cote -- parce que cette fois j ai declare le biais de
+selection AVANT de mesurer, au lieu de le decouvrir apres.
