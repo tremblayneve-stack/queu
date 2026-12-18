@@ -8623,6 +8623,13 @@ qu on ne le demande pas.** Et rien n est mesure.
 
 ## 75. Le SL panier, les 14 passes : AUCUN niveau ne passe. Je corrige la section 71.
 
+> **18 decembre, section 88 : son seul acquis est refute.** Le « garde-fou de
+> solde » reposait sur un net de -12 128 $ sans stop, mesure AVANT le correctif
+> des stops -- les runners couraient alors sans protection. Sur six fenetres
+> apres le correctif, le pire net sans stop est -10 062 $ et le 300 $ finit en
+> solde negatif aussi souvent que l absence de stop. Le verdict « aucun niveau
+> ne passe », lui, est confirme.
+
 La batterie du SL panier est complete. La section 71 recommandait 300 $ sur la foi
 de **10 passes sur 14**. Avec les quatre dernieres, cette recommandation **ne tient
 plus**. Je la retire.
@@ -9697,3 +9704,627 @@ precedents, mes erreurs penchaient toutes du meme cote.
 
 **Tout chiffre de ce depot anterieur au 17 decembre est celui d un robot casse**,
 et desormais ses CLASSEMENTS aussi sont suspects, pas seulement ses montants.
+
+---
+
+## 87. Le SL panier large : le premier facteur monotone sur deux fenetres
+
+Le proprietaire demande de rejouer la semaine avec SES lots fixes en ecartant
+les renforts et en elargissant le SL panier. Les reglages viennent de
+`chart01.chr` du 399, inchanges sauf les deux facteurs :
+
+    InpLotBase 0.05 + InpLotIncrement 0.10, mult 1.0, 6 crans
+    -> 0,05 / 0,15 / 0,25 / 0,35 / 0,45 / 0,55  =  1,80 BTC par sens
+    ecart InpEcartMinAtr   0,5 (actuel) / 0,8 / 1,2 / 1,8 ATR
+    SL    InpStopPanierUSD 300 (actuel) / 600 / 1000 $
+
+12 cellules x 2 semaines, depot 10 000 $, ticks reels, correctif des stops
+verifie (7 occurrences de `g_beAttente`), binaire reecrit a 07:22:23.
+
+La deuxieme semaine (11-18 novembre) a ete choisie par une REGLE MECANIQUE --
+un mois avant, memes jours -- ecrite dans le pre-enregistrement avant de
+lancer. Jamais testee auparavant.
+
+### Facteur 1 : le SL panier. Monotone sur les DEUX semaines.
+
+Somme du gain retirable sur les quatre ecarts :
+
+    semaine         300 $      600 $     1000 $
+    11-18 dec.      +709      +1298      +2413     croissant
+    11-18 nov.      +654      +5805      +8904     croissant
+
+Par ligne : **4 lignes sur 4 croissantes en novembre**, 2 sur 4 en decembre.
+C est le premier facteur de ce depot qui garde son SENS sur deux fenetres
+independantes. Treize idees sont tombees parce qu elles s inversaient.
+
+Le prix est visible : a ecart constant, le repli passe de 20,8 % a 41,4 % sur
+la semaine de decembre quand le SL passe de 300 a 1000 $. Le SL large achete du
+sommet avec du repli -- exactement l arbitrage que le proprietaire decrivait le
+13 decembre.
+
+### Facteur 2 : l ecart entre renforts. Le signe s inverse.
+
+    semaine        0,5 ATR   0,8 ATR   1,2 ATR   1,8 ATR    meilleur
+    11-18 dec.       +653      +231     +1333     +2203     1,8 ATR
+    11-18 nov.      +5230     +3362     +4252     +2520     0,5 ATR
+
+Novembre prefere l ecart ACTUEL, decembre prefere le plus large, et les deux
+preferences sont nettes (3 lignes sur 3 chacune). Non etabli.
+
+### A ses reglages exacts, elargir le SL seul ne suffit pas
+
+A 0,5 ATR -- ce qui tourne sur le 399 :
+
+    11-18 dec.   300 $ +420 | 600 $   -2 | 1000 $  +235   le 300 $ gagne
+    11-18 nov.   300 $ +278 | 600 $ +2012 | 1000 $ +2939   x10,6
+
+Donc la reponse a sa question precise est : **sur sa semaine, elargir le SL
+sans toucher a l ecart le rend moins bon.** Il faut les deux ensemble.
+
+### Quatre cellules passent la condition 1, et elles forment un bloc
+
+    1,2 ATR / 600 $    x6,27 nov.   x1,07 dec.
+    1,2 ATR / 1000 $   x8,53        x2,11
+    1,8 ATR / 600 $    x4,41        x2,03
+    1,8 ATR / 1000 $   x4,42        x2,80
+
+Un bloc 2x2 contigu, donc la condition 2 (les voisines) est satisfaite de
+l interieur. C est la meilleure tenue de route qu une idee ait eue ici.
+
+**Mais la condition 3 echoue : 27 paires inversees sur 66 (41 %)**, et novembre
+place son optimum a l ecart ACTUEL, pas dans le bloc. Ma regle ecrite d avance
+tranche donc : rien n est retenu.
+
+### Et surtout : tout perd encore
+
+    cellules au net positif : 1 sur 24
+      1,8 ATR / 1000 $, decembre : net +246 $, PF 1,05
+    facteur de profit sur les 24 : de 0,65 a 1,05
+
+La seule cellule positive est isolee -- ses deux voisines immediates sont a
+-1602 et -2823 $. Un PF de 1,05 sur une semaine, c est du bruit.
+
+Le gain retirable mesure le SOMMET du solde : une cellule a +2939 de sommet
+finit a -1764 de net. Pour le critere du proprietaire -- « si plusieurs profits
+sont faits en premier, c est viable en quelque sorte » -- c est bien le bon
+nombre, mais le sommet est transitoire et il est rendu ensuite.
+
+### Ce qu une semaine ne peut pas faire
+
+Les 24 passes tiennent **toutes 7,0 jours** : aucune cellule ne meurt. Le second
+critere de ce depot -- la tenue -- est donc AVEUGLE sur une fenetre d une
+semaine. Il ne reste que le sommet, et c est precisement le critere qui s est
+laisse gagner par des cellules ruinees (section 77).
+
+### Mes predictions : 4 justes sur 6
+
+Justes : l effet s inverse sur une des deux semaines (l ecart) ; ecarter reduit
+les trades de 38-40 % (predit : au moins 30 %) ; le temoin ne ruine nulle part ;
+le classement se deplace.
+
+Fausses : je predisais qu elargir le SL aiderait sur SA semaine -- a son ecart
+actuel ca nuit ; et je predisais que (1,8 ; 1000) ne serait pas le meilleur
+couple -- il l est, sur sa semaine.
+
+Les deux fausses vont dans des sens opposes. Troisieme jour de suite ou mes
+erreurs ne penchent plus toutes du meme cote.
+
+### Ce qui reste a faire
+
+Le SL panier merite une mesure propre : c est le seul facteur monotone sur deux
+fenetres, mais deux semaines et trois niveaux ne suffisent pas. Il faudrait le
+mesurer seul, a ecart fixe, sur des fenetres de plusieurs mois ou la tenue
+redevient un critere.
+
+---
+
+## 88. Le SL panier est devenu inerte, et je retire la section 87
+
+42 passes : 7 niveaux de SL panier (0 a 1000 $), ecart FIGE a 0,5 ATR -- celui du
+399 -- sur **tout l historique disponible**, decoupe mecaniquement en six
+fenetres consecutives de 4 mois de janvier 2025 a decembre 2026. Aucune
+selection possible : c est la partition complete des 24 mois de ticks.
+
+### Je retire l annonce de la section 87
+
+Ce matin j ai annonce le SL panier comme « le premier facteur de ce depot
+monotone sur deux fenetres independantes ». **Il ne l est pas.** A ecart fige,
+sur six fenetres de quatre mois :
+
+    fenetre        200     300     450     600     800    1000
+    2025-01        +79     +78     +78     +78    +399    +400
+    2025-05       +804    +813    +120    +536    +556   +1366
+    2025-09       +953   +1427   +1427   +1428   +1427   +1427
+    2026-01        +58     +57     +58     +58     +58     +58
+    2026-05       +126    +303    +319    +303    +303    +303
+    2026-09        +34     +33     +34     +34     +34     +34
+
+    fenetres croissantes : 0 sur 6
+
+La monotonie de la section 87 portait sur la SOMME des quatre ecarts, sur deux
+semaines. Elle etait un artefact de l agregation. **A ecart constant, elle
+disparait completement.** Ma prediction 6, ecrite avant de lancer, donnait 65 %
+a cette issue -- c est la seule chose que j avais vue juste.
+
+### Le stop est largement INERTE sur le sommet
+
+Ecart du gain retirable par rapport a « aucun stop » :
+
+    22 cellules sur 36 sont a moins de 5 % de « aucun stop »  (61 %)
+
+Et quand il deplace le sommet, il le deplace vers le BAS : les ecarts vont de
+-91 % a +5,0 %. Le meilleur effet positif de tous les niveaux, sur toutes les
+fenetres, est **+5,0 %**. Les six valeurs identiques a +1427 sur 2025-09 ne sont
+pas de la robustesse : c est la preuve que le stop ne se declenche pas avant que
+le sommet soit atteint.
+
+Il agit bien sur autre chose -- le nombre de trades varie de 17 % a 150 % selon
+le niveau -- mais sans rien changer au sommet.
+
+### Le seul acquis de la section 75 est REFUTE
+
+La section 75 disait : « un SL panier est un garde-fou de solde », sur la foi
+d un net de **-12 128 $** sans stop contre -9 866 a -10 397 avec. Sur les six
+fenetres :
+
+    SL panier        ruinees   negatives   net de ... a ...
+    aucun             2 / 6      2 / 6     -10 062  a  -9 842
+    200 $             1 / 6      1 / 6     -10 001  a  -9 946
+    300 $ (actuel)    2 / 6      2 / 6     -10 029  a  -9 926
+    450 $             0 / 6      0 / 6      -9 998  a  -9 839
+    600 $             0 / 6      0 / 6      -9 940  a  -9 839
+    800 $             2 / 6      2 / 6     -10 086  a  -9 816
+    1000 $            0 / 6      0 / 6      -9 939  a  -9 839
+
+**Le 300 $ passe en solde negatif aussi souvent que l absence de stop** (2 sur 6
+chacun), et le pire net sans stop est -10 062 $, pas -12 128. Le chiffre de la
+75 **ne se reproduit pas**.
+
+La raison est mecanique et elle est a mon credit comme a mon debit : la 75 est
+une mesure d AVANT le correctif des stops du 18 decembre. Les runners y
+couraient **sans aucune protection**, et le SL panier etait alors le seul filet.
+Depuis que chaque runner porte son propre stop au quart de canal, le filet de
+panier n a presque plus rien a rattraper.
+
+### Rien ne passe, et le pic se deplace
+
+Condition 1 (battre le 300 $ au sommet ET a la tenue), sur six fenetres :
+
+    aucun      3/6        450 $   2/6        800 $   2/6
+    200 $      1/6        600 $   3/6       1000 $   0/6
+
+Le meilleur est a 3 sur 6. Et le vainqueur change presque a chaque fenetre --
+**cinq premiers distincts sur six fenetres** : aucun, aucun, 600 $, 800 $,
+450 $, 200 $. « Aucun stop du tout » gagne deux fenetres sur six.
+
+### Le piege de la tenue, cinquieme fois
+
+Sur 2025-01, le niveau 800 $ tient **117,4 jours** quand les six autres tiennent
+8,7 a 17,4 jours. Son gain retirable : **+399 $**, et il finit en solde negatif
+(repli 100,8 %). Il a survecu quatre mois sans jamais monter.
+
+### Et le fond du probleme, qui n est pas le stop
+
+Sur les 42 passes, le net va de **-9 816 a -10 086 $** sur un depot de 10 000.
+**Toutes** perdent la quasi-totalite du compte, en 8,3 a 26,1 jours (la seule
+exception etant les 117 jours ci-dessus, qui perdent aussi tout). Le gain
+retirable le plus eleve de toute la batterie est **+1 428 $**, atteint une fois.
+
+Le SL panier n est donc ni un reglage de rendement, ni meme un garde-fou de
+solde. A ce depot et avec cette echelle, c est un parametre presque inerte, et
+le probleme est ailleurs : 1,80 BTC par sens sur 10 000 $.
+
+### Mes predictions : 4 justes sur 6
+
+Justes : la monotonie ne se reproduit pas (0 sur 6) ; « sans stop » finit negatif
+sur 2 fenetres sur 6 -- exactement predit ; aucun niveau ne passe ; le classement
+se deplace.
+
+Fausses : je predisais les niveaux >= 800 $ a moins de 5 % de « sans stop » sur
+4 fenetres sur 6 -- c est vrai pour 800 $ sur 4 et pour 1000 $ sur 4, mais j
+avais sous-estime a quel point les niveaux BAS le sont aussi (61 % de toutes les
+cellules). Et je predisais 200 $ dernier ou avant-dernier sur 4 fenetres sur 6 :
+il est dernier sur 3 seulement, et il GAGNE sur 2026-09.
+
+---
+
+## 89. L echelle choisit la vitesse de la perte, elle ne cree pas d avantage
+
+30 passes : memes lots (0,05 + 0,10 x 6 crans = 1,80 BTC), depot x1 a x16, les
+deux garde-fous en dollars mis a l echelle avec lui. Memes six fenetres
+mecaniques que la 88. Seules deux lignes different entre cellules, verifie.
+
+### Le chiffre qui tranche : le facteur de profit ne bouge pas
+
+    levier      202501 202505 202509 202601 202605 202609   mediane
+    x1   10k$     0.81   0.80   0.66   0.73   0.64   0.71     0.73
+    x2   20k$     0.68   0.79   0.79   0.73   0.67   0.70     0.73
+    x4   40k$     0.91   0.81   0.85   0.79   0.68   0.71     0.81
+    x8   80k$     0.90   0.80   0.82   0.80   0.68   0.74     0.80
+    x16 160k$     0.91   0.80   0.82   0.79   0.67   0.73     0.80
+
+Sur les 30 passes : de 0,64 a 0,91, mediane **0,79**. Le PF monte de 0,73 a 0,80
+entre x1 et x4 -- un peu, parce qu a x1 la ruine coupe les paniers avant qu ils
+reviennent -- puis il se fige. **L avantage par trade est negatif a toutes les
+echelles, et aucune echelle ne le retourne.**
+
+Zero passe sur 30 finit en profit.
+
+### Mais l effet de ruine est reel, et il est gros
+
+    fenetre      x1      x2      x4      x8     x16    x16/x1
+    202501   -100.2%  -99.5%  -90.2%  -51.0%  -21.7%   0.22
+    202505    -99.7%  -99.3%  -99.5%  -78.5%  -38.3%   0.38
+    202509    -99.3% -100.0%  -99.7%  -86.1%  -42.8%   0.43
+    202601   -100.3%  -99.9%  -99.8%  -74.9%  -39.7%   0.40
+    202605    -99.5%  -99.4% -100.2%  -95.0%  -49.0%   0.49
+    202609    -99.3%  -99.3% -100.1%  -67.1%  -34.3%   0.35
+
+    net median : x1 -99,5 %  ->  x16 -38,3 %   6 fenetres sur 6 meilleures
+
+Le -99,5 % de x1 n est pas le vrai rythme de la perte : c est un PLANCHER. Le
+compte touche le fond en 11 a 19 jours et le chiffre sature. A x16 il survit
+quatre mois et perd 38 % -- c est la, enfin, le vrai rythme.
+
+La tenue suit : 17,4 jours a x1, 118,8 a x16 (mediane), croissante sur 5 fenetres
+sur 6. Trois fenetres sur six sont tenues EN ENTIER a x8 et a x16, aucune a x1.
+
+### Ce que chaque echelle achete, en clair
+
+    levier       sommet $   sommet %   perte %  survie j
+    x1   10k$        +303      +3,0%    -99,5%      17,4
+    x2   20k$        +304      +1,5%    -99,4%      29,9
+    x4   40k$        +715      +1,8%    -99,7%      78,9
+    x8   80k$        +873      +1,1%    -74,9%     118,8
+    x16 160k$        +893      +0,6%    -38,3%     118,8
+
+**Le sommet en DOLLARS monte quand le levier baisse** (+303 a +893, soit x2,9) :
+le compte survit assez longtemps pour atteindre un sommet plus haut. Mais le
+sommet en POURCENTAGE du depot baisse (+3,0 a +0,6 %). Il faut seize fois le
+capital pour un sommet trois fois plus gros.
+
+### Ma regle de decision etait mal posee, et je le dis
+
+J avais ecrit : si le net en % s ameliore d un facteur 2 ou plus, je conclus
+**(B)** -- le probleme est la ruine -- ; s il reste plat a 30 % pres, je conclus
+**(A)** -- l avantage est negatif. Il s est ameliore d un facteur 2,6, donc
+formellement **(B)**.
+
+**Mais les deux sont vrais en meme temps, et ma regle les traitait comme
+exclusifs.** (B) est vrai sur l axe de la ruine : le plancher masquait le vrai
+rythme. (A) est vrai sur l axe de l avantage : le PF reste a 0,79 partout. Une
+regle de decision qui force un choix entre deux explications compatibles est une
+mauvaise regle, et c est moi qui l ai ecrite ce matin.
+
+### Mes predictions : 5 justes sur 6
+
+Justes : la tenue monte avec le depot (5/6, predit >= 5/6) ; le net en %
+s ameliore (6/6, predit >= 4/6) ; il reste negatif a x16 (6/6, predit >= 4/6) ;
+le sommet en % baisse quand k monte (5/6, predit >= 4/6) ; au moins une fenetre
+tenue en entier a x16 (3/6, predit >= 1).
+
+Fausse : je predisais a 85 % que le classement se deplacerait entre fenetres. Il
+ne se deplace presque pas -- x1 a le meilleur sommet en % sur 5 fenetres sur 6.
+C est le **premier classement stable** de ce depot, et c est une consequence
+mecanique de l echelle, pas un avantage.
+
+### Ce que ca veut dire pour la suite
+
+Le dimensionnement n est pas un levier de rendement, c est un **cadran de
+vitesse** : il choisit en combien de temps le compte perd, et quelle fraction il
+perd avant qu on arrete. Avec un PF de 0,79, aucune position ne le rend positif.
+
+Donc la question n est plus « quel depot » ni « quel garde-fou » : c est l entree
+elle-meme. Trois idees du proprietaire sur l entree et la sortie sont en file
+derriere cette batterie.
+
+---
+
+## 90. La section 89 relue avec le critere du proprietaire
+
+Il le rappelle le 18 decembre : « meme si c est pas viable pour le long terme, si
+je peux faire un profit considerable avant l appel de marge du compte, c est
+correct de mon cote. » C est bien le critere utilise ici -- le sommet du SOLDE,
+pas le solde final -- mais la conclusion de la 89 se lit alors a l envers.
+
+### Son critere designe son reglage actuel
+
+Sommet du solde en % du depot, les six fenetres de quatre mois :
+
+    levier      202501 202505 202509 202601 202605 202609  mediane  meilleur
+    x1   10k$    +0,8%  +8,1% +14,3%  +0,6%  +3,0%  +0,3%   +3,0%    +14,3%
+    x2   20k$    +0,4%  +2,7%  +7,1%  +0,3%  +1,5%  +0,2%   +1,5%     +7,1%
+    x4   40k$    +1,8%  +3,4%  +3,6%  +0,1%  +0,8%  +0,1%   +1,8%     +3,6%
+    x8   80k$    +1,1%  +1,7%  +1,8%  +0,1%  +0,4%  +0,0%   +1,1%     +1,8%
+    x16 160k$    +0,6%  +0,9%  +0,9%  +0,0%  +0,2%  +0,0%   +0,6%     +0,9%
+
+**Le sommet en pourcentage est maximal a x1**, c est-a-dire exactement ce qui
+tourne sur le 399. Baisser le levier donne plus de DOLLARS (+303 a +893) mais
+moins de POURCENTAGE (+3,0 a +0,6 %). Pour qui vise un retrait rapide rapporte
+au capital engage, le cadran est deja au bon endroit.
+
+### L ordre de grandeur a retenir
+
+    x1 : sommet median +3,0 % du depot, meilleur +14,3 %, pire +0,3 %
+         atteint en 11 a 19 jours, puis appel de marge
+
+Sur sa semaine du 11-18 decembre precisement : **+4,2 %** a ses reglages actuels,
+et jusqu a **+11,7 %** en elargissant l ecart et le SL panier (1,8 ATR / 1000 $,
+la seule cellule a PF > 1 de la journee). Mais ce couple echouait sur la semaine
+temoin de novembre, donc ce n est pas un acquis.
+
+### Ce que ca ne change pas
+
+Le PF reste a 0,79 a toutes les echelles : le sommet est atteint par de la
+variance favorable, pas par un avantage. Un sommet median de +3 % n est pas
+« considerable », et le pire des six fenetres est +0,3 %. L ecart entre +0,3 % et
++14,3 % est la vraie information : **le resultat depend presque entierement de la
+fenetre**, pas du reglage.
+
+Le dimensionnement etant au maximum utile pour son critere, le seul levier qui
+reste est l entree. Ses trois idees du 18 decembre portent precisement dessus.
+
+---
+
+## 91. Trois idees sur l entree et la sortie : une seule survit a la moitie du filtre
+
+30 passes (28 + 2 relances). Deux semaines : la sienne 11-18 decembre et le
+temoin 11-18 novembre. Ses lots fixes 0,05 + 0,10 x 6 crans, depot 10 000 $.
+
+### LE PIEGE DE LA SECTION 44, UNE FOIS DE PLUS -- ET IL CACHAIT UN VRAI BOGUE
+
+`c_vert` a d abord rendu des chiffres **identiques au temoin au dollar pres**
+(+420 / -663 / 1240 trades / PF 0,95). Signature d un reglage ignore.
+
+Cause : `InpFermSiPositif` ne vit que dans l ANCIENNE boucle de sortie, et cette
+boucle est gardee par `if(!InpSortieSimple && !InpSortieAucune)`. Or le 399 tourne
+avec **`InpSortieSimple = true`** -- la boucle n est jamais parcourue.
+
+**Donc ce reglage etait mort sur la configuration en service depuis le 18 aout.**
+Qui l aurait active sur le 399 n aurait vu strictement aucun effet, sans aucun
+avertissement. Correctif pose : le test agit maintenant aussi dans le chemin
+`InpSortieSimple`, et les deux passes ont ete refaites.
+
+Verifie au passage : le chemin `InpSortieSimple` fait bien la sortie 80/20 a la
+mediane puis le reste a la bordure opposee (lignes 2432-2446). Les batteries
+precedentes etaient donc fideles a ce qui tourne, et mes etiquettes justes.
+
+### IDEE 1 : ENTRER APRES UNE SORTIE DU CANAL
+
+Gain retirable, et nombre de trades en % du temoin :
+
+    hors %   11-18 dec.        11-18 nov.
+    0 %        +420  (100 %)     +278  (100 %)
+    10 %         +1   (70 %)      +80   (69 %)
+    25 %       +614   (38 %)     +464   (31 %)
+    50 %       +198   (11 %)     +400    (7 %)
+
+**25 % est la seule cellule de toute la journee qui batte le temoin sur LES DEUX
+semaines** : x1,46 et x1,67. Et sur novembre elle rend un **net POSITIF de
++279 $, PF 1,05** sur sept jours -- la deuxieme cellule au net positif de ce
+depot.
+
+**Mais elle echoue la condition 2.** Ses deux voisines ne vont pas dans son sens :
+10 % est catastrophique sur les deux semaines (x0,00 et x0,29) et 50 % echoue sur
+decembre (x0,47). La reponse n est pas monotone : elle a un creux a 10 %, un pic
+a 25 %, un repli a 50 %. **Un pic isole entre deux voisines perdantes est la
+signature d une cellule chanceuse**, pas d un effet. Ma regle ecrite d avance ne
+la retient donc pas, et je ne l annonce pas : verification sur six fenetres de
+quatre mois lancee derriere.
+
+### IDEE 2 : UNE SEULE POSITION, TP ET SL
+
+    cellule           11-18 dec.   11-18 nov.
+    hors0  TP50/SL50       -12         +31
+    hors25 TP50/SL50       +81         +23
+    hors25 TP50/SL100      +49         +53
+    hors25 TP100/SL50      +87          +9
+    hors25 TP100/SL100     +86         +56
+    hors50 TP50/SL50        +4         +77
+    hors50 TP50/SL100     +137         +64
+    hors50 TP100/SL50       +0         -10
+    hors50 TP100/SL100    +107         +36
+
+**La grille bat la position unique sur les deux semaines** : +420 contre +137 au
+mieux, +278 contre +77. Et elle le fait avec 22 a 25 fois plus de trades, donc
+l ecart ne vient pas d un echantillon plus riche du cote de la position unique.
+
+Deux cellules finissent au net POSITIF sur sa semaine (hors50 TP50/SL100 : +5 $,
+PF 1,02 ; hors50 TP100/SL100 : +38 $, PF 1,11), aucune sur novembre.
+
+**Le rapport TP/SL ne tient nulle part.** Quatre classements, quatre ordres
+differents, et aucune paire ne garde son rang :
+
+    dec. hors25 : TP100/SL50 > TP100/SL100 > TP50/SL50 > TP50/SL100
+    dec. hors50 : TP50/SL100 > TP100/SL100 > TP50/SL50 > TP100/SL50
+    nov. hors25 : TP100/SL100 > TP50/SL100 > TP50/SL50 > TP100/SL50
+    nov. hors50 : TP50/SL50  > TP50/SL100 > TP100/SL100 > TP100/SL50
+
+Le seul invariant faible : TP100/SL50 (viser moins que ce qu on risque) est
+dernier 3 fois sur 4.
+
+### IDEE 3 : FERMER DES QUE LE PANIER EST VERT -- refutee nettement
+
+Une fois le correctif pose, le reglage agit, et il nuit :
+
+    semaine        retirable       net $   trades     PF
+    dec. temoin         +420        -663     1240   0,95
+    dec. au vert         +58       -3160     1592   0,40
+    nov. temoin         +278       -3269     1274   0,83
+    nov. au vert         +54       -4839     1652   0,36
+
+**Gain retirable divise par 7 et par 5. PF effondre de 0,95 a 0,40 et de 0,83 a
+0,36.** Les trades montent de 28 a 30 %. Le mecanisme est celui que j avais
+predit : couper chaque panier des qu il repasse a +1 $ empeche les gros paniers
+de se developper, et on garde toutes les pertes. **Quatorzieme idee tombee.**
+
+### Mes predictions : 4 justes sur 6
+
+Justes : moins de 50 % des trades a hors=50 % (11 % et 7 %) ; l entree retardee
+ameliore sur au moins une semaine ; la position unique fait au moins 5 fois moins
+de trades et perd aussi ; fermer au vert fait plus de trades et baisse le sommet.
+
+Fausses, et **les deux dans le sens qui SOUS-ESTIME ses idees**, pour la premiere
+fois de la semaine :
+- je donnais 60 % a « ameliore sur une semaine mais pas les deux » : hors=25 %
+  ameliore sur **les deux**.
+- je donnais 65 % a « TP50/SL100 est le pire » : c est le **meilleur** sur sa
+  semaine a hors=50 % (+137).
+
+Les trois jours precedents, mes erreurs allaient toutes dans l autre sens -- je
+pretais a ses idees plus de force qu elles n en avaient. Ici l inverse. Je note
+le retournement sans en tirer de regle : deux erreurs ne font pas une tendance.
+
+### Ce qui reste vrai de toute la journee
+
+Les 30 passes tiennent **7,0 jours** sans exception : sur une semaine le critere
+de la tenue est aveugle, il ne reste que le sommet. Et le sommet s est deja
+laisse gagner par des cellules ruinees. Une semaine ne tranche rien.
+
+---
+
+## 92. L entree hors canal : 2 fenetres sur 6, idee tombee -- mais la tenue, elle, est reelle
+
+24 passes, memes quatre cellules que la 91, les six fenetres mecaniques de la 88
+et de la 89. Partition complete de l historique de ticks, aucune fenetre choisie.
+
+### La regle se declenche contre l idee
+
+    fenetre      temoin      25 %   facteur  verdict
+    2025-01         +78     +1253    16,05   GAGNE
+    2025-05        +813      +372     0,46   perd
+    2025-09       +1427      +201     0,14   perd
+    2026-01         +57     +1617    28,22   GAGNE
+    2026-05        +303       +19     0,06   perd
+    2026-09         +33       +13     0,39   perd
+
+**2 fenetres gagnees sur 6.** Ma regle ecrite d avance disait : 3 ou moins -> les
+deux semaines etaient de la chance, idee tombee. **Quinzieme idee tombee.**
+
+Et le facteur oscille entre x0,06 et x28,22 : quand ca gagne, ca gagne enormement,
+quand ca perd, ca perd presque tout. Ce n est pas un effet, c est de la variance.
+
+**Six ordres distincts sur six fenetres** -- la pire instabilite de ce depot :
+
+    2025-01   25 > 10 > 50 > 0
+    2025-05   10 >  0 > 25 > 50
+    2025-09    0 > 10 > 50 > 25
+    2026-01   25 > 50 > 10 >  0
+    2026-05   50 >  0 > 10 > 25
+    2026-09   50 > 10 >  0 > 25
+
+Le creux a 10 %, que je croyais etre un vrai effet, **ne se reproduit pas** : 10 %
+est sous le temoin sur 2 fenetres sur 6 seulement. C etait du bruit sur les deux
+semaines.
+
+### MAIS la tenue, elle, est monotone et enorme
+
+    hors %   tenue mediane   plage          net $            PF median
+    0 %         17,4 j       11,2 - 19,0    -9 926 a -10 029   0,72
+    10 %        20,6 j       17,7 - 48,0    -9 917 a -9 988    0,66
+    25 %        69,2 j       54,6 - 117,4   -6 576 a -10 058   0,795
+    50 %       118,8 j       90,7 - 122,3   -3 238 a -5 587    0,76
+
+**25 % tient plus longtemps que le temoin sur 6 fenetres sur 6**, et 50 % tient
+sept fois plus longtemps que le temoin. Le net de 50 % est deux a trois fois
+moins mauvais : -3 238 a -5 587 contre -9 926 a -10 029.
+
+C est le meme phenomene que la section 89 : le -10 000 du temoin est un PLANCHER,
+pas le vrai rythme. Retarder l entree fait moins de positions simultanees, donc
+le compte survit, donc on voit enfin le vrai rythme de la perte.
+
+### Ce que ca donne pour SON critere, et c est le vrai resultat
+
+    hors %   sommet median   plage du sommet
+    0 %          +303        +33  a  +1427     (facteur 43 entre le pire et le meilleur)
+    50 %         +314        +311 a   +550     (facteur 1,8)
+
+**Les medianes sont les memes. Mais 50 % rend un sommet PREVISIBLE.** Le temoin
+donne entre +33 $ et +1 427 $ selon la periode, soit un facteur 43 ; a 50 % c est
+entre +311 et +550 $, un facteur 1,8, sur six fenetres de quatre mois.
+
+Retarder l entree n augmente pas le gain retirable. **Il le rend regulier, et il
+multiplie la survie par sept.** Pour qui vise un retrait avant l appel de marge,
+c est la difference entre esperer une bonne periode et pouvoir compter dessus.
+
+Ce n est pas un avantage : le PF reste entre 0,64 et 0,93, zero passe sur 24
+finit au net positif. Mais c est le premier facteur du depot qui rende un
+resultat STABLE, et ca se dit sans l annoncer comme un gain.
+
+### Mes predictions : 4 justes sur 6
+
+Justes : 25 % ne gagne pas les 6 fenetres ; le classement se deplace (6 ordres
+sur 6) ; aucune cellule au net positif (0/24) ; retarder ameliore la tenue (6/6).
+
+Fausses : je donnais 70 % au creux a 10 % qui se reproduit (2/6 seulement), et
+55 % a « 25 % gagne au moins 4 fenetres » -- mon pari central, perdu. Les deux
+erreurs vont CONTRE l idee cette fois, apres deux qui allaient pour elle hier.
+
+---
+
+## 93. Le SL de panier vert : d abord inerte par ma faute, puis neutre
+
+### Premier essai : 24 passes identiques au cent pres
+
+Le controle d identite que j avais mis dans le lecteur a attrape le defaut avant
+que j en tire la moindre conclusion : net, trades, PF, repli, sommet -- tout
+identique sur les 24 passes.
+
+Une passe avec `InpJournal` allume a donne la cause :
+
+    SL PANIER VERT vente : net 0.76 -- stop pose a 75 %
+    SL PANIER VERT achat : net 0.81 -- stop pose a 75 %
+    SL PANIER VERT vente : net 0.01 -- stop pose a 75 %
+
+**« Quand le panier passe en profit » se declenche a +0,01 $.** A cet instant le
+prix vient tout juste de franchir l entree moyenne, donc le chemin
+entree->mediane est quasi nul ; les trois fractions tombent sous la distance
+minimale du courtier (33,9 $) et le correctif du 17 decembre les rabat au MEME
+niveau. 202 declenchements, zero effet, 25 276 rabats.
+
+Verifie par un temoin direct, meme fenetre, journal allume :
+
+    sans stop vert     net -8560,38  2343 trades  PF 0,710  retirable +33,41
+    stop vert a 75 %   net -8560,38  2343 trades  PF 0,710  retirable +33,41
+
+**Ce n etait pas un bogue de code mais une erreur de conception de ma part** :
+j ai declenche sur le SIGNE du net alors qu il fallait declencher sur la COURSE
+du prix. Correctif : on n arme le stop que lorsque le niveau demande est
+reellement posable, c est-a-dire quand le prix a avance d au moins
+plancher / fraction au-dela de l entree moyenne -- 45 $ a 75 %, 68 $ a 50 %,
+136 $ a 25 %.
+
+### Deuxieme essai : le reglage agit, et ne sert a rien
+
+Controle d identite : 0 fenetre sur 6 avec des cellules identiques.
+
+    cellule            202501  202505  202509  202601  202605  202609   gagne
+    aucun stop vert      +78    +813   +1427     +57    +303     +33
+    25 % (plus loin)     +63    +190   +1475     +57    +304     +34     4 / 6
+    50 % (habituel)      +74    +519   +1547     +57    +303     +34     4 / 6
+    75 % (plus pres)     +79    +666   +1410     +58    +303     +34     3 / 6
+
+**Aucune n atteint les 5 fenetres sur 6 de ma regle.** Et le « 4 sur 6 » est
+trompeur : sur quatre fenetres l ecart est de UN dollar (+34 contre +33, +57
+contre +57). Les seules vraies differences sont 2025-05, ou les trois fractions
+perdent lourdement (813 -> 190 / 519 / 666), et 2025-09, ou 50 % gagne +120 $.
+
+Sommet median : +303 pour le temoin, **+303 pour 50 % et 75 %, +190 pour 25 %**.
+Le reglage ne change pas le resultat, sauf pour le degrader quand il agit
+vraiment. Zero passe sur 24 au net positif. **Seizieme idee tombee.**
+
+### Mes predictions : 3 justes sur 6 -- mon pire score
+
+Justes : le sommet reste au-dessus de 50 % du temoin ; aucune cellule au net
+positif ; le classement se deplace.
+
+Fausses : je predisais que le stop vert REDUIRAIT le sommet sur 4 fenetres sur 6
+(il est neutre sur 4) ; que 75 % couterait plus cher que 25 % (c est l inverse,
++303 contre +190) ; et qu il ameliorerait la tenue sur 4 fenetres (2 seulement).
+
+Les trois erreurs viennent de la meme source : **j ai raisonne sur le mecanisme
+« un stop coupe les paniers qui seraient revenus » sans mesurer d abord COMBIEN
+de paniers sont concernes.** Avec la garde « armable », le stop ne se pose que
+rarement -- donc il ne coupe presque rien, ni en bien ni en mal. Raisonner sur
+un mecanisme sans en mesurer la frequence, c est exactement ce que le registre
+me reproche depuis le debut.

@@ -62,6 +62,41 @@ input double InpLotIncrement   = 0.01;   // ajout FIXE de lot a chaque palier
 input double InpLotMult        = 1.0;    // multiplicateur en plus (1.0 = aucun)
 input int    InpMaxParSens     = 20;     // positions max d'un meme sens
 input double InpEcartMinAtr    = 0.5;    // ecart mini depuis le dernier ajout, en ATR
+
+//--- ENTRER HORS DU CANAL (18 decembre, demande du proprietaire). Au lieu
+//    d'entrer AU CONTACT d'une ligne externe, on attend que le prix SORTE du
+//    canal et s'en ecarte de InpEntreeHorsPct % de la LARGEUR du canal.
+//    0 = la mecanique actuelle, l'entree au contact.
+//    Mesure du 18 decembre sur les 7 113 bougies de la semaine 11-18 decembre :
+//    la largeur mediane du canal M1 x80 dev 2.0 vaut 8,56 ATR (355 points), donc
+//      10 %  = 0,86 ATR =  36 points
+//      25 %  = 2,14 ATR =  89 points  <- la ou le 6e renfort se poserait
+//      50 %  = 4,28 ATR = 178 points  <- « la moitie de la distance du canal »
+//    Le proprietaire a decrit ces deux dernieres comme la meme chose ; elles ne
+//    le sont pas, d'ou les deux niveaux.
+input double InpEntreeHorsPct = 0.0;   // % de la largeur du canal AU-DELA de la bordure
+//--- TP et SL en % de la LARGEUR du canal, pour la version a UNE position.
+//    En pourcentage et non en dollars : un seuil en dollars absolus ne veut plus
+//    rien dire des que la taille change (le piege trouve le 11 decembre).
+//    0 = aucun.
+input double InpTPpct         = 0.0;   // take profit, en % de la largeur du canal
+input double InpSLpct         = 0.0;   // stop loss, en % de la largeur du canal
+
+//--- SL DE PANIER VERT (18 decembre, demande du proprietaire). Au lieu de FERMER
+//    le cote des que son net passe en profit (InpFermSiPositif, refute : sommet
+//    divise par 7), on POSE un stop et on laisse courir.
+//    La valeur est la FRACTION du chemin entre l'entree moyenne et la mediane du
+//    canal ou le stop se pose. Le stop habituel (BreakEven) est a 50 % de ce
+//    chemin -- « la moitie de la moitie de la largeur du canal ».
+//    Il a demande « environ la moitie de la distance ou il se pose
+//    habituellement », ce qui se lit de deux facons :
+//      25 % = la moitie de la distance mesuree depuis l'ENTREE -> stop plus LOIN
+//             du prix, moins de profit protege, plus de place pour courir
+//      75 % = la moitie de la distance qui RESTE jusqu'a la mediane -> stop plus
+//             PRES du prix, plus de profit protege
+//    Les deux sont defendables, donc les deux sont mesurees, avec 50 % en temoin.
+//    0 = eteint.
+input double InpSLvertPct     = 0.0;   // fraction du chemin entree->mediane, 0 = eteint
 //====== FILTRE D'INCLINAISON DU CANAL (19 aout, idee user) ==================
 // Le 19/08 le BTC est monte de 66 000 a 69 900 : le canal etait incline a
 // +55/+62 degres et la grille a vendu son sommet SIX fois, chargeant jusqu'au
@@ -510,6 +545,8 @@ long     g_canal2Secondes = 0;
 int      g_canal2Nb = 0;
 double   g_volPlein = 0.0;      // 15. lots d'un cote plein (InpMaxParSens crans)
 bool     g_beAttente[2];       // 17 dec : le BE attend que le marche lui laisse la place
+double   g_fracSL = 50.0;      // 18 dec : fraction du chemin entree->mediane
+bool     g_slVert[2];          // 18 dec : stop de panier vert deja pose
 long     g_fortSecondes = 0;    //    temps total en pause
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
@@ -547,6 +584,8 @@ int OnInit()
    ArrayInitialize(g_dernierAjout, 0.0);
    g_partielPris[0] = false; g_partielPris[1] = false;
    g_beAttente[0] = false;   g_beAttente[1] = false;
+   g_slVert[0]    = false;   g_slVert[1]    = false;
+   g_fracSL       = 50.0;
    if(InpCanalPeriode < 20) { Print("InpCanalPeriode >= 20"); return(INIT_FAILED); }
    if(!InitGardeFous()) return(INIT_FAILED);
    if(InpIchiSortie > 0)
@@ -1326,7 +1365,9 @@ void BreakEven(bool achat)
    double be = plancher;
    if(InpSLmiChemin && g_xm > 0.0)
      {
-      double mi = (moy + g_xm) / 2.0;
+      // 18 decembre : la fraction etait 50 % en dur. g_fracSL vaut 50 partout
+      // sauf pendant le SL de panier vert, qui la met a InpSLvertPct.
+      double mi = moy + (g_xm - moy) * g_fracSL / 100.0;
       // jamais un stop PIRE que le break-even : si la mediane est du mauvais cote de
       // l entree moyenne (grille moyennee a la baisse), on garde le plancher.
       be = achat ? MathMax(mi, plancher) : MathMin(mi, plancher);
@@ -2113,6 +2154,7 @@ bool SortieRetourn(bool achat, int n, double net)
    FermerCote(achat);
    PaquetFin(r, achat);
    g_partielPris[s] = false;
+   g_slVert[s]      = false;   // 18 dec : le cote se vide, le stop vert aussi
    g_sensEntree[s] = 0;
    g_dernierAjout[s] = 0.0;
    // 15b. SUIVRE L IMPULSION. Demande du proprietaire le 14 decembre : « une
@@ -2407,6 +2449,60 @@ void OnTick()
         {
          bool ach2 = (s == 0);
          if((ach2 ? nA : nV) <= 0) continue;
+
+         // 18 decembre, deuxieme demande : au lieu de FERMER le cote des que son
+         // net passe au vert (InpFermSiPositif, refute -- sommet divise par 7), on
+         // POSE un stop et on laisse courir. BreakEven fait deja tout le travail
+         // difficile (rabat sur la distance minimale du courtier, journal, attente
+         // silencieuse) : on lui prete juste une autre fraction le temps de l appel.
+         // 18 decembre, DIAGNOSTIC : declencher sur « net > 0 » ne marche pas. Le
+         // journal montre le panier qui passe au vert pour +0,01 a +1,72 $ : a cet
+         // instant le prix vient tout juste de franchir l entree moyenne, donc le
+         // chemin entree->mediane est quasi nul, la fraction demandee tombe sous la
+         // distance minimale du courtier, et BreakEven la RABAT au meme niveau pour
+         // les trois fractions. Resultat mesure : 24 passes identiques au cent pres,
+         // 202 declenchements pour zero effet, 25 276 rabats.
+         // On arme donc le stop seulement quand le niveau demande est REELLEMENT
+         // posable : il faut que le prix ait avance d au moins (plancher / fraction)
+         // au-dela de l entree moyenne. A 75 % il faut ~45 $, a 50 % ~68 $, a 25 %
+         // ~136 $ de course -- c est la condition que « quand tout passe en profit »
+         // ne garantissait pas.
+         bool vertArmable = false;
+         if(InpSLvertPct > 0.0 && !g_slVert[s] && (ach2 ? netA : netV) > 0.0)
+           {
+            int nv; double volv, moyv, netv;
+            Cote(ach2, nv, volv, moyv, netv);
+            if(nv > 0 && moyv > 0.0 && g_xm > 0.0)
+              {
+               double miv  = moyv + (g_xm - moyv) * InpSLvertPct / 100.0;
+               double spv  = SymbolInfoDouble(_Symbol, SYMBOL_ASK) - SymbolInfoDouble(_Symbol, SYMBOL_BID);
+               double minv = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
+               double mgv  = MathMax(minv + spv, 2.0 * spv);
+               vertArmable = ach2 ? (miv <= SymbolInfoDouble(_Symbol, SYMBOL_BID) - mgv)
+                                  : (miv >= SymbolInfoDouble(_Symbol, SYMBOL_ASK) + mgv);
+              }
+           }
+         if(vertArmable)
+           {
+            g_fracSL = InpSLvertPct;
+            BreakEven(ach2);
+            g_fracSL = 50.0;
+            g_slVert[s] = true;
+            if(InpJournal)
+               PrintFormat("SL PANIER VERT %s : net %.2f -- stop pose a %.0f %% du chemin entree->mediane",
+                           (ach2 ? "achat" : "vente"), (ach2 ? netA : netV), InpSLvertPct);
+           }
+
+         // L ancienne fermeture au vert reste disponible, mais refutee (section 91).
+         if(InpFermSiPositif && (ach2 ? netA : netV) > 0.0)
+           {
+            PaquetDebut();
+            FermerFraction(ach2, 100.0);
+            PaquetFin("PANIER_POSITIF", ach2);
+            g_partielPris[s] = false;
+            g_slVert[s]      = false;
+            continue;
+           }
          bool med2 = ach2 ? (bid >= g_xm) : (ask - EcartPrix() <= g_xm);
          bool opp2 = ach2 ? (bid >= g_xh - tol) : (ask - EcartPrix() <= g_xb + tol);
 
@@ -2426,6 +2522,7 @@ void OnTick()
          FermerFraction(ach2, 100.0);
          PaquetFin(g_partielPris[s] ? "RESTE_BORDURE" : "BORDURE_OPPOSEE", ach2);
          g_partielPris[s] = false;
+         g_slVert[s]      = false;   // 18 dec : le cote se vide, le stop vert aussi
          g_ichiEtage1[s]  = false;
         }
      }
@@ -2458,6 +2555,7 @@ void OnTick()
          FermerFraction(achat, 100.0);
          PaquetFin("TOUS_VERTS", achat);
          g_partielPris[s] = false;
+         g_slVert[s]      = false;   // 18 dec : le cote se vide, le stop vert aussi
          g_ichiEtage1[s] = false;
          if(InpPauseVertMin > 0)
             g_repriseApres = TimeCurrent() + (datetime)(InpPauseVertMin * 60);
@@ -2470,6 +2568,7 @@ void OnTick()
          FermerFraction(achat, 100.0);
          PaquetFin("PANIER_POSITIF", achat);
          g_partielPris[s] = false;
+         g_slVert[s]      = false;   // 18 dec : le cote se vide, le stop vert aussi
          g_ichiEtage1[s] = false;
          continue;
         }
@@ -2502,6 +2601,7 @@ void OnTick()
          FermerFraction(achat, 100.0);
          PaquetFin(InpIchiSortie == 1 ? "TENKAN" : "KIJUN", achat);
          g_partielPris[s] = false;
+         g_slVert[s]      = false;   // 18 dec : le cote se vide, le stop vert aussi
          continue;
         }
 
@@ -2522,6 +2622,7 @@ void OnTick()
          else               FermerCote(achat);
          PaquetFin("PANIER", achat);
          g_partielPris[s] = false;
+         g_slVert[s]      = false;   // 18 dec : le cote se vide, le stop vert aussi
          if(InpNetGlobal) break;      // les deux cotes sont soldes
          continue;
         }
@@ -2655,8 +2756,12 @@ void OnTick()
         }
      }
 
-   bool toucheHaut = (bid >= g_haut - tol);
-   bool toucheBas  = (ask - EcartPrix() <= g_bas + tol);
+   // 18 decembre : avec InpEntreeHorsPct > 0 on n'entre plus au CONTACT,
+   // mais seulement une fois le prix SORTI du canal de ce % de sa largeur.
+   double hors = (InpEntreeHorsPct > 0.0)
+                 ? (g_haut - g_bas) * InpEntreeHorsPct / 100.0 : 0.0;
+   bool toucheHaut = (bid >= g_haut + hors - tol);
+   bool toucheBas  = (ask - EcartPrix() <= g_bas - hors + tol);
 
    //--- DIAGNOSTIC (11 decembre) : le proprietaire constate que le prix touche la
    //    ligne basse sans qu un achat parte. Le graphique dessine le BID, mais la
@@ -2688,7 +2793,11 @@ void OnTick()
         {
          double lot = LotCran(nV);
          double sl0 = (InpSLposeInit > 0 ? NiveauSLpose(false, ask, bid) : 0.0);
-         if(PeutRenforcer(false, nV, lot) && trade.Sell(lot, _Symbol, 0.0, sl0, 0.0, "CSG V" + IntegerToString(nV + 1)))
+         double larg = g_haut - g_bas;
+         if(InpSLpct > 0.0) sl0 = NormalizeDouble(ask + larg * InpSLpct / 100.0, _Digits);
+         double tp0 = (InpTPpct > 0.0)
+                      ? NormalizeDouble(bid - larg * InpTPpct / 100.0, _Digits) : 0.0;
+         if(PeutRenforcer(false, nV, lot) && trade.Sell(lot, _Symbol, 0.0, sl0, tp0, "CSG V" + IntegerToString(nV + 1)))
            { g_dernierAjout[1] = bid; g_partielPris[1] = false; g_entrees++; }
         }
      }
@@ -2699,7 +2808,11 @@ void OnTick()
         {
          double lot = LotCran(nA);
          double sl0 = (InpSLposeInit > 0 ? NiveauSLpose(true, ask, bid) : 0.0);
-         if(PeutRenforcer(true, nA, lot) && trade.Buy(lot, _Symbol, 0.0, sl0, 0.0, "CSG A" + IntegerToString(nA + 1)))
+         double larg = g_haut - g_bas;
+         if(InpSLpct > 0.0) sl0 = NormalizeDouble(bid - larg * InpSLpct / 100.0, _Digits);
+         double tp0 = (InpTPpct > 0.0)
+                      ? NormalizeDouble(ask + larg * InpTPpct / 100.0, _Digits) : 0.0;
+         if(PeutRenforcer(true, nA, lot) && trade.Buy(lot, _Symbol, 0.0, sl0, tp0, "CSG A" + IntegerToString(nA + 1)))
            { g_dernierAjout[0] = ask; g_partielPris[0] = false; g_entrees++; }
         }
      }
