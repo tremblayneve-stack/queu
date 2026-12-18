@@ -9697,3 +9697,114 @@ precedents, mes erreurs penchaient toutes du meme cote.
 
 **Tout chiffre de ce depot anterieur au 17 decembre est celui d un robot casse**,
 et desormais ses CLASSEMENTS aussi sont suspects, pas seulement ses montants.
+
+---
+
+## 87. Le SL panier large : le premier facteur monotone sur deux fenetres
+
+Le proprietaire demande de rejouer la semaine avec SES lots fixes en ecartant
+les renforts et en elargissant le SL panier. Les reglages viennent de
+`chart01.chr` du 399, inchanges sauf les deux facteurs :
+
+    InpLotBase 0.05 + InpLotIncrement 0.10, mult 1.0, 6 crans
+    -> 0,05 / 0,15 / 0,25 / 0,35 / 0,45 / 0,55  =  1,80 BTC par sens
+    ecart InpEcartMinAtr   0,5 (actuel) / 0,8 / 1,2 / 1,8 ATR
+    SL    InpStopPanierUSD 300 (actuel) / 600 / 1000 $
+
+12 cellules x 2 semaines, depot 10 000 $, ticks reels, correctif des stops
+verifie (7 occurrences de `g_beAttente`), binaire reecrit a 07:22:23.
+
+La deuxieme semaine (11-18 novembre) a ete choisie par une REGLE MECANIQUE --
+un mois avant, memes jours -- ecrite dans le pre-enregistrement avant de
+lancer. Jamais testee auparavant.
+
+### Facteur 1 : le SL panier. Monotone sur les DEUX semaines.
+
+Somme du gain retirable sur les quatre ecarts :
+
+    semaine         300 $      600 $     1000 $
+    11-18 dec.      +709      +1298      +2413     croissant
+    11-18 nov.      +654      +5805      +8904     croissant
+
+Par ligne : **4 lignes sur 4 croissantes en novembre**, 2 sur 4 en decembre.
+C est le premier facteur de ce depot qui garde son SENS sur deux fenetres
+independantes. Treize idees sont tombees parce qu elles s inversaient.
+
+Le prix est visible : a ecart constant, le repli passe de 20,8 % a 41,4 % sur
+la semaine de decembre quand le SL passe de 300 a 1000 $. Le SL large achete du
+sommet avec du repli -- exactement l arbitrage que le proprietaire decrivait le
+13 decembre.
+
+### Facteur 2 : l ecart entre renforts. Le signe s inverse.
+
+    semaine        0,5 ATR   0,8 ATR   1,2 ATR   1,8 ATR    meilleur
+    11-18 dec.       +653      +231     +1333     +2203     1,8 ATR
+    11-18 nov.      +5230     +3362     +4252     +2520     0,5 ATR
+
+Novembre prefere l ecart ACTUEL, decembre prefere le plus large, et les deux
+preferences sont nettes (3 lignes sur 3 chacune). Non etabli.
+
+### A ses reglages exacts, elargir le SL seul ne suffit pas
+
+A 0,5 ATR -- ce qui tourne sur le 399 :
+
+    11-18 dec.   300 $ +420 | 600 $   -2 | 1000 $  +235   le 300 $ gagne
+    11-18 nov.   300 $ +278 | 600 $ +2012 | 1000 $ +2939   x10,6
+
+Donc la reponse a sa question precise est : **sur sa semaine, elargir le SL
+sans toucher a l ecart le rend moins bon.** Il faut les deux ensemble.
+
+### Quatre cellules passent la condition 1, et elles forment un bloc
+
+    1,2 ATR / 600 $    x6,27 nov.   x1,07 dec.
+    1,2 ATR / 1000 $   x8,53        x2,11
+    1,8 ATR / 600 $    x4,41        x2,03
+    1,8 ATR / 1000 $   x4,42        x2,80
+
+Un bloc 2x2 contigu, donc la condition 2 (les voisines) est satisfaite de
+l interieur. C est la meilleure tenue de route qu une idee ait eue ici.
+
+**Mais la condition 3 echoue : 27 paires inversees sur 66 (41 %)**, et novembre
+place son optimum a l ecart ACTUEL, pas dans le bloc. Ma regle ecrite d avance
+tranche donc : rien n est retenu.
+
+### Et surtout : tout perd encore
+
+    cellules au net positif : 1 sur 24
+      1,8 ATR / 1000 $, decembre : net +246 $, PF 1,05
+    facteur de profit sur les 24 : de 0,65 a 1,05
+
+La seule cellule positive est isolee -- ses deux voisines immediates sont a
+-1602 et -2823 $. Un PF de 1,05 sur une semaine, c est du bruit.
+
+Le gain retirable mesure le SOMMET du solde : une cellule a +2939 de sommet
+finit a -1764 de net. Pour le critere du proprietaire -- « si plusieurs profits
+sont faits en premier, c est viable en quelque sorte » -- c est bien le bon
+nombre, mais le sommet est transitoire et il est rendu ensuite.
+
+### Ce qu une semaine ne peut pas faire
+
+Les 24 passes tiennent **toutes 7,0 jours** : aucune cellule ne meurt. Le second
+critere de ce depot -- la tenue -- est donc AVEUGLE sur une fenetre d une
+semaine. Il ne reste que le sommet, et c est precisement le critere qui s est
+laisse gagner par des cellules ruinees (section 77).
+
+### Mes predictions : 4 justes sur 6
+
+Justes : l effet s inverse sur une des deux semaines (l ecart) ; ecarter reduit
+les trades de 38-40 % (predit : au moins 30 %) ; le temoin ne ruine nulle part ;
+le classement se deplace.
+
+Fausses : je predisais qu elargir le SL aiderait sur SA semaine -- a son ecart
+actuel ca nuit ; et je predisais que (1,8 ; 1000) ne serait pas le meilleur
+couple -- il l est, sur sa semaine.
+
+Les deux fausses vont dans des sens opposes. Troisieme jour de suite ou mes
+erreurs ne penchent plus toutes du meme cote.
+
+### Ce qui reste a faire
+
+Le SL panier merite une mesure propre : c est le seul facteur monotone sur deux
+fenetres, mais deux semaines et trois niveaux ne suffisent pas. Il faudrait le
+mesurer seul, a ecart fixe, sur des fenetres de plusieurs mois ou la tenue
+redevient un critere.
