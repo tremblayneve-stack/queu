@@ -60,3 +60,28 @@ Aucun reglage n'est ajuste apres avoir vu 2026. Si aucune cellule n'est retenue,
   2026 est la seule annee de confirmation honnete, et une seule annee est peu.
 - Plus de 100 cellules sont essayees : la meilleure de 2025 profite forcement un peu du hasard.
   C'est pour ca que 2026, les couts doubles et les voisines sont obligatoires.
+
+## RESULTAT du premier lancement (18 decembre 2026) : RIEN NE TIENT
+
+Fichier complet : `docs/resultats/banc_canal_btc_20261218.json`.
+
+**Etape 1, 48 cellules sur 2025** : aucune ne bat le temoin au hasard a t > 2 (la meilleure : t = 1,9).
+Sur 48 essais, c'est ce que le hasard seul produit. Les M15 perdent presque toutes (jusqu'a PF 0,82).
+Les meilleures sont en H4, canal 200 (PF 1,65 a 1,84, mais 44 a 94 trades seulement).
+
+**Etape 2** : sur les 3 meilleures bases, le blocage RSI >= 70 / 75 et la pente max montent la
+meilleure a t = 2,2 sur 2025 (H4, canal 200, SL 0,75, RSI >= 70 : PF 2,35, 58 trades).
+
+**Etape 3, confirmation 2026, sans rien changer** : les 5 candidats PERDENT tous.
+
+| cellule | PF 2025 | PF 2026 | mois positifs 2026 |
+|---|---|---|---|
+| H4, canal 200, SL 0,75, RSI >= 70 | 2,35 | **0,75** | 3 / 11 |
+| H4, canal 200, SL 0,75, RSI >= 75 | 2,00 | **0,62** | 4 / 11 |
+| H1, canal 60, SL 1,5, pente max 0,05 | 1,20 | **0,76** | 1 / 12 |
+| H4, canal 200, SL 1, RSI >= 75 | 1,99 | **0,66** | 4 / 11 |
+| H4, canal 200, SL 0,75, pente max 0,05 | 1,88 | **0,47** | 3 / 11 |
+
+Verdict : **aucune cellule retenue**. Ce que 2025 montrait etait propre a 2025. La famille
+« entrer au contact de la ligne du canal, TP a la mediane, une position » ne donne pas d'avantage
+stable sur le BTC de PU Prime. C'est coherent avec MT5 (section 68).
