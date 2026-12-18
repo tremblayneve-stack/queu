@@ -1,0 +1,62 @@
+# Banc canal BTC : protocole FIGE avant de voir les resultats
+
+Ecrit le 18 decembre 2026, AVANT le premier lancement de la batterie.
+Outil : `tools/banc_canal_btc.py`. Donnees : `docs/donnees/BTCUSD_M1.csv.gz` (PU Prime,
+bougies M1 avec le spread reel de chaque minute, 2025-01-01 -> 2026-12-16).
+
+## Etape 0 : le moteur doit reproduire MT5 (fait)
+
+L'ancien moteur (`canal_excursions.strategie`) vendait au PLUS HAUT de la bougie de la TF du canal
+quand elle touchait la ligne : il connaissait l'extreme de la bougie avant qu'il arrive. Sur les memes
+prix PU Prime il donnait CanalContact M15 a PF 1,18 / 1,28 ; MT5 (section 68) donnait 0,86 / 0,89.
+Tous les resultats « trop beaux » des sections S33 a S39 (stop suiveur, PF 2 a 2,8) en viennent :
+**ils sont retires**.
+
+Le nouveau moteur suit le prix minute par minute et entre au premier prix ou la ligne est touchee.
+Calibrage contre les 8 cellules MT5 de la section 68 :
+
+| cellule | fenetre | trades MT5 | trades banc | PF MT5 | PF banc |
+|---|---|---|---|---|---|
+| M15 base | 2025.04 | 700 | 696 | 0,86 | 0,85 |
+| M15 base | 2026.04 | 699 | 696 | 0,89 | 0,94 |
+| H1 base | 2025.04 | 156 | 147 | 0,98 | 1,09 |
+| H1 base | 2026.04 | 170 | 163 | 1,02 | 1,03 |
+| M15 suiveur | 2025.04 | 1 242 | 1 236 | 0,84 | 0,86 |
+| M15 suiveur | 2026.04 | 1 224 | 1 212 | 0,83 | 0,87 |
+| H1 suiveur | 2025.04 | 309 | 290 | 0,95 | 0,96 |
+| H1 suiveur | 2026.04 | 343 | 335 | 0,86 | 0,91 |
+
+7 sur 8 dans la tolerance (trades +/- 15 %, PF +/- 0,10). Le banc est **un peu optimiste**
+(PF en moyenne +0,04 au-dessus de MT5) : tout PF du banc entre 1,00 et 1,05 compte comme ZERO.
+
+## Etapes 1 a 4 (`--batterie`)
+
+1. **Grille de base sur 2025** (choisir) : TF 15 / 30 / 60 / 240 x periode 60 / 120 / 200
+   x SL 0,75 / 1 / 1,5 / 2 ATR = 48 cellules, TP a la mediane, une position, aucun renfort.
+   Classement : ecart au temoin au hasard en ecarts-types (`ecart_t`), au moins 30 trades.
+2. **Variantes sur les 3 meilleures bases de 2025** (17 chacune) : TP a 50 / 75 % du chemin,
+   stop a l'entree a 0,6 ATR, suiveur 0,65/0,5 et 1/1, marge d'entree 0,25 / 0,5 ATR,
+   blocage RSI >= 75 / 70, pente max 0,1 / 0,05 ATR par bougie, duree max 12 / 48 bougies,
+   achats seuls, ventes seules, largeur 2,5 / 3.
+3. **Confirmation 2026** des 5 meilleures cellules de 2025 (etapes 1 + 2), SANS rien changer.
+4. **Robustesse** de ces 5 cellules.
+
+## Criteres : une cellule est RETENUE seulement si TOUT tient
+
+- PF > 1 en 2025 **et** en 2026 ;
+- bat le temoin au hasard (meme heure, meme sens, memes distances, meme gestion) avec
+  t > 2 en 2025 **et** en 2026 ;
+- reste a PF > 1 en 2026 avec 5 $ de glissement a chaque entree et chaque stop, ET un spread x1,5 ;
+- au moins 60 % de mois positifs en 2026 ;
+- ses 4 voisines (periode x0,75 / x1,33, SL x0,75 / x1,33) sont aussi a PF > 1 en 2025.
+
+Aucun reglage n'est ajuste apres avoir vu 2026. Si aucune cellule n'est retenue, la reponse est
+« rien ne tient », et elle sera ecrite telle quelle.
+
+## Ce que ce banc ne fait pas
+
+- Il ne voit que 4 prix par minute : MT5 en ticks reels reste le juge final de toute cellule retenue.
+- 2025 a ete regarde par les sections S33 a S39 avec l'ancien moteur : il n'est donc pas « vierge ».
+  2026 est la seule annee de confirmation honnete, et une seule annee est peu.
+- Plus de 100 cellules sont essayees : la meilleure de 2025 profite forcement un peu du hasard.
+  C'est pour ca que 2026, les couts doubles et les voisines sont obligatoires.
