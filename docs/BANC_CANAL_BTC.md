@@ -106,3 +106,28 @@ contre MT5), un PF entre 1,00 et 1,05 compte comme zero.
 Ce que je m'attends a voir, ecrit avant : la famille 1 perd surtout en M15, sans doute a cause du
 spread (17 $ par aller-retour) ; si c'est le spread et pas le marche, l'inverse perdra aussi en M15.
 Je m'attends donc a ce que la cassure ne tienne pas non plus, sauf peut-etre en H4.
+
+## RESULTAT famille 2 (cassure), 18 decembre 2026 : RIEN NE TIENT, mais c'est mieux que la famille 1
+
+Fichier : `docs/resultats/banc_canal_btc_cassure_20261218.json`.
+
+- 2025 : 5 cellules sur 48 battent le temoin a t > 2 (contre 0 sur 48 pour la famille 1). Les meilleures
+  sont en M15 / M30 avec le stop suiveur. Le H4 est le PIRE (contraire de ma prediction).
+- 2026, sans rien changer :
+
+| cellule | PF 2025 | PF 2026 | t 2026 | PF 2026 couts doubles |
+|---|---|---|---|---|
+| M15, canal 60, suiveur, heures 9-16 | 1,34 | 0,95 | +1,4 | 0,73 |
+| M15, canal 60, suiveur, pente max 0,1 | 1,12 | 0,99 | +2,5 | 0,81 |
+| **M30, canal 200, suiveur, pente max 0,1** | 1,35 | **1,08** | +1,5 | 0,99 |
+| M15, canal 60, suiveur | 1,10 | 0,95 | +2,0 | 0,77 |
+| M15, canal 60, suiveur, duree max 48 | 1,09 | 0,95 | +2,1 | 0,77 |
+
+Verdict : **aucune cellule retenue**. La meilleure (M30, canal 200) gagne un peu en 2026 (PF 1,08, soit
+environ 1,04 une fois l'optimisme du banc retire : zero selon la regle fixee), ne bat pas le hasard
+a t > 2 en 2026, et passe sous 1 avec les couts doubles.
+
+Ce qui est NOUVEAU : en M15, la cassure bat le hasard les DEUX annees (t = 2,0 a 2,5 en 2026) tout en
+perdant de l'argent. Le signal contient donc un peu d'information sur la direction, mais moins que
+ce que coute le spread. Ma prediction « la cassure perdra aussi en M15 a cause du spread » est
+juste pour l'argent, fausse pour le signal.
