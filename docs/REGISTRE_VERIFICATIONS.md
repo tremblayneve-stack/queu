@@ -10180,3 +10180,82 @@ le retournement sans en tirer de regle : deux erreurs ne font pas une tendance.
 Les 30 passes tiennent **7,0 jours** sans exception : sur une semaine le critere
 de la tenue est aveugle, il ne reste que le sommet. Et le sommet s est deja
 laisse gagner par des cellules ruinees. Une semaine ne tranche rien.
+
+---
+
+## 92. L entree hors canal : 2 fenetres sur 6, idee tombee -- mais la tenue, elle, est reelle
+
+24 passes, memes quatre cellules que la 91, les six fenetres mecaniques de la 88
+et de la 89. Partition complete de l historique de ticks, aucune fenetre choisie.
+
+### La regle se declenche contre l idee
+
+    fenetre      temoin      25 %   facteur  verdict
+    2025-01         +78     +1253    16,05   GAGNE
+    2025-05        +813      +372     0,46   perd
+    2025-09       +1427      +201     0,14   perd
+    2026-01         +57     +1617    28,22   GAGNE
+    2026-05        +303       +19     0,06   perd
+    2026-09         +33       +13     0,39   perd
+
+**2 fenetres gagnees sur 6.** Ma regle ecrite d avance disait : 3 ou moins -> les
+deux semaines etaient de la chance, idee tombee. **Quinzieme idee tombee.**
+
+Et le facteur oscille entre x0,06 et x28,22 : quand ca gagne, ca gagne enormement,
+quand ca perd, ca perd presque tout. Ce n est pas un effet, c est de la variance.
+
+**Six ordres distincts sur six fenetres** -- la pire instabilite de ce depot :
+
+    2025-01   25 > 10 > 50 > 0
+    2025-05   10 >  0 > 25 > 50
+    2025-09    0 > 10 > 50 > 25
+    2026-01   25 > 50 > 10 >  0
+    2026-05   50 >  0 > 10 > 25
+    2026-09   50 > 10 >  0 > 25
+
+Le creux a 10 %, que je croyais etre un vrai effet, **ne se reproduit pas** : 10 %
+est sous le temoin sur 2 fenetres sur 6 seulement. C etait du bruit sur les deux
+semaines.
+
+### MAIS la tenue, elle, est monotone et enorme
+
+    hors %   tenue mediane   plage          net $            PF median
+    0 %         17,4 j       11,2 - 19,0    -9 926 a -10 029   0,72
+    10 %        20,6 j       17,7 - 48,0    -9 917 a -9 988    0,66
+    25 %        69,2 j       54,6 - 117,4   -6 576 a -10 058   0,795
+    50 %       118,8 j       90,7 - 122,3   -3 238 a -5 587    0,76
+
+**25 % tient plus longtemps que le temoin sur 6 fenetres sur 6**, et 50 % tient
+sept fois plus longtemps que le temoin. Le net de 50 % est deux a trois fois
+moins mauvais : -3 238 a -5 587 contre -9 926 a -10 029.
+
+C est le meme phenomene que la section 89 : le -10 000 du temoin est un PLANCHER,
+pas le vrai rythme. Retarder l entree fait moins de positions simultanees, donc
+le compte survit, donc on voit enfin le vrai rythme de la perte.
+
+### Ce que ca donne pour SON critere, et c est le vrai resultat
+
+    hors %   sommet median   plage du sommet
+    0 %          +303        +33  a  +1427     (facteur 43 entre le pire et le meilleur)
+    50 %         +314        +311 a   +550     (facteur 1,8)
+
+**Les medianes sont les memes. Mais 50 % rend un sommet PREVISIBLE.** Le temoin
+donne entre +33 $ et +1 427 $ selon la periode, soit un facteur 43 ; a 50 % c est
+entre +311 et +550 $, un facteur 1,8, sur six fenetres de quatre mois.
+
+Retarder l entree n augmente pas le gain retirable. **Il le rend regulier, et il
+multiplie la survie par sept.** Pour qui vise un retrait avant l appel de marge,
+c est la difference entre esperer une bonne periode et pouvoir compter dessus.
+
+Ce n est pas un avantage : le PF reste entre 0,64 et 0,93, zero passe sur 24
+finit au net positif. Mais c est le premier facteur du depot qui rende un
+resultat STABLE, et ca se dit sans l annoncer comme un gain.
+
+### Mes predictions : 4 justes sur 6
+
+Justes : 25 % ne gagne pas les 6 fenetres ; le classement se deplace (6 ordres
+sur 6) ; aucune cellule au net positif (0/24) ; retarder ameliore la tenue (6/6).
+
+Fausses : je donnais 70 % au creux a 10 % qui se reproduit (2/6 seulement), et
+55 % a « 25 % gagne au moins 4 fenetres » -- mon pari central, perdu. Les deux
+erreurs vont CONTRE l idee cette fois, apres deux qui allaient pour elle hier.
