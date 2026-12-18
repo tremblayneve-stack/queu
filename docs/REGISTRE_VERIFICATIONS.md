@@ -9586,3 +9586,114 @@ cellules de batterie tournent toutes avec `InpJournal=false` (verifie sur
 
 La V2 en service a deja ce correctif depuis le 16 decembre. La V2G n existe qu au
 banc. Le terminal du proprietaire n a pas ete touche.
+
+---
+
+## 86. La re-mesure avec les stops : les verdicts tiennent, mais je dois corriger la section 85
+
+Le proprietaire, apres la section 85 : re-mesurer les familles deja jugees,
+puisque toutes les passes anterieures couraient **sans aucun stop sur les
+runners**. 30 passes refaites sur Demo3, binaire verifie (`g_beAttente` present,
+7 occurrences, .ex5 reecrit a 03:59).
+
+### Un banc a failli mesurer du vide
+
+Lance d abord sur deux bancs, moitie-moitie. Demo4 a dit, dans SON journal :
+
+    BTCUSD: ticks data begins from 2026.07.24
+
+Pour une fenetre allant du **2026.04.01 au 2026.08.01** : **8 jours sur 122.**
+Demo4 n a que 3 fichiers de ticks (9,1 Mo) contre 24 sur Demo3 (993 Mo). Il
+aurait rendu 12 rapports d apparence parfaitement normale. Arrete, dossiers
+effaces, tout bascule sur Demo3 -- ou la couverture est propre : ticks reels
+depuis 2025.01.02, **20 minutes absentes sur 172 219** pour la fenetre.
+
+C est le troisieme piege silencieux de cette famille, apres le binaire perime
+(section 44) et les cles qu un EA ne declare pas. **Une garde de couverture est
+desormais dans le lanceur** : elle verifie qu un `.tkc` existe pour chaque mois
+de chaque fenetre, et refuse de demarrer sinon.
+
+### Le seuil du biais, avant et apres
+
+    fenetre     cellule        AVANT    APRES   ecart     tenue (j)
+    2025.04     r00_temoin     +2448    +2395     -53     50.0 -> 50.0
+                r30            +3999    +3865    -134     80.7 -> 77.6
+                r50            +1590    +1466    -124    119.7 -> 119.7
+    2026.04     r00_temoin     +1375    +1590    +216     29.2 -> 29.2
+                r20            +1519    +1696    +177     37.6 -> 42.8
+    2026.08     r00_temoin      +663     +401    -262     27.8 -> 27.8
+                r80            +339     +107    -232     51.5 -> 51.5
+
+Condition 1 : r20 passe 3/3 (1.01x, 1.07x, 1.67x) -- mais 1.01x vaut +28 $ sur
+2 395, c est-a-dire rien. Sa voisine r30 est a 2/3, donc **la condition 2 echoue
+encore**. r50, r70, r80 : 0/3, facteurs 0.27x a 0.61x.
+
+### Les periodes du gardien, avant et apres
+
+Aucune des cinq ne passe les deux fenetres : le meilleur est 1 sur 2
+(33_gardien_x2, 35_gardien200, 38_gardien140), les deux autres 0 sur 2. Et les
+facteurs se retournent : 4.39x sur 2026.04 devient 0.38x sur 2026.08.
+
+**Ma regle pre-enregistree tranche donc dans ce sens : la section 81 tient, et je
+ne la rejoue pas une troisieme fois.** Reserve a dire : les cellules b1, b2 et b3
+de la section 81 ne sont pas dans ces 30 passes ; seule b4 l est (= r50), et elle
+reste a 0/3. Le 0 sur 12 de la section 81 est donc confirme pour un quart, pas en
+entier.
+
+### LA CORRECTION : la section 85 affirmait trop
+
+J y ai ecrit que « les comparaisons restent valides (temoin et cellules
+partageaient le meme defaut), seuls les chiffres absolus decrivent un robot
+casse ». **C est faux, et la mesure le montre : le classement s est deplace sur
+4 fenetres sur 5.**
+
+    praff   2025.04  identique
+            2026.04  r50 et r70 echangent leurs places
+            2026.08  r30 passe devant le temoin ; r50 remonte du 6e au 4e rang
+    p2gard  2026.04  0_sans recule du 3e au 4e rang
+            2026.08  0_sans passe du 2e au 1er
+
+Le defaut etait **symetrique mais pas neutre** : il frappait plus fort les
+cellules dont les runners vivaient longtemps. Donc les comparaisons d avant le
+17 decembre ne sont pas sauves par la symetrie. Elles sont a relire comme des
+indices, pas comme des classements.
+
+### Le correctif n est pas un gain
+
+Sur les 30 cellules : le gain retirable **monte 13 fois, baisse 13 fois, ne
+bouge pas 4 fois**. Et la tenue **baisse 13 fois** contre 8 hausses. C est un
+correctif de justesse -- le robot fait enfin ce qu il annonce -- pas une
+amelioration de rendement.
+
+Il pese la ou la course est courte, et pas la ou elle est longue :
+
+    praff2   ecart relatif median 13.7 %   tenue mediane 79.3 j
+    p2gard2  ecart relatif median 25.6 %   tenue mediane  8.7 j
+
+Et le piege de la section 77 revient a l envers : le temoin de 2026.08 gagne un
+sommet PLUS HAUT (+2338 -> +3545) en mourant PLUS VITE (2,7 -> 2,1 jours).
+Encaisser les pertes au stop libere du solde pour le sommet et raccourcit la vie.
+Les deux criteres divergent, une fois de plus.
+
+### Mes predictions
+
+**Trois justes sur sept, et pour la premiere fois mes erreurs vont dans les deux
+sens.**
+
+| # | prediction | verdict |
+|---|---|---|
+| 1 | le gain du temoin monte sur >= 2/3 | **FAUX** -- 1/3 |
+| 2 | la famille du gardien reste a 0 contre le temoin | juste |
+| 3 | le classement se deplace sur >= 1 fenetre | juste -- 4 sur 5 |
+| 4 | r50 dernier ou avant-dernier sur >= 2/3 | **FAUX** -- 4e des six, 3/3 |
+| 5 | la tenue monte pour la majorite | **FAUX** -- 8 montent, 13 baissent |
+| 6 | aucune cellule ne finit en profit | juste -- 30 sur 30 |
+| 7 | les trades suivent la tenue | faible -- 19 sur 30 |
+
+Les 1 et 5 surestimaient le correctif ; la 4 sous-estimait r50. Les trois jours
+precedents, mes erreurs penchaient toutes du meme cote.
+
+### Ce qui reste vrai quoi qu il arrive
+
+**Tout chiffre de ce depot anterieur au 17 decembre est celui d un robot casse**,
+et desormais ses CLASSEMENTS aussi sont suspects, pas seulement ses montants.
