@@ -2426,6 +2426,19 @@ void OnTick()
         {
          bool ach2 = (s == 0);
          if((ach2 ? nA : nV) <= 0) continue;
+
+         // 18 decembre : InpFermSiPositif ne vivait QUE dans l ancienne boucle,
+         // que InpSortieSimple saute entierement -- donc le reglage n avait aucun
+         // effet sur la configuration en service. Il agit maintenant ici aussi.
+         // « Peu importe 1 ou 5 positions, quand on est en profit on close. »
+         if(InpFermSiPositif && (ach2 ? netA : netV) > 0.0)
+           {
+            PaquetDebut();
+            FermerFraction(ach2, 100.0);
+            PaquetFin("PANIER_POSITIF", ach2);
+            g_partielPris[s] = false;
+            continue;
+           }
          bool med2 = ach2 ? (bid >= g_xm) : (ask - EcartPrix() <= g_xm);
          bool opp2 = ach2 ? (bid >= g_xh - tol) : (ask - EcartPrix() <= g_xb + tol);
 

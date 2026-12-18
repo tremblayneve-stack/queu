@@ -10063,3 +10063,120 @@ fenetre**, pas du reglage.
 
 Le dimensionnement etant au maximum utile pour son critere, le seul levier qui
 reste est l entree. Ses trois idees du 18 decembre portent precisement dessus.
+
+---
+
+## 91. Trois idees sur l entree et la sortie : une seule survit a la moitie du filtre
+
+30 passes (28 + 2 relances). Deux semaines : la sienne 11-18 decembre et le
+temoin 11-18 novembre. Ses lots fixes 0,05 + 0,10 x 6 crans, depot 10 000 $.
+
+### LE PIEGE DE LA SECTION 44, UNE FOIS DE PLUS -- ET IL CACHAIT UN VRAI BOGUE
+
+`c_vert` a d abord rendu des chiffres **identiques au temoin au dollar pres**
+(+420 / -663 / 1240 trades / PF 0,95). Signature d un reglage ignore.
+
+Cause : `InpFermSiPositif` ne vit que dans l ANCIENNE boucle de sortie, et cette
+boucle est gardee par `if(!InpSortieSimple && !InpSortieAucune)`. Or le 399 tourne
+avec **`InpSortieSimple = true`** -- la boucle n est jamais parcourue.
+
+**Donc ce reglage etait mort sur la configuration en service depuis le 18 aout.**
+Qui l aurait active sur le 399 n aurait vu strictement aucun effet, sans aucun
+avertissement. Correctif pose : le test agit maintenant aussi dans le chemin
+`InpSortieSimple`, et les deux passes ont ete refaites.
+
+Verifie au passage : le chemin `InpSortieSimple` fait bien la sortie 80/20 a la
+mediane puis le reste a la bordure opposee (lignes 2432-2446). Les batteries
+precedentes etaient donc fideles a ce qui tourne, et mes etiquettes justes.
+
+### IDEE 1 : ENTRER APRES UNE SORTIE DU CANAL
+
+Gain retirable, et nombre de trades en % du temoin :
+
+    hors %   11-18 dec.        11-18 nov.
+    0 %        +420  (100 %)     +278  (100 %)
+    10 %         +1   (70 %)      +80   (69 %)
+    25 %       +614   (38 %)     +464   (31 %)
+    50 %       +198   (11 %)     +400    (7 %)
+
+**25 % est la seule cellule de toute la journee qui batte le temoin sur LES DEUX
+semaines** : x1,46 et x1,67. Et sur novembre elle rend un **net POSITIF de
++279 $, PF 1,05** sur sept jours -- la deuxieme cellule au net positif de ce
+depot.
+
+**Mais elle echoue la condition 2.** Ses deux voisines ne vont pas dans son sens :
+10 % est catastrophique sur les deux semaines (x0,00 et x0,29) et 50 % echoue sur
+decembre (x0,47). La reponse n est pas monotone : elle a un creux a 10 %, un pic
+a 25 %, un repli a 50 %. **Un pic isole entre deux voisines perdantes est la
+signature d une cellule chanceuse**, pas d un effet. Ma regle ecrite d avance ne
+la retient donc pas, et je ne l annonce pas : verification sur six fenetres de
+quatre mois lancee derriere.
+
+### IDEE 2 : UNE SEULE POSITION, TP ET SL
+
+    cellule           11-18 dec.   11-18 nov.
+    hors0  TP50/SL50       -12         +31
+    hors25 TP50/SL50       +81         +23
+    hors25 TP50/SL100      +49         +53
+    hors25 TP100/SL50      +87          +9
+    hors25 TP100/SL100     +86         +56
+    hors50 TP50/SL50        +4         +77
+    hors50 TP50/SL100     +137         +64
+    hors50 TP100/SL50       +0         -10
+    hors50 TP100/SL100    +107         +36
+
+**La grille bat la position unique sur les deux semaines** : +420 contre +137 au
+mieux, +278 contre +77. Et elle le fait avec 22 a 25 fois plus de trades, donc
+l ecart ne vient pas d un echantillon plus riche du cote de la position unique.
+
+Deux cellules finissent au net POSITIF sur sa semaine (hors50 TP50/SL100 : +5 $,
+PF 1,02 ; hors50 TP100/SL100 : +38 $, PF 1,11), aucune sur novembre.
+
+**Le rapport TP/SL ne tient nulle part.** Quatre classements, quatre ordres
+differents, et aucune paire ne garde son rang :
+
+    dec. hors25 : TP100/SL50 > TP100/SL100 > TP50/SL50 > TP50/SL100
+    dec. hors50 : TP50/SL100 > TP100/SL100 > TP50/SL50 > TP100/SL50
+    nov. hors25 : TP100/SL100 > TP50/SL100 > TP50/SL50 > TP100/SL50
+    nov. hors50 : TP50/SL50  > TP50/SL100 > TP100/SL100 > TP100/SL50
+
+Le seul invariant faible : TP100/SL50 (viser moins que ce qu on risque) est
+dernier 3 fois sur 4.
+
+### IDEE 3 : FERMER DES QUE LE PANIER EST VERT -- refutee nettement
+
+Une fois le correctif pose, le reglage agit, et il nuit :
+
+    semaine        retirable       net $   trades     PF
+    dec. temoin         +420        -663     1240   0,95
+    dec. au vert         +58       -3160     1592   0,40
+    nov. temoin         +278       -3269     1274   0,83
+    nov. au vert         +54       -4839     1652   0,36
+
+**Gain retirable divise par 7 et par 5. PF effondre de 0,95 a 0,40 et de 0,83 a
+0,36.** Les trades montent de 28 a 30 %. Le mecanisme est celui que j avais
+predit : couper chaque panier des qu il repasse a +1 $ empeche les gros paniers
+de se developper, et on garde toutes les pertes. **Quatorzieme idee tombee.**
+
+### Mes predictions : 4 justes sur 6
+
+Justes : moins de 50 % des trades a hors=50 % (11 % et 7 %) ; l entree retardee
+ameliore sur au moins une semaine ; la position unique fait au moins 5 fois moins
+de trades et perd aussi ; fermer au vert fait plus de trades et baisse le sommet.
+
+Fausses, et **les deux dans le sens qui SOUS-ESTIME ses idees**, pour la premiere
+fois de la semaine :
+- je donnais 60 % a « ameliore sur une semaine mais pas les deux » : hors=25 %
+  ameliore sur **les deux**.
+- je donnais 65 % a « TP50/SL100 est le pire » : c est le **meilleur** sur sa
+  semaine a hors=50 % (+137).
+
+Les trois jours precedents, mes erreurs allaient toutes dans l autre sens -- je
+pretais a ses idees plus de force qu elles n en avaient. Ici l inverse. Je note
+le retournement sans en tirer de regle : deux erreurs ne font pas une tendance.
+
+### Ce qui reste vrai de toute la journee
+
+Les 30 passes tiennent **7,0 jours** sans exception : sur une semaine le critere
+de la tenue est aveugle, il ne reste que le sommet. Et le sommet s est deja
+laisse gagner par des cellules ruinees. Une semaine ne tranche rien.
