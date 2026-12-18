@@ -131,3 +131,18 @@ Ce qui est NOUVEAU : en M15, la cassure bat le hasard les DEUX annees (t = 2,0 a
 perdant de l'argent. Le signal contient donc un peu d'information sur la direction, mais moins que
 ce que coute le spread. Ma prediction « la cassure perdra aussi en M15 a cause du spread » est
 juste pour l'argent, fausse pour le signal.
+
+## Familles 3 et 4 : les petites TF, M1 a M5 (pre-enregistre le 18 decembre 2026, AVANT lancement)
+
+Demande du proprietaire : « pis si tu regardes les TF plus petites ? de 1M a 5m ».
+Meme moteur, memes etapes, memes criteres que les familles 1 et 2.
+
+- Famille 3 (retour a la mediane) : TF 1 / 2 / 3 / 5 x periode 60 / 120 / 200 x SL 1 / 1,5 / 2 / 3 ATR
+  = 48 cellules, puis les 17 variantes de la famille 1.
+- Famille 4 (on suit la sortie) : TF 1 / 2 / 3 / 5 x periode 60 / 120 / 200 x les 4 sorties A-D
+  = 48 cellules, puis les 13 variantes de la famille 2.
+
+Prediction ecrite avant : en M1, l'ATR du BTC est de l'ordre de 40 a 80 $ ; le spread de 17 $ en
+represente donc 20 a 40 %. Je m'attends a ce que les deux familles PERDENT en M1 et M2 quel que soit
+le reglage, et a ce que rien ne tienne en 2026. Le SL a 3 ATR est ajoute pour donner une chance au
+retour a la mediane d'avoir des distances plus grandes que le spread.

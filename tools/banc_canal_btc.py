@@ -485,6 +485,14 @@ VARIANTES_CASSURE = [
 ]
 
 
+# petites TF, M1 a M5 (pre-enregistre le 18 decembre 2026, avant lancement)
+PETITES_TF = (1, 2, 3, 5)
+GRILLE_PETITES_RETOUR = [{'tf': tf, 'periode': per, 'sl': sl}
+                         for tf in PETITES_TF for per in (60, 120, 200) for sl in (1.0, 1.5, 2.0, 3.0)]
+GRILLE_PETITES_CASSURE = [dict({'mode': 'cassure', 'tf': tf, 'periode': per}, **so)
+                          for tf in PETITES_TF for per in (60, 120, 200) for so in SORTIES_CASSURE]
+
+
 def note(m):
     """Critere de classement sur l'annee de choix : R moyen au-dessus du temoin, en ecarts-types."""
     return m.get('ecart_t', -99.0) if m.get('trades', 0) >= 30 else -99.0
@@ -573,7 +581,7 @@ def main():
     ap.add_argument('--m1', required=True)
     ap.add_argument('--calibre', action='store_true', help='etape 0 : reproduire le testeur MT5')
     ap.add_argument('--batterie', action='store_true', help='etapes 1 a 4')
-    ap.add_argument('--famille', default='retour', choices=['retour', 'cassure'])
+    ap.add_argument('--famille', default='retour', choices=['retour', 'cassure', 'retour_petit', 'cassure_petit'])
     ap.add_argument('--une', help='une cellule (JSON)')
     ap.add_argument('--du', default=ANNEE_CHOIX[0])
     ap.add_argument('--au', default=ANNEE_CHOIX[1])
@@ -592,7 +600,11 @@ def main():
         print(json.dumps(m, indent=1))
         print('compte 1 000 $ a 0,25 %% : solde %.0f $, pire baisse %.1f %%' % compose(T))
     if a.batterie:
-        if a.famille == 'cassure':
+        if a.famille == 'retour_petit':
+            batterie(a.m1, a.sortie, a.proc, GRILLE_PETITES_RETOUR, VARIANTES_2)
+        elif a.famille == 'cassure_petit':
+            batterie(a.m1, a.sortie, a.proc, GRILLE_PETITES_CASSURE, VARIANTES_CASSURE)
+        elif a.famille == 'cassure':
             batterie(a.m1, a.sortie, a.proc, GRILLE_CASSURE, VARIANTES_CASSURE)
         else:
             batterie(a.m1, a.sortie, a.proc)
