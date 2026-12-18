@@ -324,6 +324,139 @@ def simule(m1, cfg):
     return trades
 
 
+# ---------------------------------------------------------------- famille 5 : bascule de pente
+def simule_bascule(m1, cfg):
+    """Idee du proprietaire (18 decembre 2026) : quand le canal BAISSIER devient HAUSSIER alors que le
+    prix a touche (ou depasse) la ligne HAUTE, on ferme les ventes et on achete ; l'inverse en bas.
+    - pente = pente de la regression sur les bougies FERMEES de la TF, lue a chaque fermeture ;
+      etat haussier / baissier avec une zone morte `seuil` x ATR par bougie (0 = le simple signe) ;
+    - `cond` : 0 = la bascule seule suffit ; N >= 1 = le prix doit avoir touche la ligne du cote de la
+      bascule (haut ou bas de la bougie au-dela de la ligne a sa fermeture) dans les N dernieres bougies ;
+    - entree a l'ouverture de la minute suivante (ask pour un achat, bid pour une vente) ;
+    - sortie : la bascule inverse (on retourne la position si sa condition tient, sinon on ferme
+      seulement), ou un SL de `sl` ATR si `sl` n'est pas None.
+    """
+    cfg = cfg_de(cfg)
+    tf, per, na = cfg['tf'], cfg['periode'], cfg['atr']
+    canal = cs.Canal(per + 1, cfg['dev'])          # n-1 = per fermees + la derniere fermee comme "courante"
+    trs, touches_h, touches_b = [], [], []
+    cle = None
+    bh = bl = bc = None
+    prec_c = None
+    etat = 0
+    pos = None
+    a_faire = 0                                    # ordre a executer a la minute suivante : +1 / -1
+    fermer_seul = False
+    trades = []
+    q = None
+    gl = cfg['gliss']
+    cond = cfg.get('cond', 0)
+    seuil = cfg.get('seuil', 0.0)
+
+    def fermer(px, motif, t):
+        nonlocal pos
+        trades.append({'t': pos.t, 'sens': pos.sens, 'entree': pos.entree, 'sortie': px, 'r': pos.r(px),
+                       'motif': motif, 'duree_min': (t - pos.t) // 60, 'sl_d': abs(pos.entree - pos.sl0),
+                       'tp_d': 1e9})
+        pos = None
+
+    for k, (t, o, h, l, c, sp0) in enumerate(m1):
+        sp = sp0 * cfg['spread_x']
+        kc = t - t % (60 * tf)
+        if kc != cle:
+            if cle is not None:                    # la bougie TF precedente ferme a bc
+                if prec_c is not None:
+                    trs.append(max(bh - bl, abs(bh - prec_c), abs(bl - prec_c)))
+                    if len(trs) > 4 * na:
+                        del trs[:2 * na]
+                prec_c = bc
+                if canal.pret() and len(trs) >= na:
+                    bas, med, haut, sd = canal.lignes(bc)
+                    n = canal.n
+                    y = canal.sy + (bc - canal.k)
+                    sxy = canal.sxy + (n - 1) * (bc - canal.k)
+                    pente = (n * sxy - canal.sx * y) / canal.den
+                    atr = sum(trs[-na:]) / na
+                    touches_h.append(bh >= haut)
+                    touches_b.append(bl <= bas)
+                    del touches_h[:-10], touches_b[:-10]
+                    nouv = etat
+                    if pente > seuil * atr:
+                        nouv = 1
+                    elif pente < -seuil * atr:
+                        nouv = -1
+                    if etat != 0 and nouv != etat:
+                        ok = cond == 0 or any((touches_h if nouv > 0 else touches_b)[-cond:])
+                        if cfg['sens'] and nouv != cfg['sens']:
+                            ok = False
+                        if pos is not None or ok:
+                            a_faire, fermer_seul, atr_o = (nouv, not ok, atr)
+                    etat = nouv
+                canal.ferme(bc)
+            cle = kc
+            bh = bl = o
+        if a_faire:                                # execution a l'ouverture de cette minute
+            if pos is not None and pos.sens != a_faire:
+                fermer((o - gl) if pos.sens > 0 else (o + sp + gl), 'BASCULE', t)
+            if not fermer_seul and pos is None:
+                e = (o + sp + gl) if a_faire > 0 else (o - gl)
+                sl = e - a_faire * cfg['sl'] * atr_o if cfg['sl'] else e - a_faire * 1e9
+                pos = Position(a_faire, e, e + a_faire * 1e9, sl, atr_o, t, k, cle, gl)
+                if not cfg['sl']:
+                    pos.sl0 = e - a_faire * atr_o          # R mesure en ATR quand il n'y a pas de SL
+            a_faire = 0
+        if q is None:
+            q = o
+        for p in chemin(o, h, l, c):
+            if pos is not None and cfg['sl']:
+                res = pos.segment(q, p, sp)
+                if res is not None:
+                    fermer(res[0], res[1], t)
+            bh, bl, bc = max(bh, p), min(bl, p), p
+            q = p
+    if pos is not None:
+        t, o, h, l, c, sp = m1[-1]
+        fermer((c - gl) if pos.sens > 0 else (c + sp + gl), 'FIN', t)
+    return trades
+
+
+def temoin_duree(m1, trades, cfg, par_trade=10, graine=11):
+    """Temoin de la bascule : entree au hasard (meme heure, meme sens), sortie au marche apres la MEME
+    duree que le vrai trade (ou au SL s'il y en a un). R mesure comme le vrai trade."""
+    cfg = cfg_de(cfg)
+    g = random.Random(graine)
+    par_h = {}
+    for i, x in enumerate(m1):
+        par_h.setdefault((x[0] // 3600) % 24, []).append(i)
+    out = []
+    for tr in trades:
+        L = par_h[(tr['t'] // 3600) % 24]
+        for _ in range(par_trade):
+            k = L[g.randrange(len(L))]
+            j = k + max(1, tr['duree_min'])
+            if j >= len(m1):
+                continue
+            s = tr['sens']
+            sp = m1[k][5] * cfg['spread_x']
+            e = (m1[k][1] + sp + cfg['gliss']) if s > 0 else (m1[k][1] - cfg['gliss'])
+            sl_e = e - s * tr['sl_d']
+            px = None
+            if cfg['sl']:
+                for jj in range(k, j):
+                    tt, oo, hh, ll, cc, ss = m1[jj]
+                    if s > 0 and ll <= sl_e:
+                        px = min(oo, sl_e) - cfg['gliss']
+                        break
+                    if s < 0 and hh + ss * cfg['spread_x'] >= sl_e:
+                        px = max(oo + ss * cfg['spread_x'], sl_e) + cfg['gliss']
+                        break
+            if px is None:
+                o2, sp2 = m1[j][1], m1[j][5] * cfg['spread_x']
+                px = (o2 - cfg['gliss']) if s > 0 else (o2 + sp2 + cfg['gliss'])
+            out.append(((px - e) if s > 0 else (e - px)) / tr['sl_d'])
+    return out
+
+
 # ---------------------------------------------------------------- temoin au hasard
 def temoin(m1, trades, cfg, par_trade=10, graine=11):
     """Memes trades, entrees AU HASARD : meme heure de la journee, meme sens, memes distances TP / SL,
@@ -493,6 +626,17 @@ GRILLE_PETITES_CASSURE = [dict({'mode': 'cassure', 'tf': tf, 'periode': per}, **
                           for tf in PETITES_TF for per in (60, 120, 200) for so in SORTIES_CASSURE]
 
 
+# famille 5 : bascule de pente (idee du proprietaire, pre-enregistree le 18 decembre 2026, avant lancement)
+GRILLE_BASCULE = [{'mode': 'bascule', 'tf': tf, 'periode': per, 'cond': cond, 'sl': sl}
+                  for tf in (5, 15, 30, 60, 240) for per in (30, 60, 120, 200)
+                  for cond in (0, 1, 3) for sl in (None, 2.0)]
+VARIANTES_BASCULE = [
+    ('zone morte 0,02 ATR', {'seuil': 0.02}), ('zone morte 0,05 ATR', {'seuil': 0.05}),
+    ('achats seulement', {'sens': 1}), ('ventes seulement', {'sens': -1}),
+    ('SL 3 ATR', {'sl': 3.0}), ('largeur 2,5', {'dev': 2.5}),
+]
+
+
 def note(m):
     """Critere de classement sur l'annee de choix : R moyen au-dessus du temoin, en ecarts-types."""
     return m.get('ecart_t', -99.0) if m.get('trades', 0) >= 30 else -99.0
@@ -519,8 +663,12 @@ def _une(args):
     if m1 is None:
         m1 = charge(chemin_m1, jour(du), jour(au))
         _M1[(du, au)] = m1
-    T = simule(m1, cfg)
-    tr = temoin(m1, T, cfg) if tem and T else None
+    if cfg.get('mode') == 'bascule':
+        T = simule_bascule(m1, cfg)
+        tr = temoin_duree(m1, T, cfg) if tem and T else None
+    else:
+        T = simule(m1, cfg)
+        tr = temoin(m1, T, cfg) if tem and T else None
     return cfg, mesures(T, tr), compose(T)
 
 
@@ -535,6 +683,14 @@ def lance(chemin_m1, taches, proc=4):
 
 def voisins(cfg):
     out = []
+    if cfg.get('mode') == 'bascule' and not cfg.get('sl'):
+        for f in (0.75, 1.33):
+            v = dict(cfg)
+            v['periode'] = int(round(cfg['periode'] * f))
+            out.append(v)
+        for sv in (0.01, 0.03):
+            out.append(dict(cfg, seuil=cfg.get('seuil', 0.0) + sv))
+        return out
     for cle, pas in (('periode', (0.75, 1.33)), ('sl', (0.75, 1.33))):
         for f in pas:
             v = dict(cfg)
@@ -581,7 +737,7 @@ def main():
     ap.add_argument('--m1', required=True)
     ap.add_argument('--calibre', action='store_true', help='etape 0 : reproduire le testeur MT5')
     ap.add_argument('--batterie', action='store_true', help='etapes 1 a 4')
-    ap.add_argument('--famille', default='retour', choices=['retour', 'cassure', 'retour_petit', 'cassure_petit'])
+    ap.add_argument('--famille', default='retour', choices=['retour', 'cassure', 'retour_petit', 'cassure_petit', 'bascule'])
     ap.add_argument('--une', help='une cellule (JSON)')
     ap.add_argument('--du', default=ANNEE_CHOIX[0])
     ap.add_argument('--au', default=ANNEE_CHOIX[1])
@@ -594,13 +750,19 @@ def main():
     if a.une:
         m1 = charge(a.m1, jour(a.du), jour(a.au))
         cfg = json.loads(a.une)
-        T = simule(m1, cfg)
-        tr = temoin(m1, T, cfg) if a.temoin else None
+        if cfg.get('mode') == 'bascule':
+            T = simule_bascule(m1, cfg)
+            tr = temoin_duree(m1, T, cfg) if a.temoin else None
+        else:
+            T = simule(m1, cfg)
+            tr = temoin(m1, T, cfg) if a.temoin else None
         m = mesures(T, tr)
         print(json.dumps(m, indent=1))
         print('compte 1 000 $ a 0,25 %% : solde %.0f $, pire baisse %.1f %%' % compose(T))
     if a.batterie:
-        if a.famille == 'retour_petit':
+        if a.famille == 'bascule':
+            batterie(a.m1, a.sortie, a.proc, GRILLE_BASCULE, VARIANTES_BASCULE)
+        elif a.famille == 'retour_petit':
             batterie(a.m1, a.sortie, a.proc, GRILLE_PETITES_RETOUR, VARIANTES_2)
         elif a.famille == 'cassure_petit':
             batterie(a.m1, a.sortie, a.proc, GRILLE_PETITES_CASSURE, VARIANTES_CASSURE)

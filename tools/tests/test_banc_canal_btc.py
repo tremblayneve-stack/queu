@@ -107,3 +107,23 @@ class TestMoteur(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestBascule(unittest.TestCase):
+    def test_retourne_et_ne_regarde_pas_l_avenir(self):
+        m1 = marche(30000, 9)
+        cfg = {'mode': 'bascule', 'tf': 15, 'periode': 30, 'cond': 0, 'sl': None}
+        T = b.simule_bascule(m1, cfg)
+        self.assertGreater(len(T), 20)
+        for a, c in zip(T, T[1:]):                 # toujours en position, sens alterne
+            self.assertEqual(c['sens'], -a['sens'])
+            self.assertGreaterEqual(c['t'], a['t'])
+        T1 = b.simule_bascule(m1[:20000], cfg)
+        n = len(T1) - 1                            # le dernier est ferme de force a la fin
+        self.assertEqual([(x['t'], x['sens']) for x in T1[:n]], [(x['t'], x['sens']) for x in T[:n]])
+
+    def test_condition_reduit_les_entrees(self):
+        m1 = marche(30000, 9)
+        a = b.simule_bascule(m1, {'mode': 'bascule', 'tf': 15, 'periode': 30, 'cond': 0, 'sl': None})
+        c = b.simule_bascule(m1, {'mode': 'bascule', 'tf': 15, 'periode': 30, 'cond': 1, 'sl': None})
+        self.assertLess(len(c), len(a))

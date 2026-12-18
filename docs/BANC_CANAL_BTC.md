@@ -167,3 +167,28 @@ PF sur 2025 des 48 cellules de base, par TF (plus bas / median / plus haut) :
 - LIMITE DE LA METHODE vue ici : quand tout perd, « bat le hasard » ne veut plus rien dire. Les cellules M1
   battent le temoin a t = 15 a 30 parce que le temoin, avec des stops minuscules, paie le spread encore plus
   souvent. C'est pourquoi le verdict exige AUSSI PF > 1 ; aucune cellule M1 ne s'en approche.
+
+## Famille 5 : la bascule de pente (idee du proprietaire, pre-enregistree le 18 decembre 2026, AVANT lancement)
+
+Mot pour mot : « quand le canal est baissier que le prix sort par en haut ou bute en haut et que le canal
+change pour etre haussier on ferme les short deja ouverts et on ouvre un long, et inversement ».
+
+Regle codee (`'mode': 'bascule'`, `--famille bascule`) :
+- a chaque fermeture de bougie de la TF, pente de la regression sur les bougies fermees ;
+- la pente passe de negative a positive (zone morte `seuil` x ATR, 0 par defaut) -> on ferme la vente
+  et on achete a l'ouverture de la minute suivante ; l'inverse vers le bas ;
+- `cond` : 0 = la bascule suffit ; 1 = le prix doit avoir touche la ligne HAUTE (bascule vers le haut)
+  ou BASSE (vers le bas) dans la bougie de la bascule ; 3 = dans l'une des 3 dernieres bougies.
+  Si la condition manque, on ferme la position contraire sans en ouvrir ;
+- sortie : la bascule suivante, ou un SL de 2 ATR (`sl`), ou aucun SL (`sl` = None, R compte en ATR).
+
+1. Grille 2025 : TF 5 / 15 / 30 / 60 / 240 x periode 30 / 60 / 120 / 200 x cond 0 / 1 / 3 x SL aucun / 2 ATR
+   = 120 cellules.
+2. 6 variantes sur les 3 meilleures : zone morte 0,02 / 0,05 ATR, achats seuls, ventes seuls, SL 3 ATR, largeur 2,5.
+3. et 4. : comme les autres familles. Le temoin : entree au hasard (meme heure, meme sens), sortie apres la
+   MEME duree que le vrai trade.
+
+Criteres : les memes. Prediction ecrite avant : une bascule de pente de regression arrive TARD (la pente
+ne tourne qu'apres que le prix a deja beaucoup bouge) ; sur les petites TF elle va basculer tres souvent
+et payer le spread a chaque fois. Je m'attends a des pertes en M5 / M15 et a un resultat proche de zero
+en H1 / H4, sans rien de retenu.
