@@ -294,3 +294,18 @@ le critere des 30 trades en H1, et ne suffira pas a passer PF > 1 ailleurs.
 - Prediction verifiee : beaucoup de cases positives isolees, aucun moyen de les choisir a l avance.
 
 Resultats : `docs/resultats/banc_canal_btc_fenetres_2mois_20261218.json`.
+
+## Famille 6 bis : resultats -- deux canaux presque colles (18 decembre 2026)
+
+Retour vers la mediane, accord 2 / 3 / 5 % de la largeur, paires 60/120, 80/200, 120/240, TF M1, M5, M15, H1,
+SL 1 et 2 ATR : 72 cellules filtrees, chacune comparee a la meme sans filtre, 2025 et 2026 separement.
+
+- **1 cellule sur 72** passe les trois criteres (PF > 1 les deux annees, >= 30 trades par an, mieux que sans
+  filtre les deux annees) : M15, 120/240, accord 5 %, SL 1 ATR (52 trades, PF 1,60 en 2025 ; 41 trades, PF 1,07
+  en 2026). Sur 72 essais, 1 a 4 passages sont attendus par hasard. Ses voisines ne tiennent pas en 2026
+  (accord 3 % SL 2 : 0,82 ; accord 5 % SL 2 : 0,70 ; accord 2 % : 0,90 et 0,79) : **non retenue**.
+- H1 : la prediction etait juste, 1 a 20 trades par an : on ne peut rien conclure.
+- M1 et M5 : le filtre ameliore souvent le PF, mais tout reste tres perdant (PF 0,3 a 0,9) : le spread domine.
+- Conclusion : meme tres strict, le filtre « deux canaux superposes » ne cree pas d avantage stable.
+
+Resultats : `docs/resultats/banc_canal_btc_jumeaux_stricts_20261218.json`.
