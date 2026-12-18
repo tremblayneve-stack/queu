@@ -104,6 +104,7 @@ input double InpBEmargeAtr     = 0.05;   // marge du BE, en ATR
 input bool   InpDessinCanal  = true;   // Dessiner les lignes du canal et les niveaux de declenchement
 input bool   InpSLsuiviCanal = true;   // SL a mi-chemin : le recalculer a chaque tick pour suivre le canal
 input double InpSLsuiviPasAtr= 0.05;   // pas mini avant de redeplacer le SL, en ATR (evite le mitraillage)
+input bool   InpFermeSiSLrefuse = false; //    si meme le SL rabattu est impossible : fermer le cote
 input bool   InpSLmiChemin   = true;   // SL des runners a MI-CHEMIN entre l entree moyenne et la mediane
 
 //--- MODE DE SORTIE (17 aout, chantier #4). Le diagnostic D1 a montre que
@@ -508,6 +509,7 @@ datetime g_canal2Depuis = 0;
 long     g_canal2Secondes = 0;
 int      g_canal2Nb = 0;
 double   g_volPlein = 0.0;      // 15. lots d'un cote plein (InpMaxParSens crans)
+bool     g_beAttente[2];       // 17 dec : le BE attend que le marche lui laisse la place
 long     g_fortSecondes = 0;    //    temps total en pause
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
@@ -544,6 +546,7 @@ int OnInit()
    trade.SetTypeFillingBySymbol(_Symbol);
    ArrayInitialize(g_dernierAjout, 0.0);
    g_partielPris[0] = false; g_partielPris[1] = false;
+   g_beAttente[0] = false;   g_beAttente[1] = false;
    if(InpCanalPeriode < 20) { Print("InpCanalPeriode >= 20"); return(INIT_FAILED); }
    if(!InitGardeFous()) return(INIT_FAILED);
    if(InpIchiSortie > 0)
@@ -1329,6 +1332,57 @@ void BreakEven(bool achat)
       be = achat ? MathMax(mi, plancher) : MathMin(mi, plancher);
      }
    be = NormalizeDouble(be, _Digits);
+
+   //--- 17 decembre 2026 : LA TEMPETE DE STOPS REFUSES.
+   // Le journal du testeur du 16 decembre pesait 71,85 Go, rempli a 98 % de la
+   // MEME modification refusee ([Invalid stops]) renvoyee a chaque tick. La cause
+   // est le garde-fou de la boucle ci-dessous : il tient sur << sl == 0.0 >>, donc
+   // il ne protege QU UNE FOIS LE STOP POSE. Quand le courtier refuse, sl reste a 0
+   // et la condition redevient vraie au tick suivant, sans fin -- et la grille court
+   // SANS AUCUN STOP pendant tout ce temps. Toutes les passes de banc anterieures
+   // ont donc tourne avec des runners sans protection.
+   // Correctif porte de la V2 en service, ou il tient depuis le 16 decembre : on
+   // RABAT le niveau sur le plus proche que le courtier accepte ; s il n y a aucun
+   // gain a proteger, on attend en silence et on ne le dit qu une fois.
+   double askBE   = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bidBE   = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double miniBE  = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
+   double spBE    = askBE - bidBE;
+   double margeBE = MathMax(miniBE + spBE, 2.0 * spBE);
+   int    cote    = (achat ? 0 : 1);
+   bool   place   = achat ? (be <= bidBE - margeBE) : (be >= askBE + margeBE);
+   if(!place)
+     {
+      double rabat = NormalizeDouble(achat ? bidBE - margeBE : askBE + margeBE, _Digits);
+      bool   utile = achat ? (rabat > moy) : (rabat < moy);
+      if(utile)
+        {
+         if(InpJournal && !g_beAttente[cote])
+            PrintFormat("SL RABATTU %s : %.2f trop pres du marche (bid %.2f ask %.2f, marge %.2f) -- pose a %.2f",
+                        (achat ? "achat" : "vente"), be, bidBE, askBE, margeBE, rabat);
+         be    = rabat;
+         place = true;
+        }
+      else if(InpFermeSiSLrefuse)
+        {
+         if(InpJournal)
+            PrintFormat("SL IMPOSSIBLE %s : meme rabattu a %.2f est du mauvais cote de l entree moyenne %.2f -- FERMETURE du cote",
+                        (achat ? "achat" : "vente"), rabat, moy);
+         FermerCote(achat);
+         g_beAttente[cote] = false;
+         return;
+        }
+      if(!place)
+        {
+         if(InpJournal && !g_beAttente[cote])
+            PrintFormat("BE EN ATTENTE %s : niveau %.2f derriere le marche (bid %.2f ask %.2f) -- rien envoye",
+                        (achat ? "achat" : "vente"), be, bidBE, askBE);
+         g_beAttente[cote] = true;   // <- le garde qui coupe la tempete
+         return;
+        }
+     }
+   g_beAttente[cote] = false;
+
    for(int i = PositionsTotal() - 1; i >= 0; i--)
      {
       ulong t = PositionGetTicket(i);

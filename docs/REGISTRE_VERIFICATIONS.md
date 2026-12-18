@@ -9511,3 +9511,78 @@ compte (17 decembre, 20:39:41.514 autorise, 20:39:42.310 vente de 0,05 BTCUSD).
 Une relance automatique est donc aussi une **entree automatique**. C est ce que
 le proprietaire demande, mais ce n est pas neutre : le gardien peut faire entrer
 le robot a un moment qu il n a pas choisi.
+
+---
+
+## 85. La tempete de stops refuses de la V2G : la cause, et le correctif mesure
+
+Le journal du testeur de Demo3, le 16 decembre, pesait **71,85 Go**. Dans une
+tranche de 2 Mo prise a 40 Go dans le fichier : **7 124 lignes de refus sur
+~7 300**, soit 98 % du fichier.
+
+    3562  CTrade::OrderSend: modify position #N BTCUSD (sl: X, tp: X) [invalid stops]
+    2671  failed modify #N buy  X BTCUSD sl: X -> sl: X [Invalid stops]
+     891  failed modify #N sell X BTCUSD sl: X -> sl: X [Invalid stops]
+
+### La cause, trouvee dans le code
+
+`BreakEven()` de la V2G, la boucle qui pose le stop :
+
+    double pas = (InpSLsuiviPasAtr > 0.0 ? InpSLsuiviPasAtr * g_atr : 0.0);
+    if((a && (sl == 0.0 || be > sl + pas)) || (!a && (sl == 0.0 || be < sl - pas)))
+       trade.PositionModify(t, be, PositionGetDouble(POSITION_TP));
+
+Le garde-fou anti-spam est `sl == 0.0 || be > sl + pas`. Il **ne protege qu une
+fois le stop pose**. Quand le courtier refuse le niveau, `sl` reste a `0.0` --
+donc `sl == 0.0` est vrai au tick suivant, et au suivant, sans fin.
+
+Et le niveau etait refuse parce qu il etait calcule sans jamais consulter
+`SYMBOL_TRADE_STOPS_LEVEL` ni le bid/ask courant : quand la mediane tombe du
+mauvais cote de l entree moyenne, le niveau atterrit DERRIERE le marche.
+
+**La consequence depasse de loin le disque** : pendant tout ce temps, la grille
+courait **sans aucun stop**. Toutes les passes de banc de ce depot -- les
+sections 77 a 83 comprises -- ont tourne avec des runners sans protection.
+Les comparaisons restent valides (temoin et cellules partageaient le meme
+defaut), mais les chiffres absolus decrivent un robot casse.
+
+### Le correctif
+
+Porte de la V2 en service, ou il tient depuis le 16 decembre, en gardant le
+niveau que la V2G calcule (le banc teste une autre regle de SL, je n y touche
+pas) :
+
+- `g_beAttente[2]`, remis a zero dans `OnInit` : **le garde qui coupe la
+  tempete.** Une fois l attente notee, on ne renvoie plus rien jusqu a ce que le
+  marche laisse la place.
+- le niveau est **rabattu** sur le plus proche que le courtier accepte
+  (`bid - marge` ou `ask + marge`, marge = `max(stopsLevel + spread, 2 x spread)`),
+  et pose s il reste du bon cote de l entree moyenne ;
+- sinon, attente silencieuse, dite une seule fois ;
+- `InpFermeSiSLrefuse`, **eteint par defaut au banc** : la V2 en service ferme le
+  cote dans ce cas, mais ajouter une fermeture au banc changerait le robot plus
+  que necessaire.
+
+Compile sur Demo3 : 0 erreur, 0 avertissement, binaire 137 452 o reecrit a
+20:48:56 (verifie).
+
+### La mesure
+
+Journaux vides, une passe reelle (le temoin de `pmart`, 2026.04-08, ticks reels,
+`InpJournal=true` pour voir les messages du correctif) :
+
+    journal du testeur            0,74 Mo
+    Invalid stops                 0
+    requetes de modification      66, toutes acceptees ([done])
+    SL RABATTU                  645  (des Print, aucune requete)
+    BE EN ATTENTE                12
+
+**Zero refus, et 66 stops reellement poses la ou il n y en avait aucun.** Les
+645 lignes « SL RABATTU » sont des `Print` : le courtier n en voit aucune, et les
+cellules de batterie tournent toutes avec `InpJournal=false` (verifie sur
+`pmart`, `pfixe` et `praff`), donc elles n apparaitront pas.
+
+### Rien a deployer sur le 399
+
+La V2 en service a deja ce correctif depuis le 16 decembre. La V2G n existe qu au
+banc. Le terminal du proprietaire n a pas ete touche.
