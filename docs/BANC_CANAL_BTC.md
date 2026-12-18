@@ -272,3 +272,13 @@ essai reste tres negative, quel que soit le risque ou l'objectif : choisir quand
 signe d'une esperance negative. Seule la cassure M30 a une moyenne positive, et elle est elle-meme a la
 limite (PF 1,08 sur le banc, soit environ 1,04 contre MT5) ; ses departs se chevauchent, donc les %
 sont moins precis qu'ils n'en ont l'air.
+
+## Famille 6 bis : deux canaux STRICTEMENT superposes (pre-enregistre le 18 decembre 2026, AVANT lancement)
+
+Le proprietaire : « tu laisses trop de % similaire, il doit etre plus strict, les 2 doivent pratiquement etre
+un par-dessus l'autre ». Accord 2 %, 3 % et 5 % de la largeur (au lieu de 10 / 20 / 30 %).
+TF 1 / 5 / 15 / 60 x paires (80, 200), (60, 120), (120, 240) x SL 1 / 2 ATR, sur 2025 ET 2026 separement,
+chaque cellule comparee a la MEME cellule sans filtre.
+Critere : la cellule filtree a PF > 1 les deux annees, au moins 30 trades par annee, et fait mieux que la
+meme cellule sans filtre les deux annees. Prediction : tres peu de trades ; le filtre strict ne passera pas
+le critere des 30 trades en H1, et ne suffira pas a passer PF > 1 ailleurs.
