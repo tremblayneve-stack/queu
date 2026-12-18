@@ -93,6 +93,8 @@ DEFAUT = {
     'marge': 0.0,        # entrer seulement quand le prix depasse la ligne de marge x ATR
     'rsi_bloc': None,    # pas de trade si le RSI 14 de la TF (bougies fermees), dans le sens du trade, >= ce seuil
     'sens': 0,           # 0 les deux, 1 achats seulement, -1 ventes seulement
+    'mode': 'retour',    # 'retour' : contre la ligne, TP vers la mediane ; 'cassure' : AVEC la sortie du canal
+    'tp_r': None,        # mode cassure : TP a X fois la distance du SL (None = pas de TP, sortie par stop/suiveur/duree)
     'pente_max': None,   # pas de trade contre une pente plus forte que X ATR par bougie
     'duree_max': None,   # sortie au marche apres N bougies de la TF
     'heures': None,      # [debut, fin] heures serveur ou l'on PEUT entrer
@@ -253,16 +255,21 @@ def simule(m1, cfg):
                     a_p = atr_a(p)
                     if a_p:
                         mg = cfg['marge'] * a_p
-                        if p >= haut + mg and cfg['sens'] <= 0:
+                        if p >= haut + mg:
                             sig = -1
-                        elif p <= bas - mg and cfg['sens'] >= 0:
+                        elif p <= bas - mg:
                             sig = 1
+                cote = sig                         # -1 ligne haute touchee, +1 ligne basse
+                if cfg['mode'] == 'cassure':
+                    sig = -sig                     # on suit la sortie : achat en haut, vente en bas
+                if sig and cfg['sens'] and sig != cfg['sens']:
+                    sig = 0
                 if sig:
                     # premier prix du segment ou la ligne est touchee : x = ligne(x)
                     def f(x):
                         b_, m_, h_, s_ = lignes(x)
                         a_ = atr_a(x) or 0.0
-                        return (x - h_ - cfg['marge'] * a_) if sig < 0 else (b_ - cfg['marge'] * a_ - x)
+                        return (x - h_ - cfg['marge'] * a_) if cote < 0 else (b_ - cfg['marge'] * a_ - x)
                     if f(q) >= 0:
                         x = q
                     else:
@@ -292,7 +299,15 @@ def simule(m1, cfg):
                         a_ = (n * sxy - canal.sx * y) / canal.den
                         ok = not (sig < 0 and a_ > cfg['pente_max'] * atr) and \
                             not (sig > 0 and a_ < -cfg['pente_max'] * atr)
-                    if ok:
+                    if ok and cfg['mode'] == 'cassure':
+                        entree = (x - gl) if sig < 0 else (x + sp + gl)
+                        sl = entree - sig * cfg['sl'] * atr
+                        tp = entree + sig * (cfg['tp_r'] * cfg['sl'] * atr if cfg['tp_r'] else 1e9)
+                        pos = Position(sig, entree, tp, sl, atr, t, k, cle, gl)
+                        res = pos.segment(x, p, sp)
+                        if res is not None:
+                            fermer(res[0], res[1], t, k)
+                    elif ok:
                         entree = (x - gl) if sig < 0 else (x + sp + gl)
                         tp_plein = med
                         tpd = (entree - tp_plein) if sig < 0 else (tp_plein - entree)
@@ -451,6 +466,25 @@ VARIANTES_2 = [
 ]
 
 
+# famille 2 : on SUIT la sortie du canal (pre-enregistre le 18 decembre 2026, avant tout lancement)
+SORTIES_CASSURE = [
+    {'sl': 1.0, 'tp_r': 2.0},                            # A : TP 2 R
+    {'sl': 1.5, 'tp_r': 3.0},                            # B : TP 3 R
+    {'sl': 1.5, 'suivi': [1.0, 1.5]},                    # C : pas de TP, stop suiveur
+    {'sl': 1.5, 'duree_max': 12},                        # D : pas de TP, sortie apres 12 bougies
+]
+GRILLE_CASSURE = [dict({'mode': 'cassure', 'tf': tf, 'periode': per}, **so)
+                  for tf in (15, 30, 60, 240) for per in (60, 120, 200) for so in SORTIES_CASSURE]
+VARIANTES_CASSURE = [
+    ('marge 0,25 ATR', {'marge': 0.25}), ('marge 0,5 ATR', {'marge': 0.5}), ('marge 1 ATR', {'marge': 1.0}),
+    ('pente max 0,1 ATR', {'pente_max': 0.1}), ('pente max 0,05 ATR', {'pente_max': 0.05}),
+    ('duree max 48', {'duree_max': 48}), ('stop a l entree 1 ATR', {'be': 1.0}),
+    ('achats seulement', {'sens': 1}), ('ventes seulement', {'sens': -1}),
+    ('largeur 2,5', {'dev': 2.5}), ('largeur 3', {'dev': 3.0}),
+    ('heures 16-23 serveur (NY)', {'heures': [16, 23]}), ('heures 9-16 serveur (Europe)', {'heures': [9, 16]}),
+]
+
+
 def note(m):
     """Critere de classement sur l'annee de choix : R moyen au-dessus du temoin, en ecarts-types."""
     return m.get('ecart_t', -99.0) if m.get('trades', 0) >= 30 else -99.0
@@ -501,17 +535,19 @@ def voisins(cfg):
     return out
 
 
-def batterie(chemin_m1, sortie, proc=4):
+def batterie(chemin_m1, sortie, proc=4, grille=None, variantes=None):
+    grille = grille or GRILLE_1
+    variantes = variantes or VARIANTES_2
     rapport = {'etape1': [], 'etape2': [], 'etape3': [], 'etape4': []}
     # etape 1 : grille de base, 2025
-    R = lance(chemin_m1, [(*ANNEE_CHOIX, c, True) for c in GRILLE_1], proc)
+    R = lance(chemin_m1, [(*ANNEE_CHOIX, c, True) for c in grille], proc)
     for cfg, m, (solde, dd) in R:
         rapport['etape1'].append({'cfg': cfg, 'm': m})
     R.sort(key=lambda x: note(x[1]), reverse=True)
     bases = [x[0] for x in R[:3]]
     print('etape 1 : 3 meilleures bases 2025 :', bases)
     # etape 2 : variantes sur les 3 bases, 2025
-    taches = [(*ANNEE_CHOIX, dict(b, **v), True) for b in bases for _, v in VARIANTES_2]
+    taches = [(*ANNEE_CHOIX, dict(b, **v), True) for b in bases for _, v in variantes]
     R2 = lance(chemin_m1, taches, proc)
     for (cfg, m, _) in R2:
         rapport['etape2'].append({'cfg': cfg, 'm': m})
@@ -537,6 +573,7 @@ def main():
     ap.add_argument('--m1', required=True)
     ap.add_argument('--calibre', action='store_true', help='etape 0 : reproduire le testeur MT5')
     ap.add_argument('--batterie', action='store_true', help='etapes 1 a 4')
+    ap.add_argument('--famille', default='retour', choices=['retour', 'cassure'])
     ap.add_argument('--une', help='une cellule (JSON)')
     ap.add_argument('--du', default=ANNEE_CHOIX[0])
     ap.add_argument('--au', default=ANNEE_CHOIX[1])
@@ -555,7 +592,10 @@ def main():
         print(json.dumps(m, indent=1))
         print('compte 1 000 $ a 0,25 %% : solde %.0f $, pire baisse %.1f %%' % compose(T))
     if a.batterie:
-        batterie(a.m1, a.sortie, a.proc)
+        if a.famille == 'cassure':
+            batterie(a.m1, a.sortie, a.proc, GRILLE_CASSURE, VARIANTES_CASSURE)
+        else:
+            batterie(a.m1, a.sortie, a.proc)
     return 0
 
 

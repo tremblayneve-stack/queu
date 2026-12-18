@@ -85,3 +85,24 @@ meilleure a t = 2,2 sur 2025 (H4, canal 200, SL 0,75, RSI >= 70 : PF 2,35, 58 tr
 Verdict : **aucune cellule retenue**. Ce que 2025 montrait etait propre a 2025. La famille
 « entrer au contact de la ligne du canal, TP a la mediane, une position » ne donne pas d'avantage
 stable sur le BTC de PU Prime. C'est coherent avec MT5 (section 68).
+
+## Famille 2 : SUIVRE la sortie du canal (pre-enregistre le 18 decembre 2026, AVANT lancement)
+
+Meme moteur, meme detection du contact, sens inverse : achat quand le prix touche la ligne HAUTE,
+vente quand il touche la ligne BASSE (`'mode': 'cassure'`, `--famille cassure`).
+
+1. Grille sur 2025 : TF 15 / 30 / 60 / 240 x periode 60 / 120 / 200 x 4 sorties = 48 cellules.
+   Sorties : A = SL 1 ATR, TP 2 R ; B = SL 1,5 ATR, TP 3 R ; C = SL 1,5 ATR, pas de TP, stop suiveur
+   (des 1 ATR de gain, a 1,5 ATR du meilleur prix) ; D = SL 1,5 ATR, pas de TP, sortie apres 12 bougies.
+2. 13 variantes sur les 3 meilleures : marge de confirmation 0,25 / 0,5 / 1 ATR au-dela de la ligne,
+   pente max, duree max 48, stop a l'entree a 1 ATR, achats seuls, ventes seules, largeur 2,5 / 3,
+   heures de New York (16-23 h serveur) / d'Europe (9-16 h serveur).
+3. et 4. : identiques a la famille 1 (5 candidats rejoues sur 2026 sans rien changer, glissement 5 $ +
+   spread x1,5, voisines, mois positifs, temoin au hasard).
+
+Criteres : EXACTEMENT ceux de la famille 1. Le banc etant un peu optimiste (+0,04 de PF en moyenne
+contre MT5), un PF entre 1,00 et 1,05 compte comme zero.
+
+Ce que je m'attends a voir, ecrit avant : la famille 1 perd surtout en M15, sans doute a cause du
+spread (17 $ par aller-retour) ; si c'est le spread et pas le marche, l'inverse perdra aussi en M15.
+Je m'attends donc a ce que la cassure ne tienne pas non plus, sauf peut-etre en H4.
