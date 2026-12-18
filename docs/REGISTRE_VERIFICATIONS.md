@@ -9437,3 +9437,77 @@ Quatre justes, une a moitie, et le seul pari que j ai refuse de prendre s est
 tranche contre l idee. C est la premiere fois de la serie que mes predictions ne
 penchent pas toutes du meme cote -- parce que cette fois j ai declare le biais de
 selection AVANT de mesurer, au lieu de le decouvrir apres.
+
+---
+
+## 84. Pourquoi MT5 fermait tout seul : c etait moi
+
+Le 17 decembre, le proprietaire : « arrange toi quil arrete de fermer ou quil ce
+re ouvre toujours quand il fermer ».
+
+### Le diagnostic
+
+MT5 a cesse d ecrire a **18:50:59**, sur une ligne de diagnostic normale. Puis
+rien jusqu a 20:39:39, ou je l ai relance. Aucune ligne de fermeture, aucun
+vidage de plantage, aucune erreur dans le journal Windows -- il est mort d un
+coup, en silence. Les 15 et 16 decembre, au contraire, le journal porte
+« exit with code 0 » : ces jours-la c est le proprietaire qui fermait, a ma
+demande, pour que je compile.
+
+Le journal Application de Windows, sur la fenetre exacte :
+
+    18:50:59   derniere ligne de MT5
+    18:51:42   « Claude VM Service stopped »
+    18:51:44   « Claude VM Service starting »
+
+Sur toute la journee : **un seul redemarrage du bac a sable, une seule mort de
+MT5.** Un pour un.
+
+Le terminal lance par `Start-Process` depuis le shell de Claude est un processus
+**enfant du bac a sable**. Quand celui-ci redemarre, le terminal meurt avec lui.
+Avec un seul evenement ce n est pas une preuve statistique, mais le mecanisme
+explique aussi pourquoi mes verifications de processus et la realite se sont
+parfois contredites.
+
+**Fausse piste ecartee en chemin** : j avais soupconne le disque, que mes 35
+passes de l apres-midi avaient re-rempli (le journal du testeur de Demo3 est
+repasse de 0 a 15,81 Go entre 13:50 et 14:28). Mais il restait 73 Go libres a
+l heure de la mort. Ce n est pas ca.
+
+### Le correctif
+
+Un gardien ne peut pas vivre dans le bac a sable : il mourrait avec. Il tourne
+donc par le **planificateur de taches de Windows**, cree depuis le vrai terminal
+du proprietaire :
+
+    schtasks /Create /TN "Gardien MT5 Demo2" /SC MINUTE /MO 2 /F
+      /TR "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass
+           -File C:\MT5_work\tools\gardien_mt5.ps1"
+
+Le script (copie versionnee dans `tools/gardien_mt5.ps1`) :
+- compte les terminaux par `Win32_Process` et la **ligne de commande**, pas par
+  `.Path` : la lecture du chemin echoue selon les droits, et un terminal vivant
+  passerait alors pour mort -- c est exactement l erreur que j ai faite a 20:39 ;
+- se tait quand tout va bien, n ecrit au journal que s il relance ;
+- **ne relance rien tant que `PAUSE_GARDIEN.txt` existe** a cote du script. C est
+  la pause a poser AVANT chaque compilation, puisque le terminal doit etre ferme
+  pour qu un `.ex5` soit reecrit.
+
+L original vit hors du depot, a un chemin stable, pour qu une manipulation git
+ne puisse pas le faire disparaitre sous la tache planifiee.
+
+### Les deux branches sont testees
+
+- **terminal vivant** : tache declenchee a la main, journal reste vide, toujours
+  un seul PID. Il ne fabrique pas de doublon.
+- **terminal absent** : copie a blanc visant un install sans terminal, avec le
+  `Start-Process` remplace par une ligne de journal. Elle ecrit bien
+  « terminal absent -- je relance », et zero terminal n a demarre.
+
+### Ce qu il faut savoir avant de s en remettre a lui
+
+Au demarrage, le CSG ouvre une position **0,2 seconde** apres l autorisation du
+compte (17 decembre, 20:39:41.514 autorise, 20:39:42.310 vente de 0,05 BTCUSD).
+Une relance automatique est donc aussi une **entree automatique**. C est ce que
+le proprietaire demande, mais ce n est pas neutre : le gardien peut faire entrer
+le robot a un moment qu il n a pas choisi.
