@@ -8623,6 +8623,13 @@ qu on ne le demande pas.** Et rien n est mesure.
 
 ## 75. Le SL panier, les 14 passes : AUCUN niveau ne passe. Je corrige la section 71.
 
+> **18 decembre, section 88 : son seul acquis est refute.** Le « garde-fou de
+> solde » reposait sur un net de -12 128 $ sans stop, mesure AVANT le correctif
+> des stops -- les runners couraient alors sans protection. Sur six fenetres
+> apres le correctif, le pire net sans stop est -10 062 $ et le 300 $ finit en
+> solde negatif aussi souvent que l absence de stop. Le verdict « aucun niveau
+> ne passe », lui, est confirme.
+
 La batterie du SL panier est complete. La section 71 recommandait 300 $ sur la foi
 de **10 passes sur 14**. Avec les quatre dernieres, cette recommandation **ne tient
 plus**. Je la retire.
@@ -9808,3 +9815,113 @@ Le SL panier merite une mesure propre : c est le seul facteur monotone sur deux
 fenetres, mais deux semaines et trois niveaux ne suffisent pas. Il faudrait le
 mesurer seul, a ecart fixe, sur des fenetres de plusieurs mois ou la tenue
 redevient un critere.
+
+---
+
+## 88. Le SL panier est devenu inerte, et je retire la section 87
+
+42 passes : 7 niveaux de SL panier (0 a 1000 $), ecart FIGE a 0,5 ATR -- celui du
+399 -- sur **tout l historique disponible**, decoupe mecaniquement en six
+fenetres consecutives de 4 mois de janvier 2025 a decembre 2026. Aucune
+selection possible : c est la partition complete des 24 mois de ticks.
+
+### Je retire l annonce de la section 87
+
+Ce matin j ai annonce le SL panier comme « le premier facteur de ce depot
+monotone sur deux fenetres independantes ». **Il ne l est pas.** A ecart fige,
+sur six fenetres de quatre mois :
+
+    fenetre        200     300     450     600     800    1000
+    2025-01        +79     +78     +78     +78    +399    +400
+    2025-05       +804    +813    +120    +536    +556   +1366
+    2025-09       +953   +1427   +1427   +1428   +1427   +1427
+    2026-01        +58     +57     +58     +58     +58     +58
+    2026-05       +126    +303    +319    +303    +303    +303
+    2026-09        +34     +33     +34     +34     +34     +34
+
+    fenetres croissantes : 0 sur 6
+
+La monotonie de la section 87 portait sur la SOMME des quatre ecarts, sur deux
+semaines. Elle etait un artefact de l agregation. **A ecart constant, elle
+disparait completement.** Ma prediction 6, ecrite avant de lancer, donnait 65 %
+a cette issue -- c est la seule chose que j avais vue juste.
+
+### Le stop est largement INERTE sur le sommet
+
+Ecart du gain retirable par rapport a « aucun stop » :
+
+    22 cellules sur 36 sont a moins de 5 % de « aucun stop »  (61 %)
+
+Et quand il deplace le sommet, il le deplace vers le BAS : les ecarts vont de
+-91 % a +5,0 %. Le meilleur effet positif de tous les niveaux, sur toutes les
+fenetres, est **+5,0 %**. Les six valeurs identiques a +1427 sur 2025-09 ne sont
+pas de la robustesse : c est la preuve que le stop ne se declenche pas avant que
+le sommet soit atteint.
+
+Il agit bien sur autre chose -- le nombre de trades varie de 17 % a 150 % selon
+le niveau -- mais sans rien changer au sommet.
+
+### Le seul acquis de la section 75 est REFUTE
+
+La section 75 disait : « un SL panier est un garde-fou de solde », sur la foi
+d un net de **-12 128 $** sans stop contre -9 866 a -10 397 avec. Sur les six
+fenetres :
+
+    SL panier        ruinees   negatives   net de ... a ...
+    aucun             2 / 6      2 / 6     -10 062  a  -9 842
+    200 $             1 / 6      1 / 6     -10 001  a  -9 946
+    300 $ (actuel)    2 / 6      2 / 6     -10 029  a  -9 926
+    450 $             0 / 6      0 / 6      -9 998  a  -9 839
+    600 $             0 / 6      0 / 6      -9 940  a  -9 839
+    800 $             2 / 6      2 / 6     -10 086  a  -9 816
+    1000 $            0 / 6      0 / 6      -9 939  a  -9 839
+
+**Le 300 $ passe en solde negatif aussi souvent que l absence de stop** (2 sur 6
+chacun), et le pire net sans stop est -10 062 $, pas -12 128. Le chiffre de la
+75 **ne se reproduit pas**.
+
+La raison est mecanique et elle est a mon credit comme a mon debit : la 75 est
+une mesure d AVANT le correctif des stops du 18 decembre. Les runners y
+couraient **sans aucune protection**, et le SL panier etait alors le seul filet.
+Depuis que chaque runner porte son propre stop au quart de canal, le filet de
+panier n a presque plus rien a rattraper.
+
+### Rien ne passe, et le pic se deplace
+
+Condition 1 (battre le 300 $ au sommet ET a la tenue), sur six fenetres :
+
+    aucun      3/6        450 $   2/6        800 $   2/6
+    200 $      1/6        600 $   3/6       1000 $   0/6
+
+Le meilleur est a 3 sur 6. Et le vainqueur change presque a chaque fenetre --
+**cinq premiers distincts sur six fenetres** : aucun, aucun, 600 $, 800 $,
+450 $, 200 $. « Aucun stop du tout » gagne deux fenetres sur six.
+
+### Le piege de la tenue, cinquieme fois
+
+Sur 2025-01, le niveau 800 $ tient **117,4 jours** quand les six autres tiennent
+8,7 a 17,4 jours. Son gain retirable : **+399 $**, et il finit en solde negatif
+(repli 100,8 %). Il a survecu quatre mois sans jamais monter.
+
+### Et le fond du probleme, qui n est pas le stop
+
+Sur les 42 passes, le net va de **-9 816 a -10 086 $** sur un depot de 10 000.
+**Toutes** perdent la quasi-totalite du compte, en 8,3 a 26,1 jours (la seule
+exception etant les 117 jours ci-dessus, qui perdent aussi tout). Le gain
+retirable le plus eleve de toute la batterie est **+1 428 $**, atteint une fois.
+
+Le SL panier n est donc ni un reglage de rendement, ni meme un garde-fou de
+solde. A ce depot et avec cette echelle, c est un parametre presque inerte, et
+le probleme est ailleurs : 1,80 BTC par sens sur 10 000 $.
+
+### Mes predictions : 4 justes sur 6
+
+Justes : la monotonie ne se reproduit pas (0 sur 6) ; « sans stop » finit negatif
+sur 2 fenetres sur 6 -- exactement predit ; aucun niveau ne passe ; le classement
+se deplace.
+
+Fausses : je predisais les niveaux >= 800 $ a moins de 5 % de « sans stop » sur
+4 fenetres sur 6 -- c est vrai pour 800 $ sur 4 et pour 1000 $ sur 4, mais j
+avais sous-estime a quel point les niveaux BAS le sont aussi (61 % de toutes les
+cellules). Et je predisais 200 $ dernier ou avant-dernier sur 4 fenetres sur 6 :
+il est dernier sur 3 seulement, et il GAGNE sur 2026-09.
