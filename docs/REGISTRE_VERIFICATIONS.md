@@ -10328,3 +10328,50 @@ de paniers sont concernes.** Avec la garde « armable », le stop ne se pose que
 rarement -- donc il ne coupe presque rien, ni en bien ni en mal. Raisonner sur
 un mecanisme sans en mesurer la frequence, c est exactement ce que le registre
 me reproche depuis le debut.
+
+---
+
+## 94. Le banc s est bloque 85 minutes sur un journal de 63 Go
+
+Pendant le criblage de la grande grille, la cadence est passee de 31 a 41, puis
+55, puis 64 s par passe -- une montee reguliere, donc pas du bruit. J ai verifie
+si les cellules tardives etaient plus lourdes : elles ne le sont pas.
+
+    les 60 premieres    47,3 s/passe   dont 30 a 6 crans, 18 a 1,8 ATR
+    les 60 dernieres   123,6 s/passe   dont 30 a 6 crans, 18 a 1,8 ATR
+
+Composition identique, cadence x2,6. La cause etait ailleurs :
+
+    C:\MT5_Demo3\Tester\logs\20261218.log      63,1 Go
+    disque C:                                  21 Go libres sur 238 (92 %)
+
+**Et le banc etait bloque depuis 85 minutes** : aucun rapport entre 14h30 et
+15h55, plus aucun processus de test, le lanceur encore vivant mais inerte.
+
+Ce ne sont PAS des stops refuses cette fois (zero « Invalid stops » : le
+correctif du 17 decembre tient). Ce sont les lignes de trades ordinaires de
+MT5 -- cinq par trade, 3 000 trades par passe, 200 passes. Le journal du
+17 decembre faisait 7,1 Go pour 150 passes ; je l avais supprime en notant que
+c etait « des lignes de trades ordinaires » **sans en tirer la conclusion qu il
+fallait l empecher de revenir.** Il est revenu neuf fois plus gros.
+
+### Ce que j ai pose
+
+    nettoyage des journaux de testeur APRES CHAQUE PASSE, dans le lanceur
+    garde de disque : abandon si moins de 15 Go libres avant de demarrer
+
+Verifie apres reprise : journal a 0,0 Mo, disque a 84,8 Go.
+
+### Ce que ca coute aux resultats
+
+Les 244 rapports deja ecrits sont intacts et conserves -- le lanceur est
+reprenable. Mais **les passes faites pendant la saturation ont tourne sur un
+disque a 92 %**, ce qui change leur DUREE, pas leur contenu : le testeur rejoue
+les memes ticks et prend les memes decisions. Je le note parce que je ne peux
+pas le prouver sur ces 244 passes-la, seulement le raisonner.
+
+### La lecon, plus large
+
+Supprimer un symptome sans en bloquer la cause, c est accepter de le revoir. Le
+registre a deja une section (49) qui dit que supprimer les resultats ne suffit
+pas ; celle-ci dit la meme chose du menage.

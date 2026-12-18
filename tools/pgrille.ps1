@@ -16,6 +16,9 @@ param(
 )
 $sortie = 'C:\MT5_work\resultats\pgrille'
 $ea     = 'CANAL_SCALP_GRID_V2G'
+$libre = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'").FreeSpace / 1GB
+if ($libre -lt 15) { "[$Install part $Part] ABANDON : {0:N1} Go libres seulement" -f $libre; exit 4 }
+"[$Install part $Part] disque : {0:N1} Go libres" -f $libre
 $toutes = Get-Content (Join-Path $sortie '_cellules.txt') | Where-Object { $_.Trim() }
 $cells  = @(); for ($i = $Part; $i -lt $toutes.Count; $i += $Parts) { $cells += $toutes[$i] }
 
@@ -80,6 +83,17 @@ foreach ($f in $fenetres) {
     & 'C:\MT5_work\queu\tools\criblage.ps1' -Install $Install -Liste $liste `
         -Sortie (Join-Path $sortie $nom) -Du $du -Au $au -Depot 10000 -Model 4 2>&1 | Out-Null
     if (Test-Path $rap) { $fait++ } else { $rate++; "  RATE : $nom" }
+    # 18 decembre : le journal du testeur a atteint 63,1 Go en 200 passes et a
+    # SATURE le disque (21 Go libres sur 238), ce qui a bloque le banc 85 minutes
+    # -- aucun rapport entre 14h30 et 15h55, plus aucun processus de test, et la
+    # cadence s etait degradee de 31 a 64 s/passe en montant. Ce ne sont pas des
+    # stops refuses cette fois (zero « Invalid stops ») mais les lignes de trades
+    # ordinaires de MT5 : 3000 trades par passe x 5 lignes x 200 passes. On vide
+    # a chaque passe ; les rapports .htm, eux, sont deja ecrits ailleurs.
+    foreach ($jd in (Join-Path $Install 'Tester\logs'),
+                    (Join-Path $Install 'Tester\Agent-127.0.0.1-3000\logs')) {
+      if (Test-Path $jd) { Get-ChildItem $jd -File -EA SilentlyContinue | Remove-Item -Force -EA SilentlyContinue }
+    }
     if ((($fait + $rate) % 25) -eq 0) {
       $e = ((Get-Date) - $t00).TotalMinutes
       "  [$Part] {0} faites, {1} sautees, {2} ratees -- {3:N1} min, {4:N1} s/passe" -f $fait, $saute, $rate, $e, ($e*60/[math]::Max($fait,1))

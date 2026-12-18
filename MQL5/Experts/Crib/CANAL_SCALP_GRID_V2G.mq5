@@ -82,6 +82,21 @@ input double InpEntreeHorsPct = 0.0;   // % de la largeur du canal AU-DELA de la
 input double InpTPpct         = 0.0;   // take profit, en % de la largeur du canal
 input double InpSLpct         = 0.0;   // stop loss, en % de la largeur du canal
 
+// --- 18 decembre : divergences RSI / WaveTrend (le coeur du VuManChu Cypher B).
+//     Le proprietaire veut entrer sur une divergence, cachee comprise, quand le
+//     prix touche la bordure du canal ou en est sorti. La sortie hors canal est
+//     deja reglee par InpEntreeHorsPct ; ces entrees-ci ne font qu AJOUTER la
+//     condition de divergence par-dessus la touche.
+input bool   InpDivActive  = false;  // exiger une divergence pour entrer
+input int    InpDivOsc     = 0;      // 0 = WaveTrend (Cypher B), 1 = RSI
+input bool   InpDivCachee  = true;   // accepter aussi les divergences CACHEES
+input bool   InpDivReguli  = true;   // accepter les divergences regulieres
+input int    InpDivLook    = 60;     // bougies examinees pour les pivots
+input int    InpDivFractal = 2;      // bougies de chaque cote d un pivot
+input int    InpWtCanal    = 9;      // WaveTrend : longueur du canal (n1)
+input int    InpWtMoyenne  = 12;     // WaveTrend : longueur de la moyenne (n2)
+input int    InpDivRsiPer  = 14;     // RSI : periode
+
 //--- SL DE PANIER VERT (18 decembre, demande du proprietaire). Au lieu de FERMER
 //    le cote des que son net passe en profit (InpFermSiPositif, refute : sommet
 //    divise par 7), on POSE un stop et on laisse courir.
@@ -1087,6 +1102,125 @@ void PoserSLsaturation(bool achat, double ask, double bid)
 
 //--- niveau du SL DUR pose a l'ouverture : l'ecart entre la ligne extreme et
 //    la Nieme ligne de fibo, reporte VERS L'EXTERIEUR du canal.
+
+//+------------------------------------------------------------------+
+//| WaveTrend -- l oscillateur du VuManChu Cypher B                   |
+//|                                                                   |
+//| AVERTISSEMENT HONNETE : le proprietaire pense m avoir donne le    |
+//| Pine du Cypher B. Il n est NI dans le depot (aucun .pine, le seul |
+//| « PineParity » porte le canal de regression de LonesomeTheBlue),  |
+//| NI sur la machine (quatre .pine dans Telechargements, aucun ne    |
+//| contient « wavetrend » ni « cypher »). Ce portage vient donc de   |
+//| la definition STANDARD du WaveTrend, pas d une parite verifiee    |
+//| ligne a ligne comme l a ete le canal de regression :              |
+//|    ap  = (haut + bas + cloture) / 3                               |
+//|    esa = EMA(ap, n1)                                              |
+//|    d   = EMA(|ap - esa|, n1)                                      |
+//|    ci  = (ap - esa) / (0.015 * d)                                 |
+//|    wt1 = EMA(ci, n2)                                              |
+//| Si le Pine arrive, une passe de parite tranchera l ecart.         |
+//+------------------------------------------------------------------+
+bool WaveTrendSerie(int besoin, double &wt[])
+  {
+   ENUM_TIMEFRAMES tf = Tf(InpCanalTF);
+   int n1 = MathMax(2, InpWtCanal), n2 = MathMax(2, InpWtMoyenne);
+   int chauffe = 10 * (n1 + n2);              // amorce des moyennes exponentielles
+   int tot = besoin + chauffe;
+   MqlRates r[];
+   ArraySetAsSeries(r, true);
+   if(CopyRates(_Symbol, tf, 0, tot, r) < tot) return false;
+
+   double k1 = 2.0 / (n1 + 1.0), k2 = 2.0 / (n2 + 1.0);
+   double esa = 0.0, de = 0.0, tci = 0.0;
+   ArrayResize(wt, besoin);
+   ArraySetAsSeries(wt, true);
+   // on remonte du plus ANCIEN vers le plus recent : r[] est en serie
+   for(int x = tot - 1; x >= 0; x--)
+     {
+      double ap = (r[x].high + r[x].low + r[x].close) / 3.0;
+      if(x == tot - 1) { esa = ap; de = 0.0; tci = 0.0; }
+      else
+        {
+         esa = k1 * ap + (1.0 - k1) * esa;
+         de  = k1 * MathAbs(ap - esa) + (1.0 - k1) * de;
+         double ci = (de > 0.0) ? (ap - esa) / (0.015 * de) : 0.0;
+         tci = k2 * ci + (1.0 - k2) * tci;
+        }
+      if(x < besoin) wt[x] = tci;
+     }
+   return true;
+  }
+
+//+------------------------------------------------------------------+
+//| La divergence : +1 haussiere, -1 baissiere, 0 aucune              |
+//|                                                                   |
+//| Pivots par fractale (InpDivFractal bougies de chaque cote), comme |
+//| le Cypher B. On compare les DEUX derniers pivots de l oscillateur |
+//| au prix des memes bougies :                                       |
+//|   reguliere haussiere : prix plus BAS,  oscillateur plus HAUT     |
+//|   cachee    haussiere : prix plus HAUT, oscillateur plus BAS      |
+//|   reguliere baissiere : prix plus HAUT, oscillateur plus BAS      |
+//|   cachee    baissiere : prix plus BAS,  oscillateur plus HAUT     |
+//+------------------------------------------------------------------+
+int DivergenceSens()
+  {
+   // La detection remonte 60 bougies et refait les moyennes exponentielles :
+   // la calculer a chaque tick couterait des heures de banc. Une fois par
+   // bougie du canal suffit, le resultat ne change pas entre deux bougies.
+   static datetime derBougie = 0;
+   static int      derSens   = 0;
+   datetime b = iTime(_Symbol, Tf(InpCanalTF), 0);
+   if(b == derBougie) return derSens;
+   derBougie = b;
+   derSens   = DivergenceCalcul();
+   return derSens;
+  }
+
+int DivergenceCalcul()
+  {
+   int look = MathMax(20, InpDivLook), f = MathMax(1, InpDivFractal);
+   double osc[];
+   ENUM_TIMEFRAMES tf = Tf(InpCanalTF);
+
+   if(InpDivOsc == 1)
+     {
+      int h = iRSI(_Symbol, tf, MathMax(2, InpDivRsiPer), PRICE_CLOSE);
+      if(h == INVALID_HANDLE) return 0;
+      ArraySetAsSeries(osc, true);
+      if(CopyBuffer(h, 0, 0, look + 2 * f + 2, osc) < look + 2 * f + 2) return 0;
+     }
+   else if(!WaveTrendSerie(look + 2 * f + 2, osc)) return 0;
+
+   // les deux derniers creux, puis les deux derniers sommets de l oscillateur
+   int bas1 = -1, bas2 = -1, hau1 = -1, hau2 = -1;
+   for(int i = f + 1; i < look && (bas2 < 0 || hau2 < 0); i++)
+     {
+      bool creux = true, somm = true;
+      for(int k = 1; k <= f; k++)
+        {
+         if(osc[i] > osc[i - k] || osc[i] > osc[i + k]) creux = false;
+         if(osc[i] < osc[i - k] || osc[i] < osc[i + k]) somm = false;
+        }
+      if(creux) { if(bas1 < 0) bas1 = i; else if(bas2 < 0) bas2 = i; }
+      if(somm)  { if(hau1 < 0) hau1 = i; else if(hau2 < 0) hau2 = i; }
+     }
+
+   if(bas1 >= 0 && bas2 >= 0)
+     {
+      double p1 = iLow(_Symbol, tf, bas1), p2 = iLow(_Symbol, tf, bas2);
+      if(InpDivReguli && p1 < p2 && osc[bas1] > osc[bas2]) return +1;
+      if(InpDivCachee && p1 > p2 && osc[bas1] < osc[bas2]) return +1;
+     }
+   if(hau1 >= 0 && hau2 >= 0)
+     {
+      double p1 = iHigh(_Symbol, tf, hau1), p2 = iHigh(_Symbol, tf, hau2);
+      if(InpDivReguli && p1 > p2 && osc[hau1] < osc[hau2]) return -1;
+      if(InpDivCachee && p1 < p2 && osc[hau1] > osc[hau2]) return -1;
+     }
+   return 0;
+  }
+
+
 double NiveauSLpose(bool achat, double ask, double bid)
   {
    double f[];
@@ -2787,7 +2921,7 @@ void OnTick()
      }
 
    // vente sur la ligne haute (en mode 1, la touche n'ouvre que le PREMIER cran)
-   if(toucheHaut && !PenteBloque(false) && !BiaisBloque(false, nV, bid) && (InpModeRenfort == 0 ? nV < MaxRenforts() : nV == 0))
+   if(toucheHaut && (!InpDivActive || DivergenceSens() < 0) && !PenteBloque(false) && !BiaisBloque(false, nV, bid) && (InpModeRenfort == 0 ? nV < MaxRenforts() : nV == 0))
      {
       if(g_dernierAjout[1] == 0.0 || (bid - g_dernierAjout[1]) >= InpEcartMinAtr * g_atr)
         {
@@ -2802,7 +2936,7 @@ void OnTick()
         }
      }
    // achat sur la ligne basse (idem)
-   if(toucheBas && !PenteBloque(true) && !BiaisBloque(true, nA, bid) && (InpModeRenfort == 0 ? nA < MaxRenforts() : nA == 0))
+   if(toucheBas && (!InpDivActive || DivergenceSens() > 0) && !PenteBloque(true) && !BiaisBloque(true, nA, bid) && (InpModeRenfort == 0 ? nA < MaxRenforts() : nA == 0))
      {
       if(g_dernierAjout[0] == 0.0 || (g_dernierAjout[0] - ask) >= InpEcartMinAtr * g_atr)
         {
