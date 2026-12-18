@@ -101,3 +101,41 @@ Si aucune n y arrive, je le dis, et la grande grille rejoint les quinze idees
 tombees -- sans chercher de sous-groupe a posteriori. **Je n irai pas chercher
 « la meilleure sur telle periode » : c est exactement ce que 324 cellules
 fabriquent toutes seules.**
+
+---
+
+## AMENDEMENT du 18 decembre, 10h20 : la grille passe de 324 a 162 cellules
+
+Ecrit AVANT de relire quoi que ce soit des 38 passes deja faites.
+
+**Mesure du cout.** Demo3 fait une passe en 23,3 s (mesure sur les cinq dernieres
+minutes, 0 passe ratee). 972 passes = **6,0 heures**. J ai essaye de doubler la
+cadence avec un second banc : les 24 mois de ticks copies sur Demo4 (995 Mo,
+verifies mois par mois), le binaire compile, toutes les gardes passees -- mais
+Demo4 met **165 s par passe** contre 23 s, meme apres reconstruction complete de
+son cache de bougies (2026.hcc refait a 10:05), et **il ralentit Demo3 de 65 %**
+(26,6 s au lieu de 16 s a deux). Un essai chronometre a depasse 500 s sans finir.
+Demo4 coute plus qu il ne rapporte : abandonne.
+
+**La reduction, et pourquoi ce facteur-la.** Je retire `InpStopPanierUSD` et je
+garde 300 $, sa valeur en service. Raison : la section 88 l a mesure seul sur
+42 passes et six fenetres -- 22 cellules sur 36 a moins de 5 % de « aucun stop »,
+zero fenetre monotone, et le garde-fou de solde refute. Garder deux niveaux d un
+facteur deja refute doublait le cout de toute la grille pour la question la moins
+ouverte du lot.
+
+    avant   3 x 3 x 3 x 2 x 3 x 2 = 324 cellules, 972 passes, 6,0 h
+    apres   3 x 3 x 3 x 2 x 3     = 162 cellules, 486 passes, 3,1 h
+
+**Ce que ca change aux chiffres annonces d avance.** L attente par hasard pur
+passe de 324/8 = 40 cellules a **162/8 = 20 cellules** qui gagnent 3 sur 3 au
+criblage sans aucun avantage reel. Ma prediction 1 devient donc : **entre 10 et
+30 cellules gagnent 3 sur 3** (meme probabilite, 75 %). Les six autres
+predictions et la regle de decision ne changent pas.
+
+25 des 38 passes deja faites portent s300 et restent valables ; les 13 autres
+sont jetees. Le lanceur est reprenable, donc rien n est refait.
+
+**Aucun resultat n a ete lu avant d ecrire cet amendement.** La reduction porte
+sur le COUT et sur un facteur refute il y a deux heures, pas sur ce que les
+38 passes montrent.
