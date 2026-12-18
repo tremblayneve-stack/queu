@@ -759,12 +759,64 @@ def batterie(chemin_m1, sortie, proc=4, grille=None, variantes=None):
     return rapport
 
 
+# ---------------------------------------------------------------- fenetres de 2 mois (petites TF)
+def fenetre_de(t, mois=2):
+    d = datetime.fromtimestamp(t, timezone.utc)
+    m0 = ((d.month - 1) // mois) * mois + 1
+    return '%04d-%02d' % (d.year, m0)
+
+
+GRILLE_FENETRES = (
+    [{'tf': tf, 'periode': per, 'sl': sl} for tf in (1, 2, 3, 5) for per in (60, 120, 200) for sl in (1.0, 2.0, 3.0)] +
+    [dict({'mode': 'cassure', 'tf': tf, 'periode': per}, **so)
+     for tf in (1, 2, 3, 5) for per in (60, 120, 200) for so in SORTIES_CASSURE] +
+    [{'tf': tf, 'periode': 80, 'jumeau': 200, 'accord': acc, 'sl': sl}
+     for tf in (1, 2, 3, 5) for acc in (0.1, 0.2) for sl in (1.0, 2.0)])
+
+
+def _fen(args):
+    chemin_m1, cfg = args
+    m1 = _M1.get('tout')
+    if m1 is None:
+        m1 = charge(chemin_m1, jour('2025-01-01'), jour('2026-12-16'))
+        _M1['tout'] = m1
+    T = simule(m1, cfg)
+    par = {}
+    for x in T:
+        par.setdefault(fenetre_de(x['t']), []).append(x)
+    return cfg, {f: mesures(v) for f, v in sorted(par.items())}
+
+
+def fenetres(chemin_m1, sortie, proc=4):
+    """Chaque cellule sur 2025-2026, decoupee en fenetres de 2 mois. Puis la regle honnete :
+    a chaque fenetre, on prend la cellule qui a eu le meilleur PF sur la fenetre PRECEDENTE (au moins 30 trades)
+    et on la joue sur la fenetre en cours, sans regarder la fenetre en cours."""
+    from multiprocessing import Pool
+    with Pool(proc) as pool:
+        R = pool.map(_fen, [(chemin_m1, c) for c in GRILLE_FENETRES])
+    fens = sorted({f for _, d in R for f in d})
+    rapport = {'cellules': [{'cfg': c, 'fenetres': d} for c, d in R], 'suivi_du_gagnant': []}
+    for i in range(1, len(fens)):
+        prec, cour = fens[i - 1], fens[i]
+        cands = [(d[prec]['pf'], c, d) for c, d in R if prec in d and d[prec].get('trades', 0) >= 30]
+        if not cands:
+            continue
+        pf_prec, c, d = max(cands, key=lambda x: x[0])
+        m = d.get(cour, {'trades': 0})
+        rapport['suivi_du_gagnant'].append({'choisie_sur': prec, 'jouee_sur': cour, 'cfg': c,
+                                           'pf_choix': pf_prec, 'resultat': m})
+    with open(sortie, 'w', encoding='utf-8') as f:
+        json.dump(rapport, f, indent=1, default=str)
+    return rapport
+
+
 def main():
     ap = argparse.ArgumentParser(description='Banc canal BTC (prix PU Prime, minute par minute)')
     ap.add_argument('--m1', required=True)
     ap.add_argument('--calibre', action='store_true', help='etape 0 : reproduire le testeur MT5')
     ap.add_argument('--batterie', action='store_true', help='etapes 1 a 4')
     ap.add_argument('--famille', default='retour', choices=['retour', 'cassure', 'retour_petit', 'cassure_petit', 'bascule', 'jumeaux'])
+    ap.add_argument('--fenetres', action='store_true', help='petites TF en fenetres de 2 mois + suivi du gagnant')
     ap.add_argument('--une', help='une cellule (JSON)')
     ap.add_argument('--du', default=ANNEE_CHOIX[0])
     ap.add_argument('--au', default=ANNEE_CHOIX[1])
@@ -786,6 +838,8 @@ def main():
         m = mesures(T, tr)
         print(json.dumps(m, indent=1))
         print('compte 1 000 $ a 0,25 %% : solde %.0f $, pire baisse %.1f %%' % compose(T))
+    if a.fenetres:
+        fenetres(a.m1, a.sortie, a.proc)
     if a.batterie:
         if a.famille == 'jumeaux':
             batterie(a.m1, a.sortie, a.proc, GRILLE_JUMEAUX, VARIANTES_JUMEAUX)

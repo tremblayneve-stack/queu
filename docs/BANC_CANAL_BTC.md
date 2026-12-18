@@ -222,3 +222,22 @@ Mesure ajoutee : pour chaque cellule, le filtre contre la MEME cellule sans filt
 Prediction ecrite avant : le filtre choisit bien des moments de range, donc il devrait AMELIORER le R moyen
 par trade par rapport a la meme cellule sans filtre ; mais comme la famille 1 perd en moyenne 0,05 a 0,1 R
 par trade (le spread), je doute qu'il suffise a passer PF > 1 les deux annees.
+
+## Famille 7 : les petites TF en fenetres de 2 mois (pre-enregistre le 18 decembre 2026, AVANT lancement)
+
+Demande du proprietaire : « sur une annee complete c'est fort probable que rien ne soit positif [...]
+rejoue sur 2 mois maximum pour les petites TF ».
+
+`--fenetres` : 100 cellules (TF 1 / 2 / 3 / 5 ; retour a la mediane, on suit la sortie, deux canaux
+80 / 200) jouees sur 2025-2026, puis decoupees en 12 fenetres de 2 mois.
+
+Deux lectures, fixees avant :
+1. **Combien de fenetres sont positives** pour chaque cellule. Une cellule positive sur une fenetre ne prouve
+   rien : sur 100 cellules x 12 fenetres, des centaines de cases seront positives par hasard.
+2. **La seule regle utilisable en vrai, « suivre le gagnant »** : a chaque fenetre, on prend la cellule qui a
+   eu le meilleur PF sur la fenetre PRECEDENTE (au moins 30 trades) et on la joue sur la fenetre suivante, sans
+   la regarder. C'est ce que ferait quelqu'un qui change de reglage tous les 2 mois.
+   Critere : PF > 1 sur l'ensemble des 11 fenetres jouees ET au moins 7 fenetres sur 11 positives.
+
+Prediction ecrite avant : beaucoup de cases positives (le hasard sur 2 mois), mais « suivre le gagnant »
+ne fera pas mieux que zero : le meilleur reglage d'une periode courte ne reste pas le meilleur ensuite.
