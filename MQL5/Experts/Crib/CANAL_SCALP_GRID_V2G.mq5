@@ -97,6 +97,20 @@ input int    InpWtCanal    = 9;      // WaveTrend : longueur du canal (n1)
 input int    InpWtMoyenne  = 12;     // WaveTrend : longueur de la moyenne (n2)
 input int    InpDivRsiPer  = 14;     // RSI : periode
 
+// --- 18 decembre : entrer a la RE-INTEGRATION du canal.
+//     Sa demande : « une version qui attend une sortie du canal, re integration
+//     pour prendre position ». Le prix doit d abord SORTIR de la bordure d au
+//     moins InpReintegrPct % de la largeur, puis REVENIR dedans dans un delai
+//     de InpReintegrMax bougies. Sorti par le HAUT puis revenu -> on vend ;
+//     sorti par le BAS puis revenu -> on achete. La cassure ratee, autrement dit.
+//     Sa gestion de sortie ne change pas : 80 % a la mediane, SL a mi-chemin
+//     entre l entree moyenne et la mediane, les 20 % restants a la bordure
+//     opposee -- c est deja ce que font InpSortiePartMed, InpSLmiChemin et la
+//     boucle de sortie simple.
+input bool   InpReintegr    = false;  // entrer a la re-integration du canal
+input double InpReintegrPct = 25.0;   // % de la largeur a depasser pour armer
+input int    InpReintegrMax = 30;     // bougies max entre la sortie et le retour
+
 //--- SL DE PANIER VERT (18 decembre, demande du proprietaire). Au lieu de FERMER
 //    le cote des que son net passe en profit (InpFermSiPositif, refute : sommet
 //    divise par 7), on POSE un stop et on laisse courir.
@@ -562,6 +576,8 @@ double   g_volPlein = 0.0;      // 15. lots d'un cote plein (InpMaxParSens crans
 bool     g_beAttente[2];       // 17 dec : le BE attend que le marche lui laisse la place
 double   g_fracSL = 50.0;      // 18 dec : fraction du chemin entree->mediane
 bool     g_slVert[2];          // 18 dec : stop de panier vert deja pose
+bool     g_sortiArme[2];       // 18 dec : le prix est sorti, on attend son retour
+datetime g_sortiBougie[2];     // quand il est sorti, pour le delai
 long     g_fortSecondes = 0;    //    temps total en pause
 bool     g_ichiEtage1[2] = {false, false};   // mode 3 : le 1er etage est-il pris ?
 double   g_haut = 0, g_bas = 0, g_med = 0, g_atr = 0;
@@ -600,6 +616,8 @@ int OnInit()
    g_partielPris[0] = false; g_partielPris[1] = false;
    g_beAttente[0] = false;   g_beAttente[1] = false;
    g_slVert[0]    = false;   g_slVert[1]    = false;
+   g_sortiArme[0] = false;  g_sortiArme[1] = false;
+   g_sortiBougie[0] = 0;    g_sortiBougie[1] = 0;
    g_fracSL       = 50.0;
    if(InpCanalPeriode < 20) { Print("InpCanalPeriode >= 20"); return(INIT_FAILED); }
    if(!InitGardeFous()) return(INIT_FAILED);
@@ -2896,6 +2914,40 @@ void OnTick()
                  ? (g_haut - g_bas) * InpEntreeHorsPct / 100.0 : 0.0;
    bool toucheHaut = (bid >= g_haut + hors - tol);
    bool toucheBas  = (ask - EcartPrix() <= g_bas - hors + tol);
+
+   // --- RE-INTEGRATION DU CANAL (18 decembre) -------------------------------
+   // Le prix doit SORTIR d au moins InpReintegrPct % de la largeur, puis
+   // REVENIR dedans dans les InpReintegrMax bougies. On remplace alors la
+   // condition de touche : sorti par le haut puis revenu -> vente ; sorti par
+   // le bas puis revenu -> achat.
+   if(InpReintegr)
+     {
+      double larg0 = g_haut - g_bas;
+      double marge = larg0 * InpReintegrPct / 100.0;
+      datetime bNow = iTime(_Symbol, Tf(InpCanalTF), 0);
+
+      // 1) armement : le prix est franchement SORTI
+      if(bid >= g_haut + marge) { g_sortiArme[1] = true; g_sortiBougie[1] = bNow; }
+      if(bid <= g_bas  - marge) { g_sortiArme[0] = true; g_sortiBougie[0] = bNow; }
+
+      // 2) peremption : le retour n est jamais venu a temps
+      for(int s = 0; s < 2; s++)
+        {
+         if(!g_sortiArme[s]) continue;
+         int ecoule = iBarShift(_Symbol, Tf(InpCanalTF), g_sortiBougie[s], false);
+         if(ecoule > InpReintegrMax) g_sortiArme[s] = false;
+        }
+
+      // 3) declenchement : le prix est REVENU dans le canal
+      bool reHaut = (g_sortiArme[1] && bid < g_haut);
+      bool reBas  = (g_sortiArme[0] && bid > g_bas);
+      if(reHaut) g_sortiArme[1] = false;
+      if(reBas)  g_sortiArme[0] = false;
+
+      toucheHaut = reHaut;   // sorti par le haut, revenu -> on vend
+      toucheBas  = reBas;    // sorti par le bas,  revenu -> on achete
+     }
+
 
    //--- DIAGNOSTIC (11 decembre) : le proprietaire constate que le prix touche la
    //    ligne basse sans qu un achat parte. Le graphique dessine le BID, mais la
