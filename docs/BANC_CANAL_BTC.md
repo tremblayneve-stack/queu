@@ -146,3 +146,24 @@ Prediction ecrite avant : en M1, l'ATR du BTC est de l'ordre de 40 a 80 $ ; le s
 represente donc 20 a 40 %. Je m'attends a ce que les deux familles PERDENT en M1 et M2 quel que soit
 le reglage, et a ce que rien ne tienne en 2026. Le SL a 3 ATR est ajoute pour donner une chance au
 retour a la mediane d'avoir des distances plus grandes que le spread.
+
+## RESULTAT familles 3 et 4 (M1 a M5), 18 decembre 2026 : TOUT PERD, la prediction tient
+
+PF sur 2025 des 48 cellules de base, par TF (plus bas / median / plus haut) :
+
+| TF | retour a la mediane | on suit la sortie |
+|---|---|---|
+| M1 | 0,56 / 0,74 / 0,83 | 0,65 / 0,81 / 0,89 |
+| M2 | 0,71 / 0,82 / 0,90 | 0,78 / 0,89 / 0,92 |
+| M3 | 0,79 / 0,86 / 0,91 | 0,83 / 0,92 / 0,93 |
+| M5 | 0,82 / 0,90 / 0,94 | 0,87 / 0,95 / 1,01 |
+
+- 96 cellules : une seule atteint PF 1,01 (M5, on suit la sortie). Aucune n'est retenue.
+- Plus la TF est petite, plus ca perd : c'est le spread (17 $) face a des mouvements de quelques dizaines
+  de dollars. En M1, une position perd en moyenne 0,25 a 0,38 R.
+- 2026 est PIRE que 2025 partout (M1 : PF 0,32 a 0,44). Explication : le BTC est passe d'environ
+  93 000 $ a 45 000 $ ; ses mouvements en dollars ont rapetisse mais le spread est reste a 17 $, donc
+  son poids a presque double.
+- LIMITE DE LA METHODE vue ici : quand tout perd, « bat le hasard » ne veut plus rien dire. Les cellules M1
+  battent le temoin a t = 15 a 30 parce que le temoin, avec des stops minuscules, paie le spread encore plus
+  souvent. C'est pourquoi le verdict exige AUSSI PF > 1 ; aucune cellule M1 ne s'en approche.
