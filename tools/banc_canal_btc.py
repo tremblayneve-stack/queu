@@ -96,6 +96,8 @@ DEFAUT = {
     'mode': 'retour',    # 'retour' : contre la ligne, TP vers la mediane ; 'cassure' : AVEC la sortie du canal
     'tp_r': None,        # mode cassure : TP a X fois la distance du SL (None = pas de TP, sortie par stop/suiveur/duree)
     'pente_max': None,   # pas de trade contre une pente plus forte que X ATR par bougie
+    'jumeau': None,      # periode d'un 2e canal sur la meme TF : on ne trade que s'ils sont presque superposes
+    'accord': 0.2,       # ... ecart max des lignes haute ET basse, en fraction de la largeur du canal principal
     'duree_max': None,   # sortie au marche apres N bougies de la TF
     'heures': None,      # [debut, fin] heures serveur ou l'on PEUT entrer
     # couts
@@ -187,6 +189,7 @@ def simule(m1, cfg):
     cfg = cfg_de(cfg)
     tf, per = cfg['tf'], cfg['periode']
     canal = cs.Canal(per, cfg['dev'])
+    canal2 = cs.Canal(cfg['jumeau'], cfg['dev']) if cfg['jumeau'] else None
     rsi = Rsi()
     trs = []                                  # vrais ranges des bougies TF fermees
     cle = None
@@ -230,6 +233,8 @@ def simule(m1, cfg):
                         del trs[:2 * na]
                 prec_c = bc
                 canal.ferme(bc)
+                if canal2 is not None:
+                    canal2.ferme(bc)
                 rsi.ferme(bc)
                 if pos is not None and cfg['duree_max'] is not None:
                     pos_barres = (kc - (pos.barre or kc)) // (60 * tf)
@@ -290,6 +295,13 @@ def simule(m1, cfg):
                     if ok and cfg['rsi_bloc'] is not None and rsi.val is not None:
                         e = rsi.val if sig < 0 else 100.0 - rsi.val
                         ok = e < cfg['rsi_bloc']
+                    if ok and canal2 is not None:
+                        ok = canal2.pret()
+                        if ok:
+                            b2, m2_, h2, s2 = canal2.lignes(x)
+                            larg = haut - bas
+                            ok = s2 > 0 and abs(h2 - haut) <= cfg['accord'] * larg and \
+                                abs(b2 - bas) <= cfg['accord'] * larg
                     if ok and cfg['pente_max'] is not None:
                         _, m2, _, _ = lignes(x)
                         # pente = (mediane courante - mediane d'une bougie plus tot) : approx. par la regression
@@ -637,6 +649,21 @@ VARIANTES_BASCULE = [
 ]
 
 
+# famille 6 : deux canaux superposes (idee du proprietaire, pre-enregistree le 18 decembre 2026, avant lancement)
+GRILLE_JUMEAUX = [{'tf': tf, 'periode': p1, 'jumeau': p2, 'accord': acc, 'sl': sl}
+                  for tf in (1, 5, 15, 60) for (p1, p2) in ((80, 200), (60, 120), (120, 240))
+                  for acc in (None, 0.1, 0.2, 0.3) for sl in (1.0, 2.0)]
+for _c in GRILLE_JUMEAUX:
+    if _c['accord'] is None:                       # la meme cellule SANS le filtre, pour comparer
+        _c['jumeau'] = None
+        _c['accord'] = 0.2
+VARIANTES_JUMEAUX = [
+    ('suiveur 1,0/1,0', {'suivi': [1.0, 1.0]}), ('stop a l entree 0,6', {'be': 0.6}),
+    ('achats seulement', {'sens': 1}), ('ventes seulement', {'sens': -1}),
+    ('RSI bloque >= 70', {'rsi_bloc': 70}),
+]
+
+
 def note(m):
     """Critere de classement sur l'annee de choix : R moyen au-dessus du temoin, en ecarts-types."""
     return m.get('ecart_t', -99.0) if m.get('trades', 0) >= 30 else -99.0
@@ -737,7 +764,7 @@ def main():
     ap.add_argument('--m1', required=True)
     ap.add_argument('--calibre', action='store_true', help='etape 0 : reproduire le testeur MT5')
     ap.add_argument('--batterie', action='store_true', help='etapes 1 a 4')
-    ap.add_argument('--famille', default='retour', choices=['retour', 'cassure', 'retour_petit', 'cassure_petit', 'bascule'])
+    ap.add_argument('--famille', default='retour', choices=['retour', 'cassure', 'retour_petit', 'cassure_petit', 'bascule', 'jumeaux'])
     ap.add_argument('--une', help='une cellule (JSON)')
     ap.add_argument('--du', default=ANNEE_CHOIX[0])
     ap.add_argument('--au', default=ANNEE_CHOIX[1])
@@ -760,7 +787,9 @@ def main():
         print(json.dumps(m, indent=1))
         print('compte 1 000 $ a 0,25 %% : solde %.0f $, pire baisse %.1f %%' % compose(T))
     if a.batterie:
-        if a.famille == 'bascule':
+        if a.famille == 'jumeaux':
+            batterie(a.m1, a.sortie, a.proc, GRILLE_JUMEAUX, VARIANTES_JUMEAUX)
+        elif a.famille == 'bascule':
             batterie(a.m1, a.sortie, a.proc, GRILLE_BASCULE, VARIANTES_BASCULE)
         elif a.famille == 'retour_petit':
             batterie(a.m1, a.sortie, a.proc, GRILLE_PETITES_RETOUR, VARIANTES_2)

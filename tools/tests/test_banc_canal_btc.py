@@ -127,3 +127,14 @@ class TestBascule(unittest.TestCase):
         a = b.simule_bascule(m1, {'mode': 'bascule', 'tf': 15, 'periode': 30, 'cond': 0, 'sl': None})
         c = b.simule_bascule(m1, {'mode': 'bascule', 'tf': 15, 'periode': 30, 'cond': 1, 'sl': None})
         self.assertLess(len(c), len(a))
+
+
+class TestJumeaux(unittest.TestCase):
+    def test_le_filtre_ne_fait_que_retirer_des_trades(self):
+        m1 = marche(40000, 12)
+        a = b.simule(m1, {'tf': 5, 'periode': 60})
+        c = b.simule(m1, {'tf': 5, 'periode': 60, 'jumeau': 120, 'accord': 0.2})
+        self.assertLess(len(c), len(a))
+        self.assertGreater(len(c), 0)
+        large = b.simule(m1, {'tf': 5, 'periode': 60, 'jumeau': 120, 'accord': 50.0})
+        self.assertEqual(len(large), len([x for x in a if x['t'] >= large[0]['t']]))

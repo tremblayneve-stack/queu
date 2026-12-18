@@ -192,3 +192,33 @@ Criteres : les memes. Prediction ecrite avant : une bascule de pente de regressi
 ne tourne qu'apres que le prix a deja beaucoup bouge) ; sur les petites TF elle va basculer tres souvent
 et payer le spread a chaque fois. Je m'attends a des pertes en M5 / M15 et a un resultat proche de zero
 en H1 / H4, sans rien de retenu.
+
+## RESULTAT famille 5 (bascule de pente), 18 decembre 2026 : RIEN NE TIENT
+
+- 120 cellules sur 2025 : 41 a PF > 1, mais 5 seulement battent le temoin a t > 2 (dont 2 avec 2 trades).
+- La condition du proprietaire (« le prix a touche la ligne ») fait MOINS bien que la bascule seule :
+  PF median 0,85 (touche dans la bougie) et 0,91 (dans les 3 dernieres) contre 0,96 sans condition.
+- Les meilleures sont en M15 avec un canal court (30 bougies). En 2026, sans rien changer, elles perdent
+  toutes : PF 0,82 a 0,89, 2 a 4 mois positifs sur 12.
+- Ma prediction (pertes en M5 / M15, zero en H1 / H4) etait fausse dans le detail : 2025 etait meilleur
+  en M5 / M15 et pire en H1 / H4. Elle etait juste sur le verdict.
+
+## Famille 6 : deux canaux superposes (idee du proprietaire, pre-enregistree le 18 decembre 2026, AVANT lancement)
+
+Mot pour mot : « une version qui trade juste quand 2 canaux sont pratiquement identiques [...] si le canal
+P80 et P200 sont pratiquement poses a la meme place (ligne haut et ligne bas au meme niveau) on trade
+normalement, quand un des 2 debalance on arrete de trader ».
+
+Regle codee (`'jumeau': P2, 'accord': A`) : la methode de la famille 1 (contact de la ligne, TP a la
+mediane, une position), et une entree n'est permise que si la ligne haute ET la ligne basse du 2e canal
+(meme TF, periode P2) sont chacune a moins de A x la largeur du canal principal des siennes.
+
+1. Grille 2025 : TF 1 / 5 / 15 / 60 x paires (80, 200), (60, 120), (120, 240) x accord 10 / 20 / 30 % ou
+   SANS filtre (la meme cellule, pour comparer) x SL 1 / 2 ATR = 96 cellules.
+2. Variantes sur les 3 meilleures : suiveur 1/1, stop a l'entree 0,6, achats seuls, ventes seuls, RSI >= 70.
+3. et 4. : comme les autres familles, memes criteres.
+
+Mesure ajoutee : pour chaque cellule, le filtre contre la MEME cellule sans filtre (R moyen par trade).
+Prediction ecrite avant : le filtre choisit bien des moments de range, donc il devrait AMELIORER le R moyen
+par trade par rapport a la meme cellule sans filtre ; mais comme la famille 1 perd en moyenne 0,05 a 0,1 R
+par trade (le spread), je doute qu'il suffise a passer PF > 1 les deux annees.
