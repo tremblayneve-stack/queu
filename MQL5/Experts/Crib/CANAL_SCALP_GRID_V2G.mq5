@@ -62,6 +62,25 @@ input double InpLotIncrement   = 0.01;   // ajout FIXE de lot a chaque palier
 input double InpLotMult        = 1.0;    // multiplicateur en plus (1.0 = aucun)
 input int    InpMaxParSens     = 20;     // positions max d'un meme sens
 input double InpEcartMinAtr    = 0.5;    // ecart mini depuis le dernier ajout, en ATR
+
+//--- ENTRER HORS DU CANAL (18 decembre, demande du proprietaire). Au lieu
+//    d'entrer AU CONTACT d'une ligne externe, on attend que le prix SORTE du
+//    canal et s'en ecarte de InpEntreeHorsPct % de la LARGEUR du canal.
+//    0 = la mecanique actuelle, l'entree au contact.
+//    Mesure du 18 decembre sur les 7 113 bougies de la semaine 11-18 decembre :
+//    la largeur mediane du canal M1 x80 dev 2.0 vaut 8,56 ATR (355 points), donc
+//      10 %  = 0,86 ATR =  36 points
+//      25 %  = 2,14 ATR =  89 points  <- la ou le 6e renfort se poserait
+//      50 %  = 4,28 ATR = 178 points  <- « la moitie de la distance du canal »
+//    Le proprietaire a decrit ces deux dernieres comme la meme chose ; elles ne
+//    le sont pas, d'ou les deux niveaux.
+input double InpEntreeHorsPct = 0.0;   // % de la largeur du canal AU-DELA de la bordure
+//--- TP et SL en % de la LARGEUR du canal, pour la version a UNE position.
+//    En pourcentage et non en dollars : un seuil en dollars absolus ne veut plus
+//    rien dire des que la taille change (le piege trouve le 11 decembre).
+//    0 = aucun.
+input double InpTPpct         = 0.0;   // take profit, en % de la largeur du canal
+input double InpSLpct         = 0.0;   // stop loss, en % de la largeur du canal
 //====== FILTRE D'INCLINAISON DU CANAL (19 aout, idee user) ==================
 // Le 19/08 le BTC est monte de 66 000 a 69 900 : le canal etait incline a
 // +55/+62 degres et la grille a vendu son sommet SIX fois, chargeant jusqu'au
@@ -2655,8 +2674,12 @@ void OnTick()
         }
      }
 
-   bool toucheHaut = (bid >= g_haut - tol);
-   bool toucheBas  = (ask - EcartPrix() <= g_bas + tol);
+   // 18 decembre : avec InpEntreeHorsPct > 0 on n'entre plus au CONTACT,
+   // mais seulement une fois le prix SORTI du canal de ce % de sa largeur.
+   double hors = (InpEntreeHorsPct > 0.0)
+                 ? (g_haut - g_bas) * InpEntreeHorsPct / 100.0 : 0.0;
+   bool toucheHaut = (bid >= g_haut + hors - tol);
+   bool toucheBas  = (ask - EcartPrix() <= g_bas - hors + tol);
 
    //--- DIAGNOSTIC (11 decembre) : le proprietaire constate que le prix touche la
    //    ligne basse sans qu un achat parte. Le graphique dessine le BID, mais la
@@ -2688,7 +2711,11 @@ void OnTick()
         {
          double lot = LotCran(nV);
          double sl0 = (InpSLposeInit > 0 ? NiveauSLpose(false, ask, bid) : 0.0);
-         if(PeutRenforcer(false, nV, lot) && trade.Sell(lot, _Symbol, 0.0, sl0, 0.0, "CSG V" + IntegerToString(nV + 1)))
+         double larg = g_haut - g_bas;
+         if(InpSLpct > 0.0) sl0 = NormalizeDouble(ask + larg * InpSLpct / 100.0, _Digits);
+         double tp0 = (InpTPpct > 0.0)
+                      ? NormalizeDouble(bid - larg * InpTPpct / 100.0, _Digits) : 0.0;
+         if(PeutRenforcer(false, nV, lot) && trade.Sell(lot, _Symbol, 0.0, sl0, tp0, "CSG V" + IntegerToString(nV + 1)))
            { g_dernierAjout[1] = bid; g_partielPris[1] = false; g_entrees++; }
         }
      }
@@ -2699,7 +2726,11 @@ void OnTick()
         {
          double lot = LotCran(nA);
          double sl0 = (InpSLposeInit > 0 ? NiveauSLpose(true, ask, bid) : 0.0);
-         if(PeutRenforcer(true, nA, lot) && trade.Buy(lot, _Symbol, 0.0, sl0, 0.0, "CSG A" + IntegerToString(nA + 1)))
+         double larg = g_haut - g_bas;
+         if(InpSLpct > 0.0) sl0 = NormalizeDouble(bid - larg * InpSLpct / 100.0, _Digits);
+         double tp0 = (InpTPpct > 0.0)
+                      ? NormalizeDouble(ask + larg * InpTPpct / 100.0, _Digits) : 0.0;
+         if(PeutRenforcer(true, nA, lot) && trade.Buy(lot, _Symbol, 0.0, sl0, tp0, "CSG A" + IntegerToString(nA + 1)))
            { g_dernierAjout[0] = ask; g_partielPris[0] = false; g_entrees++; }
         }
      }

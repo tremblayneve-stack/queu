@@ -9925,3 +9925,95 @@ Fausses : je predisais les niveaux >= 800 $ a moins de 5 % de « sans stop » su
 avais sous-estime a quel point les niveaux BAS le sont aussi (61 % de toutes les
 cellules). Et je predisais 200 $ dernier ou avant-dernier sur 4 fenetres sur 6 :
 il est dernier sur 3 seulement, et il GAGNE sur 2026-09.
+
+---
+
+## 89. L echelle choisit la vitesse de la perte, elle ne cree pas d avantage
+
+30 passes : memes lots (0,05 + 0,10 x 6 crans = 1,80 BTC), depot x1 a x16, les
+deux garde-fous en dollars mis a l echelle avec lui. Memes six fenetres
+mecaniques que la 88. Seules deux lignes different entre cellules, verifie.
+
+### Le chiffre qui tranche : le facteur de profit ne bouge pas
+
+    levier      202501 202505 202509 202601 202605 202609   mediane
+    x1   10k$     0.81   0.80   0.66   0.73   0.64   0.71     0.73
+    x2   20k$     0.68   0.79   0.79   0.73   0.67   0.70     0.73
+    x4   40k$     0.91   0.81   0.85   0.79   0.68   0.71     0.81
+    x8   80k$     0.90   0.80   0.82   0.80   0.68   0.74     0.80
+    x16 160k$     0.91   0.80   0.82   0.79   0.67   0.73     0.80
+
+Sur les 30 passes : de 0,64 a 0,91, mediane **0,79**. Le PF monte de 0,73 a 0,80
+entre x1 et x4 -- un peu, parce qu a x1 la ruine coupe les paniers avant qu ils
+reviennent -- puis il se fige. **L avantage par trade est negatif a toutes les
+echelles, et aucune echelle ne le retourne.**
+
+Zero passe sur 30 finit en profit.
+
+### Mais l effet de ruine est reel, et il est gros
+
+    fenetre      x1      x2      x4      x8     x16    x16/x1
+    202501   -100.2%  -99.5%  -90.2%  -51.0%  -21.7%   0.22
+    202505    -99.7%  -99.3%  -99.5%  -78.5%  -38.3%   0.38
+    202509    -99.3% -100.0%  -99.7%  -86.1%  -42.8%   0.43
+    202601   -100.3%  -99.9%  -99.8%  -74.9%  -39.7%   0.40
+    202605    -99.5%  -99.4% -100.2%  -95.0%  -49.0%   0.49
+    202609    -99.3%  -99.3% -100.1%  -67.1%  -34.3%   0.35
+
+    net median : x1 -99,5 %  ->  x16 -38,3 %   6 fenetres sur 6 meilleures
+
+Le -99,5 % de x1 n est pas le vrai rythme de la perte : c est un PLANCHER. Le
+compte touche le fond en 11 a 19 jours et le chiffre sature. A x16 il survit
+quatre mois et perd 38 % -- c est la, enfin, le vrai rythme.
+
+La tenue suit : 17,4 jours a x1, 118,8 a x16 (mediane), croissante sur 5 fenetres
+sur 6. Trois fenetres sur six sont tenues EN ENTIER a x8 et a x16, aucune a x1.
+
+### Ce que chaque echelle achete, en clair
+
+    levier       sommet $   sommet %   perte %  survie j
+    x1   10k$        +303      +3,0%    -99,5%      17,4
+    x2   20k$        +304      +1,5%    -99,4%      29,9
+    x4   40k$        +715      +1,8%    -99,7%      78,9
+    x8   80k$        +873      +1,1%    -74,9%     118,8
+    x16 160k$        +893      +0,6%    -38,3%     118,8
+
+**Le sommet en DOLLARS monte quand le levier baisse** (+303 a +893, soit x2,9) :
+le compte survit assez longtemps pour atteindre un sommet plus haut. Mais le
+sommet en POURCENTAGE du depot baisse (+3,0 a +0,6 %). Il faut seize fois le
+capital pour un sommet trois fois plus gros.
+
+### Ma regle de decision etait mal posee, et je le dis
+
+J avais ecrit : si le net en % s ameliore d un facteur 2 ou plus, je conclus
+**(B)** -- le probleme est la ruine -- ; s il reste plat a 30 % pres, je conclus
+**(A)** -- l avantage est negatif. Il s est ameliore d un facteur 2,6, donc
+formellement **(B)**.
+
+**Mais les deux sont vrais en meme temps, et ma regle les traitait comme
+exclusifs.** (B) est vrai sur l axe de la ruine : le plancher masquait le vrai
+rythme. (A) est vrai sur l axe de l avantage : le PF reste a 0,79 partout. Une
+regle de decision qui force un choix entre deux explications compatibles est une
+mauvaise regle, et c est moi qui l ai ecrite ce matin.
+
+### Mes predictions : 5 justes sur 6
+
+Justes : la tenue monte avec le depot (5/6, predit >= 5/6) ; le net en %
+s ameliore (6/6, predit >= 4/6) ; il reste negatif a x16 (6/6, predit >= 4/6) ;
+le sommet en % baisse quand k monte (5/6, predit >= 4/6) ; au moins une fenetre
+tenue en entier a x16 (3/6, predit >= 1).
+
+Fausse : je predisais a 85 % que le classement se deplacerait entre fenetres. Il
+ne se deplace presque pas -- x1 a le meilleur sommet en % sur 5 fenetres sur 6.
+C est le **premier classement stable** de ce depot, et c est une consequence
+mecanique de l echelle, pas un avantage.
+
+### Ce que ca veut dire pour la suite
+
+Le dimensionnement n est pas un levier de rendement, c est un **cadran de
+vitesse** : il choisit en combien de temps le compte perd, et quelle fraction il
+perd avant qu on arrete. Avec un PF de 0,79, aucune position ne le rend positif.
+
+Donc la question n est plus « quel depot » ni « quel garde-fou » : c est l entree
+elle-meme. Trois idees du proprietaire sur l entree et la sortie sont en file
+derriere cette batterie.
