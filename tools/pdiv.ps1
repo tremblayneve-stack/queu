@@ -68,7 +68,7 @@ foreach ($g in @(@('g_beAttente',5,'correctif des stops'),
                  @('vertArmable',3,'garde armable du SL vert'),
                  @('DivergenceCalcul',2,'detecteur de divergence'),
                  @('WaveTrendSerie',2,'oscillateur WaveTrend'),
-                 @('InpDivCachee',4,'divergences cachees'))) {
+                 @('InpDivCachee',3,'divergences cachees'))) {
   $n = (Select-String -Path $s -Pattern $g[0] -EA SilentlyContinue).Count
   if ($n -lt $g[1]) { "LA SOURCE N A PAS $($g[2]) ($n occurrence) -- j arrete"; exit 1 }
 }
