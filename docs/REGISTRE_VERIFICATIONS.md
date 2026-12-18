@@ -10017,3 +10017,49 @@ perd avant qu on arrete. Avec un PF de 0,79, aucune position ne le rend positif.
 Donc la question n est plus « quel depot » ni « quel garde-fou » : c est l entree
 elle-meme. Trois idees du proprietaire sur l entree et la sortie sont en file
 derriere cette batterie.
+
+---
+
+## 90. La section 89 relue avec le critere du proprietaire
+
+Il le rappelle le 18 decembre : « meme si c est pas viable pour le long terme, si
+je peux faire un profit considerable avant l appel de marge du compte, c est
+correct de mon cote. » C est bien le critere utilise ici -- le sommet du SOLDE,
+pas le solde final -- mais la conclusion de la 89 se lit alors a l envers.
+
+### Son critere designe son reglage actuel
+
+Sommet du solde en % du depot, les six fenetres de quatre mois :
+
+    levier      202501 202505 202509 202601 202605 202609  mediane  meilleur
+    x1   10k$    +0,8%  +8,1% +14,3%  +0,6%  +3,0%  +0,3%   +3,0%    +14,3%
+    x2   20k$    +0,4%  +2,7%  +7,1%  +0,3%  +1,5%  +0,2%   +1,5%     +7,1%
+    x4   40k$    +1,8%  +3,4%  +3,6%  +0,1%  +0,8%  +0,1%   +1,8%     +3,6%
+    x8   80k$    +1,1%  +1,7%  +1,8%  +0,1%  +0,4%  +0,0%   +1,1%     +1,8%
+    x16 160k$    +0,6%  +0,9%  +0,9%  +0,0%  +0,2%  +0,0%   +0,6%     +0,9%
+
+**Le sommet en pourcentage est maximal a x1**, c est-a-dire exactement ce qui
+tourne sur le 399. Baisser le levier donne plus de DOLLARS (+303 a +893) mais
+moins de POURCENTAGE (+3,0 a +0,6 %). Pour qui vise un retrait rapide rapporte
+au capital engage, le cadran est deja au bon endroit.
+
+### L ordre de grandeur a retenir
+
+    x1 : sommet median +3,0 % du depot, meilleur +14,3 %, pire +0,3 %
+         atteint en 11 a 19 jours, puis appel de marge
+
+Sur sa semaine du 11-18 decembre precisement : **+4,2 %** a ses reglages actuels,
+et jusqu a **+11,7 %** en elargissant l ecart et le SL panier (1,8 ATR / 1000 $,
+la seule cellule a PF > 1 de la journee). Mais ce couple echouait sur la semaine
+temoin de novembre, donc ce n est pas un acquis.
+
+### Ce que ca ne change pas
+
+Le PF reste a 0,79 a toutes les echelles : le sommet est atteint par de la
+variance favorable, pas par un avantage. Un sommet median de +3 % n est pas
+« considerable », et le pire des six fenetres est +0,3 %. L ecart entre +0,3 % et
++14,3 % est la vraie information : **le resultat depend presque entierement de la
+fenetre**, pas du reglage.
+
+Le dimensionnement etant au maximum utile pour son critere, le seul levier qui
+reste est l entree. Ses trois idees du 18 decembre portent precisement dessus.
