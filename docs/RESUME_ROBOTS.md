@@ -157,6 +157,34 @@ CE QUE LES MESURES DISENT
   Ces chiffres sont « trop beaux » : à confirmer sur PU Prime, avec glissement.
 
 ====================================================================
+4 bis. CanalCassure — on SUIT la sortie du canal (BTC M30, canal 200)
+====================================================================
+Fichier : MQL5/Experts/Queu/CanalCassure.mq5 — numéro magique 20261250
+Réglages : MQL5/Presets/CanalCassure_BTCUSD_M30.set (mesure : 1 %, sans objectif)
+           MQL5/Presets/CanalCassure_BTCUSD_M30_retrait.set (ton plan : 5 %, arrêt à +50 %)
+Banc de référence : tools/banc_canal_btc.py — Mission : docs/MISSION_CLAUDE_CODE_CANAL_CASSURE.md
+
+FONCTIONNEMENT
+- Même canal que ta grille (200 bougies M30, 2 écarts-types, bougie en cours incluse).
+- C'est l'inverse de CanalContact : le prix touche la ligne du HAUT → il ACHÈTE ; la ligne du BAS → il VEND.
+- Pas d'objectif fixe. Stop de départ à 1,5 ATR.
+- Dès que le trade gagne 1 ATR, le stop suit le meilleur prix à 1,5 ATR, une fois par minute, et ne recule jamais.
+- Filtre de pente : pas d'achat si le canal descend fort (plus de 0,1 ATR par bougie), pas de vente s'il monte fort.
+- Une seule position, aucun renfort ; après une sortie, il attend la bougie M30 suivante.
+- Objectif de retrait : quand ton compte atteint le dépôt + X %, il ferme tout et S'ARRÊTE pour que tu retires.
+  Pour repartir après le retrait : InpRepartir = true (le nouveau dépôt de référence = le solde à ce moment).
+
+PARAMÈTRES PRINCIPAUX
+InpTradeEnabled = false, InpCanalTF 30, InpCanalPeriode 200, InpCanalDev 2, InpAtrLen 14, InpSlAtr 1,5,
+InpSuiviDeclAtr 1,0, InpSuiviDistAtr 1,5, InpPenteMaxAtr 0,1, InpRisquePct 5, InpObjectifPct 50,
+InpDepotRef 0 (= solde au premier démarrage), InpRepartir false, InpAchats / InpVentes.
+
+CE QU'ON SAIT
+Sur le banc (prix PU Prime) : PF 1,35 en 2025, 1,08 en 2026, 0,99 en 2026 avec des frais un peu plus hauts.
+Il N'A PAS passé les critères fixés d'avance. Construit pour ton plan « retirer avant la ruine ».
+À vérifier dans MetaTrader avant tout dépôt réel.
+
+====================================================================
 5. FundingExtremeBTC — le contre-pied du levier excessif
 ====================================================================
 Fichier : MQL5/Experts/Queu/FundingExtremeBTC.mq5 — numéro magique 20261220
