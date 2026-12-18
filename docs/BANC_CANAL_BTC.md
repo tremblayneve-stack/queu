@@ -241,3 +241,34 @@ Deux lectures, fixees avant :
 
 Prediction ecrite avant : beaucoup de cases positives (le hasard sur 2 mois), mais « suivre le gagnant »
 ne fera pas mieux que zero : le meilleur reglage d'une periode courte ne reste pas le meilleur ensuite.
+
+## RESULTAT famille 6 (deux canaux superposes), 18 decembre 2026 : RIEN NE TIENT
+
+- Le filtre ameliore le R moyen dans 35 cellules sur 70 : une sur deux, comme une piece de monnaie.
+  Ma prediction (« il ameliorera le R moyen ») est FAUSSE.
+- Le seul endroit ou il semble aider : H1, canal 80 contre 200, accord 20 % (PF 2025 : 0,99 -> 1,56 et
+  1,01 -> 1,50, mais 47 et 64 trades). Le protocole ne l'a pas envoye en 2026 (le classement par l'ecart au
+  temoin a choisi des cellules M1 sans filtre, qui perdent toutes : voir la limite notee aux familles 3-4).
+  Verification HORS protocole, faite apres coup et donc indicative : en 2026, ces cellules H1 PERDENT
+  (PF 0,66 a 0,88, 2 a 3 mois positifs sur 10 a 12). L'effet de 2025 ne se reproduit pas.
+- Correction de methode pour la suite : le choix de l'etape 1 doit exiger PF > 1 en plus de l'ecart au temoin.
+
+## Le but du proprietaire : retirer avant la ruine (18 decembre 2026)
+
+Message : « si on a une configuration qui fait du profit considerablement avant de finir par tout perdre,
+ca me convient ». Mesure : `tools/retrait_avant_ruine.py`. Sur les vrais trades du banc, dans leur ordre
+reel, ~300 departs differents ; on part de 1 000 $, on retire a l'objectif, la ruine est a 100 $.
+
+| strategie (periode) | risque / trade | objectif | atteint | ruine | moyenne par essai |
+|---|---|---|---|---|---|
+| CanalContact M15 (2025-26, PF 0,86) | 5 % | x1,5 | 30 % | 67 % | -450 $ |
+| CanalContact M15 | 10 % | x2 | 21 % | 78 % | -464 $ |
+| retour M5, SL 2 (PF 0,88) | 10 % | x1,5 | 32 % | 67 % | -418 $ |
+| cassure M30, canal 200 (2026 seul, PF 1,08) | 5 % | x1,5 | 67 % | 0 % | +223 $ |
+| cassure M30, canal 200 (2026 seul) | 10 % | x2 | 44 % | 40 % | +63 $ |
+
+Lecture : avec une strategie perdante, le retrait reussit parfois (20 a 38 % des essais) mais la MOYENNE par
+essai reste tres negative, quel que soit le risque ou l'objectif : choisir quand s'arreter ne change pas le
+signe d'une esperance negative. Seule la cassure M30 a une moyenne positive, et elle est elle-meme a la
+limite (PF 1,08 sur le banc, soit environ 1,04 contre MT5) ; ses departs se chevauchent, donc les %
+sont moins precis qu'ils n'en ont l'air.
