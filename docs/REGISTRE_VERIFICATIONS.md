@@ -10259,3 +10259,72 @@ sur 6) ; aucune cellule au net positif (0/24) ; retarder ameliore la tenue (6/6)
 Fausses : je donnais 70 % au creux a 10 % qui se reproduit (2/6 seulement), et
 55 % a « 25 % gagne au moins 4 fenetres » -- mon pari central, perdu. Les deux
 erreurs vont CONTRE l idee cette fois, apres deux qui allaient pour elle hier.
+
+---
+
+## 93. Le SL de panier vert : d abord inerte par ma faute, puis neutre
+
+### Premier essai : 24 passes identiques au cent pres
+
+Le controle d identite que j avais mis dans le lecteur a attrape le defaut avant
+que j en tire la moindre conclusion : net, trades, PF, repli, sommet -- tout
+identique sur les 24 passes.
+
+Une passe avec `InpJournal` allume a donne la cause :
+
+    SL PANIER VERT vente : net 0.76 -- stop pose a 75 %
+    SL PANIER VERT achat : net 0.81 -- stop pose a 75 %
+    SL PANIER VERT vente : net 0.01 -- stop pose a 75 %
+
+**« Quand le panier passe en profit » se declenche a +0,01 $.** A cet instant le
+prix vient tout juste de franchir l entree moyenne, donc le chemin
+entree->mediane est quasi nul ; les trois fractions tombent sous la distance
+minimale du courtier (33,9 $) et le correctif du 17 decembre les rabat au MEME
+niveau. 202 declenchements, zero effet, 25 276 rabats.
+
+Verifie par un temoin direct, meme fenetre, journal allume :
+
+    sans stop vert     net -8560,38  2343 trades  PF 0,710  retirable +33,41
+    stop vert a 75 %   net -8560,38  2343 trades  PF 0,710  retirable +33,41
+
+**Ce n etait pas un bogue de code mais une erreur de conception de ma part** :
+j ai declenche sur le SIGNE du net alors qu il fallait declencher sur la COURSE
+du prix. Correctif : on n arme le stop que lorsque le niveau demande est
+reellement posable, c est-a-dire quand le prix a avance d au moins
+plancher / fraction au-dela de l entree moyenne -- 45 $ a 75 %, 68 $ a 50 %,
+136 $ a 25 %.
+
+### Deuxieme essai : le reglage agit, et ne sert a rien
+
+Controle d identite : 0 fenetre sur 6 avec des cellules identiques.
+
+    cellule            202501  202505  202509  202601  202605  202609   gagne
+    aucun stop vert      +78    +813   +1427     +57    +303     +33
+    25 % (plus loin)     +63    +190   +1475     +57    +304     +34     4 / 6
+    50 % (habituel)      +74    +519   +1547     +57    +303     +34     4 / 6
+    75 % (plus pres)     +79    +666   +1410     +58    +303     +34     3 / 6
+
+**Aucune n atteint les 5 fenetres sur 6 de ma regle.** Et le « 4 sur 6 » est
+trompeur : sur quatre fenetres l ecart est de UN dollar (+34 contre +33, +57
+contre +57). Les seules vraies differences sont 2025-05, ou les trois fractions
+perdent lourdement (813 -> 190 / 519 / 666), et 2025-09, ou 50 % gagne +120 $.
+
+Sommet median : +303 pour le temoin, **+303 pour 50 % et 75 %, +190 pour 25 %**.
+Le reglage ne change pas le resultat, sauf pour le degrader quand il agit
+vraiment. Zero passe sur 24 au net positif. **Seizieme idee tombee.**
+
+### Mes predictions : 3 justes sur 6 -- mon pire score
+
+Justes : le sommet reste au-dessus de 50 % du temoin ; aucune cellule au net
+positif ; le classement se deplace.
+
+Fausses : je predisais que le stop vert REDUIRAIT le sommet sur 4 fenetres sur 6
+(il est neutre sur 4) ; que 75 % couterait plus cher que 25 % (c est l inverse,
++303 contre +190) ; et qu il ameliorerait la tenue sur 4 fenetres (2 seulement).
+
+Les trois erreurs viennent de la meme source : **j ai raisonne sur le mecanisme
+« un stop coupe les paniers qui seraient revenus » sans mesurer d abord COMBIEN
+de paniers sont concernes.** Avec la garde « armable », le stop ne se pose que
+rarement -- donc il ne coupe presque rien, ni en bien ni en mal. Raisonner sur
+un mecanisme sans en mesurer la frequence, c est exactement ce que le registre
+me reproche depuis le debut.

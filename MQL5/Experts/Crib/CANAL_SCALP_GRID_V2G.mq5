@@ -2455,7 +2455,34 @@ void OnTick()
          // POSE un stop et on laisse courir. BreakEven fait deja tout le travail
          // difficile (rabat sur la distance minimale du courtier, journal, attente
          // silencieuse) : on lui prete juste une autre fraction le temps de l appel.
+         // 18 decembre, DIAGNOSTIC : declencher sur « net > 0 » ne marche pas. Le
+         // journal montre le panier qui passe au vert pour +0,01 a +1,72 $ : a cet
+         // instant le prix vient tout juste de franchir l entree moyenne, donc le
+         // chemin entree->mediane est quasi nul, la fraction demandee tombe sous la
+         // distance minimale du courtier, et BreakEven la RABAT au meme niveau pour
+         // les trois fractions. Resultat mesure : 24 passes identiques au cent pres,
+         // 202 declenchements pour zero effet, 25 276 rabats.
+         // On arme donc le stop seulement quand le niveau demande est REELLEMENT
+         // posable : il faut que le prix ait avance d au moins (plancher / fraction)
+         // au-dela de l entree moyenne. A 75 % il faut ~45 $, a 50 % ~68 $, a 25 %
+         // ~136 $ de course -- c est la condition que « quand tout passe en profit »
+         // ne garantissait pas.
+         bool vertArmable = false;
          if(InpSLvertPct > 0.0 && !g_slVert[s] && (ach2 ? netA : netV) > 0.0)
+           {
+            int nv; double volv, moyv, netv;
+            Cote(ach2, nv, volv, moyv, netv);
+            if(nv > 0 && moyv > 0.0 && g_xm > 0.0)
+              {
+               double miv  = moyv + (g_xm - moyv) * InpSLvertPct / 100.0;
+               double spv  = SymbolInfoDouble(_Symbol, SYMBOL_ASK) - SymbolInfoDouble(_Symbol, SYMBOL_BID);
+               double minv = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
+               double mgv  = MathMax(minv + spv, 2.0 * spv);
+               vertArmable = ach2 ? (miv <= SymbolInfoDouble(_Symbol, SYMBOL_BID) - mgv)
+                                  : (miv >= SymbolInfoDouble(_Symbol, SYMBOL_ASK) + mgv);
+              }
+           }
+         if(vertArmable)
            {
             g_fracSL = InpSLvertPct;
             BreakEven(ach2);
