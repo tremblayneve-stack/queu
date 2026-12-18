@@ -57,5 +57,9 @@ filtre de pente, objectif de retrait ; magic 20261250, signaux seulement par def
 du banc, a verifier dans MT5) : suivre **`docs/MISSION_CLAUDE_CODE_CANAL_CASSURE.md`** (fichier autonome).
 Logique identique a `tools/banc_canal_btc.py` (mode cassure) ; tests : `python -m pytest tools/tests/test_canal_cassure.py -q`.
 
+Grille V2R (`MQL5/Experts/Crib/CANAL_SCALP_GRID_V2R.mq5` = copie exacte de la V2 + `InpRetourLigne` : quand la majorite
+des positions d'un cote sont posees hors du canal, 100 % a la touche de la ligne exterieure ; magic 970630) :
+suivre **`docs/MISSION_CLAUDE_CODE_CSG_V2R.md`** ; tests : `python -m pytest tools/tests/test_csg_v2r.py -q`.
+
 Publier les donnees pour le Claude du cloud (reglages `.set` de la grille en demo, bougies BTCUSD PU Prime M1/M5
 depuis 2025, historique des trades ; AUCUN ordre) : suivre **`docs/MISSION_CLAUDE_CODE_PUBLIER_DONNEES.md`**.

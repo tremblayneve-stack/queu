@@ -282,3 +282,15 @@ chaque cellule comparee a la MEME cellule sans filtre.
 Critere : la cellule filtree a PF > 1 les deux annees, au moins 30 trades par annee, et fait mieux que la
 meme cellule sans filtre les deux annees. Prediction : tres peu de trades ; le filtre strict ne passera pas
 le critere des 30 trades en H1, et ne suffira pas a passer PF > 1 ailleurs.
+
+## Famille 7 : resultats (18 decembre 2026)
+
+100 cellules M1 a M5 (retour, cassure, deux canaux), 12 fenetres de 2 mois (1 200 cases).
+- **70 cases sur 1 200** ont un PF > 1 avec au moins 30 trades (6 %) : ce qu on attend du hasard.
+- **Suivre le gagnant** (prendre la meilleure cellule des 2 mois precedents, la jouer sur les 2 suivants) :
+  **-190 R au total, 3 fenetres gagnantes sur 11**. Critere (PF > 1 au total ET 7 fenetres sur 11) : **echoue**.
+  Le gagnant d une fenetre ne dit rien de la suivante (ex. PF 1,72 sur nov.-dec. 2025 -> 0,64 ensuite).
+- Aucune cellule fixe n est positive sur l ensemble ; la meilleure (M5 p80 + jumeau 200 a 10 %, SL 2) : -52,6 R, 4 fenetres sur 12.
+- Prediction verifiee : beaucoup de cases positives isolees, aucun moyen de les choisir a l avance.
+
+Resultats : `docs/resultats/banc_canal_btc_fenetres_2mois_20261218.json`.

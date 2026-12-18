@@ -71,6 +71,22 @@ CE QUE LES MESURES DISENT (simulation Binance, simulateur pas encore calibré su
 - Un écart plus grand entre les renforts réduit le risque.
 
 ====================================================================
+1 bis. CANAL_SCALP_GRID_V2R — ta grille de démo + sortie à la ligne extérieure
+====================================================================
+Fichier : MQL5/Experts/Crib/CANAL_SCALP_GRID_V2R.mq5 — numéro magique 970630
+Réglages : MQL5/Presets/CSG_V2R_demo_retour_ligne.set (option allumée) et CSG_V2R_demo_temoin.set (éteinte)
+Mission : docs/MISSION_CLAUDE_CODE_CSG_V2R.md
+
+FONCTIONNEMENT
+- Copie exacte de ta V2 actuelle, avec tes réglages de démo (canal 80 en M1, lots 0,05 / 0,15 / 0,25 / 0,35 / 0,45 / 0,55,
+  sortie 80 % à la médiane puis le reste à la bordure, verrou de profit, SL panier 3 000 $).
+- Nouvelle option InpRetourLigne : chaque position posée EN DEHORS du canal est marquée « H » dans son commentaire.
+  Quand plus de la moitié des positions d'un côté sont marquées, ce côté ne vise plus la médiane :
+  il ferme 100 % dès que le prix revient toucher la ligne extérieure (la ligne du haut pour les ventes,
+  celle du bas pour les achats).
+- Option éteinte = exactement ta V2 (seul le numéro magique change).
+
+====================================================================
 2. CANAL_SCALP_GRID_V2_EPURE — ta V2 nettoyée, pour ton ami
 ====================================================================
 Fichier : MQL5/Experts/Crib/CANAL_SCALP_GRID_V2_EPURE.mq5 — numéro magique 970620
