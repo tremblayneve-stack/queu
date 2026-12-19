@@ -10547,3 +10547,85 @@ sont pas perdues -- seules les 9 h 25 d attente le sont.
 **Regle : tout lanceur de batterie part desormais par `run_in_terminal`, pas
 par le shell de Claude.** Un `Start-Process` depuis le bac a sable est un
 chronometre a retardement.
+
+---
+
+## 97. La confirmation aveugle renverse le criblage, et deux batteries sont a jeter
+
+Les trois batteries en file ont fini pendant la nuit : 39 passes, 0 ratee.
+
+### La confirmation aveugle : 0 sur 3. Dix-septieme idee tombee.
+
+Controle d identite : aucun doublon sur les 12 rapports.
+
+    cellule                    202505      202601      202609
+    gh0v0e05c6m50s300            +789         +47         +18
+    gh0v0e05c6m80s300            +813         +58         +34   <- temoin
+    gh0v50e05c6m50s300           +579         +47         +19
+    gh0v75e05c6m50s300           +767         +47         +19
+
+**Le temoin bat les trois candidates sur les trois fenetres.** Aucune
+exception.
+
+Au criblage, `m=50` battait `m=80` 3 fois sur 3. Sur les fenetres aveugles,
+`m=80` bat `m=50` 3 fois sur 3. **Renversement complet.** C est exactement
+ce pour quoi la confirmation aveugle existe, et c est la premiere fois
+qu elle inverse aussi proprement un resultat de criblage.
+
+Verdict pre-enregistre : 0 sur 3 -> « c etait du criblage, pas un avantage ».
+Fermer 50 % a la mediane plutot que 80 % est **refute**. Le reglage en
+service reste le meilleur connu.
+
+Ma prediction n 1 donnait 40 % a « au moins une candidate passe » : perdue
+dans le bon sens. La n 4 (zero net positif sur 12) : juste, les 12 nettent de
+-9 896 a -10 094 $.
+
+### Et deux batteries ne mesurent rien du tout
+
+Les chiffres de la divergence et de la re-integration sont **invalides**.
+
+    batterie   passes   trades (temoin)   blocages « MOUVEMENT FORT »
+    pgrille    486      1844 a 3254       0 en moyenne, 1 au pire
+    pconf       12      2627 a 3398       1 en moyenne, 1 au pire
+    pdiv        15        53 a   69       64 979 en moyenne
+    preint      12         1 a    2       64 762 en moyenne
+
+Dans `preint`, le robot a pris **UN SEUL trade en quatre mois**. Le journal
+dit pourquoi, minute apres minute :
+
+    V2G : MOUVEMENT FORT (ADX M5 = 60.2) : aucune entree jusqu a 11:32
+    V2G : MOUVEMENT FORT (bougie M5 fermee hors de son canal) : ... 11:35
+
+La garde se re-arme a chaque minute et ne relache jamais. Les entrees sont
+bloquees en permanence.
+
+**Et elle bloque alors que son reglage dit `InpAdxPause=false`.** La cle est
+presente, a false, dans les quatre batteries -- identique partout. Les .set
+de `pdiv` et `preint` ne different de celui de `pgrille` que par 4 a 9 cles
+supplementaires, toutes a `false` ou a leur defaut.
+
+Ce n est donc pas le `.set`. C est le **binaire** : `pgrille` a tourne avec
+celui d avant la fusion des 15 commits de l autre session, `pdiv` et
+`preint` avec celui d apres. La garde « mouvement fort » vient de cette
+fusion et s active sans que sa cle le demande.
+
+`pconf` est propre (1 blocage par passe, 2 627 a 3 398 trades), donc son
+verdict ci-dessus tient. Je ne sais pas encore pourquoi `pconf` echappe a la
+garde alors qu il a tourne apres la meme fusion -- **c est ouvert, et je ne
+le comble pas par une hypothese.**
+
+### Ce que ca coute, et la lecon
+
+Les 27 passes de `pdiv` et `preint` sont a refaire une fois la garde
+comprise et neutralisee. L idee des divergences et celle de la
+re-integration ne sont **ni validees ni refutees** : elles n ont pas ete
+mesurees.
+
+**Lecon : le controle d identite ne suffit pas.** Il compare les cellules
+entre elles ; il ne voit rien quand elles sont toutes faussees de la meme
+facon. Il faut aussi comparer le **nombre de trades** a une batterie de
+reference. Un temoin qui prend 1 trade la ou il en prenait 3 254 n est plus
+un temoin.
+
+Garde a poser dans les lanceurs : refuser une batterie dont le temoin fait
+moins du dixieme des trades de la reference.
