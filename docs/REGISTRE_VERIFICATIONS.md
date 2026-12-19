@@ -11195,3 +11195,42 @@ retournement et serait aveugle si elle lisait la photo, et les entrees Fibo
 (971), qui ne sont pas un stop et que la version en service n a pas.
 
 Les deux versions compilent, 0 erreur 0 avertissement, binaires reecrits.
+
+---
+
+## 107. Dix-huit passes a ZERO trade, et je ne sais pas encore pourquoi
+
+La batterie `ptol` (SL panier 450, securite du panier renforce, absorption de
+l ecart) a rendu ses 18 rapports. Les trois semaines demandees -- 2026.11.27,
+12.04 et 12.11 -- donnent toutes :
+
+```
+Bars: 0    Ticks: 0    Total Trades: 0    solde final 10 000,00 $
+```
+
+Les six cellules sont pourtant bien lues : `InpStopPanierUSD` vaut 450 la ou
+il doit, `InpSafetyNbMin` 4, `InpTolEcart` true. Et 0 garde parasite.
+
+**Ce que j ai elimine.** Les ticks existent : `202611.tkc` fait 87 Mo et
+`202612.tkc` 129 Mo sur le banc, et la garde de couverture est passee. Le
+testeur a bien demarre -- son journal porte « testing of
+CANAL_SCALP_GRID_V2G.ex5 from 2026.11.27 00:00 to 2026.12.04 00:00 started » --
+et l EA s est initialise, puisque sa banniere complete est imprimee a
+`2026.11.27 00:00:00`. Puis plus rien : zero bougie traitee.
+
+**Je ne conclus pas.** Je n ai pas trouve la cause et je ne vais pas en
+inventer une. Ce qui est certain : **la batterie du SL panier 450 n a rien
+mesure**, et toute lecture de ses chiffres serait une lecture du vide. C est la
+troisieme fois cette semaine qu une batterie rend des rapports d apparence
+normale sans avoir rien teste (sections 99 et 106 pour les deux autres
+formes).
+
+**Consequence immediate.** Sa demande du SL panier a 450 $, la securite a
+4 positions et l absorption de l ecart restent SANS AUCUNE MESURE. Les quatre
+nouveautes posees pour le 399 le restent aussi.
+
+**La garde qui manque.** Aucune de mes gardes ne verifie, APRES coup, que les
+passes ont effectivement tourne. Le controle de plausibilite des trades
+(section 98) est fait a la LECTURE, donc trop tard pour eviter de perdre une
+batterie. Il doit passer dans le lanceur, juste apres chaque passe : si
+`Bars` vaut 0, s arreter immediatement plutot que d enchainer 17 passes vides.
