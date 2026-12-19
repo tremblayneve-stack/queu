@@ -157,6 +157,7 @@ input bool   InpTracePaquets      = false;// trace chaque paquet de sortie (mesu
 input bool   InpCanalFige    = true;
 input bool   InpFigeAuRetourne = true;  //     ne figer QU AU changement de cote (sinon des la 1re position)
 input double InpFigePenteMin   = 0.5;   //     au-dela de ce nombre de degres le canal a un cote
+input bool   InpFigeSiHors    = true;  //     ne figer que si le prix est HORS du canal memorise
 //--- SL DUR A DISTANCE FIBO, ARME A SATURATION (17 aout, idee Jeremy).
 //    L'alternative au coupe-circuit : au lieu de solder le panier a -500 $,
 //    on pose un stop de marche au moment PRECIS ou le dernier renfort tombe
@@ -1446,7 +1447,17 @@ void OnTick()
         }
       else if(!gf_actif)
         {
-         if(gf_sens != 0 && cote != 0 && cote != gf_sens)
+         // 19 decembre, sa precision : « je veux juste qu on gelent quand des
+         // positions sont ouverte PENDANT QUE LE PRIX EST HORS DU CANAL
+         // haussier et que le canal change pour devenir baissier ». Sans cette
+         // condition on figeait aussi un canal qui se retourne alors que le
+         // prix est tranquillement au milieu -- la ou il n y a aucune sortie
+         // injustifiee a empecher, et ou figer ne fait que priver la mediane
+         // de suivre le prix quand il va dans le bon sens.
+         bool hors = !InpFigeSiHors
+                     || (nV > 0 && bid  > gf_haut)   // ventes ouvertes en haut
+                     || (nA > 0 && ask  < gf_bas);   // achats ouverts en bas
+         if(gf_sens != 0 && cote != 0 && cote != gf_sens && hors)
            {
             gf_actif = true;      // gf_* garde la photo d AVANT ce tick
             if(InpJournal)

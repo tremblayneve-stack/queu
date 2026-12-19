@@ -19,7 +19,7 @@ $ea     = 'CANAL_SCALP_GRID_V2G'
 $libre = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'").FreeSpace / 1GB
 if ($libre -lt 15) { "[$Install part $Part] ABANDON : {0:N1} Go libres seulement" -f $libre; exit 4 }
 "[$Install part $Part] disque : {0:N1} Go libres" -f $libre
-$cells = @('z0','ze','zr','zr2')
+$cells = @('z0','ze','zr','zr2','zh')
 
 # ATTENTE : un seul lanceur par banc. On ne demarre pas tant que la grande
 # grille n a pas ses 486 rapports -- sinon les deux se volent le banc, et la
@@ -83,6 +83,7 @@ foreach ($g in @(@('g_beAttente',5,'correctif des stops'),
                  @('InpSensUnique',4,'garde de sens unique'),
                  @('InpFigeAuRetourne',3,'gel au changement de cote'),
                  @('gf_sens',6,'memoire du cote du canal'),
+                 @('InpFigeSiHors',3,'gel seulement hors du canal'),
                  @('nAg',3,'compteurs rafraichis'))) {
   $n = (Select-String -Path $s -Pattern $g[0] -EA SilentlyContinue).Count
   if ($n -lt $g[1]) { "LA SOURCE N A PAS $($g[2]) ($n occurrence) -- j arrete"; exit 1 }
