@@ -1112,7 +1112,7 @@ void PoserSLsaturation(bool achat, double ask, double bid)
    int n = ListeSL(f);
    if(n == 0) return;
    int rang = MathMax(1, MathMin(InpSLsatFibo, n));
-   double h = g_haut - g_bas;
+   double h = g_xh - g_xb;
    if(h <= 0.0) return;
    // 1re fibo depuis le haut = 78.6 -> ecart 21.4 % ; depuis le bas = 23.6 %
    double ecart = achat ? h * f[rang - 1] / 100.0
@@ -1266,7 +1266,7 @@ double NiveauSLpose(bool achat, double ask, double bid)
    int n = ListeSL(f);
    if(n == 0) return(0.0);
    int rg = MathMax(1, MathMin(InpSLposeInit, n));
-   double h = g_haut - g_bas;
+   double h = g_xh - g_xb;
    if(h <= 0.0) return(0.0);
    double ecart = achat ? h * f[rg - 1] / 100.0
                         : h * (100.0 - f[n - rg]) / 100.0;

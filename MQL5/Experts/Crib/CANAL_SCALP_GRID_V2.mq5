@@ -1204,7 +1204,10 @@ void BreakEven(bool achat)
       // de l entree moyenne -- la derive est precisement ce qui faisait naitre le
       // stop derriere le marche les 11 decembre a 18:02 et a 19:14 (section 61).
       // Elle suit le canal, puisque g_haut et g_bas sont recalcules a chaque bougie.
-      double quart = (g_haut - g_bas) / 4.0;
+      // 19 decembre, audit : le quart se calculait sur le canal VIVANT
+      //    pendant que les sorties lisent la photo. Avec le gel actif le
+      //    stop se serait deplace alors qu il doit « garder le SL initial ».
+      double quart = (g_xh - g_xb) / 4.0;
       be = achat ? moy + quart : moy - quart;
      }
    be = NormalizeDouble(be, _Digits);

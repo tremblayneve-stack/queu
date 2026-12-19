@@ -11084,3 +11084,114 @@ duquel le canal a un cote). Les deux versions compilent, 0 erreur
 **Une erreur de ma part, corrigee par lui.** J ai illustre le SL panier avec
 un panier a -800 $. Impossible : le SL panier ferme a -300 $. Toute la plage
 que je decrivais n existe pas.
+
+---
+
+## 106. « Survit » etait faux : un compte a 13 $ n est pas un compte vivant
+
+Il m a demande de verifier tout le travail en profondeur. Le premier defaut
+trouve invalide le VERDICT de plusieurs sections de cette semaine.
+
+Mon critere de ruine etait `Balance Drawdown Maximal >= 100 %`. Ce repli est
+rapporte au SOMMET du solde, et il ne peut pas atteindre 100 % tant qu il
+reste un centime sur le compte :
+
+```
+cellule     sommet    reste    DD %   mon ancien verdict
+g15_2000    11 832      70 $   99,4   « survit »
+g15_800     12 899      13 $   99,9   « survit »
+g1_800      10 521      18 $   99,8   « survit »
+```
+
+Treize dollars sur dix mille. Le compte est mort et je l annoncais vivant.
+
+**Le critere honnete est CE QUI RESTE**, pas le repli : `reste = depot + net`,
+et un verdict a quatre crans (`tools/sommet.py`) -- MORT sous 2 % du depot,
+exsangue sous 25 %, entame sous 100 %, intact au-dessus.
+
+**Le meme tableau, relu.** Les neuf geometries de la grille TF x periode, sans
+divergence :
+
+```
+TF   per  SL panier     gain  jours    reste  etat
+M1   80       300 $    +381+   17,5      48 $  MORT 3/3   <- ce qui roule
+M1   200      481 $    +715+   50,3     -28 $  MORT 3/3
+M1   300      592 $   +1593+   31,2     -10 $  MORT 3/3
+M5   80       691 $   +2353+   88,6    2907 $  MORT 1/3
+M5   200     1158 $   +3551+   59,5    3123 $  MORT 2/3
+M5   300     1482 $   +9135+   73,2    7978 $  MORT 2/3
+M15  80      1301 $   +7118+  100,1    6326 $  MORT 2/3
+M15  200     2160 $   +7148+   62,0    7790 $  MORT 2/3
+M15  300     2710 $   +4058+   78,7    3318 $  MORT 2/3
+```
+
+**Aucune geometrie ne tient les trois fenetres.** Sur les 54 passes : 25 MORT,
+2 exsangues, 13 entamees, 14 intactes. J avais annonce « survit 3/3 » pour
+M1 p80, M5 p80 et M15 p200 : les trois sont faux.
+
+**Un second defaut, de calcul.** Je convertissais les bougies en jours avec la
+TF du CANAL, alors que le graphique de test est en M5 quelle que soit la TF du
+canal (le rapport l imprime : « Period: M5 »). M15 p200 annoncait 185,9 jours
+sur une fenetre de 122 -- impossible, et c est ce chiffre impossible qui m a
+fait chercher. La vraie tenue est 62,0 jours.
+
+**Ce qui tient quand meme.** Le gain retirable reste le critere qu il a
+choisi : « si je peux faire un profit considerable avant l appel de marge du
+compte ces correct de mon coter ». Sur ce critere, M5 p300 rend 24 fois le
+gain de ce qui roule aujourd hui (+9 135 contre +381). La reserve est que les
+cellules n ont pas le meme SL panier -- il est proportionnel a la largeur du
+canal, par construction -- donc la comparaison porte sur le couple
+geometrie + SL, pas sur la geometrie seule.
+
+**La divergence, elle, est refutee sur les neuf geometries.** Aucune ne passe
+les trois fenetres (2 sur 3 au mieux), et elle coute sur sept geometries sur
+neuf. Vingtieme idee tombee.
+
+**A refaire.** Tous les tableaux de la semaine qui portent la mention
+« survit » ou « RUINE » doivent etre relus avec `reste`. Je ne les reecris pas
+en bloc : je les corrige au moment de rouvrir chaque batterie, et je note ici
+que la mention est suspecte partout ou elle apparait avant cette section.
+
+### 106.1 L audit du code, point par point
+
+Il m a demande de verifier que tout est bien ce qu il a demande. Voici chaque
+point, avec sa preuve.
+
+**Conforme.** Reglages du 399 (`chart01.chr`) : `InpLotBase=0.05`,
+`InpLotIncrement=0.1`, `InpLotMult=1.0` (son echelle 0,05 a 0,55),
+`InpMaxParSens=6`, `InpStopPanierUSD=300`, `InpSortiePartMed=80`,
+`InpSortieSimple=true`, `InpSLmiChemin=true`, `InpSLsuiviCanal=true`,
+canal M1 x80 dev 2,0, gardien a 200. Les treize correspondent.
+
+**Conforme.** La sortie solde bien 100 % a la bordure opposee
+(`FermerFraction(ach2, 100.0)`), l absorption de l ecart couvre les 7 tests,
+la securite exige bien les trois conditions ensemble (`>= InpSafetyNbMin`,
+`netTot > 0`, pas deja armee), le gardien est `clrDodgerBlue` sans aucune
+condition, le panneau est en `clrYellow` et n affiche que haut / med / bas /
+spread-ATR-tol / ACHATS / VENTES / PANIER -- pas d en-tete, pas de SL panier,
+pas de pause.
+
+**Faux positif de mon propre grep.** « x80 », « SL panier » et « pause »
+apparaissent encore dans le fichier, mais uniquement dans les COMMENTAIRES qui
+documentent sa demande. J ai failli annoncer un defaut qui n existe pas. Lecon :
+un `grep` sur un mot-cle ne distingue pas le code du commentaire.
+
+**Defaut reel trouve, corrige.** Le stop du quart de canal se calculait sur le
+canal VIVANT :
+
+```
+double quart = (g_haut - g_bas) / 4.0;     <- avant
+double quart = (g_xh   - g_xb)  / 4.0;     <- apres
+```
+
+Avec le gel actif, les sorties lisent la photo pendant que le stop, lui, se
+serait deplace a chaque tick avec un canal qui bouge. Sa demande dit
+« qu ont garde le SL initial » : le stop doit lire la photo comme le reste.
+
+**Meme defaut dans la version de banc, a deux endroits.** Les lignes 1115 et
+1269 posaient des stops sur `g_haut - g_bas`. Corrigees. Laissees
+volontairement sur le canal vivant : `PenteDeg` (ligne 710), qui DETECTE le
+retournement et serait aveugle si elle lisait la photo, et les entrees Fibo
+(971), qui ne sont pas un stop et que la version en service n a pas.
+
+Les deux versions compilent, 0 erreur 0 avertissement, binaires reecrits.

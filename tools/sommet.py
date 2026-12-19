@@ -48,3 +48,23 @@ def gain_retirable(depot, net, ddd, ddp):
     """Borne basse du gain retirable : sommet du solde - depot."""
     s = sommet_solde(depot, net, ddd, ddp)
     return (s - depot) if s is not None else None
+
+
+def reste(depot, net):
+    """Ce qui reste sur le compte a la fin, en $ et en % du depot.
+
+    19 decembre 2026 : mon critere de ruine (« Balance Drawdown Maximal >=
+    100 % ») etait faux. Ce repli est rapporte au SOMMET du solde, et il ne
+    peut pas atteindre 100 % tant qu il reste un centime : des cellules
+    annoncees « survit » finissaient a 13, 18 ou 70 $ sur 10 000. Le seul
+    critere honnete est ce qui reste."""
+    r = depot + (net or 0.0)
+    return r, (100.0 * r / depot if depot else 0.0)
+
+
+def verdict(depot, net):
+    r, pct = reste(depot, net)
+    if pct <= 2.0:   return 'MORT'        # il ne reste rien d exploitable
+    if pct <= 25.0:  return 'exsangue'
+    if pct < 100.0:  return 'entame'
+    return 'intact'
