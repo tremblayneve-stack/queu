@@ -10375,3 +10375,106 @@ pas le prouver sur ces 244 passes-la, seulement le raisonner.
 Supprimer un symptome sans en bloquer la cause, c est accepter de le revoir. Le
 registre a deja une section (49) qui dit que supprimer les resultats ne suffit
 pas ; celle-ci dit la meme chose du menage.
+
+---
+
+## 95. La grande grille : 486 passes, 3 cellules sur 162, et un lecteur qui mentait
+
+Six facteurs croises, 162 cellules, trois fenetres mecaniques de criblage,
+486 passes a 100 % de ticks reels. Zero passe ratee. Lancee le 18 decembre
+a 10h12, finie a 20h32 apres l arret de 85 minutes de la section 94.
+
+### Le lecteur a d abord annonce un faux piege 44
+
+Mon premier controle d identite a rendu **1 signature distincte sur 162**
+dans chacune des trois fenetres. C est exactement la signature du piege 44
+(un `.set` ignore), et j allais le consigner comme tel.
+
+Verification avant d annoncer : `md5sum` sur les 162 rapports d une fenetre
+rend **162 empreintes distinctes**. Les cellules avaient bien agi. C etait
+mon analyseur : j avais ecrit une expression qui attendait l etiquette et la
+valeur sur la MEME ligne, alors que MT5 les met dans des cellules separees.
+Tous les champs revenaient a None, donc toutes les signatures etaient
+identiques -- a None.
+
+**Lecon : un controle d identite qui echoue doit lui-meme etre verifie avant
+d etre cru.** Un lecteur casse et un `.set` ignore produisent la meme
+signature. L empreinte binaire des rapports les separe en une commande.
+L analyseur eprouve (celui de `lit_trois.py`, qui apparie « Etiquette: » avec
+le jeton suivant) est maintenant celui de `lit_pgrille.py`.
+
+### Le vrai controle d identite
+
+    20250101 : 150 signatures distinctes sur 162
+    20250901 : 136
+    20260501 : 133
+
+**Tous les doublons sont expliques** : sans exception, un groupe identique ne
+reunit que des cellules a `m=100` qui ne different que par `v`. Fermer 100 %
+a la mediane ne laisse aucun runner, donc le SL de panier vert n a rien a
+proteger. Zero groupe inexplique. `v` agit partout ailleurs -- faiblement,
+comme la section 93 l a deja etabli.
+
+### Le resultat : 3 cellules sur 162
+
+Temoin = `gh0v0e05c6m80s300`, le reglage en service. Gain retirable
++78 / +1427 / +303.
+
+    battent le temoin 3 fenetres sur 3 :  3 cellules
+    2 sur 3                            : 20 cellules
+
+Les trois gagnantes sont la MEME configuration a un reglage inerte pres, et
+ne different du temoin que par **m = 50 au lieu de 80** : fermer la moitie du
+paquet a la mediane plutot que 80 %.
+
+    gh0v75e05c6m50s300   +291  +1507  +330
+    gh0v0e05c6m50s300    +288  +1550  +331
+    gh0v50e05c6m50s300   +287  +1747  +331
+
+### Moins de gagnantes que le hasard n en fabrique
+
+Si les 162 cellules etaient du bruit pur, 162 x (1/2)^3 = **20 cellules**
+auraient du passer 3 sur 3 par chance. Il y en a **3**.
+
+Le criblage a donc produit SEPT FOIS MOINS de gagnantes que le hasard. Ce
+n est pas un signe que les trois sont solides -- c est le signe que la
+grande majorite des 162 est franchement PIRE que le temoin. Six facteurs
+croises n ont presque rien trouve, et le reglage que le proprietaire fait
+tourner est deja proche du meilleur de la grille.
+
+### Condition 2 : a moitie satisfaite, a moitie ratee
+
+Dimension m (socle gh0 v0 e05 c6) :
+
+    m=50     +288  +1550  +331
+    m=80      +78  +1427  +303
+    m=100     +83  +1238  +327
+
+50 bat 80 et 100 sur les trois fenetres -- mais **50 est le bord de la
+grille**. Un pic au bord n est pas un pic mesure : la condition 4 reste
+INJUGEABLE tant que m < 50 n a pas ete teste.
+
+Dimensions ecart et crans, a m50 :
+
+    e=05 c=3   +30   +490   +50
+    e=05 c=6  +288  +1550  +331
+    e=12 c=3   +31   +434   +82
+    e=12 c=6   +31   +595  +485
+    e=18 c=3   +68   +199   +35
+    e=18 c=6   +17   +277   +98
+
+La configuration gagnante est un **pic isole** parmi ses six voisines. C est
+aussi celle du temoin, donc la grille ne l a pas trouvee -- mais ca veut dire
+que le reglage en service est sur une arete.
+
+### Suite
+
+Les 3 candidates + le temoin partent en confirmation aveugle sur
+2025.05-09, 2026.01-05 et 2026.09-12, les trois fenetres qu aucune des 162
+cellules n a vues. Douze passes. La regle est posee d avance dans
+`PREENREGISTREMENT_CONFIRMATION_GRILLE.md` : 3 sur 3 -> premier reglage du
+depot a passer le protocole complet ; 2 sur 3 -> raffinement d abord ;
+1 ou 0 -> 17e idee tombee.
+
+Quoi qu il arrive, **m en dessous de 50 reste a mesurer** : le pic est au
+bord.
