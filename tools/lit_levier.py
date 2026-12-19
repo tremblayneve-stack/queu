@@ -1,3 +1,5 @@
+import sys as _s; _s.path.insert(0, r"C:\MT5_work\queu\tools")
+from sommet import sommet_solde
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """L EXPOSITION PAR DOLLAR DE DEPOT, lue en POURCENTAGE du depot.
@@ -46,7 +48,7 @@ def lis(p):
     c = champs(p)
     dep = nb(c.get('Initial Deposit')) or 10000.0
     dd, dp = nb(c.get('Balance Drawdown Maximal')), pct(c.get('Balance Drawdown Maximal'))
-    som = dd / (dp / 100.0) if (dd is not None and dp) else None
+    som = sommet_solde(10000.0, net, dd, dp)
     net = nb(c.get('Total Net Profit'))
     bars = nb(c.get('Bars'))
     return dict(dep=dep,

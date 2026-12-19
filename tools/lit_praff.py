@@ -1,3 +1,5 @@
+import sys as _s; _s.path.insert(0, r"C:\MT5_work\queu\tools")
+from sommet import sommet_solde
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Lit les 12 passes du seuil, sur la TENUE et le SOMMET ensemble."""
@@ -53,7 +55,7 @@ for d in sorted(glob.glob(r'C:\MT5_work\resultats\praff\f*')):
     ddb   = pct(c.get('Balance Drawdown Maximal'))
     dde   = nb(c.get('Equity Drawdown Maximal'))
     jours = (bars or 0) * 5.0 / 1440.0
-    sommet = 10000.0 + (net or 0) + (dde or 0)
+    sommet = sommet_solde(10000.0, net, nb(c.get("Balance Drawdown Maximal")), ddb)
     R[(fen, cel)] = dict(jours=jours, bars=bars, net=net, pf=pf, tr=tr,
                          ddb=ddb, solde=10000.0 + (net or 0), sommet=sommet)
 

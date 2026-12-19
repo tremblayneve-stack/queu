@@ -10936,3 +10936,27 @@ cours -- `u0` (les deux sens permis, temoin), `u1` (garde actif) et `u1safe`
 (garde + securite du panier) -- sur les trois memes semaines. Tant qu elles
 n ont pas tourne, je ne sais pas si le garde coute ou rapporte : il peut tres
 bien refuser des entrees qui auraient gagne.
+
+### 100.1 Les onze lecteurs, et les DEUX formules fausses
+
+En corrigeant les lecteurs j en ai trouve une seconde, de sens oppose.
+Sur le meme cas reel (`f20250101_dwt`, net +9 387,79 $) :
+
+```
+addition    10 000 + net + repli d equity = 22 410  ->  gain +12 410   (+3 022 de trop)
+division    repli / pourcentage           = 10 001  ->  gain      +1   (-9 388 de moins)
+corrigee    max des deux bornes basses    = 19 388  ->  gain  +9 388
+```
+
+`lit_praff.py` et `lit_pseuil.py` ADDITIONNAIENT -- ils surestimaient de tout
+le repli d equity. `lit_levier.py`, `lit_slseul.py`, `lit_ecart2.py` et
+`rejuge.py` DIVISAIENT -- ils sous-estimaient de tout le net. Les deux erreurs
+cohabitaient dans le meme dossier, et selon le lecteur ouvert, la meme passe
+rendait +1, +9 388 ou +12 410 $.
+
+Six lecteurs utilisent desormais `tools/sommet.py` : `lit_fin`, `lit_pgrille`,
+`lit_levier`, `lit_slseul`, `lit_praff`, `lit_pseuil`. Les autres
+(`lit_rapports`, `lit_rapports_mt5`, `compare_sorties_csg`, `lit_matrice`,
+`lit_trois`, `lit_ecart2`, `rejuge`) ne calculent pas de sommet ou gardent une
+variante : a corriger au moment de les rouvrir, pas avant, pour ne pas toucher
+du code que je ne relis pas.

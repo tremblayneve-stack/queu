@@ -1,3 +1,5 @@
+import sys as _s; _s.path.insert(0, r"C:\MT5_work\queu\tools")
+from sommet import sommet_solde
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """LE SL PANIER SEUL, juge sur le gain retirable ET la tenue, ensemble.
@@ -48,7 +50,7 @@ def pct(s):
 def lis(p):
     c = champs(p)
     dd, dp = nb(c.get('Balance Drawdown Maximal')), pct(c.get('Balance Drawdown Maximal'))
-    som = dd / (dp / 100.0) if (dd is not None and dp) else None
+    som = sommet_solde(10000.0, net, dd, dp)
     bars = nb(c.get('Bars'))
     return dict(ret=(som - DEPOT) if som is not None else None,
                 net=nb(c.get('Total Net Profit')), pf=nb(c.get('Profit Factor')),
