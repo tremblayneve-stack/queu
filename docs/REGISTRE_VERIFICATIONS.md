@@ -11342,3 +11342,116 @@ fenetres de criblage, toutes couvertes par les barres.
 Cela fait **27 passes perdues** sur la meme cause en une journee : 18 pour le
 SL panier, 9 pour le sens unique. Rien de ce que le proprietaire a demande sur
 ces deux points n est mesure a cette heure.
+
+---
+
+## 109. CORRECTION DE LA SECTION 108 : la confirmation etait simplement plus facile
+
+J ai annonce il y a une heure que « pour la premiere fois, quelque chose passe
+la confirmation aveugle ». **C etait faux, et voici la mesure qui le montre.**
+
+Les voisines ont d abord donne deux choses :
+
+```
+M15 p120  gain +8322+  PF 1.37  tient 3/3   <- une VOISINE, pas un candidat
+M30 p50   gain +3129+  PF 1.51  tient 3/3   <- idem
+```
+
+Et surtout, le classement s INVERSE entre les deux etapes dans **7 comparaisons
+sur 12**. M15 p50 « passe » meme la condition 2 a la confirmation alors qu elle
+la ratait 0 sur 3 au criblage -- et ses deux comparaisons sont inversees. Une
+condition qu on passe par inversion n est pas passee, elle est tiree au sort.
+
+### Le test qui manquait
+
+J ai range les 183 passes par FENETRE, sans distinction de geometrie :
+
+```
+fenetre        n  gain moy  PF moy  morts
+20250101      44    +3292+    0.86  22/44  criblage
+20250501      17    +5208+    1.16   2/17  CONFIRMATION
+20250901      44    +4030+    0.95  24/44  criblage
+20260101      17    +4291+    1.05   3/17  CONFIRMATION
+20260501      44    +2616+    0.88  12/44  criblage
+20260901      17    +3171+    1.07   0/17  CONFIRMATION
+
+criblage      132 passes   PF moyen 0.90   morts 44 %
+CONFIRMATION   51 passes   PF moyen 1.09   morts 10 %
+```
+
+**Sur les fenetres de confirmation, 90 % de TOUTES les cellules survivent.** Mon
+« 9 sur 13 tiennent » n est donc pas un resultat de selection : c est le taux de
+survie normal de ces trois fenetres-la. Les deux etapes ne sont pas comparables,
+et le facteur de profit superieur a 1 vient de la periode, pas de la geometrie.
+
+### L erreur de methode, nommee
+
+La partition en criblage et confirmation suppose que les deux moities sont
+equivalentes. Je ne l ai jamais verifie. Il aurait fallu, avant de s en servir,
+mesurer une poignee de cellules sur les six fenetres et comparer les niveaux.
+Je l ai fait aujourd hui, apres coup, et la reponse est non.
+
+**Consequence sur les verdicts anterieurs** : toute confirmation annoncee comme
+« passee » sur ces trois fenetres est a relire, et toute refutation annoncee sur
+les trois fenetres de criblage l est aussi -- dans l autre sens, car le criblage
+est plus dur.
+
+### Ce qui tourne pour trancher
+
+`ptemoin` : les **six pires** geometries du criblage (de +314 a +1039) sur les
+trois fenetres de confirmation. Si elles tiennent elles aussi, la selection ne
+vaut rien et toute la grille est du bruit. C est le groupe temoin qui aurait du
+accompagner la confirmation des le depart.
+
+### 109.1 Le temoin repond : la selection separe un peu, la survie pas du tout
+
+Les six pires geometries du criblage, sur les trois fenetres de confirmation :
+
+```
+TF   per    criblage   confirm     PF    reste  etat
+M1   200      +1032+    +5450+   0.85    6265 $  mort 1/3
+M1   300      +1039+    +4035+   0.88    1469 $  mort 2/3
+M2   80        +314+    +1221+   0.91    6985 $  tient 3/3
+M2   200       +582+    +5005+   0.93    8209 $  mort 1/3
+M3   50        +691+     +684+   0.98    9021 $  tient 3/3
+M3   80        +992+     +915+   0.93    7944 $  tient 3/3
+
+groupe                   gain moy  PF moy  reste moy  tiennent
+les 13 SELECTIONNEES       +4091+    1.03    10187 $   9 sur 13
+les 6 PIRES (temoin)       +2885+    0.91     6649 $   3 sur 6
+```
+
+Deux tests, deux reponses differentes :
+
+**La survie ne separe pas.** 9 sur 13 contre 3 sur 6, soit 69 % contre 50 %.
+Test exact de Fisher bilateral : **p = 0,617**. Rien. Une geometrie choisie
+parmi les meilleures ne survit pas plus souvent qu une choisie parmi les pires.
+
+**Ce qui reste sur le compte separe, de justesse.** 10 187 $ contre 6 649 $,
+soit **+3 538 $** d ecart. Permutation EXACTE sur les 27 132 arrangements des 19
+cellules : **p = 0,0375**. Sous 5 %, mais a peine.
+
+**Et ce chiffre est une borne HAUTE, pas une estimation.** Mon temoin n est pas
+un tirage au hasard : j ai pris les SIX PIRES, ce qui maximise l ecart par
+construction. Un temoin tire parmi les 31 geometries non mesurees donnerait
+moins. Je ne peux donc pas dire « la selection vaut +3 538 $ », seulement
+« elle vaut au plus cela ».
+
+**La puissance, pour situer.** Avec l ecart-type observe, il faudrait 15
+cellules par groupe pour detecter +3 538 $ de facon fiable, 46 pour detecter
++2 000 $, et 183 pour +1 000 $. J en ai 13 et 6. Je suis au seuil, pas au-dela.
+
+### Ce que je retiens de la journee sur la grille
+
+1. **Mon annonce de la section 108 etait fausse** : les trois fenetres de
+   confirmation sont plus clementes (PF 1,09 contre 0,90, 10 % de morts contre
+   44 %), et « 9 sur 13 tiennent » etait le taux normal de ces fenetres.
+2. **Le classement des geometries ne se reproduit pas** : il s inverse dans 7
+   comparaisons sur 12.
+3. **La survie ne se predit pas** du tout d une moitie a l autre.
+4. Il reste un effet faible sur le solde restant, borne superieurement a
+   +3 538 $, significatif de justesse, mesure dans les conditions qui le
+   gonflent le plus.
+
+**Aucun reglage n est retenu.** M10 p120, M60 p50, M15 p120 et M30 p50 sont des
+chiffres interessants sur des fenetres choisies, rien de plus.
