@@ -10629,3 +10629,71 @@ un temoin.
 
 Garde a poser dans les lanceurs : refuser une batterie dont le temoin fait
 moins du dixieme des trades de la reference.
+
+---
+
+## 98. Correction de la section 97 : ce n etait pas une garde cassee
+
+La section 97 affirmait qu une garde « MOUVEMENT FORT » bloquait les entrees
+64 000 fois par passe **alors que son reglage `InpAdxPause` etait a false**.
+Cette explication est **fausse**, et je la retire.
+
+### Ce que la mesure dit vraiment
+
+Une passe d essai du temoin `d0` (divergence desactivee), fenetre 2025-01,
+binaire du jour, journal force a `true` :
+
+    MOUVEMENT FORT : 0 blocage
+    TOUCHE         : 24 946
+    deals          : 5 514
+
+**Zero blocage.** Le binaire actuel est propre. Puis la batterie refaite, meme
+fenetre :
+
+    f20250101_d0    3 250 trades   net -10 047   PF 0.81    <- normal
+    f20250101_dwt      53 trades   net  +9 388   PF 2.58
+
+Le temoin trade normalement (3 250, dans la plage de reference 1 844 a 3 254).
+C est `dwt`, la cellule avec la divergence ACTIVEE, qui descend a 53 trades --
+et ca, ce n est pas un defaut : **c est le filtre qui fait son travail.**
+
+### Ou je me suis trompe
+
+J ai compare le nombre de messages « MOUVEMENT FORT » entre batteries sans
+voir que ce message est imprime sous `if(InpJournal)`. Les journaux de
+`pgrille` et `pconf` en comptaient 0 ou 1, ceux de `pdiv` et `preint` 64 000
+-- j en ai conclu a une garde qui bloque. Mais une difference de COMPTE DE
+MESSAGES entre deux runs dont l un journalise et l autre pas ne mesure rien
+du tout. C est un artefact de journalisation que j ai lu comme un mecanisme.
+
+Le fait reel de la section 97 tient : les passes de `pdiv` et `preint` du
+18-19 decembre etaient faussees, leur temoin prenant 53 et 1 trades la ou il
+en prend 3 250. **Mais je ne sais pas pourquoi, et je ne le saurai pas** : le
+binaire de ce moment-la a ete recompile depuis, donc l objet a examiner
+n existe plus. Je laisse la cause OUVERTE plutot que de garder une
+explication qui ne resiste pas.
+
+### Et un ecart qui, lui, est reel
+
+Ma mesure de frequence en Python annoncait que la divergence WaveTrend
+garderait **22,7 %** des touches. Dans le robot, elle garde 53 trades sur
+3 250, soit **1,6 %** -- quatorze fois moins.
+
+Le portage MQL5 est donc bien plus strict que mon portage Python. L un des
+deux ne dit pas la verite sur le meme filtre. **A verifier avant de
+conclure quoi que ce soit sur la divergence** : un filtre qui ne garde que
+1,6 % des entrees ne teste plus l idee demandee, il teste un echantillon
+minuscule.
+
+### Et mon propre gardien a casse 14 passes
+
+A 07h40 j ai archive les rapports faussees puis relance `pdiv` a la main. Le
+gardien du banc, installe une heure plus tot, a vu « 0 rapport, aucun
+lanceur » a 07h40:02 et a lance un SECOND `pdiv`. Deux lanceurs sur un banc,
+ce que ma propre regle interdit : 14 passes ratees d affilee en 60 secondes.
+
+Correctif pose : **le gardien ne demarre plus une batterie a zero rapport.**
+Zero rapport veut dire « jamais partie », donc c est un demarrage, pas une
+reprise -- et le demarrage appartient a celui qui lance. Il ne reprend que ce
+qui a cale en route. Contrepartie assumee : une batterie tuee avant son
+premier rapport ne sera pas reprise toute seule.

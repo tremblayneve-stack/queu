@@ -83,6 +83,11 @@ $liste   = Join-Path $sortie "_liste_$Part.csv"
 "ea;relatif;symbole;timeframe`n$ea;Crib\$ea.mq5;BTCUSD;M5" |
   Out-File -FilePath $liste -Encoding ASCII
 $fait = 0; $saute = 0; $rate = 0; $t00 = Get-Date
+# --- garde de PLAUSIBILITE (section 97) : un temoin qui trade dix fois
+# moins que la reference ne mesure plus le meme robot. Reference : le
+# temoin de la grande grille a pris 1844 a 3254 trades par passe.
+$PLAUSIBLE_MIN = 300
+
 foreach ($f in $fenetres) {
   $du = $f[0]; $au = $f[1]
   foreach ($c in $cells) {
