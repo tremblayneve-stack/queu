@@ -10478,3 +10478,72 @@ depot a passer le protocole complet ; 2 sur 3 -> raffinement d abord ;
 
 Quoi qu il arrive, **m en dessous de 50 reste a mesurer** : le pic est au
 bord.
+
+---
+
+## 96. Le bac a sable a tue le banc ET ses trois lanceurs, 9 h 25 perdues
+
+Le 19 decembre a 06h19, le proprietaire demande si ca avance. Reponse
+mesuree : **non**. La divergence etait a 6 passes sur 15, et plus aucun
+processus de test ne tournait.
+
+### Quand, et ce que ce n etait pas
+
+    20:55:43   Demo3 : « automatic testing started » (la 7e passe)
+    (rien)     aucune ligne de fermeture, aucun « shutdown with 0 »
+    06:19:12   constat : 0 metatester64, 0 terminal64 sur Demo3
+
+Le journal de Demo3 pour le 19 decembre **n existe pas du tout**. Le
+terminal a ete tue net, en pleine passe, sans sortie propre.
+
+Ecarte en chemin : le disque (81 Go libres), le journal du testeur (90 Mo,
+le correctif de la section 94 tient), et une erreur de lanceur (les trois
+fichiers `.err` sont vides).
+
+### La cause est celle de la section 84, mais plus large que je ne l avais ecrit
+
+La section 84 avait etabli qu un MT5 lance par `Start-Process` depuis le
+shell de Claude est un **processus enfant du bac a sable** et meurt avec lui.
+Je l avais consigne pour le terminal en service, et j avais pose un gardien
+pour LUI.
+
+Ce que je n avais pas tire du meme mecanisme : **les lanceurs PowerShell
+sont des enfants eux aussi.** Les trois (PID 17320, 692, 16356) ont disparu
+en meme temps que le terminal du banc. Il ne restait donc personne pour
+relancer la file, et aucune des trois batteries n a repris.
+
+Autrement dit : un seul redemarrage du bac a sable arrete **toute** la
+recherche, pas seulement une passe. Et comme la file etait enchainee
+(divergence -> re-integration -> confirmation), les douze passes de la
+confirmation aveugle n ont jamais demarre non plus.
+
+### Le gardien n a pas aide, et ne pouvait pas
+
+    Nom de la tache : \Gardien MT5 Demo2
+    Statut          : Pret, prochaine execution 06:22
+    Mode            : **Interactive uniquement**
+    PAUSE_GARDIEN.txt : absente
+
+Il est bien arme et non suspendu. Mais il ne surveille que **Demo2**, pas le
+banc -- et le proprietaire a du me demander lui-meme de rouvrir Demo2 a
+03h34, ce qui veut dire qu il n a pas agi non plus pendant la nuit. « Mode
+Interactive uniquement » : une tache planifiee ainsi ne s execute pas quand
+la session de l utilisateur dort. Je ne l ai pas corrige ici -- ca touche au
+planificateur de sa machine, pas au depot.
+
+### Le correctif pose
+
+Les trois lanceurs sont repartis **hors du bac a sable**, par le vrai
+terminal (`run_in_terminal`), a 06h20. Ils sont maintenant enfants du shell
+de l utilisateur, pas du bac a sable.
+
+    PID 14344  pdiv     | 6 rapports deja faits, repris sans les refaire
+    PID  5540  preint   | attend
+    PID  7304  pconf    | attend les deux
+
+Les lanceurs etant reprenables, les 6 passes de divergence deja faites ne
+sont pas perdues -- seules les 9 h 25 d attente le sont.
+
+**Regle : tout lanceur de batterie part desormais par `run_in_terminal`, pas
+par le shell de Claude.** Un `Start-Process` depuis le bac a sable est un
+chronometre a retardement.
