@@ -58,7 +58,7 @@ input int    InpMaxParSens     = 20;     // positions max d'un meme sens
 //    donc le reste part a la bordure opposee, puis le sens inverse s ouvre --
 //    au tick suivant si la sortie a rendu la main.
 //    Le meme garde existe dans le FVGLE du NAS depuis plus longtemps, a true.
-input bool   InpSensUnique = false;  // JAMAIS long et short en meme temps
+input bool   InpSensUnique = true;  // JAMAIS long et short en meme temps
 input double InpEcartMinAtr    = 0.5;    // ecart mini depuis le dernier ajout, en ATR
 //====== FILTRE D'INCLINAISON DU CANAL (19 aout, idee user) ==================
 // Le 19/08 le BTC est monte de 66 000 a 69 900 : le canal etait incline a
@@ -1921,7 +1921,24 @@ void OnTick()
      }
 
    // vente sur la ligne haute (en mode 1, la touche n'ouvre que le PREMIER cran)
-   if(toucheHaut && (!InpSensUnique || nA == 0) && !PenteBloque(false) && (InpModeRenfort == 0 ? nV < InpMaxParSens : nV == 0))
+   // 19 decembre 2026, sa precision : « si il ouvre des short en haut du canal
+   // quand le prix touche le bas on close les short et ensuite on ouvre des
+   // long ». La fermeture a la bordure opposee solde bien 100 % du cote
+   // (FermerFraction(ach2, 100.0)), mais nA et nV ont ete comptes TOUT EN HAUT
+   // de la fonction : apres cette fermeture ils sont perimes, et le garde
+   // lirait encore l ancien compte, donc il refuserait l entree inverse au
+   // meme tick. On recompte ici, et seulement quand le garde est actif, pour
+   // que le comportement d origine reste identique au centime quand il ne
+   // l est pas.
+   int nAg = nA, nVg = nV;
+   if(InpSensUnique)
+     {
+      int    nx; double vx, mx, px;
+      Cote(true,  nx, vx, mx, px); nAg = nx;
+      Cote(false, nx, vx, mx, px); nVg = nx;
+     }
+
+   if(toucheHaut && (!InpSensUnique || nAg == 0) && !PenteBloque(false) && (InpModeRenfort == 0 ? nV < InpMaxParSens : nV == 0))
      {
       if(g_dernierAjout[1] == 0.0 || (bid - g_dernierAjout[1]) >= InpEcartMinAtr * g_atr)
         {
@@ -1932,7 +1949,7 @@ void OnTick()
         }
      }
    // achat sur la ligne basse (idem)
-   if(toucheBas && (!InpSensUnique || nV == 0) && !PenteBloque(true) && (InpModeRenfort == 0 ? nA < InpMaxParSens : nA == 0))
+   if(toucheBas && (!InpSensUnique || nVg == 0) && !PenteBloque(true) && (InpModeRenfort == 0 ? nA < InpMaxParSens : nA == 0))
      {
       if(g_dernierAjout[0] == 0.0 || (g_dernierAjout[0] - ask) >= InpEcartMinAtr * g_atr)
         {

@@ -10895,3 +10895,44 @@ mentait. Les deux chiffres etaient des artefacts du `.set` mal lu : avec les
 reglages appliques, le filtre garde **82 a 140 %** des trades du temoin
 (`drsi` en prend PLUS que le temoin, parce qu il survit plus longtemps et
 trade donc plus de jours). Il n y a aucun ecart de portage a expliquer.
+
+### 102.1 Le garde devient actif, et le risque de blocage permanent
+
+Sa confirmation du 19 decembre : « en aucun cas des long et short ne doivent
+etre ouvert en meme temps sur le btc. et meme que ces improbable si il ouvre
+des short en haut du canal quand le prix touche le bas on close les short et
+ensuite on ouvre des long. »
+
+`InpSensUnique` passe donc a `true` par defaut dans les deux versions.
+
+**Le risque examine avant d activer.** Un garde qui refuse une entree tant que
+le sens oppose est ouvert peut bloquer le robot POUR TOUJOURS si le cote
+oppose garde une position que rien ne ferme. Verification de la sortie en
+service (`InpSortieSimple`) :
+
+```
+if(!opp2) continue;
+PaquetDebut();
+FermerFraction(ach2, 100.0);          <- 100 %, pas une fraction
+```
+
+A la bordure opposee, **100 % du cote part**, que le partiel median ait ete
+pris ou non. C est exactement ce qu il decrit : le prix touche le bas, les
+ventes sont soldees entierement, puis l achat peut s ouvrir. Il n existe donc
+pas de position qui survive a sa bordure opposee, et pas de blocage permanent.
+
+**Un defaut trouve en chemin.** `nA` et `nV` sont comptes TOUT EN HAUT de la
+fonction, avant les sorties. Apres la fermeture a 100 %, ils sont perimes : le
+garde aurait lu l ancien compte et refuse l entree inverse au meme tick, donc
+l entree aurait attendu un tick de plus sans raison. Les compteurs sont
+recomptes juste avant les entrees, et **seulement quand le garde est actif**,
+pour que le comportement d origine reste identique au centime quand il ne
+l est pas.
+
+Les deux versions compilent, 0 erreur 0 avertissement, binaires reecrits.
+
+**Toujours pas mesure.** Trois cellules sont en file derriere la batterie en
+cours -- `u0` (les deux sens permis, temoin), `u1` (garde actif) et `u1safe`
+(garde + securite du panier) -- sur les trois memes semaines. Tant qu elles
+n ont pas tourne, je ne sais pas si le garde coute ou rapporte : il peut tres
+bien refuser des entrees qui auraient gagne.
