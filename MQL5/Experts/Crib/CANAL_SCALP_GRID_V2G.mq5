@@ -61,6 +61,20 @@ input double InpLotBase        = 0.01;   // lot de la premiere position
 input double InpLotIncrement   = 0.01;   // ajout FIXE de lot a chaque palier
 input double InpLotMult        = 1.0;    // multiplicateur en plus (1.0 = aucun)
 input int    InpMaxParSens     = 20;     // positions max d'un meme sens
+//--- 19 decembre 2026 : JAMAIS long et short en meme temps.
+//    Le proprietaire l a signale une premiere fois le 11 decembre -- « jamais
+//    plus que 6 possition en meme temps car ces sencer fermer le 20 % restant
+//    sur la ligne oposser et ces la meme qui ouvre la nouvelle position » --
+//    j ai cherche le garde, constate qu il n existait pas, et je n ai NI code
+//    NI consigne. Il a du me le redemander huit jours plus tard.
+//    InpMaxParSens plafonne un SENS : a 6, le robot pouvait donc porter 6
+//    achats ET 6 ventes, soit 12 positions. InpSensUnique refuse toute entree
+//    tant qu une position du sens oppose est ouverte. L ordre dans OnTick le
+//    permet sans rien perdre : les sorties sont traitees AVANT les entrees,
+//    donc le reste part a la bordure opposee, puis le sens inverse s ouvre --
+//    au tick suivant si la sortie a rendu la main.
+//    Le meme garde existe dans le FVGLE du NAS depuis plus longtemps, a true.
+input bool   InpSensUnique = false;  // JAMAIS long et short en meme temps
 input double InpEcartMinAtr    = 0.5;    // ecart mini depuis le dernier ajout, en ATR
 
 //--- ENTRER HORS DU CANAL (18 decembre, demande du proprietaire). Au lieu
@@ -3008,7 +3022,7 @@ void OnTick()
      }
 
    // vente sur la ligne haute (en mode 1, la touche n'ouvre que le PREMIER cran)
-   if(toucheHaut && (!InpDivActive || DivergenceSens() < 0) && !PenteBloque(false) && !BiaisBloque(false, nV, bid) && (InpModeRenfort == 0 ? nV < MaxRenforts() : nV == 0))
+   if(toucheHaut && (!InpSensUnique || nA == 0) && (!InpDivActive || DivergenceSens() < 0) && !PenteBloque(false) && !BiaisBloque(false, nV, bid) && (InpModeRenfort == 0 ? nV < MaxRenforts() : nV == 0))
      {
       if(g_dernierAjout[1] == 0.0 || (bid - g_dernierAjout[1]) >= InpEcartMinAtr * g_atr)
         {
@@ -3023,7 +3037,7 @@ void OnTick()
         }
      }
    // achat sur la ligne basse (idem)
-   if(toucheBas && (!InpDivActive || DivergenceSens() > 0) && !PenteBloque(true) && !BiaisBloque(true, nA, bid) && (InpModeRenfort == 0 ? nA < MaxRenforts() : nA == 0))
+   if(toucheBas && (!InpSensUnique || nV == 0) && (!InpDivActive || DivergenceSens() > 0) && !PenteBloque(true) && !BiaisBloque(true, nA, bid) && (InpModeRenfort == 0 ? nA < MaxRenforts() : nA == 0))
      {
       if(g_dernierAjout[0] == 0.0 || (g_dernierAjout[0] - ask) >= InpEcartMinAtr * g_atr)
         {

@@ -23,12 +23,42 @@ input int    InpCanalTF        = 1;      // TF du canal, en MINUTES
 input int    InpCanalPeriode   = 120;    // barres de la regression
 input double InpCanalDev       = 2.0;    // demi-largeur, en ecarts-types
 input double InpTolAtr         = 0.15;   // tolerance de "touche", en ATR de la TF du canal
+//--- 19 decembre 2026, demande du proprietaire : « souvent le prix frolle la
+//    ligne centrale du canal mais a cause du spread sa ne close pas, je veux
+//    que [...] on trade comme si il n avais pas de spread. je vais encaisser
+//    moi meme l ecart ».
+//    Le test d un ACHAT est deja  bid >= niveau  : il porte sur le prix que le
+//    graphique affiche, donc l ecart ne le penalise pas. Le test d une VENTE
+//    est  ask <= niveau , donc le prix affiche doit descendre d UN ECART SOUS
+//    le niveau avant que ca declenche. La correction est donc ASYMETRIQUE :
+//    elle ne touche que les ventes, et elle les aligne sur les achats.
+//    Mesure du 19 decembre sur les 1 008 397 bougies M1 de 2025-2026 :
+//      ecart median                                      16,94 $
+//      la mediane touchee au prix affiche              548 067 bougies
+//      la mediane touchee apres l ecart                501 537 bougies
+//      MANQUEES a cause de l ecart                      46 530 bougies, 8,49 %
+//    Il sait et accepte que l EXECUTION, elle, paiera toujours l ecart.
+input bool   InpTolEcart = false;  // absorber l ecart : tout tester sur le BID
 
 input group "Grid d'ajout (moyenner dans l'adverse)"
 input double InpLotBase        = 0.01;   // lot de la premiere position
 input double InpLotIncrement   = 0.01;   // ajout FIXE de lot a chaque palier
 input double InpLotMult        = 1.0;    // multiplicateur en plus (1.0 = aucun)
 input int    InpMaxParSens     = 20;     // positions max d'un meme sens
+//--- 19 decembre 2026 : JAMAIS long et short en meme temps.
+//    Le proprietaire l a signale une premiere fois le 11 decembre -- « jamais
+//    plus que 6 possition en meme temps car ces sencer fermer le 20 % restant
+//    sur la ligne oposser et ces la meme qui ouvre la nouvelle position » --
+//    j ai cherche le garde, constate qu il n existait pas, et je n ai NI code
+//    NI consigne. Il a du me le redemander huit jours plus tard.
+//    InpMaxParSens plafonne un SENS : a 6, le robot pouvait donc porter 6
+//    achats ET 6 ventes, soit 12 positions. InpSensUnique refuse toute entree
+//    tant qu une position du sens oppose est ouverte. L ordre dans OnTick le
+//    permet sans rien perdre : les sorties sont traitees AVANT les entrees,
+//    donc le reste part a la bordure opposee, puis le sens inverse s ouvre --
+//    au tick suivant si la sortie a rendu la main.
+//    Le meme garde existe dans le FVGLE du NAS depuis plus longtemps, a true.
+input bool   InpSensUnique = false;  // JAMAIS long et short en meme temps
 input double InpEcartMinAtr    = 0.5;    // ecart mini depuis le dernier ajout, en ATR
 //====== FILTRE D'INCLINAISON DU CANAL (19 aout, idee user) ==================
 // Le 19/08 le BTC est monte de 66 000 a 69 900 : le canal etait incline a
@@ -318,6 +348,16 @@ double   g_paqPnl = 0.0;
 double   g_paqVol = 0.0;
 int      g_paqNb  = 0;
 
+//--- L ecart du moment, en prix. Vaut 0 quand InpTolEcart est faux, donc le
+//    comportement d origine est conserve au centime.
+double EcartPrix()
+  {
+   if(!InpTolEcart) return(0.0);
+   double a = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double b = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   return(a > b ? a - b : 0.0);
+  }
+
 int OnInit()
   {
    trade.SetExpertMagicNumber(InpMagic);
@@ -367,7 +407,7 @@ bool RetourLigne(bool achat, int buf, double ask, double bid)
    double v[];
    if(CopyBuffer(h_ichi, buf, 0, 1, v) != 1) return(false);
    if(v[0] <= 0.0) return(false);
-   return(achat ? (bid >= v[0]) : (ask <= v[0]));
+   return(achat ? (bid >= v[0]) : (ask - EcartPrix() <= v[0]));
   }
 bool RetourIchi(bool achat, double ask, double bid)
   {
@@ -874,7 +914,7 @@ void Ratchet(bool achat, double ask, double bid)
    if(achat) { for(int i = 0; i < n; i++) if(f[i] > 50.0) { seuil = g_xb + h*f[i]/100.0; break; } }
    else      { for(int i = n-1; i >= 0; i--) if(f[i] < 50.0) { seuil = g_xb + h*f[i]/100.0; break; } }
    if(seuil <= 0.0) return;
-   bool franchi = achat ? (bid >= seuil) : (ask <= seuil);
+   bool franchi = achat ? (bid >= seuil) : (ask - EcartPrix() <= seuil);
    if(franchi) StopSur(achat, NormalizeDouble(g_medPartiel[s], _Digits));
   }
 
@@ -1607,8 +1647,8 @@ void OnTick()
         {
          bool ach2 = (s == 0);
          if((ach2 ? nA : nV) <= 0) continue;
-         bool med2 = ach2 ? (bid >= g_xm) : (ask <= g_xm);
-         bool opp2 = ach2 ? (bid >= g_xh - tol) : (ask <= g_xb + tol);
+         bool med2 = ach2 ? (bid >= g_xm) : (ask - EcartPrix() <= g_xm);
+         bool opp2 = ach2 ? (bid >= g_xh - tol) : (ask - EcartPrix() <= g_xb + tol);
 
          if(!g_partielPris[s] && med2 && InpSortiePartMed > 0.0)
            {
@@ -1706,8 +1746,8 @@ void OnTick()
         }
 
       // "le prix est revenu a la mediane", et "il a atteint la ligne opposee"
-      bool mediane = achat ? (bid >= g_xm) : (ask <= g_xm);
-      bool oppose  = achat ? (bid >= g_xh - tol) : (ask <= g_xb + tol);
+      bool mediane = achat ? (bid >= g_xm) : (ask - EcartPrix() <= g_xm);
+      bool oppose  = achat ? (bid >= g_xh - tol) : (ask - EcartPrix() <= g_xb + tol);
 
       //--- MODE A : rien ne se ferme tant que le panier n'est pas dans le vert.
       //    On ne solde pas un cote a perte parce que la mediane est montee le
@@ -1855,7 +1895,7 @@ void OnTick()
      }
 
    bool toucheHaut = (bid >= g_haut - tol);
-   bool toucheBas  = (ask <= g_bas  + tol);
+   bool toucheBas  = (ask - EcartPrix() <= g_bas  + tol);
 
    //--- DIAGNOSTIC (11 decembre) : le proprietaire constate que le prix touche la
    //    ligne basse sans qu un achat parte. Le graphique dessine le BID, mais la
@@ -1881,7 +1921,7 @@ void OnTick()
      }
 
    // vente sur la ligne haute (en mode 1, la touche n'ouvre que le PREMIER cran)
-   if(toucheHaut && !PenteBloque(false) && (InpModeRenfort == 0 ? nV < InpMaxParSens : nV == 0))
+   if(toucheHaut && (!InpSensUnique || nA == 0) && !PenteBloque(false) && (InpModeRenfort == 0 ? nV < InpMaxParSens : nV == 0))
      {
       if(g_dernierAjout[1] == 0.0 || (bid - g_dernierAjout[1]) >= InpEcartMinAtr * g_atr)
         {
@@ -1892,7 +1932,7 @@ void OnTick()
         }
      }
    // achat sur la ligne basse (idem)
-   if(toucheBas && !PenteBloque(true) && (InpModeRenfort == 0 ? nA < InpMaxParSens : nA == 0))
+   if(toucheBas && (!InpSensUnique || nV == 0) && !PenteBloque(true) && (InpModeRenfort == 0 ? nA < InpMaxParSens : nA == 0))
      {
       if(g_dernierAjout[0] == 0.0 || (g_dernierAjout[0] - ask) >= InpEcartMinAtr * g_atr)
         {

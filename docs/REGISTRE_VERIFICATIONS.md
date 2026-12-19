@@ -10809,3 +10809,89 @@ Les deux sources compilent : 0 erreur, 0 avertissement, binaires reecrits.
 Le 399 n a PAS ete touche -- son MT5 tournait et le proprietaire n etait pas
 devant sa machine. Rien n est mesure : la V2G la porte, aucune passe ne l a
 encore exercee.
+
+---
+
+## 102. Jamais long et short en meme temps : le garde que je n avais pas code
+
+Le proprietaire, le 19 decembre : « bin oui tu avais coder quelque chose pour
+que en aucun cas des long et short ne soit ouvert en meme temps ?! »
+
+**Non.** Verification faite avant de repondre :
+
+| | V2 (service) | V2G (banc) | FvgLiquidityEngine (NAS) |
+|---|---|---|---|
+| `InpSensUnique` | 0 occurrence | 0 occurrence | **declare, a `true`** |
+
+Le garde existe dans le robot du NAS depuis longtemps. Dans le CSG du BTC, il
+n a jamais existe -- `git log -S` ne le trouve dans aucun commit pour ce
+fichier.
+
+**Et il me l avait deja signale le 11 decembre** : « dekoi 12 en tout ? jamais
+plus que 6 possition en meme temps car ces sencer fermer le 20 % restant sur
+la ligne oposser et ces la meme qui ouvre la nouvelle position ». J avais
+cherche le garde ce jour-la, constate son absence... et je n ai NI code NI
+consigne. Rien dans ce registre ne porte la question. Il a du me la reposer
+huit jours plus tard.
+
+`InpMaxParSens` plafonne UN SENS. A 6, le robot pouvait donc porter 6 achats
+ET 6 ventes : **12 positions**, et aucune ligne du code ne l en empechait.
+
+Le garde est pose dans les deux versions (`InpSensUnique`, defaut `false` pour
+ne rien changer sans mesure) : une entree est refusee tant qu une position du
+sens oppose existe. L ordre dans OnTick le permet sans rien perdre -- les
+sorties sont traitees avant les entrees, donc le reste part a la bordure
+opposee puis le sens inverse s ouvre, au tick suivant si la sortie a rendu la
+main. Les deux compilent, 0 erreur 0 avertissement, binaires reecrits.
+
+Rien n est mesure : aucune passe ne l a encore exerce.
+
+---
+
+## 103. La divergence WaveTrend / RSI : refutee sur le sommet, mais elle change la survie
+
+Quinze passes, trois fenetres mecaniques, reglages enfin appliques (section 99)
+et gain retirable enfin calcule juste (section 100). Controle prealable :
+0 garde active sur les 15, temoin a 1 829 a 3 250 trades.
+
+```
+cel    fenetre    trades      gain      PF       net   jours
+d0     20250101     3250     +78+    0.81    -10047    18.5   <- temoin
+d0     20250901     1829   +1428+    0.66     -9867    11.1
+d0     20260501     2121    +303+    0.64     -9860    12.8
+drsi   20250101     4365    +495+    0.88     -7044   117.4
+dwtc   20250901     3113   +1353+    0.84     -7453   116.6
+dwtr   20250901     2650    +506+    0.94     -1672   116.6
+```
+
+**Sur le gain retirable, aucune ne passe la condition 1 :**
+
+| variante | bat le temoin |
+|---|---|
+| WaveTrend reguliere + cachee | 1 fenetre sur 3 |
+| WaveTrend cachee seule | 0 sur 3 |
+| WaveTrend reguliere seule | 0 sur 3 |
+| RSI | 1 sur 3 |
+
+Verdict pre-enregistre applique : **refutee**. Dix-huitieme idee tombee.
+
+**Mais le second chiffre n est pas negligeable.** Le temoin ruine en 11 a 18
+jours ; toutes les variantes tiennent 55 a 122 jours, et certaines ne ruinent
+pas du tout (`dwtr` 2025-09 finit a -1 672 $ sur 10 000, `dwtc` 2025-01 a
+-5 535 $). Le filtre ne gagne pas plus au sommet, il meurt beaucoup moins
+vite. C est l inverse exact du piege de la tenue sans sommet : ici la tenue
+est reelle ET le sommet n est pas effondre, il est juste un peu plus bas.
+
+Ce que ces 15 passes NE disent PAS : si la survie vaut le sommet. Le critere
+du proprietaire est le sommet, donc je classe l idee refutee -- mais le choix
+entre « monter plus haut en 15 jours » et « rester en vie 120 jours » est le
+sien, pas une question de mesure.
+
+### 103.1 Ma mesure Python surestimait le filtre d un facteur quatorze -- et c etait faux aussi
+
+Hier j ai ecrit que le portage MQL5 gardait 1,6 % des touches contre 22,7 %
+annonces par ma mesure Python, et j en ai conclu que l un des deux portages
+mentait. Les deux chiffres etaient des artefacts du `.set` mal lu : avec les
+reglages appliques, le filtre garde **82 a 140 %** des trades du temoin
+(`drsi` en prend PLUS que le temoin, parce qu il survit plus longtemps et
+trade donc plus de jours). Il n y a aucun ecart de portage a expliquer.
