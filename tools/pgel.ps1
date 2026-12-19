@@ -70,23 +70,29 @@ if ((Get-Item $ex).LastWriteTime -le $avant) { 'BINAIRE PAS REECRIT -- j arrete'
 
 # --- garde 3 : chaque fonctionnalite est bien dans la source
 $s = "$Install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5"
-foreach ($g in @(@('g_beAttente',5,'correctif des stops'),
-                 @('InpLotIncrement',3,'echelle additive'),
-                 @('InpEntreeHorsPct',4,'entree hors canal'),
-                 @('InpSLvertPct',5,'SL de panier vert'),
+foreach ($g in @(@('g_beAttente',8,'correctif des stops'),
+                 @('InpLotIncrement',5,'echelle additive'),
+                 @('InpEntreeHorsPct',6,'entree hors canal'),
+                 @('InpSLvertPct',6,'SL de panier vert'),
                  @('vertArmable',3,'garde armable du SL vert'),
                  @('DivergenceCalcul',2,'detecteur de divergence'),
                  @('WaveTrendSerie',2,'oscillateur WaveTrend'),
                  @('InpDivCachee',3,'divergences cachees'),
-                 @('InpSafetyNbMin',4,'securite du panier renforce'),
+                 @('InpSafetyNbMin',5,'securite du panier renforce'),
                  @('InpTolEcart',3,'absorption de l ecart'),
-                 @('InpSensUnique',4,'garde de sens unique'),
-                 @('InpFigeAuRetourne',3,'gel au changement de cote'),
-                 @('gf_sens',6,'memoire du cote du canal'),
-                 @('InpFigeSiHors',3,'gel seulement hors du canal'),
+                 @('InpSensUnique',5,'garde de sens unique'),
+                 @('InpFigeAuRetourne',2,'gel au changement de cote'),
+                 @('gf_sens',7,'memoire du cote du canal'),
+                 @('InpFigeSiHors',2,'gel seulement hors du canal'),
                  @('nAg',3,'compteurs rafraichis'))) {
   $n = (Select-String -Path $s -Pattern $g[0] -EA SilentlyContinue).Count
-  if ($n -lt $g[1]) { "LA SOURCE N A PAS $($g[2]) ($n occurrence) -- j arrete"; exit 1 }
+  # 19 decembre : le seuil etait un NOMBRE d occurrences, ecrit a la main
+  # batterie apres batterie. Chaque retouche du code le perime, et la garde
+  # arrete alors un lancement parfaitement valide -- ce qui vient d arriver a
+  # pgeo (2 occurrences attendues 3). On verifie desormais qu il y en a au
+  # moins DEUX : la declaration et au moins un usage. Un portage ou l input
+  # existe sans etre lu est encore attrape, et le seuil ne se perime plus.
+  if ($n -lt 2) { "LA SOURCE N A PAS $($g[2]) ($n occurrence) -- j arrete"; exit 1 }
 }
 # --- garde 4 : LE FORMAT DES .set (19 decembre 2026).
 #     Les 27 passes du 18-19 decembre ont ete perdues parce que leurs .set

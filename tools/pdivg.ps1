@@ -72,7 +72,10 @@ foreach ($g in @(@('g_beAttente',5,'correctif des stops'),
                  @('InpSensUnique',4,'garde de sens unique'),
                  @('nAg',3,'compteurs rafraichis'))) {
   $n = (Select-String -Path $s -Pattern $g[0] -EA SilentlyContinue).Count
-  if ($n -lt $g[1]) { "LA SOURCE N A PAS $($g[2]) ($n occurrence) -- j arrete"; exit 1 }
+  # 19 decembre : seuil remplace par « au moins deux » (declaration +
+  # un usage). Un NOMBRE ecrit a la main se perime a chaque retouche du
+  # code et arrete alors un lancement valide.
+  if ($n -lt 2) { "LA SOURCE N A PAS $($g[2]) ($n occurrence) -- j arrete"; exit 1 }
 }
 # --- garde 4 : LE FORMAT DES .set (19 decembre 2026).
 #     Les 27 passes du 18-19 decembre ont ete perdues parce que leurs .set

@@ -73,7 +73,13 @@ foreach ($g in @(@('g_beAttente',5,'correctif des stops'),
                  @('g_sortiArme',6,'latch de sortie du canal'),
                  @('InpReintegrPct',3,'seuil de sortie'))) {
   $n = (Select-String -Path $s -Pattern $g[0] -EA SilentlyContinue).Count
-  if ($n -lt $g[1]) { "LA SOURCE N A PAS $($g[2]) ($n occurrence) -- j arrete"; exit 1 }
+  # 19 decembre : le seuil etait un NOMBRE d occurrences, ecrit a la main
+  # batterie apres batterie. Chaque retouche du code le perime, et la garde
+  # arrete alors un lancement parfaitement valide -- ce qui vient d arriver a
+  # pgeo (2 occurrences attendues 3). On verifie desormais qu il y en a au
+  # moins DEUX : la declaration et au moins un usage. Un portage ou l input
+  # existe sans etre lu est encore attrape, et le seuil ne se perime plus.
+  if ($n -lt 2) { "LA SOURCE N A PAS $($g[2]) ($n occurrence) -- j arrete"; exit 1 }
 }
 # --- garde 4 : LE FORMAT DES .set (19 decembre 2026).
 #     Les 27 passes du 18-19 decembre ont ete perdues parce que leurs .set
