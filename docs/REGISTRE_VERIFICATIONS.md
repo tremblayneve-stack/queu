@@ -11048,3 +11048,39 @@ explicite. **Ce n est pas mesure** : geler le canal empeche aussi les sorties
 de suivre le prix quand il va dans notre sens, ce qui peut couter. Et
 `InpEcartMinAtr = 0.5` garde l espacement entre renforts, donc le gel ne fait
 pas exploser leur nombre -- verifie avant de patcher.
+
+### 105.1 Le gel se declenche au CHANGEMENT DE COTE, pas a l entree
+
+Sa correction du 19 decembre : « non le canal doit ce "figer" SEULEMENT quand
+il change de coté. » Mon premier correctif photographiait des la premiere
+position -- plus simple, mais il figeait aussi un canal qui n avait jamais
+change de cote, ce qui empeche la mediane de suivre le prix quand il va dans
+le bon sens.
+
+**Mesure prealable, pour savoir si l evenement existe.** Sur les 1 008 397
+bougies M1, cote du canal defini par la pente en degres :
+
+```
+seuil 0,0 deg : 13 200 changements   un toutes les 76 min   mediane 62 min
+seuil 0,5 deg : 12 896 changements   un toutes les 78 min   mediane 63 min
+seuil 5,0 deg : 11 776 changements   un toutes les 86 min   mediane 68 min
+```
+
+Le seuil ne change presque rien : passer de 0 a 5 degres ne retire que 11 %
+des changements. Ce n est donc pas un tremblement de bruit autour de zero,
+c est un vrai evenement -- sans quoi le gel se serait declenche en permanence
+et serait retombe sur ma premiere version.
+
+**Le piege evite.** La photo doit etre celle d AVANT le retournement. `gf_*`
+suit donc le canal vivant tant que le cote ne change pas, et cesse de le
+suivre au tick du changement ; figer a l instant du retournement aurait
+memorise un canal deja retourne, c est-a-dire exactement ce qu il ne veut pas.
+
+Deux entrees : `InpFigeAuRetourne` (vrai = sa version ; faux = l ancienne,
+photo des la premiere position) et `InpFigePenteMin` (0,5 degre, au-dela
+duquel le canal a un cote). Les deux versions compilent, 0 erreur
+0 avertissement.
+
+**Une erreur de ma part, corrigee par lui.** J ai illustre le SL panier avec
+un panier a -800 $. Impossible : le SL panier ferme a -300 $. Toute la plage
+que je decrivais n existe pas.

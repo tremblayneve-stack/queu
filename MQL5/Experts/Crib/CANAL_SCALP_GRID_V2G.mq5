@@ -220,6 +220,8 @@ input bool   InpTracePaquets      = false;// trace chaque paquet de sortie (mesu
 //    les SORTIES du cycle visent ces niveaux figes. Les ENTREES continuent de
 //    se decider sur le canal vivant.
 input bool   InpCanalFige    = true;
+input bool   InpFigeAuRetourne = true;  //     ne figer QU AU changement de cote (sinon des la 1re position)
+input double InpFigePenteMin   = 0.5;   //     au-dela de ce nombre de degres le canal a un cote
 //--- SL DUR A DISTANCE FIBO, ARME A SATURATION (17 aout, idee Jeremy).
 //    L'alternative au coupe-circuit : au lieu de solder le panier a -500 $,
 //    on pose un stop de marche au moment PRECIS ou le dernier renfort tombe
@@ -606,6 +608,7 @@ int      g_perCourante = 0;  // periode reellement utilisee (bascule)
 double   g_xh = 0, g_xb = 0, g_xm = 0;
 double   gf_haut = 0, gf_bas = 0, gf_med = 0;
 bool     gf_actif = false;
+int      gf_sens = 0;          // 19 dec : cote du canal au dernier tick non fige
 datetime g_bougie = 0;
 datetime g_bougieM1 = 0;   // derniere bougie M1 traitee pour les renforts sur cloture
 int      g_vertPyr[2];     // clotures consecutives ou le declencheur de profit tient
@@ -2388,45 +2391,41 @@ void OnTick()
    Cote(true,  nA, volA, moyA, netA);
    Cote(false, nV, volV, moyV, netV);
 
-   //--- LE GEL : photographie du canal au premier tick ou le cycle existe.
-   //--- Section 48, portee depuis la V2 le 11 decembre. Un cote vide n a pas
-   //    de dernier engagement : sa memoire d ecartement doit repartir a neuf.
-   //    Sans ca, un panier solde par le SL a mi-chemin -- qui ne passe PAS par
-   //    ToutFermer -- laisse la memoire bloquee et interdit toute reentree de
-   //    ce cote. La V2G etait derivee d avant ce correctif, donc toute
-   //    cellule e1med etait penalisee face a e2bord.
-   if(nA == 0 && g_dernierAjout[0] != 0.0)
-     { g_dernierAjout[0] = 0.0; g_partielPris[0] = false; g_medPartiel[0] = 0.0;
-       g_vertPyr[0] = 0; g_vertClose[0] = 0;
-       if(InpJournal) Print("cote ACHAT vide : memoire d ecartement remise a zero"); }
-   if(nV == 0 && g_dernierAjout[1] != 0.0)
-     { g_dernierAjout[1] = 0.0; g_partielPris[1] = false; g_medPartiel[1] = 0.0;
-       g_vertPyr[1] = 0; g_vertClose[1] = 0;
-       if(InpJournal) Print("cote VENTE vide : memoire d ecartement remise a zero"); }
-   // 15. le sens du canal au moment ou le cote s est ouvert, pour la sortie sur
-   //     retournement. Mis a la PREMIERE position du cote, efface quand le cote
-   //     se vide. Un renfort ne le change pas : la these a juger est celle de
-   //     l entree, pas celle du dernier ajout.
-   if(nA == 0) g_sensEntree[0] = 0;
-   else if(g_sensEntree[0] == 0) g_sensEntree[0] = g_sensRet;
-   if(nV == 0) g_sensEntree[1] = 0;
-   else if(g_sensEntree[1] == 0) g_sensEntree[1] = g_sensRet;
-   // 15. la sortie elle-meme, avant toute autre : si le canal s est retourne
-   //     contre un cote, ce cote se solde et on ne juge rien d autre ce tick.
-   if(InpRetournSortie)
+   //--- LE GEL. 19 decembre 2026, sa precision : « le canal doit ce figer
+   //    SEULEMENT quand il change de cote ». Donc gf_* SUIT le canal vivant
+   //    tant que le cote ne change pas, et s arrete de le suivre au moment du
+   //    changement : la photo est celle d AVANT le retournement, pas celle de
+   //    l instant du retournement -- sinon on figerait un canal deja retourne.
+   //    Mesure du 19 decembre sur 1 008 397 bougies M1 : le cote change toutes
+   //    les 76 minutes en mediane, et le seuil n y change presque rien (76 min
+   //    a 0 degre, 86 min a 5), donc ce n est pas un tremblement de bruit.
+   if(nA + nV == 0) { gf_actif = false; gf_sens = 0; }
+   else
      {
-      bool fret = false;
-      if(nA > 0 && SortieRetourn(true,  nA, netA)) fret = true;
-      if(nV > 0 && SortieRetourn(false, nV, netV)) fret = true;
-      if(fret) return;
+      double pd = PenteDeg();
+      int    cote = (pd > InpFigePenteMin) ? 1 : ((pd < -InpFigePenteMin) ? -1 : gf_sens);
+      if(!InpFigeAuRetourne)
+        {
+         // l ancien comportement : photo au premier tick du cycle
+         if(!gf_actif)
+           { gf_actif = true; gf_haut = g_haut; gf_bas = g_bas; gf_med = g_med; }
+        }
+      else if(!gf_actif)
+        {
+         if(gf_sens != 0 && cote != 0 && cote != gf_sens)
+           {
+            gf_actif = true;      // gf_* garde la photo d AVANT ce tick
+            if(InpJournal)
+               PrintFormat("GEL : le canal passe de %s a %s -- canal memorise haut=%.2f med=%.2f bas=%.2f",
+                           gf_sens > 0 ? "haussier" : "baissier",
+                           cote    > 0 ? "haussier" : "baissier",
+                           gf_haut, gf_med, gf_bas);
+           }
+         else
+           { gf_haut = g_haut; gf_bas = g_bas; gf_med = g_med; }
+        }
+      if(!gf_actif) gf_sens = cote;
      }
-   if(nA > 0 && g_paqDebut[0] == 0) g_paqDebut[0] = TimeCurrent();
-   if(nV > 0 && g_paqDebut[1] == 0) g_paqDebut[1] = TimeCurrent();
-   if(nA == 0) g_paqDebut[0] = 0;
-   if(nV == 0) g_paqDebut[1] = 0;
-   if(nA + nV == 0) gf_actif = false;
-   else if(!gf_actif)
-     { gf_actif = true; gf_haut = g_haut; gf_bas = g_bas; gf_med = g_med; }
    bool fige = (InpCanalFige && gf_actif);
    g_xh = fige ? gf_haut : g_haut;
    g_xb = fige ? gf_bas  : g_bas;

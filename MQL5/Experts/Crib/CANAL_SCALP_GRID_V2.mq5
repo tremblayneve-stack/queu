@@ -155,6 +155,8 @@ input bool   InpTracePaquets      = false;// trace chaque paquet de sortie (mesu
 //    les SORTIES du cycle visent ces niveaux figes. Les ENTREES continuent de
 //    se decider sur le canal vivant.
 input bool   InpCanalFige    = true;
+input bool   InpFigeAuRetourne = true;  //     ne figer QU AU changement de cote (sinon des la 1re position)
+input double InpFigePenteMin   = 0.5;   //     au-dela de ce nombre de degres le canal a un cote
 //--- SL DUR A DISTANCE FIBO, ARME A SATURATION (17 aout, idee Jeremy).
 //    L'alternative au coupe-circuit : au lieu de solder le panier a -500 $,
 //    on pose un stop de marche au moment PRECIS ou le dernier renfort tombe
@@ -329,6 +331,7 @@ int      g_perCourante = 0;  // periode reellement utilisee (bascule)
 double   g_xh = 0, g_xb = 0, g_xm = 0;
 double   gf_haut = 0, gf_bas = 0, gf_med = 0;
 bool     gf_actif = false;
+int      gf_sens = 0;          // 19 dec : cote du canal au dernier tick non fige
 datetime g_bougie = 0;
 datetime g_bougieM1 = 0;   // derniere bougie M1 traitee pour les renforts sur cloture
 int      g_vertPyr[2];     // clotures consecutives ou le declencheur de profit tient
@@ -1422,10 +1425,41 @@ void OnTick()
        g_vertPyr[1] = 0; g_vertClose[1] = 0;
        if(InpJournal) Print("cote VENTE vide : memoire d ecartement remise a zero"); }
 
-   //--- LE GEL : photographie du canal au premier tick ou le cycle existe.
-   if(nA + nV == 0) gf_actif = false;
-   else if(!gf_actif)
-     { gf_actif = true; gf_haut = g_haut; gf_bas = g_bas; gf_med = g_med; }
+   //--- LE GEL. 19 decembre 2026, sa precision : « le canal doit ce figer
+   //    SEULEMENT quand il change de cote ». Donc gf_* SUIT le canal vivant
+   //    tant que le cote ne change pas, et s arrete de le suivre au moment du
+   //    changement : la photo est celle d AVANT le retournement, pas celle de
+   //    l instant du retournement -- sinon on figerait un canal deja retourne.
+   //    Mesure du 19 decembre sur 1 008 397 bougies M1 : le cote change toutes
+   //    les 76 minutes en mediane, et le seuil n y change presque rien (76 min
+   //    a 0 degre, 86 min a 5), donc ce n est pas un tremblement de bruit.
+   if(nA + nV == 0) { gf_actif = false; gf_sens = 0; }
+   else
+     {
+      double pd = PenteDeg();
+      int    cote = (pd > InpFigePenteMin) ? 1 : ((pd < -InpFigePenteMin) ? -1 : gf_sens);
+      if(!InpFigeAuRetourne)
+        {
+         // l ancien comportement : photo au premier tick du cycle
+         if(!gf_actif)
+           { gf_actif = true; gf_haut = g_haut; gf_bas = g_bas; gf_med = g_med; }
+        }
+      else if(!gf_actif)
+        {
+         if(gf_sens != 0 && cote != 0 && cote != gf_sens)
+           {
+            gf_actif = true;      // gf_* garde la photo d AVANT ce tick
+            if(InpJournal)
+               PrintFormat("GEL : le canal passe de %s a %s -- canal memorise haut=%.2f med=%.2f bas=%.2f",
+                           gf_sens > 0 ? "haussier" : "baissier",
+                           cote    > 0 ? "haussier" : "baissier",
+                           gf_haut, gf_med, gf_bas);
+           }
+         else
+           { gf_haut = g_haut; gf_bas = g_bas; gf_med = g_med; }
+        }
+      if(!gf_actif) gf_sens = cote;
+     }
    bool fige = (InpCanalFige && gf_actif);
    g_xh = fige ? gf_haut : g_haut;
    g_xb = fige ? gf_bas  : g_bas;
