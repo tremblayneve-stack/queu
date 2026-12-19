@@ -11276,3 +11276,69 @@ bases et qu il devait tout resynchroniser.
 trois dernieres semaines REELLEMENT couvertes : 20 octobre au 10 novembre. Ce
 n est pas « la derniere semaine » qu il a demandee, et je le dis plutot que de
 livrer un chiffre sur des donnees qui n existent pas.
+
+---
+
+## 108. Pour la premiere fois, quelque chose passe la confirmation aveugle
+
+**Mais la condition 2 echoue, et je ne retiens donc aucun reglage.**
+
+Les 44 geometries du criblage ont rendu 9 cellules qui ne tuent aucune des trois
+fenetres. Les 13 meilleures sont passees sur les TROIS AUTRES fenetres, jamais
+regardees : 2025.05-09, 2026.01-05, 2026.09-12.
+
+```
+TF   per    criblage   confirm    reste     PF   etat
+M10  200      +7387+    +8843+   14684 $   1.15  tient 3/3
+M30  300      +8769+    +8811+   12790 $   1.04  MORT 1/3
+M5   300      +7874+    +8384+   14216 $   1.10  MORT 1/3
+M10  120      +4628+    +5698+   14639 $   1.19  tient 3/3
+M60  120      +6557+    +4572+   10956 $   1.08  MORT 1/3
+M15  50        +665+    +3439+   10702 $   1.15  tient 3/3
+M15  300      +5070+    +2764+    4820 $   0.88  MORT 1/3
+M60  50       +4269+    +2603+   11760 $   1.23  tient 3/3
+M15  80       +2564+    +2506+    8619 $   1.02  tient 3/3
+M30  80       +3634+    +2287+    7641 $   0.87  tient 3/3
+M5   120      +4045+    +1803+    6685 $   0.90  tient 3/3
+M1   50       +1815+    +1123+    6482 $   0.86  tient 3/3
+M2   50       +1622+     +353+    8441 $   0.93  tient 3/3
+```
+
+**Neuf sur treize tiennent les trois fenetres aveugles.** Deux ont un facteur de
+profit superieur a 1 aux DEUX etapes : M10 periode 120 (1,07 puis 1,19) et M60
+periode 50 (1,65 puis 1,23). C est la premiere fois en vingt idees qu une
+mesure survit a une confirmation aveugle.
+
+**Pourquoi je ne retiens rien quand meme.** La condition 2 exige qu un reglage
+batte ses VOISINES. Aucun des quatre candidats ne la passe :
+
+```
+M10 p120  bat 3 voisines sur 4  (M10 p200 fait +7387 contre +4628)
+M60 p50   bat 1 voisine sur 2   (M60 p80  fait +4400 contre +4269)
+M15 p80   bat 2 voisines sur 4
+M15 p50   bat 0 voisine sur 3
+```
+
+Les voisines qui gagnent plus MEURENT, et celles qui tiennent gagnent moins. Il
+n y a pas de plateau : le gain saute de +2039 a +4628 a +7387 entre p80, p120 et
+p200 sur la meme unite de temps. Un pic qui n est pas sur un plateau est un pic
+de bruit, et c est exactement le piege decrit a la section 81.
+
+**Ce qu il reste a faire pour trancher** : mesurer les voisines immediates sur
+les fenetres de confirmation aussi, et voir si le classement tient. Tant que ce
+n est pas fait, M10 p120 et M60 p50 sont des candidats, pas des reglages.
+
+**Reserve qui vaut pour tout le tableau.** Le SL panier est proportionnel a la
+largeur du canal, donc chaque ligne compare le couple geometrie + SL, pas la
+geometrie seule. Le gel et le garde de sens unique etaient neutralises partout.
+
+### 108.1 psens aussi a mesure du vide
+
+Les 9 passes du garde de sens unique portent `Bars: 0` : ses fenetres etaient
+en decembre, comme celles de `ptol`. La garde posee a 14h20 est arrivee apres
+son lancement, donc elle ne l a pas protege. Refait en `psens2` sur les trois
+fenetres de criblage, toutes couvertes par les barres.
+
+Cela fait **27 passes perdues** sur la meme cause en une journee : 18 pour le
+SL panier, 9 pour le sens unique. Rien de ce que le proprietaire a demande sur
+ces deux points n est mesure a cette heure.
