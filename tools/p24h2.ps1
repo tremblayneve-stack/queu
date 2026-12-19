@@ -1,0 +1,37 @@
+<#
+  LE REJEU DE LA JOURNEE, deuxieme essai.
+
+  Le premier a echoue : mon .ini fait main ne produisait aucun rapport, alors que
+  le test tournait (le journal du testeur dit « final balance -8.09 USD » et
+  « automatic testing finished »). Il manquait l en-tete [Common], ExecutionMode,
+  Visual et ForwardMode, et l ordre des arguments n etait pas celui qui marche.
+  Celui-ci passe donc par criblage.ps1, le chemin eprouve des 12 passes du gardien.
+#>
+$install = 'C:\MT5_Demo3'
+$sortie  = 'C:\MT5_work\resultats\p24h'
+$cells   = @('h24_temoin', 'h24_gardien', 'h24_fixes', 'h24_plat')
+$du      = '2026.12.11'
+$au      = '2026.12.13'
+$ea      = 'CANAL_SCALP_GRID_V2G'
+
+$liste = Join-Path $sortie 'liste.csv'
+"ea;relatif;symbole;timeframe`n$ea;Crib\$ea.mq5;BTCUSD;M5" |
+  Out-File -FilePath $liste -Encoding ASCII
+
+while (Get-Process metatester64 -EA SilentlyContinue) { Start-Sleep -Seconds 15 }
+while (Get-Process terminal64 -EA SilentlyContinue | Where-Object { $_.Path -like "$install\*" }) { Start-Sleep -Seconds 15 }
+"banc libre a $(Get-Date -Format 'HH:mm:ss')"
+"$($cells.Count) cellule(s) x 1 fenetre = $($cells.Count) passe(s)"
+
+$setFile = "$install\MQL5\Profiles\Tester\CRIB_$ea.set"
+foreach ($c in $cells) {
+  Copy-Item (Join-Path $sortie "$c.set") $setFile -Force
+  $nom = 'f' + ($du -replace '\.','') + '_' + $c
+  $t0 = Get-Date
+  & 'C:\MT5_work\queu\tools\criblage.ps1' -Install $install -Liste $liste `
+      -Sortie (Join-Path $sortie $nom) -Du $du -Au $au -Depot 10000 -Model 4 2>&1 | Out-Null
+  $rap = Join-Path (Join-Path $sortie $nom) "$ea.htm"
+  "  {0,-13} {1,5:N0} s  {2}" -f $c, ((Get-Date) - $t0).TotalSeconds,
+    $(if (Test-Path $rap) { 'rapport ok' } else { 'AUCUN RAPPORT' })
+}
+"fini a $(Get-Date -Format 'HH:mm:ss')"

@@ -701,6 +701,11 @@ L'outil affiche les deux valeurs exactes à recopier.
 | `QueuReversal_XAUUSD_M1.set` | XAUUSD **M1** | **Retournement.** M3/M5 épuisés, rebond confirmé, D=1 S=2 T=+1, magic 770108 |
 | `QueuReversal_BTCUSD_M1.set` | BTCUSD **M1** | **Retournement.** N=60, risque 0,15 %, week-end exclu, magic 770109 |
 | `QueuMicro_BTCUSD_M1.set` | BTCUSD **M1** | **Micro-scalping.** Proxys de microstructure, log des candidats actif, risque 0,15 %, magic 770110 |
+| `VModel22_NAS100_M5.set` | NAS100.s **M5** | **V MODEL v2.3 Hardened** (EA `VModel22Hardened.mq5`). FVG hors du canal de régression → retour au canal (défaut) ou continuation FVG multi-TF, session NY, signaux seulement par défaut, magic 20261150 — voir [docs/VModel22Hardened.md](docs/VModel22Hardened.md) |
+| `VModelBTC_M5.set` | BTCUSD **M5** | **V MODEL BTC** (EA `VModelBTC.mq5`). Retour au canal de régression M5, tous les FVG, distances en ATR M5, 24/7, magic 20261160 — voir [docs/MISSION_CLAUDE_CODE_VMODEL_BTC.md](docs/MISSION_CLAUDE_CODE_VMODEL_BTC.md) |
+| `VModelGold_M5.set` | XAUUSD **M5** | **V MODEL GOLD** (EA `VModelGold.mq5`). Même code que la version BTC : retour au canal M5, distances en ATR, 5 j / 7, fermeture 16:25 NY, magic 20261170 — voir [docs/MISSION_CLAUDE_CODE_VMODEL_GOLD.md](docs/MISSION_CLAUDE_CODE_VMODEL_GOLD.md) |
+| `FundingExtremeBTC_H1.set` | BTCUSD **H1** | **Funding extrême BTC** (EA `FundingExtremeBTC.mq5`). Contre-pied des déséquilibres de levier (funding Binance, z-score), confirmation EMA, stop ATR, magic 20261220 — voir [docs/MISSION_CLAUDE_CODE_FUNDING_BTC.md](docs/MISSION_CLAUDE_CODE_FUNDING_BTC.md) |
+| `FvgLiquidityEngine_NAS100_M5.set` | NAS100 **M5** | **FVG Liquidity Engine** (EA `FvgLiquidityEngine.mq5`). FVG M15 lus avec la liquidite (PDH/PDL, sessions, equal highs/lows, sweeps), order blocks et structure H1 ; score 0-100, 5 confluences, profils Conservateur / Agressif, NY 09:30-11:30, magic 20261210 — **SUSPENDU** : d'abord le banc de mesure [docs/MISSION_CLAUDE_CODE_FVG_BANC.md](docs/MISSION_CLAUDE_CODE_FVG_BANC.md) |
 
 Les magic numbers des presets de régression sont distincts : les deux moteurs
 peuvent tourner **en parallèle** sur le même compte sans se marcher dessus.
@@ -756,3 +761,16 @@ déplace tous les optima.
 - Le panneau de statut affiche l'ATR, le spread, le ratio d'efficience, le
   **risque qui sera appliqué au prochain trade**, l'état de l'estimation Kelly,
   et la **raison exacte** d'un refus d'ouverture.
+
+---
+
+## Quant Markov Floor (Polymarket « BTC Up or Down »)
+
+Système Python séparé (`tools/markov_floor/`, `tools/markov_floor_run.py`) pour les
+marchés binaires BTC à 5 minutes : modèle de transition de Markov sur la distance au
+prix de référence (`p_Up = [Pⁿ u]ᵢ`), entrées sur avantage après frais, et plancher de
+règlement qui couvre le côté opposé quand l'avantage diminue
+(`H = max(0, ⌈(L_now − L_max)/(1 − c_opp)⌉)`, carnet remonté niveau par niveau).
+Backtest walk-forward avec et sans plancher, calibration contre le prix du marché,
+tableau de bord HTML autonome, mode papier en lecture seule. **Aucun ordre réel.**
+Mission : [docs/MISSION_CLAUDE_CODE_MARKOV_FLOOR.md](docs/MISSION_CLAUDE_CODE_MARKOV_FLOOR.md).

@@ -1,0 +1,29 @@
+======================================================================================================================================================
+BTC, CASSURE 20 BOUGIES INVERSEE -- le signal survivant face au cout
+======================================================================================================================================================
+
+LEVIER 1 : le filtre de spread de l EA (spread <= 12 % du stop), applique aux DEUX populations
+  M5, sans filtre             4865  brut +0.1052  IC [+0.0525 ; +0.1590]  p 0.0002 | NET -0.1348 (cout 0.240 R, 24.0 %) | hasard net -0.2322 | 2e moitie +0.1461 p 0.0002
+  M5, avec le filtre          1013  brut +0.0283  IC [-0.0530 ; +0.1637]  p 0.1657 | NET -0.0604 (cout 0.089 R, 8.9 %) | hasard net -0.1147 | 2e moitie +0.0316 p 0.3157
+
+LEVIER 2 : la meme chose en montant en timeframe (bougies agregees depuis les memes M5)
+  M15, sans filtre            1346  brut +0.0884  IC [+0.0284 ; +0.2256]  p 0.0080 | NET -0.0296 (cout 0.118 R, 11.8 %) | hasard net -0.1658 | 2e moitie +0.1282 p 0.0527
+  M15, avec le filtre          925  brut +0.0911  IC [+0.0184 ; +0.2592]  p 0.0145 | NET +0.0128 (cout 0.078 R, 7.8 %) | hasard net -0.1497 | 2e moitie +0.1409 p 0.0527
+  M30, sans filtre             620  brut -0.0946  IC [-0.2042 ; +0.0873]  p 0.7741 | NET -0.1717 (cout 0.077 R, 7.7 %) | hasard net -0.0496 | 2e moitie -0.0395 p 0.6496
+  M30, avec le filtre          539  brut -0.1011  IC [-0.2195 ; +0.0822]  p 0.8033 | NET -0.1620 (cout 0.061 R, 6.1 %) | hasard net -0.0292 | 2e moitie -0.0877 p 0.7771
+  H1, sans filtre              314  brut -0.0880  IC [-0.2959 ; +0.1856]  p 0.6671 | NET -0.1371 (cout 0.049 R, 4.9 %) | hasard net -0.1189 | 2e moitie -0.1858 p 0.8520
+  H1, avec le filtre           309  brut -0.1043  IC [-0.3066 ; +0.1703]  p 0.7028 | NET -0.1514 (cout 0.047 R, 4.7 %) | hasard net -0.1083 | 2e moitie -0.1858 p 0.8533
+
+======================================================================================================================================================
+LECTURE
+======================================================================================================================================================
+  Configurations dont le NET absolu est positif : M15, avec le filtre (+0.0128 R)
+  Meilleure : M15, avec le filtre, net +0.0128 R sur 925 entrees, 2e moitie +0.1409 (p 0.0527).
+
+  A VERIFIER AVANT D Y CROIRE : ces 8 configurations sont 8 tests de plus.
+  Un net positif sur la 2e moitie, avec un p qui tient, est le seul
+  argument qui compte ici -- le reste a servi a choisir.
+
+  Rappel de la difference entre deux questions qu on confond vite :
+   - "le signal bat-il le hasard ?" se juge sur l ECART (le hasard paie le meme spread) ;
+   - "gagne-t-on de l argent ?" se juge sur le NET ABSOLU. C est celui-la qui paye.

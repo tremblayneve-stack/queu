@@ -1,0 +1,21 @@
+CE QUE VAUT UNE AVANCE, SUR 26207 FENETRES DE CINQ MINUTES
+================================================================================================
+  Taux de bonnes reponses en pariant dans le sens du mouvement deja connu.
+  C est la borne SUPERIEURE de ce qu une avance peut rapporter.
+
+    avance    bonnes rep.  erreur type   au-dessus de verdict
+                                              50 % de
+         1 s        51.57 %        0.31          5.1 et  PAYE l ecart de 1 c
+         2 s        52.50 %        0.31          8.1 et  PAYE l ecart de 1 c
+         3 s        52.85 %        0.31          9.2 et  PAYE l ecart de 1 c
+         5 s        54.37 %        0.31         14.2 et  PAYE l ecart de 1 c
+        10 s        56.19 %        0.31         20.2 et  PAYE l ecart de 1 c
+        20 s        59.01 %        0.30         29.6 et  PAYE l ecart de 1 c
+        30 s        60.98 %        0.30         36.5 et  PAYE l ecart de 1 c
+        60 s        65.73 %        0.29         53.6 et  PAYE l ecart de 1 c
+
+  LE SEUIL. Sur un jeton a 0,50 $, un ecart de carnet de 1 cent coûte
+  0,5 cent par aller-retour, soit 1 %% de la mise. Il faut donc gagner plus
+  de 51 %% du temps pour seulement rentrer dans ses frais -- avant les frais
+  officiels de 0,05 x p x (1-p), soit 1,25 cent de plus a p = 0,50.
+  En tout, le point mort est vers 53,5 %%.

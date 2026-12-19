@@ -1,0 +1,68 @@
+<#
+  LE REJEU DE LA JOURNEE, deuxieme essai.
+
+  Le premier a echoue : mon .ini fait main ne produisait aucun rapport, alors que
+  le test tournait (le journal du testeur dit « final balance -8.09 USD » et
+  « automatic testing finished »). Il manquait l en-tete [Common], ExecutionMode,
+  Visual et ForwardMode, et l ordre des arguments n etait pas celui qui marche.
+  Celui-ci passe donc par criblage.ps1, le chemin eprouve des 12 passes du gardien.
+#>
+$install = 'C:\MT5_Demo4'
+$sortie  = 'C:\MT5_work\resultats\presserre'
+$cells = @('r0_temoin','r1_fixe300','r2_prop','r3_resserre')
+$fenetres = @(@('2025.04.01','2025.08.01'), @('2026.04.01','2026.08.01'), @('2026.08.01','2026.12.01'))
+$ea      = 'CANAL_SCALP_GRID_V2G'
+
+$liste = Join-Path $sortie 'liste.csv'
+"ea;relatif;symbole;timeframe`n$ea;Crib\$ea.mq5;BTCUSD;M5" |
+  Out-File -FilePath $liste -Encoding ASCII
+
+# ATTENTE PAR LE COMPTE DE RAPPORTS, jamais par la disparition d un processus :
+# metatester64 disparait ENTRE DEUX PASSES, pas seulement a la fin. C est ce qui a
+# fait se marcher dessus trois lanceurs le 16 decembre (14 passes perdues).
+# Demo4 est un banc DIFFERENT de Demo3 : rien a attendre, les deux ne se
+# marchent pas dessus. Demo3 finit pslpanier puis enchaine pbiais.
+$rcc = 0; $rsl = 0
+"depart a $(Get-Date -Format 'HH:mm:ss') sur Demo4"
+"$($cells.Count) cellule(s) x $($fenetres.Count) fenetre(s) = $($cells.Count * $fenetres.Count) passe(s)"
+
+# criblage.ps1 NE COMPILE PAS (sa ligne 60 : « le source doit etre present et
+# compile dans cette installation »). On copie et on compile ICI, apres l attente :
+# le faire avant changerait le binaire que la batterie du SL panier est en train
+# de tester, en plein vol.
+Copy-Item 'C:\MT5_work\queu\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5' "$install\MQL5\Experts\Crib\" -Force
+# 16 decembre, piege paye DEUX FOIS : un /compile RELATIF sans -WorkingDirectory
+# rend « 0 errors » en lisant un LOG PERIME sans reecrire le .ex5. La premiere
+# passe de cette batterie a donc tourne sur un binaire du 11 decembre, sans le
+# resserrement -- et MT5 ignore en silence les cles qu un EA ne declare pas (44).
+# Chemin ABSOLU + /inc, puis on VERIFIE l horodatage du binaire.
+$avant = if (Test-Path "$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.ex5") { (Get-Item "$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.ex5").LastWriteTime } else { [datetime]0 }
+& "$install\metaeditor64.exe" /compile:"$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5" /inc:"$install\MQL5" /log | Out-Null
+Start-Sleep -Seconds 3
+$lg = "$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.log"
+if (Test-Path $lg) { (Get-Content $lg -Encoding Unicode | Select-String 'Result:') -join '' }
+$ex = "$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.ex5"
+if (-not (Test-Path $ex)) { 'PAS DE BINAIRE -- j arrete'; exit 1 }
+if ((Get-Item $ex).LastWriteTime -le $avant) {
+  "BINAIRE PAS REECRIT (encore {0}) -- j arrete plutot que de tester l ancien" -f (Get-Item $ex).LastWriteTime.ToString('MM-dd HH:mm:ss')
+  exit 1
+}
+$src = Select-String -Path "$install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5" -Pattern 'InpStopResserre' -EA SilentlyContinue
+if ($src.Count -lt 3) { "LA SOURCE N A PAS LE RESSERREMENT ($($src.Count) occurrence) -- j arrete"; exit 1 }
+"binaire : {0:N0} o, ecrit a {1}" -f (Get-Item $ex).Length, (Get-Item $ex).LastWriteTime.ToString('HH:mm:ss')
+
+$setFile = "$install\MQL5\Profiles\Tester\CRIB_$ea.set"
+foreach ($f in $fenetres) {
+$du = $f[0]; $au = $f[1]
+foreach ($c in $cells) {
+  Copy-Item (Join-Path $sortie "$c.set") $setFile -Force
+  $nom = 'f' + ($du -replace '\.','') + '_' + $c
+  $t0 = Get-Date
+  & 'C:\MT5_work\queu\tools\criblage.ps1' -Install $install -Liste $liste `
+      -Sortie (Join-Path $sortie $nom) -Du $du -Au $au -Depot 10000 -Model 4 2>&1 | Out-Null
+  $rap = Join-Path (Join-Path $sortie $nom) "$ea.htm"
+  "  {0,-13} {1,5:N0} s  {2}" -f $c, ((Get-Date) - $t0).TotalSeconds,
+    $(if (Test-Path $rap) { 'rapport ok' } else { 'AUCUN RAPPORT' })
+}
+}
+"fini a $(Get-Date -Format 'HH:mm:ss')"

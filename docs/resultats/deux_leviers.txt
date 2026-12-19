@@ -1,0 +1,53 @@
+==============================================================================================================================================
+LES DEUX DERNIERS LEVIERS -- BTC, cassure 20 inversee, stop 4.0 ATR
+==============================================================================================================================================
+  Risque 0.16 % de l equite courante par trade, depot 10000 $.
+  Point de depart : 1 position a la fois, avec objectif = ce que fait l EA aujourd hui.
+
+----------------------------------------------------------------------------------------------------------------------------------------------
+SELECTION   (2024-07 a 2025-07) -- cette seconde moitie n a servi a rien choisir
+----------------------------------------------------------------------------------------------------------------------------------------------
+  avec objectif 2,2 R, 1 position(s)   3728 trades ( 31.4 % du signal)  esperance -0.0219 R  rendement  -12.56 %  drawdown 15.75 %  rendement/DD  -0.80
+  avec objectif 2,2 R, 2 position(s)   6739 trades ( 56.8 % du signal)  esperance -0.0149 R  rendement  -15.58 %  drawdown 22.34 %  rendement/DD  -0.70
+  avec objectif 2,2 R, 3 position(s)   8966 trades ( 75.5 % du signal)  esperance -0.0145 R  rendement  -20.01 %  drawdown 27.31 %  rendement/DD  -0.73
+  avec objectif 2,2 R, 5 position(s)  11283 trades ( 95.0 % du signal)  esperance -0.0130 R  rendement  -22.67 %  drawdown 34.75 %  rendement/DD  -0.65
+  avec objectif 2,2 R, 10 position(s)  11873 trades (100.0 % du signal)  esperance -0.0102 R  rendement  -19.59 %  drawdown 35.78 %  rendement/DD  -0.55
+  avec objectif 2,2 R, illimite position(s)  11873 trades (100.0 % du signal)  esperance -0.0102 R  rendement  -19.59 %  drawdown 35.78 %  rendement/DD  -0.55
+
+  SANS objectif, 1 position(s)     3636 trades ( 30.6 % du signal)  esperance -0.0272 R  rendement  -14.96 %  drawdown 19.47 %  rendement/DD  -0.77
+  SANS objectif, 2 position(s)     6606 trades ( 55.6 % du signal)  esperance -0.0163 R  rendement  -16.59 %  drawdown 24.75 %  rendement/DD  -0.67
+  SANS objectif, 3 position(s)     8858 trades ( 74.6 % du signal)  esperance -0.0136 R  rendement  -18.68 %  drawdown 27.57 %  rendement/DD  -0.68
+  SANS objectif, 5 position(s)    11240 trades ( 94.7 % du signal)  esperance -0.0125 R  rendement  -21.89 %  drawdown 33.84 %  rendement/DD  -0.65
+  SANS objectif, 10 position(s)   11873 trades (100.0 % du signal)  esperance -0.0098 R  rendement  -18.90 %  drawdown 34.62 %  rendement/DD  -0.55
+  SANS objectif, illimite position(s)  11873 trades (100.0 % du signal)  esperance -0.0098 R  rendement  -18.90 %  drawdown 34.62 %  rendement/DD  -0.55
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------
+CONFIRMATION (2025-07 a 2026-07) -- cette seconde moitie n a servi a rien choisir
+----------------------------------------------------------------------------------------------------------------------------------------------
+  avec objectif 2,2 R, 1 position(s)   3740 trades ( 31.8 % du signal)  esperance +0.0110 R  rendement   +6.43 %  drawdown  5.95 %  rendement/DD   1.08
+  avec objectif 2,2 R, 2 position(s)   6734 trades ( 57.3 % du signal)  esperance +0.0002 R  rendement   -0.71 %  drawdown 11.72 %  rendement/DD  -0.06
+  avec objectif 2,2 R, 3 position(s)   8902 trades ( 75.7 % du signal)  esperance +0.0005 R  rendement   -0.89 %  drawdown 15.78 %  rendement/DD  -0.06
+  avec objectif 2,2 R, 5 position(s)  11121 trades ( 94.6 % du signal)  esperance -0.0025 R  rendement   -6.57 %  drawdown 23.74 %  rendement/DD  -0.28
+  avec objectif 2,2 R, 10 position(s)  11762 trades (100.0 % du signal)  esperance -0.0030 R  rendement   -8.03 %  drawdown 28.57 %  rendement/DD  -0.28
+  avec objectif 2,2 R, illimite position(s)  11762 trades (100.0 % du signal)  esperance -0.0030 R  rendement   -8.03 %  drawdown 28.57 %  rendement/DD  -0.28
+
+  SANS objectif, 1 position(s)     3636 trades ( 30.9 % du signal)  esperance +0.0109 R  rendement   +6.06 %  drawdown  7.90 %  rendement/DD   0.77
+  SANS objectif, 2 position(s)     6591 trades ( 56.0 % du signal)  esperance +0.0017 R  rendement   +0.76 %  drawdown 11.28 %  rendement/DD   0.07
+  SANS objectif, 3 position(s)     8772 trades ( 74.6 % du signal)  esperance +0.0013 R  rendement   +0.13 %  drawdown 14.56 %  rendement/DD   0.01
+  SANS objectif, 5 position(s)    11064 trades ( 94.1 % du signal)  esperance -0.0032 R  rendement   -7.81 %  drawdown 22.44 %  rendement/DD  -0.35
+  SANS objectif, 10 position(s)   11762 trades (100.0 % du signal)  esperance -0.0030 R  rendement   -8.04 %  drawdown 26.15 %  rendement/DD  -0.31
+  SANS objectif, illimite position(s)  11762 trades (100.0 % du signal)  esperance -0.0030 R  rendement   -8.04 %  drawdown 26.15 %  rendement/DD  -0.31
+
+==============================================================================================================================================
+LECTURE
+==============================================================================================================================================
+  Deux colonnes a regarder ensemble, jamais separement :
+   - le RENDEMENT monte avec le plafond, simplement parce qu on prend plus de trades ;
+   - le DRAWDOWN monte aussi, et plus vite, parce que les positions simultanees sont
+     sur le meme instrument et souvent dans le meme sens : leurs pertes s additionnent.
+  La colonne rendement/DD est le seul arbitrage honnete entre les deux.
+
+  Et l esperance par trade ne doit PAS bouger avec le plafond : la population
+  d entrees est la meme. Si elle bouge beaucoup, c est que la selection par ordre
+  d arrivee n etait pas neutre -- ce qui est en soi un resultat.

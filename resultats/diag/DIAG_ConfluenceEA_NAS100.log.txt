@@ -1,0 +1,50 @@
+EXTRAIT (journal complet 8124 lignes ; reduit pour le depot)
+
+--- TOUTES les lignes DIAG ---
+"Crib\DIAG_ConfluenceEA_NAS100.ex5" X64
+NAS100.s,M15 (PUPrime-Demo): testing of Experts\Crib\DIAG_ConfluenceEA_NAS100.ex5 from 2026.08.01 00:00 to 2026.12.01 00:00
+expert file added: Experts\Crib\DIAG_ConfluenceEA_NAS100.ex5. 95551 bytes loaded
+NAS100.s,M15: testing of Experts\Crib\DIAG_ConfluenceEA_NAS100.ex5 from 2026.08.01 00:00 to 2026.12.01 00:00 started with inputs:
+2026.08.04 13:00:00   DIAGK IsSqueeze : hEmaK=11  hEmaMid_E=11  identiques=OUI  (Keltner=20, EmaMid=20) -> IndicatorRelease va DETRUIRE hEmaMid_E
+2026.08.04 13:15:00   DIAGH echec Mid | handles fast=10 mid=11 slow=12 trend=13 bb=21 | BarsCalculated fast=37429 mid=-1 slow=37428 trend=37428 | CopyBuffer=-1 erreur=4807 | barres dispo M15=37429
+2026.08.04 13:30:00   DIAGH echec Mid | handles fast=10 mid=11 slow=12 trend=13 bb=21 | BarsCalculated fast=37430 mid=-1 slow=37428 trend=37428 | CopyBuffer=-1 erreur=4807 | barres dispo M15=37430
+2026.08.04 13:45:00   DIAGH echec Mid | handles fast=10 mid=11 slow=12 trend=13 bb=21 | BarsCalculated fast=37431 mid=-1 slow=37428 trend=37428 | CopyBuffer=-1 erreur=4807 | barres dispo M15=37431
+2026.11.30 23:59:59   === DIAG RefreshData : ConfluenceEA_NAS100 ===
+2026.11.30 23:59:59   DIAG hEmaFast_E buf0 (50 barres)                 0
+2026.11.30 23:59:59   DIAG hEmaMid_E buf0 (50 barres)               7724
+2026.11.30 23:59:59   DIAG hEmaSlow_E buf0 (50 barres)                 0
+2026.11.30 23:59:59   DIAG hEmaTrend_E buf0 (50 barres)                0
+2026.11.30 23:59:59   DIAG hEmaFast_C buf0 (10 barres)                 0
+2026.11.30 23:59:59   DIAG hEmaSlow_C buf0 (10 barres)                 0
+2026.11.30 23:59:59   DIAG hEmaTrend_B buf0 (10 barres)                0
+2026.11.30 23:59:59   DIAG hEmaSlow_B buf0 (10 barres)                 0
+2026.11.30 23:59:59   DIAG hAdx_B buf0 (5 barres)                      0
+2026.11.30 23:59:59   DIAG hAdx_B buf1 (5 barres)                      0
+2026.11.30 23:59:59   DIAG hAdx_B buf2 (5 barres)                      0
+2026.11.30 23:59:59   DIAG hAdx_C buf0 (5 barres)                      0
+2026.11.30 23:59:59   DIAG hRsi_E buf0 (60 barres)                     0
+2026.11.30 23:59:59   DIAG hBb_E buf1 (50 barres)                      0
+2026.11.30 23:59:59   DIAG hBb_E buf0 (50 barres)                      0
+2026.11.30 23:59:59   DIAG hBb_E buf2 (50 barres)                      0
+2026.11.30 23:59:59   DIAG hAtr_E buf0 (60 barres)                     0
+2026.11.30 23:59:59   DIAG hAtr_C buf0 (10 barres)                     0
+2026.11.30 23:59:59   DIAG RefreshData OK                            141
+2026.11.30 23:59:59   DIAG (null)                                      0
+2026.11.30 23:59:59   DIAG (null)                                      0
+2026.11.30 23:59:59   DIAG (null)                                      0
+2026.11.30 23:59:59   DIAG (null)                                      0
+2026.11.30 23:59:59   DIAG (null)                                      0
+
+--- messages regroupes, les 12 plus frequents ---
+    7724 x [ConfEA][v] Donnees indicateurs pas encore pretes, on saute la barre.
+     108 x [ConfEA][v] Trade refuse (filtre): hors session
+      86 x [ConfEA] Nouveau jour: reset circuit breaker journalier.
+      32 x [ConfEA][v] Biais neutre (HN/HN non alignes ou ADX faible).
+      17 x [ConfEA] Nouvelle semaine: reset circuit breaker hebdo + streak.
+       5 x DIAG (null)                                      N
+       3 x DIAGH echec Mid | handles fast=N mid=N slow=N trend=N bb=N | BarsCalculated fast=N mid=N slow=N trend=N | CopyBuffer=N e
+       3 x DIAG hAdx_B bufN (N barres)                      N
+       3 x DIAG hBb_E bufN (N barres)                      N
+       2 x NASNs,HN: history cache allocated for N bars and contains N bars from N N:N to N N:N
+       2 x NASNs,HN: history begins from N N:N
+       1 x Cloud servers switched off

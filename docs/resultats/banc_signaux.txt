@@ -1,0 +1,119 @@
+========================================================================================================================
+BANC D ESSAI -- 2026-07-01 au 2026-12-02, bougies M5, regle de sortie fixe (+2.2 R / -1 R / 24 bougies)
+========================================================================================================================
+
+  NAS100 : 36138 bougies | reference au hasard : 5015 entrees, moyenne brute +0.0129 R
+    signal                                 n  moy brute             ecart / hasard  moy nette
+    3 clotures de suite, contre         7183    +0.0036   [-0.0603 ; +0.0442]    -0.0874
+    3 clotures de suite, suivi          7183    +0.0103   [-0.0532 ; +0.0513]    -0.0742
+    RSI 14 en suivi                     2802    -0.0160   [-0.0850 ; +0.0501]    -0.0943
+    RSI 14 sous 30 / sur 70             2802    +0.0491   [-0.0225 ; +0.1163]    -0.0384
+    achat a 10:00 NY, sans condition     110    -0.1643   [-0.4099 ; +0.2160]    -0.2124
+    bougie > 2 ATR, contresens           964    -0.0277   [-0.1393 ; +0.0871]    -0.1102
+    bougie > 2 ATR, son sens             964    -0.0367   [-0.1431 ; +0.0711]    -0.0804
+    cassure 20 bougies                  3865    -0.0037   [-0.0728 ; +0.0486]    -0.0784
+    cassure 20 inversee                 3865    -0.0356   [-0.1044 ; +0.0183]    -0.1259
+    compression NR7 puis cassure        3060    -0.0195   [-0.0979 ; +0.0308]    -0.1018
+    croisement EMA 12/26                1026    -0.0368   [-0.1413 ; +0.0476]    -0.1179
+    trou > 1 ATR, comblement              43   (moins de 60 entrees : non evaluable)
+
+  BTC : 52694 bougies | reference au hasard : 7339 entrees, moyenne brute -0.0014 R
+    signal                                 n  moy brute             ecart / hasard  moy nette
+    3 clotures de suite, contre        10294    +0.0590   [+0.0152 ; +0.1032]    -0.1860
+    3 clotures de suite, suivi         10294    -0.0185   [-0.0610 ; +0.0253]    -0.2437
+    RSI 14 en suivi                     3409    +0.0458   [-0.0189 ; +0.1003]    -0.1297
+    RSI 14 sous 30 / sur 70             3409    -0.0236   [-0.0882 ; +0.0302]    -0.2305
+    achat a 10:00 NY, sans condition     154    +0.1700   [-0.1297 ; +0.4485]    -0.0112
+    bougie > 2 ATR, contresens          1994    +0.0606   [-0.0130 ; +0.1350]    -0.1785
+    bougie > 2 ATR, son sens            1994    -0.0057   [-0.0749 ; +0.0631]    -0.1371
+    cassure 20 bougies                  4865    -0.0677   [-0.1199 ; -0.0159]    -0.2554
+    cassure 20 inversee                 4865    +0.1052   [+0.0515 ; +0.1591]    -0.1348
+    compression NR7 puis cassure        4606    -0.0340   [-0.0852 ; +0.0209]    -0.2562
+    croisement EMA 12/26                1677    +0.0422   [-0.0305 ; +0.1214]    -0.1806
+    trou > 1 ATR, comblement               3   (moins de 60 entrees : non evaluable)
+
+  GOLD : 36194 bougies | reference au hasard : 5025 entrees, moyenne brute +0.0022 R
+    signal                                 n  moy brute             ecart / hasard  moy nette
+    3 clotures de suite, contre         7365    +0.0012   [-0.0538 ; +0.0493]    -0.0771
+    3 clotures de suite, suivi          7365    +0.0225   [-0.0320 ; +0.0714]    -0.0503
+    RSI 14 en suivi                     2669    -0.0116   [-0.0703 ; +0.0647]    -0.0716
+    RSI 14 sous 30 / sur 70             2669    -0.0108   [-0.0706 ; +0.0672]    -0.0787
+    achat a 10:00 NY, sans condition     110    +0.0218   [-0.2672 ; +0.3951]    -0.0242
+    bougie > 2 ATR, contresens           975    +0.0113   [-0.0683 ; +0.1442]    -0.0586
+    bougie > 2 ATR, son sens             975    +0.0463   [-0.0284 ; +0.1691]    +0.0074
+    cassure 20 bougies                  3744    +0.0039   [-0.0559 ; +0.0665]    -0.0600
+    cassure 20 inversee                 3744    +0.0183   [-0.0431 ; +0.0808]    -0.0595
+    compression NR7 puis cassure        3013    +0.0301   [-0.0372 ; +0.0930]    -0.0402
+    croisement EMA 12/26                1094    +0.0241   [-0.0693 ; +0.1149]    -0.0480
+    trou > 1 ATR, comblement              46   (moins de 60 entrees : non evaluable)
+
+========================================================================================================================
+CLASSEMENT des 33 cellules (signal x instrument)
+========================================================================================================================
+   1.   BTC      achat a 10:00 NY, sans condition    154 entrees  ecart +0.1577  IC [-0.1297 ; +0.4485]
+   2. * BTC      cassure 20 inversee                4865 entrees  ecart +0.1048  IC [+0.0515 ; +0.1591]
+   3.   GOLD     bougie > 2 ATR, son sens            975 entrees  ecart +0.0707  IC [-0.0284 ; +0.1691]
+   4.   BTC      bougie > 2 ATR, contresens         1994 entrees  ecart +0.0606  IC [-0.0130 ; +0.1350]
+   5.   GOLD     achat a 10:00 NY, sans condition    110 entrees  ecart +0.0599  IC [-0.2672 ; +0.3951]
+   6. * BTC      3 clotures de suite, contre       10294 entrees  ecart +0.0597  IC [+0.0152 ; +0.1032]
+   7.   NAS100   RSI 14 sous 30 / sur 70            2802 entrees  ecart +0.0472  IC [-0.0225 ; +0.1163]
+   8.   BTC      croisement EMA 12/26               1677 entrees  ecart +0.0444  IC [-0.0305 ; +0.1214]
+   9.   BTC      RSI 14 en suivi                    3409 entrees  ecart +0.0403  IC [-0.0189 ; +0.1003]
+  10.   GOLD     bougie > 2 ATR, contresens          975 entrees  ecart +0.0357  IC [-0.0683 ; +0.1442]
+  11.   GOLD     compression NR7 puis cassure       3013 entrees  ecart +0.0274  IC [-0.0372 ; +0.0930]
+  12.   GOLD     croisement EMA 12/26               1094 entrees  ecart +0.0223  IC [-0.0693 ; +0.1149]
+  13.   GOLD     3 clotures de suite, suivi         7365 entrees  ecart +0.0197  IC [-0.0320 ; +0.0714]
+  14.   GOLD     cassure 20 inversee                3744 entrees  ecart +0.0188  IC [-0.0431 ; +0.0808]
+  15.   GOLD     cassure 20 bougies                 3744 entrees  ecart +0.0045  IC [-0.0559 ; +0.0665]
+  16.   NAS100   3 clotures de suite, suivi         7183 entrees  ecart -0.0011  IC [-0.0532 ; +0.0513]
+  17.   GOLD     3 clotures de suite, contre        7365 entrees  ecart -0.0016  IC [-0.0538 ; +0.0493]
+  18.   GOLD     RSI 14 sous 30 / sur 70            2669 entrees  ecart -0.0023  IC [-0.0706 ; +0.0672]
+  19.   GOLD     RSI 14 en suivi                    2669 entrees  ecart -0.0031  IC [-0.0703 ; +0.0647]
+  20.   BTC      bougie > 2 ATR, son sens           1994 entrees  ecart -0.0057  IC [-0.0749 ; +0.0631]
+  21.   NAS100   3 clotures de suite, contre        7183 entrees  ecart -0.0079  IC [-0.0603 ; +0.0442]
+  22.   NAS100   cassure 20 bougies                 3865 entrees  ecart -0.0120  IC [-0.0728 ; +0.0486]
+  23.   BTC      3 clotures de suite, suivi        10294 entrees  ecart -0.0179  IC [-0.0610 ; +0.0253]
+  24.   NAS100   RSI 14 en suivi                    2802 entrees  ecart -0.0179  IC [-0.0850 ; +0.0501]
+  25.   NAS100   bougie > 2 ATR, contresens          964 entrees  ecart -0.0268  IC [-0.1393 ; +0.0871]
+  26.   BTC      RSI 14 sous 30 / sur 70            3409 entrees  ecart -0.0291  IC [-0.0882 ; +0.0302]
+  27.   BTC      compression NR7 puis cassure       4606 entrees  ecart -0.0323  IC [-0.0852 ; +0.0209]
+  28.   NAS100   compression NR7 puis cassure       3060 entrees  ecart -0.0337  IC [-0.0979 ; +0.0308]
+  29.   NAS100   bougie > 2 ATR, son sens            964 entrees  ecart -0.0358  IC [-0.1431 ; +0.0711]
+  30.   NAS100   cassure 20 inversee                3865 entrees  ecart -0.0439  IC [-0.1044 ; +0.0183]
+  31.   NAS100   croisement EMA 12/26               1026 entrees  ecart -0.0468  IC [-0.1413 ; +0.0476]
+  32. - BTC      cassure 20 bougies                 4865 entrees  ecart -0.0681  IC [-0.1199 ; -0.0159]
+  33.   NAS100   achat a 10:00 NY, sans condition    110 entrees  ecart -0.0999  IC [-0.4099 ; +0.2160]
+   * = intervalle entierement au-dessus de zero
+
+========================================================================================================================
+CONTROLE 1 : 300 permutations, distribution du MEILLEUR ecart des 33 cellules sous le hasard
+========================================================================================================================
+  Dans chaque permutation, les resultats sont melanges a l interieur de
+  chaque cellule : effectifs et repartition horaire preserves, lien avec
+  le resultat detruit. On releve le meilleur ecart des 33 cellules.
+
+  meilleure cellule reelle : BTC / achat a 10:00 NY, sans condition, ecart +0.1577 sur 154 entrees
+  meilleur ecart sous le hasard : median +0.1289 | 95e centile +0.3552 | max +0.4675
+  110 des 300 permutations font aussi bien ou mieux  ->  p approche = 0.369
+
+  La meilleure cellule NE SORT PAS du bruit : chercher le maximum de 33
+  cellules produit cet ecart tout seul.
+
+========================================================================================================================
+CONTROLE 2 : coupure en deux moities -- choisir sur la 1re, verifier sur la 2e
+========================================================================================================================
+  La 2e moitie n a pas servi a selectionner. C est le seul test qui compte
+  pour un candidat sorti d un classement.
+  actif    signal                                       1re moitie 2e moitie (jamais vue)
+  GOLD     achat a 10:00 NY, sans condition  +0.3318 (n=  55)   -0.2127 (n=  55)
+  BTC      achat a 10:00 NY, sans condition  +0.2169 (n=  77)   +0.0986 (n=  77)
+  NAS100   RSI 14 sous 30 / sur 70           +0.1596 (n=1298)   -0.0514 (n=1504)
+  BTC      RSI 14 en suivi                   +0.0762 (n=1824)   +0.0025 (n=1585)
+  BTC      croisement EMA 12/26              +0.0689 (n= 837)   +0.0186 (n= 840)
+  BTC      cassure 20 inversee               +0.0667 (n=2502)   +0.1461 (n=2363)
+  GOLD     croisement EMA 12/26              +0.0566 (n= 534)   -0.0035 (n= 560)
+  GOLD     bougie > 2 ATR, son sens          +0.0488 (n= 491)   +0.0750 (n= 484)
+
+  Le meilleur de la 1re moitie (GOLD / achat a 10:00 NY, sans condition, +0.3318) rend -0.2127 sur la 2e.
+  18 des 33 cellules gardent le meme signe entre les deux moities
+  (le hasard en donnerait environ la moitie, soit 16).

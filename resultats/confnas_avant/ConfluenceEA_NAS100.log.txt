@@ -1,0 +1,59 @@
+EXTRAIT (47052 lignes au complet)
+
+--- 30 premieres ---
+Cloud servers switched off
+"Crib\ConfluenceEA_NAS100.ex5" X64
+NAS100.s: history data begins from 2022.10.19 00:00
+NAS100.s: preliminary downloading of history ticks started, it may take quite a long time
+NAS100.s: preliminary downloading of history ticks completed
+NAS100.s: ticks data begins from 2025.01.02 00:00
+agent process started on 127.0.0.1:3000
+connecting to 127.0.0.1:3000
+connected
+authorized (agent build 6230)
+NAS100.s,M15 (PUPrime-Demo): testing of Experts\Crib\ConfluenceEA_NAS100.ex5 from 2025.01.02 00:00 to 2026.08.01 00:00
+common synchronization completed
+NAS100.s: ticks synchronized already [47 bytes]
+MetaTester 5 started on 127.0.0.1:3000
+cloud network mode is off
+initialization finished
+login (build 6230)
+34312 bytes of account info loaded
+1478 bytes of tester parameters loaded
+42692 bytes of input parameters loaded
+6599 bytes of symbols list loaded (1301 symbols)
+expert file added: Experts\Crib\ConfluenceEA_NAS100.ex5. 90432 bytes loaded
+8429 Mb available, 104 blocks set for ticks generating
+initial deposit 10000.00 USD, leverage 1:100
+successfully initialized
+99 Kb of total initialization data received
+11th Gen Intel Core i5-1135G7 @ 2.40GHz, 16103 MB
+NAS100.s: symbol to be synchronized
+NAS100.s: symbol synchronized, 4520 bytes of symbol info received
+NAS100.s: load 31 bytes of history data to synchronize in 0:00:00.000
+
+--- messages regroupes, 12 plus frequents ---
+   24016 x [ConfEA][v] Trade refuse (filtre): hors session
+    7498 x [ConfEA][v] Biais neutre (HN/HN non alignes ou ADX faible).
+    3906 x [ConfEA][v] Confluence OK mais aucun declencheur d'entree (ni pullback ni breakout).
+    1315 x CTrade::OrderSend: modify position #N NASNs (sl: N tp: N) [done]
+     740 x position modified [#N buy N NASNs N sl: N tp: N]
+     698 x [ConfEA][v] Deal ferme: PnL=N | streak pertes=N
+     575 x position modified [#N sell N NASNs N sl: N tp: N]
+     528 x deal #N sell N NASNs at N done (based on order #N)
+     528 x deal performed [#N sell N NASNs at N]
+     528 x order performed sell N at N [#N sell N NASNs at N]
+     476 x [ConfEA][v] Trade refuse (filtre): spread N > max N
+     461 x [ConfEA][v] Confluence insuffisante: N/N [ATR+CVD+]
+
+--- 10 dernieres ---
+2026.07.31 23:00:00   [ConfEA][v] Trade refuse (filtre): hors session
+2026.07.31 23:15:00   [ConfEA][v] Trade refuse (filtre): hors session
+2026.07.31 23:30:00   [ConfEA][v] Trade refuse (filtre): hors session
+2026.07.31 23:45:00   [ConfEA][v] Trade refuse (filtre): hors session
+final balance 11479.76 USD
+NAS100.s,M15: 86421560 ticks, 37287 bars generated. Test passed in 0:00:20.489 (including ticks preprocessing 0:00:04.953).
+1864 Mb memory used including 5 Mb of history data, 1792 Mb of tick data
+log file "C:\MT5_Demo3\Tester\Agent-127.0.0.1-3000\logs\20261202.log" written
+automatic testing finished
+connection closed

@@ -1,0 +1,56 @@
+coupure chronologique : 20260501 (4117 retours en apprentissage, 4327 en validation)
+   M5    3074 retours
+   M10   2119 retours
+   M15   1828 retours
+   M30   1423 retours
+
+============================================================================================
+RECHERCHE REELLE  (1500 essais, TPE, selection sur la 1re moitie)
+============================================================================================
+  meilleure configuration : {"canal": "M15", "fenetre": false, "fvg_min": 0, "seuil": 70, "sl_max": 2.5, "sl_min": 1.9, "sp_max": 11.0, "weekend": false}
+  apprentissage +0.1266 R sur 214 retours
+  VALIDATION    -0.0657 R sur 182 retours   <-- le seul chiffre honnete
+
+============================================================================================
+CONTROLE PAR PERMUTATION  (20 relances identiques sur resultats melanges)
+============================================================================================
+  nul  1 : apprentissage +0.2094 (n= 170)  ->  validation +0.0056 (n= 112)  (canal M10, seuil 15)
+  nul  2 : apprentissage +0.1300 (n= 160)  ->  validation +0.0638 (n=  89)  (canal M15, seuil 95)
+  nul  3 : apprentissage +0.2136 (n= 172)  ->  validation -0.0870 (n= 144)  (canal M10, seuil 20)
+  nul  4 : apprentissage +0.0976 (n= 155)  ->  validation +0.0061 (n= 124)  (canal M10, seuil 20)
+  nul  5 : apprentissage +0.1231 (n= 160)  ->  validation -0.0155 (n=  78)  (canal M5, seuil 45)
+  nul  6 : apprentissage +0.2227 (n= 158)  ->  validation +0.0036 (n= 104)  (canal M5, seuil 15)
+  nul  7 : apprentissage +0.1674 (n= 164)  ->  validation +0.0742 (n=  84)  (canal M15, seuil 75)
+  nul  8 : apprentissage +0.1012 (n= 152)  ->  validation -0.1253 (n= 109)  (canal M10, seuil 100)
+  nul  9 : apprentissage +0.1971 (n= 184)  ->  validation -0.2496 (n= 195)  (canal M10, seuil 0)
+  nul 10 : apprentissage +0.0549 (n= 153)  ->  validation -0.1227 (n= 122)  (canal M10, seuil 100)
+  nul 11 : apprentissage +0.0071 (n= 186)  ->  validation +0.0864 (n= 147)  (canal M15, seuil 5)
+  nul 12 : apprentissage +0.2395 (n= 161)  ->  validation +0.0947 (n=  87)  (canal M5, seuil 30)
+  nul 13 : apprentissage +0.1202 (n= 162)  ->  validation -0.2084 (n= 162)  (canal M30, seuil 100)
+  nul 14 : apprentissage +0.0701 (n= 231)  ->  validation -0.0445 (n= 125)  (canal M5, seuil 85)
+  nul 15 : apprentissage +0.0821 (n= 156)  ->  validation -0.2380 (n= 107)  (canal M10, seuil 65)
+  nul 16 : apprentissage +0.0394 (n= 177)  ->  validation -0.1757 (n= 182)  (canal M15, seuil 90)
+  nul 17 : apprentissage +0.1247 (n= 152)  ->  validation -0.1018 (n=  84)  (canal M5, seuil 75)
+  nul 18 : apprentissage +0.0393 (n= 154)  ->  validation -0.1394 (n= 136)  (canal M15, seuil 75)
+  nul 19 : apprentissage +0.1297 (n= 151)  ->  validation -0.2012 (n=  75)  (canal M15, seuil 10)
+  nul 20 : apprentissage +0.3092 (n= 159)  ->  validation +0.1508 (n=  95)  (canal M10, seuil 35)
+
+============================================================================================
+VERDICT
+============================================================================================
+  apprentissage : reel +0.1266 R  |  bruit pur : median +0.1239, max +0.3092
+  validation    : reel -0.0657 R  |  bruit pur : median -0.0657, max +0.1508
+
+  10 des 20 recherches sur du bruit font AUSSI BIEN OU MIEUX hors echantillon.
+  p approche = 0.524
+
+  L'optimum reel NE SORT PAS de la distribution du bruit : une recherche de
+  cette taille trouve aussi bien dans des donnees ou le lien a ete detruit.
+  Il n'y a donc rien a optimiser ici. Le probleme n'est pas le reglage,
+  c'est l'absence de signal.
+
+  Pour memoire, l'esperance nette de reference (tous les retours, toutes echelles) :
+    M5   -0.1084 R sur 3074 retours
+    M10  -0.0721 R sur 2119 retours
+    M15  -0.0885 R sur 1828 retours
+    M30  -0.1465 R sur 1423 retours

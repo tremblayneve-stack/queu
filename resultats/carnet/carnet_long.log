@@ -1,0 +1,66 @@
+RELEVE DU CARNET REEL -- 22 minutes, un releve toutes les 2 s
+AUCUN ordre n est envoye : ce programme ne fait que lire.
+  fenetre 21:30 : Bitcoin Up or Down - December 3, 9:30PM-9:35PM ET
+    20 releves  |  ecart 0.0100  |  profondeur Up 264 jetons
+    40 releves  |  ecart 0.0000  |  profondeur Up 2 jetons
+    60 releves  |  ecart 0.0300  |  profondeur Up 22 jetons
+    80 releves  |  ecart 0.0400  |  profondeur Up 53 jetons
+    100 releves  |  ecart 0.0500  |  profondeur Up 80 jetons
+    120 releves  |  ecart 0.0100  |  profondeur Up 5 jetons
+  fenetre 21:35 : Bitcoin Up or Down - December 3, 9:35PM-9:40PM ET
+    140 releves  |  ecart 0.0100  |  profondeur Up 56 jetons
+    160 releves  |  ecart 0.0100  |  profondeur Up 275 jetons
+    180 releves  |  ecart 0.0100  |  profondeur Up 2324 jetons
+    200 releves  |  ecart 0.0100  |  profondeur Up 1160 jetons
+  fenetre 21:40 : Bitcoin Up or Down - December 3, 9:40PM-9:45PM ET
+    220 releves  |  ecart 0.0200  |  profondeur Up 167 jetons
+    240 releves  |  ecart 0.0100  |  profondeur Up 62 jetons
+    260 releves  |  ecart 0.0400  |  profondeur Up 101 jetons
+    280 releves  |  ecart 0.0500  |  profondeur Up 40 jetons
+    300 releves  |  ecart 0.0100  |  profondeur Up 10 jetons
+    320 releves  |  ecart 0.0500  |  profondeur Up 30 jetons
+    340 releves  |  ecart 0.0100  |  profondeur Up 52 jetons
+  fenetre 21:45 : Bitcoin Up or Down - December 3, 9:45PM-9:50PM ET
+    360 releves  |  ecart 0.0400  |  profondeur Up 1058 jetons
+    380 releves  |  ecart 0.0100  |  profondeur Up 59 jetons
+    400 releves  |  ecart 0.0100  |  profondeur Up 1386 jetons
+    420 releves  |  ecart 0.0400  |  profondeur Up 30 jetons
+    440 releves  |  ecart 0.0100  |  profondeur Up 921 jetons
+  fenetre 21:50 : Bitcoin Up or Down - December 3, 9:50PM-9:55PM ET
+    460 releves  |  ecart 0.0600  |  profondeur Up 228 jetons
+    480 releves  |  ecart 0.0100  |  profondeur Up 15 jetons
+    500 releves  |  ecart 0.0100  |  profondeur Up 57 jetons
+    520 releves  |  ecart 0.0100  |  profondeur Up 50 jetons
+  521 releves ecrits dans resultats/carnet_long.csv
+
+ANALYSE DE 521 RELEVES
+============================================================================================
+  1. ECART REEL DU CARNET  (meilleure vente Up + meilleure vente Down - 1)
+     median 0.0100 $  |  25e 0.0100  |  75e 0.0200  |  pire 0.1400
+     le backtest suppose un DEMI-ecart de 0,0100, donc un ecart de 0,0200.
+
+  2. PROFONDEUR au meilleur prix du jeton Up, en jetons
+     median 98  |  10e 8  |  90e 1742
+     le backtest suppose 100 jetons au premier niveau, puis 200 et 400.
+
+  3. RETARD DES COTATIONS SUR LE SPOT
+     pas median entre releves : 2.0 s
+     decal.  correlation
+         0 s       0.1031   <= maximum
+         2 s       0.2447   <= maximum
+         4 s       0.0690
+         6 s      -0.0419
+         8 s      -0.0187
+        10 s      -0.0523
+        12 s      -0.0081
+        14 s       0.0212
+        16 s       0.0160
+        18 s      -0.0304
+        20 s      -0.0013
+        22 s      -0.0491
+        24 s      -0.0609
+
+     Le maximum est a un decalage de 2 s (correlation 0.2447).
+     Le carnet suit donc le spot avec un retard : c est la source
+     d avantage que les tests synthetiques avaient montree. Reste a
+     verifier qu elle survit a l ecart et a la profondeur mesures.
