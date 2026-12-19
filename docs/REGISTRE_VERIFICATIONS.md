@@ -10960,3 +10960,91 @@ Six lecteurs utilisent desormais `tools/sommet.py` : `lit_fin`, `lit_pgrille`,
 `lit_trois`, `lit_ecart2`, `rejuge`) ne calculent pas de sommet ou gardent une
 variante : a corriger au moment de les rouvrir, pas avant, pour ne pas toucher
 du code que je ne relis pas.
+
+---
+
+## 104. La re-integration du canal : refutee sur le sommet, mais elle evite la ruine
+
+Sa demande du 18 decembre : « une version qui attend une sortie du canal, re
+integration pour prendre position en closant 80 % a la mediane ». Douze passes,
+trois fenetres de criblage, reglage `InpReintegr` + `InpReintegrPct`.
+
+Controle avant lecture : **0 garde parasite sur 12**, trades de 803 a 8 440.
+
+```
+cellule  2025.01      2025.09      2026.05
+r0         +78+ RUINE  +1428+       +303+     <- temoin, entree au contact
+r10      +1741+         +182+       +120+
+r25       +328+           +9+        +42+
+r50        +85+           +9+        +16+
+```
+
+**Condition 1 : aucune ne passe.** `r10` bat le temoin sur 2025.01 seulement
+(1 sur 3), `r25` et `r50` sur aucune. Refutee sur le gain retirable --
+dix-neuvieme idee tombee.
+
+**Mais les deux criteres divergent encore.** Le temoin ruine sur 2025.01 et
+tient 11 a 18 jours ; les trois variantes ne ruinent nulle part et tiennent
+107 a 122 jours. Le choix entre « le plus haut sommet » et « ne pas mourir »
+lui appartient, et je ne le tranche pas a sa place.
+
+**Un resultat contre-intuitif.** `r10` prend 8 440 trades la ou le temoin en
+prend 3 250 : attendre une sortie PUIS un retour ne filtre pas, ca AMPLIFIE.
+Chaque oscillation autour de la bordure cree un signal de plus. Le filtre ne
+devient filtrant qu a 50 % (803 trades), et la il ne gagne plus rien.
+
+**Un defaut de ma lecture, corrige.** Mon premier tableau affichait
+« hors 0,0 % » pour les quatre cellules : je lisais `InpEntreeHorsPct` alors
+que la batterie reglait `InpReintegrPct`. Les cellules etaient bonnes, c est
+l etiquette qui mentait -- rappel que le rapport `.htm` ne dit la verite que
+sur la cle qu on lui demande.
+
+---
+
+## 105. Ce qu il a vu en direct : le canal qui se retourne, et la vraie cause
+
+Son observation du 19 decembre : « l ea ouvre des short car le prix est au top
+du canal haussier mais ensuite avant que le prix touche le milieu ou le SL
+panier, le canal bougent et devient baissier (donc le prix est deja
+pratiquement au bas du canal) et l ea ferme le tout meme en perte. »
+
+**Il n existe aucun code qui ferme « sur retournement ».** Recherche sur
+`retourn`, `g_canalSens`, `QuickExit` dans la V2 en service : rien. La cause
+est ailleurs, et elle est plus simple.
+
+Les niveaux de sortie sont recalcules A CHAQUE TICK sur le canal courant :
+
+```
+opp2 = ach2 ? (bid >= g_xh - tol) : (ask - EcartPrix() <= g_xb + tol);
+```
+
+Pour une vente, la bordure opposee est le BAS. Le prix n a pas besoin de
+descendre jusqu a elle : **c est elle qui monte jusqu au prix** quand la bande
+se deplace. La fermeture se declenche sur un niveau qui n existait pas au
+moment de l entree, et le panier part en perte sans que le prix ait bouge
+contre lui.
+
+**Le gel existait deja, et n avait jamais ete mesure.** `InpCanalFige`
+photographie le canal au premier tick du cycle (`gf_haut/gf_bas/gf_med`) et
+les sorties lisent cette photo via `g_xh/g_xb/g_xm`. Aucun `.set` d aucune
+batterie ne l avait jamais mis a `true` : grep sur les 1 500 fichiers de
+`resultats`, zero occurrence.
+
+**Mais le gel etait incomplet.** Les ENTREES lisaient encore le canal vivant :
+
+```
+bool toucheHaut = (bid >= g_haut - tol);     <- avant
+bool toucheHaut = (bid >= g_xh   - tol);     <- apres
+```
+
+Les renforts se posaient donc sur des bordures qui avaient bouge pendant que
+les sorties visaient la photo -- on pouvait ouvrir un renfort au-dela du
+niveau de sortie fige, qui le refermait au tick suivant. Les deux lisent
+desormais la photo. Quand le gel est inactif, `g_xh` vaut `g_haut`, donc le
+comportement reste identique au centime.
+
+`InpCanalFige` passe a `true` par defaut dans les deux versions, a sa demande
+explicite. **Ce n est pas mesure** : geler le canal empeche aussi les sorties
+de suivre le prix quand il va dans notre sens, ce qui peut couter. Et
+`InpEcartMinAtr = 0.5` garde l espacement entre renforts, donc le gel ne fait
+pas exploser leur nombre -- verifie avant de patcher.

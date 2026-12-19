@@ -154,7 +154,7 @@ input bool   InpTracePaquets      = false;// trace chaque paquet de sortie (mesu
 //    photographie le canal quand la 1re position du cycle s'ouvre, et toutes
 //    les SORTIES du cycle visent ces niveaux figes. Les ENTREES continuent de
 //    se decider sur le canal vivant.
-input bool   InpCanalFige    = false;
+input bool   InpCanalFige    = true;
 //--- SL DUR A DISTANCE FIBO, ARME A SATURATION (17 aout, idee Jeremy).
 //    L'alternative au coupe-circuit : au lieu de solder le panier a -500 $,
 //    on pose un stop de marche au moment PRECIS ou le dernier renfort tombe
@@ -1894,8 +1894,22 @@ void OnTick()
         }
      }
 
-   bool toucheHaut = (bid >= g_haut - tol);
-   bool toucheBas  = (ask - EcartPrix() <= g_bas  + tol);
+   // 19 decembre 2026, ce qu il a vu en direct : « l ea ouvre des short car le
+   // prix est au top du canal haussier mais ensuite avant que le prix touche le
+   // milieu ou le SL panier, le canal bougent et devient baissier (donc le prix
+   // est deja pratiquement au bas du canal) et l ea ferme le tout meme en
+   // perte. je ne veux pas sa. »
+   //
+   // Rien ne ferme « sur retournement » : la cause est que les NIVEAUX de
+   // sortie sont recalcules a chaque tick sur le canal courant. Le prix n a pas
+   // besoin de descendre, c est la bordure qui monte jusqu a lui. Le gel
+   // (InpCanalFige) photographie le canal au premier tick du cycle et les
+   // sorties l utilisent deja via g_xh / g_xb / g_xm -- mais les ENTREES, elles,
+   // lisaient encore le canal vivant. Les deux lisent desormais la photo, donc
+   // « on continue le trade comme si le canal etait encore le meme ». Quand le
+   // gel est inactif, g_xh vaut g_haut : le comportement reste identique.
+   bool toucheHaut = (bid >= g_xh - tol);
+   bool toucheBas  = (ask - EcartPrix() <= g_xb  + tol);
 
    //--- DIAGNOSTIC (11 decembre) : le proprietaire constate que le prix touche la
    //    ligne basse sans qu un achat parte. Le graphique dessine le BID, mais la
