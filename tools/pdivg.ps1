@@ -35,6 +35,7 @@ $fenetres = @(@('2025.01.01','2025.05.01'),
 # --- garde 1 : la couverture des ticks
 $tk = "$Install\bases\PUPrime-Demo\ticks\BTCUSD"
 $manque = @()
+$premiere = $true
 foreach ($f in $fenetres) {
   $a = [datetime]::ParseExact($f[0], 'yyyy.MM.dd', $null)
   $b = [datetime]::ParseExact($f[1], 'yyyy.MM.dd', $null)
@@ -45,6 +46,28 @@ foreach ($f in $fenetres) {
 }
 if ($manque.Count) { "TICKS MANQUANTS sur $Install : $($manque -join ', ') -- j arrete"; exit 1 }
 "[$Install part $Part] couverture des ticks verifiee"
+
+# --- garde 1b : LA COUVERTURE DES BARRES (19 decembre 2026).
+#     La garde des ticks ne suffit pas. ptol a rendu 18 rapports a zero trade
+#     parce que les ticks allaient jusqu au 17 decembre mais les BARRES
+#     s arretaient au 10 novembre : « history cache allocated ... contains
+#     191614 bars from 2025.01.01 to 2026.11.10 ». Toute fenetre posterieure
+#     rend Bars=0 sans la moindre erreur.
+$h = "$Install\bases\PUPrime-Demo\history\BTCUSD"
+$fin = $null
+if (Test-Path $h) {
+  $an = Get-ChildItem $h -Filter '*.hcc' -EA SilentlyContinue |
+        Sort-Object Name | Select-Object -Last 1
+  if ($an) { $fin = [datetime]::ParseExact($an.BaseName + '-12-31', 'yyyy-MM-dd', $null) }
+}
+foreach ($f in $fenetres) {
+  $b = [datetime]::ParseExact($f[1], 'yyyy.MM.dd', $null)
+  if ($fin -and $b -gt $fin) {
+    "[$Install part $Part] ABANDON : la fenetre finit le $($f[1]) mais les barres s arretent en $($an.BaseName)"
+    exit 7
+  }
+}
+"[$Install part $Part] barres : fichiers jusqu a $($an.BaseName)"
 
 # --- garde 2 : le binaire, avec verification d horodatage
 Copy-Item 'C:\MT5_work\queu\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5' "$Install\MQL5\Experts\Crib\" -Force
@@ -125,6 +148,21 @@ foreach ($f in $fenetres) {
     Copy-Item (Join-Path $sortie "$c.set") $setFile -Force
     & 'C:\MT5_work\queu\tools\criblage.ps1' -Install $Install -Liste $liste `
         -Sortie (Join-Path $sortie $nom) -Du $du -Au $au -Depot 10000 -Model 4 2>&1 | Out-Null
+    # --- garde 5 : LA PREMIERE PASSE A-T-ELLE VU DES BOUGIES ? (19 dec 2026)
+    #     ptol a enchaine 18 passes a Bars=0 sans un mot. Le nom du fichier
+    #     .hcc ne suffit pas : il couvre l annee entiere et ne dit pas que les
+    #     barres s arretent au 10 novembre a l interieur de 2026.
+    if ($premiere) {
+      $premiere = $false
+      $rap = Join-Path (Join-Path $sortie $nom) 'CANAL_SCALP_GRID_V2G.htm'
+      if (Test-Path $rap) {
+        $txt = Get-Content $rap -Raw -Encoding Unicode
+        if ($txt -match 'Bars:</td>\s*<td[^>]*>\s*0\s*<' -or $txt -match '>Bars:<[^0-9]*0<') {
+          "[$Install part $Part] ABANDON : la premiere passe n a vu AUCUNE bougie -- fenetre hors des donnees"
+          exit 8
+        }
+      }
+    }
     if (Test-Path $rap) { $fait++ } else { $rate++; "  RATE : $nom" }
     # 18 decembre : le journal du testeur a atteint 63,1 Go en 200 passes et a
     # SATURE le disque (21 Go libres sur 238), ce qui a bloque le banc 85 minutes

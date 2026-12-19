@@ -11234,3 +11234,45 @@ passes ont effectivement tourne. Le controle de plausibilite des trades
 (section 98) est fait a la LECTURE, donc trop tard pour eviter de perdre une
 batterie. Il doit passer dans le lanceur, juste apres chaque passe : si
 `Bars` vaut 0, s arreter immediatement plutot que d enchainer 17 passes vides.
+
+### 107.1 La cause : les BARRES s arretaient au 10 novembre
+
+Trouvee dans le journal de l agent, trois lignes avant le depart du test :
+
+```
+History  BTCUSD: history synchronized from 2024.01.02 to 2026.11.10
+Ticks    BTCUSD: history ticks synchronized from 2025.01.01 to 2026.12.17
+History  BTCUSD,M5: history cache allocated for 196384 bars and contains
+                    191614 bars from 2025.01.01 00:00 to 2026.11.10 19:25
+```
+
+Les TICKS vont jusqu au 17 decembre, les BARRES s arretent le 10 NOVEMBRE.
+Les trois fenetres de `ptol` (27 novembre au 18 decembre) sont entierement
+posterieures : zero bougie a traiter, donc zero trade, et pas une erreur.
+
+Ma garde de couverture ne regardait que les `.tkc`. C est pour ca qu elle a
+laisse passer les 18 passes.
+
+**Deux gardes posees, et la premiere est insuffisante.** La garde des barres
+lit le nom du fichier `.hcc` -- mais un `.hcc` couvre une ANNEE entiere, donc
+`2026.hcc` existe et la garde dit « barres : fichiers jusqu a 2026 » sans voir
+que le contenu s arrete au 10 novembre. Elle n attrape qu une fenetre d une
+annee absente.
+
+**La garde qui marche** teste le RESULTAT : apres la premiere passe, si le
+rapport porte `Bars: 0`, le lanceur s arrete. Calibree sur les deux cas --
+elle declenche sur le rapport vide de `ptol` et ne declenche pas sur un
+rapport normal de `pgeo`. Posee dans les **40 lanceurs**.
+
+**Ce que je n ai pas pu reparer.** Etendre les barres du banc demande que MT5
+les telecharge, ce qui passe par son interface. J ai essaye deux voies qui ont
+echoue : copier le `2026.hcc` du 399 (32,1 Mo, le plus recent) -- le fichier
+est verrouille par le terminal en service, et je ne ferme pas le 399 ; et
+vider le cache du testeur pour le forcer a regenerer depuis les ticks -- l
+agent est reste a 32 Mo sans rien charger, parce que j avais aussi efface ses
+bases et qu il devait tout resynchroniser.
+
+**Ce que j ai fait a la place.** `ptol2` mesure les memes six cellules sur les
+trois dernieres semaines REELLEMENT couvertes : 20 octobre au 10 novembre. Ce
+n est pas « la derniere semaine » qu il a demandee, et je le dis plutot que de
+livrer un chiffre sur des donnees qui n existent pas.
