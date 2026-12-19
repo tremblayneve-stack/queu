@@ -10697,3 +10697,115 @@ Zero rapport veut dire « jamais partie », donc c est un demarrage, pas une
 reprise -- et le demarrage appartient a celui qui lance. Il ne reprend que ce
 qui a cale en route. Contrepartie assumee : une batterie tuee avant son
 premier rapport ne sera pas reprise toute seule.
+
+---
+
+## 99. Les fins de ligne d un .set decident de ce que MT5 lit, et §98 etait a moitie vrai
+
+Les 27 passes du 18-19 decembre etaient faussees. J ai annonce deux causes
+successives, toutes deux fausses, avant de mesurer la bonne.
+
+**Ce que la liste des inputs imprimee dans le rapport dit.** MT5 ecrit dans
+chaque rapport les reglages qu il a REELLEMENT utilises. Pour la meme cellule
+`dwt`, meme fenetre, meme binaire :
+
+| | 18-19 decembre | 19 decembre apres correctif |
+|---|---|---|
+| booleens a `true` | 39 | 10 |
+| gardes actives | 12 | 0 |
+| trades | 53 | 2 664 |
+
+Les 12 gardes lues `true` alors que le `.set` disait `false` : `InpSortieAucune`,
+`InpFermSiPositif`, `InpAdxPause`, `InpFortImpuls`, `InpFortVolume`,
+`InpFortCompression`, `InpSupSortie`, `InpSupBord`, `InpJourneeMax`,
+`InpSpreadPause`, `InpIchiFiltre`, `InpCanalFige`. Avec `InpSortieAucune=true`
+le robot ne ferme plus rien : c est le temoin passif, pas la cellule demandee.
+
+**La cause.** Les fins de ligne des `.set`, et rien d autre :
+
+| batterie | fins de ligne | gardes actives | verdict |
+|---|---|---|---|
+| `pgrille` | CRLF | 0 | VALIDE (section 95 tient) |
+| `pconf` | CRLF | 0 | VALIDE (section 97 tient) |
+| `pdiv` | LF seul | 0 a 12 selon la cellule | a refaire |
+| `preint` | CR CR LF | 12 partout | a refaire |
+
+Normaliser les neuf fichiers en CRLF propre suffit : la passe de controle du
+19 decembre rend trois empreintes DISTINCTES la ou les trois etaient identiques
+bit a bit, et chaque rapport imprime enfin la valeur que son `.set` demande.
+
+**§98 etait a moitie vrai, et je l avais retire en entier.** J y avais ecrit
+qu une garde bloquait les entrees, puis je l ai retire en declarant
+l explication fausse parce que ma preuve -- compter des messages
+« MOUVEMENT FORT » entre un run qui journalise et un qui ne journalise pas --
+ne valait rien. La preuve etait bien mauvaise ; la conclusion, elle, etait
+juste. Les gardes ETAIENT actives. Retirer une conclusion parce que sa preuve
+est mauvaise, sans en chercher une bonne, coute une journee de banc.
+
+**La garde.** Les deux lanceurs refusent desormais de partir si un seul `.set`
+n a pas autant de CR que de LF (`exit 6`). C est la garde qui aurait attrape
+les 27 passes avant de les lancer, et non apres.
+
+---
+
+## 100. Le gain retirable se lit par un MAXIMUM, pas par une division
+
+Depuis le 15 decembre je tirais le sommet du solde de
+`Balance Drawdown Maximal: D $ (P %)` par `D / (P/100)`. C est le pic du PLUS
+GRAND REPLI, pas le sommet du solde.
+
+Les deux coincident quand le compte finit ruine -- le solde final est alors
+proche de zero, donc le plus grand repli part forcement du sommet. C est le cas
+de toutes les cellules des sections 95 et 97, qui tiennent.
+
+Des que la cellule finit en PROFIT, la formule s effondre. Mesure sur
+`f20250101_dwt` :
+
+```
+net final                                        +9 387.79
+repli maximal                            2 410.33 (24.10 %)
+pic du repli = 2410.33 / 0.2410 = 10 001   ->  gain     +1
+solde final  = 10 000 + 9 387.79           ->  gain +9 388
+```
+
+Un facteur neuf mille, et dans le mauvais sens : la formule ECRASE les cellules
+gagnantes, c est-a-dire exactement celles qu on cherche. Toute lecture
+anterieure ou une cellule finissait en profit a ete sous-evaluee.
+
+Le sommet du solde est au moins le solde final ET au moins le pic du plus grand
+repli : on prend le plus grand des deux. C est une BORNE BASSE -- le vrai
+sommet peut etre plus haut si un repli plus petit a suivi un pic plus haut, et
+MT5 ne donne pas de quoi trancher. Les lectures impriment donc un « + ».
+
+`tools/sommet.py` porte la formule et la demonstration ; `lit_fin.py` et
+`lit_pgrille.py` l utilisent.
+
+---
+
+## 101. La securite du panier renforce (demande du proprietaire)
+
+Sa demande, mot pour mot : « quand omoin 4 position ou plus son ouverte et que
+le pnl du panier passe en profit je veux un SL panier a -50 $ ».
+
+Codee dans la V2 (en service) et la V2G (banc), deux reglages :
+
+```
+InpSafetyNbMin       = 0       positions ouvertes mini pour armer (0 = inactif)
+InpSafetyPlancherUSD = -50.0   net du panier ou tout est ferme
+```
+
+Elle s ARME quand les deux conditions sont vraies EN MEME TEMPS : au moins
+`InpSafetyNbMin` positions ouvertes ET net du panier au-dessus de zero. Une
+fois armee elle le reste tant que le panier n est pas vide -- un desarmement
+au premier retour sous zero la couperait au moment precis ou elle sert.
+Ensuite, si le net retombe a `InpSafetyPlancherUSD`, tout est ferme.
+
+Elle ne remplace pas `InpStopPanierUSD` : elle se declenche AVANT lui, mais
+seulement sur un panier qui a deja ete vert avec au moins 4 positions. Un
+panier qui part dans le rouge sans jamais passer en profit reste couvert par
+le seul `InpStopPanierUSD`.
+
+Les deux sources compilent : 0 erreur, 0 avertissement, binaires reecrits.
+Le 399 n a PAS ete touche -- son MT5 tournait et le proprietaire n etait pas
+devant sa machine. Rien n est mesure : la V2G la porte, aucune passe ne l a
+encore exercee.

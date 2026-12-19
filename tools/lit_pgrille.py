@@ -1,3 +1,5 @@
+import sys as _s; _s.path.insert(0, r"C:\MT5_work\queu\tools")
+from sommet import sommet_solde
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Lecture du criblage de la grande grille.
@@ -75,7 +77,7 @@ for d in sorted(glob.glob(os.path.join(BASE, 'f*'))):
     ddd = nb(c.get('Balance Drawdown Maximal'))
     ddp = pct(c.get('Balance Drawdown Maximal'))
     # LE GAIN RETIRABLE SE LIT PAR UNE DIVISION
-    sommet = (ddd / (ddp / 100.0)) if (ddd and ddp) else None
+    sommet = sommet_solde(DEPOT if "DEPOT" in dir() else 10000.0, net, ddd, ddp)
     lignes[(cell, fen)] = dict(
         net=net, pf=pf, tr=tr, bars=bars, ddp=ddp,
         gain=(sommet - DEPOT) if sommet else None,

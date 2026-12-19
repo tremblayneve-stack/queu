@@ -1,3 +1,5 @@
+import sys as _s; _s.path.insert(0, r"C:\MT5_work\queu\tools")
+from sommet import sommet_solde
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import glob, html, os, re, sys
@@ -38,7 +40,7 @@ def lire(dos):
         fen, cell = n[1:9], n[10:]
         c = champs(r)
         ddd, ddp = nb(c.get('Balance Drawdown Maximal')), pct(c.get('Balance Drawdown Maximal'))
-        som = (ddd / (ddp / 100.0)) if (ddd and ddp) else None
+        som = sommet_solde(DEPOT if "DEPOT" in dir() else 10000.0, net, ddd, ddp)
         L[(cell, fen)] = dict(
             net=nb(c.get('Total Net Profit')), pf=nb(c.get('Profit Factor')),
             tr=nb(c.get('Total Trades')), bars=nb(c.get('Bars')), ddp=ddp,

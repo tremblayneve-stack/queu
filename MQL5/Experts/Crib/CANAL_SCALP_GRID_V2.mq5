@@ -79,7 +79,7 @@ input bool   InpDessinCanal  = true;   // Dessiner les lignes du canal et les ni
 input bool   InpPanneau      = true;   // Afficher le panneau de P&L par panier (coin haut gauche)
 input int    InpPanneauX     = 10;     //   sa distance au bord gauche, en pixels
 input int    InpPanneauY     = 20;     //   sa distance au bord haut, en pixels
-input int    InpPanneauTaille= 9;      //   taille de la police
+input int    InpPanneauTaille= 9;      //   taille de la police
 input int    InpCanal2Per    = 200;    // Canal GARDIEN : periode (0 = ne pas le dessiner)
 input double InpCanal2Dev    = 2.0;    // Canal GARDIEN : largeur, en ecarts-type
 input color  InpCoulHausse   = clrMediumSeaGreen;  // couleur du canal quand il MONTE
@@ -87,7 +87,7 @@ input color  InpCoulBaisse   = clrTomato;          // couleur du canal quand il 
 input color  InpCoulGardien  = clrDodgerBlue;      // couleur du canal gardien
 input bool   InpSLsuiviCanal = true;   // SL a mi-chemin : le recalculer a chaque tick pour suivre le canal
 input double InpSLsuiviPasAtr= 0.05;   // pas mini avant de redeplacer le SL, en ATR (evite le mitraillage)
-input bool   InpSLmiChemin     = true;   // SL des runners a MI-CHEMIN entre l'entree moyenne et la mediane (au lieu du break-even)
+input bool   InpSLmiChemin     = true;   // SL des runners a MI-CHEMIN entre l'entree moyenne et la mediane (au lieu du break-even)
 input bool   InpFermeSiSLrefuse = true;  // si le SL du quart de canal est refuse : FERMER le cote
 
 //--- MODE DE SORTIE (17 aout, chantier #4). Le diagnostic D1 a montre que
@@ -237,6 +237,8 @@ input bool   InpSortieAucune      = false;  // TEMOIN PASSIF : aucune sortie, se
 input double InpVerrouDeclUSD     = 300.0;  // profit du panier ou le verrou s arme, en $ (0 = inactif)
 input double InpVerrouPlancherUSD = 100.0;  // $ conserves a cet instant
 input double InpVerrouPente       = 0.75;   // part de chaque $ suivant qui est verrouillee
+input int    InpSafetyNbMin       = 0;      // SECURITE : positions ouvertes mini pour armer (0 = inactif)
+input double InpSafetyPlancherUSD = -50.0;  // SECURITE : net du panier ou tout est ferme, en $
 input double InpSortiePartMed    = 80.0;   // % soldes a la MEDIANE du canal ; le reste a la bordure
 
 input group "Plancher"
@@ -280,6 +282,7 @@ double   g_epEqDeb = 0.0;              // equity au debut de l'episode
 bool     g_epActif = false;
 int      g_epNum = 0;
 double   g_picNet = 0.0;               // sommet du net du panier, pour le verrou
+bool     g_safetyArme = false;         // securite du panier renforce : armee ?
 datetime g_repriseApres = 0;   // fin du cooldown apres coupe-circuit
 datetime g_slDates[];          // horodatage des coupe-circuits recents
 
@@ -1534,6 +1537,38 @@ void OnTick()
    //   300 / 100 / 0,75 : sommet 300 -> plancher 100, sommet 400 -> 175,
    //   sommet 500 -> 250. La respiration (sommet - plancher) passe donc de
    //   200 a 225 a 250 $ : elle s elargit, comme demande.
+   // SECURITE DU PANIER RENFORCE (19 decembre 2026, demande du proprietaire) :
+   //   « quand au moins 4 positions sont ouvertes et que le pnl du panier passe
+   //   en profit, je veux un SL panier a -50 $ ».
+   //   Elle s ARME quand les DEUX conditions sont vraies EN MEME TEMPS : au
+   //   moins InpSafetyNbMin positions ouvertes ET net du panier > 0. Une fois
+   //   armee elle le reste tant que le panier n est pas vide : sinon un renfort
+   //   de plus, ou un aller-retour sous zero, la desarmerait au pire moment.
+   //   Ensuite, si le net retombe a InpSafetyPlancherUSD, tout est ferme.
+   //   Ce plancher est BIEN plus serre que InpStopPanierUSD : il ne le remplace
+   //   pas, il se declenche AVANT lui, mais seulement sur un panier qui a deja
+   //   ete vert avec au moins InpSafetyNbMin positions.
+   if(nA + nV == 0) g_safetyArme = false;
+   else if(InpSafetyNbMin > 0 && !InpSortieAucune)
+     {
+      if(!g_safetyArme && nA + nV >= InpSafetyNbMin && netTot > 0.0)
+        {
+         g_safetyArme = true;
+         if(InpJournal)
+            PrintFormat("SECURITE armee : %d positions, net %.2f $ -> plancher %.2f $",
+                        nA + nV, netTot, InpSafetyPlancherUSD);
+        }
+      if(g_safetyArme && netTot <= InpSafetyPlancherUSD)
+        {
+         PaquetDebut();
+         ToutFermer(StringFormat("securite %.2f $ (%d positions, plancher arme)",
+                                 InpSafetyPlancherUSD, nA + nV));
+         PaquetFin("SECURITE", true);
+         g_safetyArme = false;
+         g_picNet     = 0.0;
+         return;
+        }
+     }
    if(nA + nV == 0) g_picNet = 0.0;
    else if(InpSortieSimple && InpVerrouDeclUSD > 0.0 && !InpSortieAucune)
      {

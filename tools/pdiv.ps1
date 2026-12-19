@@ -72,6 +72,29 @@ foreach ($g in @(@('g_beAttente',5,'correctif des stops'),
   $n = (Select-String -Path $s -Pattern $g[0] -EA SilentlyContinue).Count
   if ($n -lt $g[1]) { "LA SOURCE N A PAS $($g[2]) ($n occurrence) -- j arrete"; exit 1 }
 }
+# --- garde 4 : LE FORMAT DES .set (19 decembre 2026).
+#     Les 27 passes du 18-19 decembre ont ete perdues parce que leurs .set
+#     n etaient pas en CRLF : l un en LF seul, l autre en CR CR LF. MT5 a
+#     alors lu 29 booleens « false » comme TRUE -- InpSortieAucune compris,
+#     donc le robot ne fermait plus rien. Rien dans le journal ne le disait ;
+#     seule la liste des inputs imprimee dans le rapport l a montre.
+#     Une passe ne part plus si un seul .set n est pas en CRLF propre.
+foreach ($c in $cells) {
+  $p = Join-Path $sortie "$c.set"
+  if (-not (Test-Path $p)) { "[$Install part $Part] ABANDON : $c.set absent"; exit 6 }
+  $o = [System.IO.File]::ReadAllBytes($p)
+  $cr = 0; $lf = 0
+  for ($i = 0; $i -lt $o.Length; $i++) {
+    if ($o[$i] -eq 13) { $cr++ }
+    if ($o[$i] -eq 10) { $lf++ }
+  }
+  if ($cr -ne $lf) {
+    "[$Install part $Part] ABANDON : $c.set mal forme ($cr CR pour $lf LF) -- MT5 lirait les booleens de travers"
+    exit 6
+  }
+}
+"[$Install part $Part] format des .set : $($cells.Count) fichier(s) en CRLF propre"
+
 "[$Install part $Part] toutes les gardes passees -- {0} cellule(s) x {1} fenetre(s)" -f $cells.Count, $fenetres.Count
 "[$Install part $Part] depart a $(Get-Date -Format 'HH:mm:ss')"
 

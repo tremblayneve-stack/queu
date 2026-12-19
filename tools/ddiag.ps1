@@ -19,7 +19,7 @@ $ea     = 'CANAL_SCALP_GRID_V2G'
 $libre = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'").FreeSpace / 1GB
 if ($libre -lt 15) { "[$Install part $Part] ABANDON : {0:N1} Go libres seulement" -f $libre; exit 4 }
 "[$Install part $Part] disque : {0:N1} Go libres" -f $libre
-$cells = @('d0')
+$cells = @('dwt','dwtc','dwtr')
 
 # ATTENTE : un seul lanceur par banc. On ne demarre pas tant que la grande
 # grille n a pas ses 486 rapports -- sinon les deux se volent le banc, et la
@@ -87,7 +87,7 @@ foreach ($f in $fenetres) {
     $nom = 'f' + ($du -replace '\.','') + '_' + $c
     $rap = Join-Path (Join-Path $sortie $nom) "$ea.htm"
     if (Test-Path $rap) { $saute++; continue }     # REPRENABLE
-    Copy-Item (Join-Path $sortie "$c.set") $setFile -Force
+    Copy-Item (Join-Path 'C:\MT5_work\resultats\pdiv' "$c.set") $setFile -Force
     & 'C:\MT5_work\queu\tools\criblage.ps1' -Install $Install -Liste $liste `
         -Sortie (Join-Path $sortie $nom) -Du $du -Au $au -Depot 10000 -Model 4 2>&1 | Out-Null
     if (Test-Path $rap) { $fait++ } else { $rate++; "  RATE : $nom" }
