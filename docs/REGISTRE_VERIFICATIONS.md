@@ -11455,3 +11455,96 @@ cellules par groupe pour detecter +3 538 $ de facon fiable, 46 pour detecter
 
 **Aucun reglage n est retenu.** M10 p120, M60 p50, M15 p120 et M30 p50 sont des
 chiffres interessants sur des fenetres choisies, rien de plus.
+
+---
+
+## 110. Le gel, le SL panier 450 et le sens unique : les trois verdicts
+
+Trois batteries, 42 passes, **0 vide** -- la garde de la section 107.1 a tenu.
+
+### 110.1 Le garde de sens unique ne sert a rien : c etait DEJA garanti
+
+Les cellules `u0` (garde inactif) et `u1` (garde actif) rendent des chiffres
+**identiques au trade pres** :
+
+```
+fenetre    cellule  SensUnique  trades  net          ventes
+20250101   u0       false       2469    -9 934.60    1242 (54,91 %)
+20250101   u1       true        2469    -9 934.60    1242 (54,91 %)
+20250901   u0       false       1230    -9 917.80     659 (55,99 %)
+20250901   u1       true        1230    -9 917.80     659 (55,99 %)
+20260501   u0       false       2779    -6 699.55    1548 (65,76 %)
+20260501   u1       true        2779    -6 699.55    1548 (65,76 %)
+```
+
+Le code est bien dans le binaire (lignes 77, 3059, 3066, 3081) et il est juste.
+Le garde n a simplement **jamais eu l occasion d agir** : dans ce robot, long et
+short ne sont jamais ouverts en meme temps, et ce n est pas un hasard.
+
+**La raison est l ordre dans OnTick.** La sortie est traitee a la ligne 2657, les
+entrees a la ligne 2988 : plus de trois cents lignes plus bas, dans le meme tick.
+Quand le prix atteint la bordure opposee, le reste du cote en cours est solde
+AVANT que l entree inverse soit evaluee. Le proprietaire l avait dit des le
+depart, et il avait raison : « ces sencer fermer le 20 % restant sur la ligne
+oposser et ces la meme qui ouvre la nouvelle position ».
+
+**Donc ce qu il a demande est deja vrai, et mon ajout est redondant.** Je le
+garde, parce qu il ne coute rien et qu il protege si l ordre des blocs change un
+jour, mais je ne peux pas pretendre qu il apporte quoi que ce soit.
+
+### 110.2 Le gel : sa version precise est la PIRE des trois
+
+```
+cellule  FigeAuRet  FigeSiHors  Pente  trades    gain    reste  etat
+z0       false      false       0.5      2159  +1016+   1149 $  mort 2/3  <- temoin
+ze       false      false       0.5      3482  +1681+     78 $  mort 3/3
+zh       true       true        0.5      2366  +1515+     48 $  mort 3/3  <- SA version
+zr       true       false       0.5      2143  +1818+   1231 $  mort 2/3
+zr2      true       false       2.0      2103  +1522+   1001 $  mort 2/3
+```
+
+`zh`, `zr` et `zr2` passent toutes la condition 1 sur le gain retirable. Mais la
+tenue les separe nettement :
+
+- **`zr`** (gel a tout changement de cote) : meilleur gain, **+1818** contre
+  +1016, et il meurt autant que le temoin (2 fois sur 3) en laissant autant sur
+  le compte (1231 $ contre 1149 $).
+- **`zh`** (sa precision : ne figer que si le prix est HORS du canal) : gain
+  moindre, **+1515**, et il meurt **3 fois sur 3** en ne laissant que **48 $**.
+
+**Sa precision rend le resultat pire que le gel large.** Restreindre le gel aux
+seuls cas ou le prix est sorti laisse le canal suivre dans les autres cas -- et
+c est justement la que le gel servait. Je ne l aurais pas devine : l intuition
+disait l inverse, et c est pourquoi la mesure existe.
+
+**Aucune n est retenue pour autant.** La condition 1 est passee, la condition 2
+(les voisines) n a pas ete testee, et surtout les cinq cellules meurent au moins
+deux fois sur trois. Le gel deplace le resultat, il ne sauve pas le compte.
+
+### 110.3 Le SL panier 450, la securite et l ecart : aucun n ameliore
+
+```
+cellule    SL panier  4 pos  ecart  trades   gain    reste   PF   etat
+t0         300        non    non       240  +330+   9378 $  0.86  tient 3/3
+s450       450        non    non       181  +302+   9933 $  1.00  tient 3/3
+safe       300        oui    non       449  +222+   9366 $  0.86  tient 3/3
+s450safe   450        oui    non       442  +336+   9221 $  0.86  tient 3/3
+tol        300        non    oui       255  +313+   9342 $  0.86  tient 3/3
+tout       450        oui    oui       474  +296+   9290 $  0.89  tient 3/3
+```
+
+Aucune ne bat le temoin sur les trois fenetres : 1, 2, 0, 1 et 2 fenetres sur 3.
+**Les trois demandes du proprietaire sont refutees sur ce critere.**
+
+Deux remarques honnetes sur ce tableau :
+
+1. **Les gains sont minuscules** -- de +222 a +336 sur 10 000 $, contre +1016 a
+   +1818 pour les cellules du gel. C est parce que ces fenetres sont les trois
+   semaines du 20 octobre au 10 novembre, et non quatre mois : trois semaines de
+   trading ne produisent pas les memes montants. Ces chiffres **ne se comparent
+   pas** a ceux des autres tableaux, seulement entre eux.
+
+2. **`s450` est la seule a PF 1,00 et au reste le plus haut (9 933 $)**, avec
+   181 trades contre 240 au temoin. Moins de trades et un meilleur reste, c est
+   le schema deja vu sept fois : moins trader fait mieux tenir sans rien prouver
+   sur l avantage. Elle ne bat le temoin que sur une fenetre sur trois.
