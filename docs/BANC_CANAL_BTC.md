@@ -309,3 +309,23 @@ SL 1 et 2 ATR : 72 cellules filtrees, chacune comparee a la meme sans filtre, 20
 - Conclusion : meme tres strict, le filtre « deux canaux superposes » ne cree pas d avantage stable.
 
 Resultats : `docs/resultats/banc_canal_btc_jumeaux_stricts_20261218.json`.
+
+## Vitesse contre retrait (20 decembre 2026, demande du proprietaire)
+
+Question : « un EA qui fait beaucoup de trades rapidement pour monter le solde et retirer avant la ruine ».
+Mesure : vrais trades du banc (prix PU Prime, 2025-01 -> 2026-12-16, ordre reel), ~400 departs glissants
+a 1 000 $, ruine a 100 $, retrait a x1,5. Outil : `tools/retrait_vitesse.py`.
+
+| reglage | trades/jour | R moyen | meilleur risque | retrait | ruine | moyenne par depot |
+|---|---|---|---|---|---|---|
+| M1 retour | 113 | -0,48 | 20 % | 22 % | 78 % | -664 $ |
+| M5 retour | 17 | -0,14 | 20 % | 38 % | 62 % | -424 $ |
+| M15 retour (CanalContact) | 5 | -0,11 | 20 % | 43 % | 57 % | -360 $ |
+| H1 retour | 1 | -0,11 | 20 % | 40 % | 58 % | -390 $ |
+| M30 cassure (CanalCassure) | 2 | +0,08 | 5 % | 83 % | 0 % | +336 $ (delai median 31 j) |
+
+**Plus il y a de trades, pire c est.** Chaque trade paie le spread de 17 $ : sur M1, il coute en moyenne
+la moitie du risque. Avec un R moyen negatif, le moyen de maximiser la chance de retrait est de risquer
+GROS sur PEU de trades (20 % ici), jamais l inverse ; meme ainsi la moyenne par depot reste negative.
+Le seul reglage a moyenne positive est M30 cassure, et ses chiffres incluent 2025 (l annee qui l a choisi) :
+a confirmer dans MT5 (`docs/MISSION_CLAUDE_CODE_CANAL_CASSURE.md`).
