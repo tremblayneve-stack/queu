@@ -222,7 +222,11 @@ input bool   InpTracePaquets      = false;// trace chaque paquet de sortie (mesu
 input bool   InpCanalFige    = true;
 input bool   InpFigeAuRetourne = true;  //     ne figer QU AU changement de cote (sinon des la 1re position)
 input double InpFigePenteMin   = 0.5;   //     au-dela de ce nombre de degres le canal a un cote
-input bool   InpFigeSiHors    = true;  //     ne figer que si le prix est HORS du canal memorise
+   // 20 decembre, mesure pgel : restreindre le gel aux cas ou le prix
+   // est HORS du canal donne un gain moindre (+1515 contre +1818) et
+   // meurt 3 fois sur 3 en ne laissant que 48 $, contre 2 fois sur 3
+   // et 1231 $ pour le gel large. Defaut mis a false pour cette raison.
+input bool   InpFigeSiHors    = false;  //     ne figer que si le prix est HORS du canal memorise
 //--- SL DUR A DISTANCE FIBO, ARME A SATURATION (17 aout, idee Jeremy).
 //    L'alternative au coupe-circuit : au lieu de solder le panier a -500 $,
 //    on pose un stop de marche au moment PRECIS ou le dernier renfort tombe

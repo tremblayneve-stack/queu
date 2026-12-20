@@ -11548,3 +11548,27 @@ Deux remarques honnetes sur ce tableau :
    181 trades contre 240 au temoin. Moins de trades et un meilleur reste, c est
    le schema deja vu sept fois : moins trader fait mieux tenir sans rien prouver
    sur l avantage. Elle ne bat le temoin que sur une fenetre sur trois.
+
+### 110.4 Le gel sans la condition « hors » : pose preparee, pas encore en service
+
+Sur sa decision, le defaut de `InpFigeSiHors` passe a **false** dans les deux
+sources, avec la raison en commentaire a cote de la declaration -- pour qu une
+recompilation future ne reparte pas en silence sur la version qui meurt 3 fois
+sur 3.
+
+Les deux binaires compilent : V2 a 100 092 o, V2G a 148 878 o, 0 erreur 0
+avertissement.
+
+**Un piege rencontre en chemin, et la memoire avait raison.** La premiere
+compilation a renvoye « Result: 0 errors, 0 warnings, 3248 ms » alors qu aucun
+`.ex5` n avait ete ecrit. En verifiant l horodatage, les journaux dataient du 19
+decembre : `metaeditor64` lance depuis le bac a sable de Claude est un processus
+enfant qui meurt sans rien ecrire, et mon `grep Result` lisait un VIEUX journal.
+Sans le controle de taille et d horodatage, j aurais annonce une compilation qui
+n avait pas eu lieu. Les compilations passent par le terminal du proprietaire.
+
+**Ce qui n est pas fait** : la pose dans le 399. Le panier BTC porte 1,88 BTC de
+positions ouvertes et MT5 tourne. Le script `tools/pose_gel_399.ps1` est pret --
+il sauvegarde les graphiques et la source, refuse de s executer si MT5 est
+ouvert, restaure si le binaire n est pas reecrit, et pose les quatre cles dans
+`chart01`. Il attend que le panier soit a plat et que le proprietaire ferme MT5.
