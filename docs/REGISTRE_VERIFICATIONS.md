@@ -11857,3 +11857,48 @@ graphique.** Le dossier ou se trouve une source homonyme ne prouve rien : le
 399 en portait deux, a douze jours d ecart.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 115. La mise a jour du NAS : ce qui est pose, et ce qui ne l est pas
+
+Choix du proprietaire apres la section 114 : mettre a jour, en gardant le
+comportement qui lui a rendu **+7 861 $ sur la semaine**.
+
+Les 17 entrees que son `chart02` ne connait pas prendront leur defaut compile,
+et ces defauts sont deja les bons :
+
+```
+InpRetourne  = false     le retournement, sans verdict, reste eteint
+InpNavette   = false     la navette, sans verdict, reste eteinte
+InpGestZone  = false     la gestion par zone, sans verdict, reste eteinte
+InpBE_USD    = 100.0     le break-even seul est actif
+```
+
+Les quatre sont ecrites explicitement dans `chart02` quand meme, pour qu elles
+soient VISIBLES dans sa boite de dialogue et non laissees a l implicite. Aucune
+des 95 cles existantes n est perdue : le nouveau binaire les declare toutes.
+
+### Le gardien devait etre mis en pause
+
+Une tache planifiee (`Gardien MT5 Demo2`, du 17 decembre) relance le terminal
+des qu il disparait. Sans pause elle l aurait relance **pendant** la
+compilation et aurait verrouille le `.ex5`. Le fichier `PAUSE_GARDIEN.txt`
+existait deja pour ce cas ; `tools/attend_et_pose_be.ps1` le pose avant
+d attendre, et le retire dans tous les chemins de sortie, y compris apres six
+heures sans fermeture -- on ne laisse jamais la pause sans surveillance.
+
+Enchainement : pause -> attente de la fermeture -> sauvegarde des deux
+graphiques et du binaire -> compilation dans **la racine de Experts** ->
+controle de taille ET d horodatage, restauration si echec -> ecriture des
+quatre cles -> relance de MT5 -> retrait de la pause.
+
+### Ce qui n est toujours pas juge
+
+Le break-even a 100 $ n a **aucune validation** : la seule mesure qui le
+montrait a l oeuvre tournait sur l autre binaire. Sur son robot a lui, le seul
+fait certain est arithmetique : 100 $ valent **0.165 R** puisque 1 R vaut 606 $.
+Il faudra le remesurer sur le build du 11 decembre, ou sur le nouveau avec le
+retournement eteint, avant d en dire quoi que ce soit.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
