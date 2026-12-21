@@ -11978,3 +11978,73 @@ Verification finale, journal du 21 decembre, MT5 ouvert : PowerShell et Python
 disent tous deux 168 transactions, achats 15,80 / ventes 15,80, net 0,00.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 117. Les deux reprises : le piege de la tenue sans sommet, et UNE cle qui change tout
+
+Les 24 passes que l audit avait trouvees vides (`csg_pic5`, `presserre`) ont
+ete refaites, cette fois avec de vrais ticks. Le banc n avait l historique
+qu a partir du 24 juillet 2026 a l epoque : « BTCUSD: ticks data begins from
+2026.07.24 00:00 », donc les fenetres de 2025 mesuraient du vide.
+
+Depot 10 000 $, son echelle non martingale 0.05 / 0.15 / 0.25 / 0.35 / 0.45 /
+0.55, 100 % ticks reels, trois fenetres de criblage.
+
+### La bougie xN qui bloque les renforts : refusee, et c est le piege connu
+
+    cellule       bougies (3 fenetres)        gain retirable
+    pk_off        11 266 /  8 282 / 35 211    +1 873 / +531 / +643
+    pk_3x60       33 823 / 23 176 / 35 211      +478 / +241 / +757
+    pk_5x60       27 650 / 12 864 / 35 211      +797 / +531 / +1 313
+    pk_5x60r200   27 893 /  9 319 / 35 211      +489 / +531 / +474
+
+Son x3 **tient bien plus longtemps** que le temoin : 33 823 bougies contre
+11 266 sur la premiere fenetre, les 4 mois entiers contre un tiers du chemin.
+Mais le **sommet du solde s effondre** : +478 contre +1 873.
+
+C est exactement le piege deja consigne (« tenue sans sommet ») : le blocage
+empeche la grille de mourir, donc il l empeche aussi de gagner. Aucune
+cellule n est positive sur la moindre fenetre. **14e idee tombee.**
+
+### Le SL panier : une seule cle, et elle est a l envers chez lui
+
+Entre `r0_large` et `r1_fixe300`, **une seule ligne differe** (diff verifie
+sur les .set tries) :
+
+    InpStopPanierUSD = 3000.0   contre   300.0
+
+    cellule      fenetre     bougies   trades    net $   retirable   PF
+    r1_fixe300   f20250101    11 266    2 469   -9 935      +1 873  0.81
+    r1_fixe300   f20250901     8 282    1 230   -9 918        +531  0.55
+    r1_fixe300   f20260501    35 211    2 779   -6 700        +643  0.83
+    r0_large     f20250101    33 823      553     -307      +2 914  0.98
+    r0_large     f20250901    33 571      542   +6 400      +6 400  1.99
+    r0_large     f20260501    35 211      688   +2 632      +6 658  1.24
+
+**553 trades contre 2 469 pour le meme marche.** Un coupe-panier serre coupe
+avant que la grille ait eu le temps de revenir a la moyenne, et chaque coupe
+force une re-entree : quatre fois plus de passages de spread. A 300 $ le
+compte meurt sur deux fenetres sur trois ; a 3 000 $ il va au bout des trois
+et finit positif sur deux.
+
+**Le reglage en service sur le 399 est 300.0**, c est-a-dire la cellule qui
+ruine. Je ne touche a rien sans son accord.
+
+Ce resultat contredit la section qui disait « le SL panier est un garde-fou,
+pas un reglage » : cette section-la portait sur la **martingale**, ou les
+sept niveaux etaient tous equivalents. Sur ses lots fixes, non.
+
+Confirmation aveugle lancee (2025.05-09, 2026.01-05, 2026.09-12) sur quatre
+niveaux 300 / 1 000 / 2 000 / 3 000, pour tester aussi la **monotonie** : un
+pic isole a 3 000 serait du surajustement. Pre-enregistrement ecrit avant le
+lancement dans `PREENREGISTREMENT_SL_PANIER_LOTS_FIXES.md`.
+
+### Un controle qui est passe
+
+`pk_off` (rpic5) et `r1_fixe300` (rpress) rendent des chiffres **identiques
+au dollar pres** sur les trois fenetres, alors que les deux .set different
+par `InpStopResserre` (1.00 contre son defaut compile 0.75) et par les trois
+cles `InpPic*` a zero. Deux consequences : le detecteur eteint est bien
+inerte, et le **resserrement par cran n agit jamais** dans cette
+configuration -- ce qui recoupe ce qui etait deja consigne.

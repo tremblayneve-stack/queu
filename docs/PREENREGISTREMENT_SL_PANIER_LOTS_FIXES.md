@@ -1,66 +1,57 @@
-# Pre-enregistrement : quel SL panier pour la grille a lots fixes
+# Le SL panier sur TES lots fixes : pre-enregistrement de la confirmation
 
-Ecrit le 2026-12-15 a 17h52, AVANT de lancer les passes et AVANT de regarder
-le moindre resultat.
+Ecrit le 2026-12-21, AVANT de lancer la moindre passe de confirmation.
 
-## Pourquoi cette batterie
+## Ce que le criblage a rendu
 
-Le 399 tourne depuis 16h30 avec l echelle du proprietaire : 0.05 / 0.15 / 0.25 /
-0.35 / 0.45 / 0.55, soit **1,80 BTC** grille pleine. Son SL panier est reste a
-**3 000 $**, herite de la martingale -- ou il valait 150 $ de course adverse. Sur
-1,80 BTC il en vaut **1 667 $**, donc il ne se declenchera pratiquement plus.
+Batterie `rpress`, depot 10 000 $, ton echelle non martingale
+(0.05 / 0.15 / 0.25 / 0.35 / 0.45 / 0.55), 100 % ticks reels,
+trois fenetres de criblage.
 
-Ce n est ni bon ni mauvais : c est **non calibre**. Aucun seuil n a jamais passe
-la regle sur une grille a lots fixes (la section 85 ne portait que sur la
-martingale nue).
+Entre `r0_large` et `r1_fixe300` **une seule cle differe** (diff verifie) :
 
-## Les sept cellules
+    InpStopPanierUSD = 3000.0   contre   300.0
 
-    sl0000       0 $  -- le SL panier n existe pas
-    sl0150     150 $  --    83 $ de course adverse
-    sl0300     300 $  --   167 $
-    sl0600     600 $  --   333 $
-    sl1200   1 200 $  --   667 $
-    sl2400   2 400 $  -- 1 333 $
-    sl3000   3 000 $  -- 1 667 $   <- ce qui est en service sur le 399
+Rien d autre. Meme grille, meme sortie, meme SL au quart de canal.
 
-Sept points, donc **un optimum interieur est possible** : si le gagnant est 0 ou
-3 000, ce sera un optimum de BORD et donc non concluant (section 27).
+    cellule      fenetre     bougies   net $    retirable
+    r1_fixe300   f20250101    11 266   -9 935      +1 873
+    r1_fixe300   f20250901     8 282   -9 918        +531
+    r1_fixe300   f20260501    35 211   -6 700        +643
+    r0_large     f20250101    33 823     -307      +2 914
+    r0_large     f20250901    33 571   +6 400      +6 400
+    r0_large     f20260501    35 211   +2 632      +6 658
 
-Deux fenetres de quatre mois : 2026.04.01 et 2026.08.01. Depot 10 000 $, 100 %
-ticks reels, un seul banc un seul binaire.
+Une fenetre de 4 mois en M5 fait environ 33 500 a 35 200 bougies.
+`r1_fixe300` s arrete a 11 266 et 8 282 : le compte meurt au tiers
+et au quart du chemin. `r0_large` va au bout des TROIS.
 
-## La regle, ecrite AVANT de regarder
+**Le reglage en service sur le 399 est InpStopPanierUSD = 300.0**,
+c est a dire la cellule qui ruine deux fois sur trois au criblage.
 
-Un seuil ne sera retenu que s il remplit **les quatre** conditions :
+## L hypothese
 
-1. mieux que `sl0000` sur la tenue ET le sommet, sur **chacune** des deux fenetres
-   separement, jamais en moyenne ;
-2. mieux que ses deux **voisins** de la grille, sur chacune des deux fenetres ;
-3. le **meme classement** des sept cellules sur les deux fenetres ;
-4. l optimum **ne doit pas etre au bord** (ni 0, ni 3 000).
+Un coupe-panier serre ne protege pas : il coupe le panier AVANT que la
+grille ait eu le temps de revenir a la moyenne, et chaque coupe force
+une re-entree. D ou 2 469 trades contre 553 : quatre fois plus de
+passages de spread pour le meme marche.
 
-Si toutes les cellules traversent les quatre mois, la tenue est bornee et non
-mesuree (section 83) : je le dirai, et le verdict se jouera sur le sommet seul.
+## Ce qui serait une confirmation
 
-## Ce que ce test ne pourra PAS etablir
+Sur les trois fenetres **aveugles** (2025.05-09, 2026.01-05, 2026.09-12),
+que je n ai jamais regardees pour ce reglage :
 
-- Un seul jeu de lots. Si l echelle change, le seuil en dollars change avec elle --
-  c est exactement le piege de la section 49 (un seuil en dollars absolus n est pas
-  un reglage).
-- `InpMaxParSens` fige a 6, la sortie a 80 % a la mediane, aucun garde-fou actif.
-- Memes fenetres partiellement brulees que les sections 71 a 89, dans 2026, pas
-  hors echantillon.
-- Sept points sur deux fenetres : un gagnant peut gagner par hasard.
+1. `sp3000` tient les trois fenetres entieres (bougies >= 30 000).
+2. Son gain retirable depasse celui de `sp300` sur les trois.
+3. La reponse est **monotone** en passant par 1 000 et 2 000 :
+   le gain retirable ne doit pas sauter. Un pic isole a 3 000 $
+   serait la signature d un surajustement, pas d un effet.
 
-## Ma prediction, pour qu elle soit verifiable
+## Ce qui serait un refus
 
-Je m attends a ce que **les seuils hauts (1 200, 2 400, 3 000) donnent presque le
-meme resultat**, parce qu a 1,80 BTC il faut 667 a 1 667 $ de course adverse pour
-les atteindre, ce qui est rare ; et a ce que **les seuils bas (150, 300) coupent
-des paniers que le retour a la moyenne aurait soldes**, donc fassent pire que
-`sl0000`.
+- Une seule fenetre aveugle ou `sp3000` ruine avant 30 000 bougies.
+- Ou un gain retirable qui s effondre sous celui de `sp300`.
+- Ou une reponse non monotone : 1 000 ou 2 000 pires que 300 ET que 3 000.
 
-Autrement dit : je m attends a une reponse **plate en haut et mauvaise en bas**,
-donc a ce qu **aucun seuil ne passe la regle**. Si un optimum interieur franc
-sort, ma comprehension est fausse et je le dirai.
+Je consigne le verdict quel qu il soit, y compris s il contredit
+ce que le criblage vient de montrer.
