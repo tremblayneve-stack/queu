@@ -12048,3 +12048,70 @@ par `InpStopResserre` (1.00 contre son defaut compile 0.75) et par les trois
 cles `InpPic*` a zero. Deux consequences : le detecteur eteint est bien
 inerte, et le **resserrement par cran n agit jamais** dans cette
 configuration -- ce qui recoupe ce qui etait deja consigne.
+
+---
+
+## 118. La confirmation aveugle du SL panier : le 300 est refute, mais mon 3 000 l est aussi
+
+Les trois fenetres de confirmation (2025.05-09, 2026.01-05, 2026.09-12), que
+je n avais jamais regardees pour ce reglage. Quatre niveaux, ton echelle de
+lots fixes, depot 10 000 $, 100 % ticks reels.
+
+### Une correction d abord : mon seuil de tenue etait faux
+
+La troisieme fenetre va du 2026.09.01 au **2026.12.01**, soit trois mois et
+non quatre. Mon pre-enregistrement exigeait « >= 30 000 bougies » pour les
+trois, ce qui est impossible sur celle-la. Les maximums reellement atteints :
+
+    f20250501 : 34 500 bougies     f20260101 : 34 204     f20260901 : 26 117
+
+La tenue se juge donc par rapport au maximum de SA fenetre, pas a un nombre fixe.
+
+### Le tableau, avec le bon critere
+
+    cellule   fenetre      bougies   trades     net $   retirable   tenue
+    sp300     f20250501     19 984    3 163   -10 033      +976     58 %  ruine
+    sp300     f20260101     11 721    1 784    -9 997      +160     34 %  ruine
+    sp300     f20260901     23 344    2 884   -10 038       +34     89 %  ruine
+    sp1000    f20250501     34 500      856        +4    +1 134    100 %  TIENT
+    sp1000    f20260101     34 204      686   -10 005    +1 105    100 %  TIENT
+    sp1000    f20260901     26 117    1 262    -4 613       +34    100 %  TIENT
+    sp2000    f20250501     34 500      497      +820    +4 177    100 %  TIENT
+    sp2000    f20260101     34 204      626    +1 013    +1 772    100 %  TIENT
+    sp2000    f20260901     20 359      528    -3 237       +34     78 %  ruine
+    sp3000    f20250501     34 500      439    +3 704    +5 055    100 %  TIENT
+    sp3000    f20260101     34 204      547      +592    +1 772    100 %  TIENT
+    sp3000    f20260901     20 359      443    -5 513       +34     78 %  ruine
+
+    fenetres tenues :  sp300 0/3   sp1000 3/3   sp2000 2/3   sp3000 2/3
+
+### Les trois conditions pre-enregistrees
+
+1. **sp3000 tient les trois fenetres : NON.** Il ruine la troisieme a 78 %
+   du chemin. Ma prediction du criblage est **refusee**.
+2. **sp3000 bat sp300 sur les trois : NON.** Il le bat largement sur deux
+   (+5 055 contre +976 ; +1 772 contre +160) et l egale sur la troisieme.
+3. **Monotonie : oui, sans saut.** +976 / +1 134 / +4 177 / +5 055 sur la
+   premiere ; plateau ensuite (les egalites a +1 772 et +34 ne sont pas des
+   sauts). Aucun pic isole, donc pas la signature d un surajustement.
+
+### Ce qui est etabli
+
+- **Le 300 $ est refute sur les trois fenetres aveugles.** Il est le pire des
+  quatre sur la tenue ET sur le gain retirable, partout, sans exception.
+  **C est le reglage qui tourne sur le 399 en ce moment.**
+- **Le seul niveau qui ne ruine nulle part est 1 000 $.**
+- Mais **les deux criteres divergent encore** : 3 000 $ a le meilleur sommet
+  (+5 055 et +1 772) et 1 000 $ la meilleure tenue (3/3). Comme pour le
+  biais du gardien, on ne peut pas avoir les deux.
+- Sur la fenetre 2026.09-12, **aucun des quatre niveaux ne gagne quoi que ce
+  soit** : les quatre rendent exactement +34 $ de gain retirable. Le solde n y
+  depasse jamais 10 034 $. Ce n est pas un reglage qui manque, c est un
+  marche ou cette grille n a rien a prendre.
+
+### Ce qui n est PAS etabli
+
+Trois fenetres font trois observations. Je ne peux pas departager 1 000,
+2 000 et 3 000 la-dessus : l ecart entre eux peut tenir a une seule fenetre.
+Pour trancher il faut elargir -- six fenetres au moins, et les lire sur la
+tenue et le sommet ensemble.
