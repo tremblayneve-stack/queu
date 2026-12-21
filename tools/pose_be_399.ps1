@@ -12,7 +12,10 @@ foreach ($f in @('chart01.chr','chart02.chr')) {
   if (Test-Path "$cd\$f") { Copy-Item "$cd\$f" "$cd\$f.BON_$h" -Force; "  sauvegarde $f -> $f.BON_$h" }
 }
 
-$dst = 'C:\MT5_Demo2\MQL5\Experts\Queu'
+# LE CHEMIN QUI COMPTE : chart02 porte path=Experts\FvgLiquidityEngine.ex5,
+# donc le robot en service est celui de la RACINE de Experts, pas celui de
+# Experts\Queu (copie morte du 9 decembre). Verifie le 21 decembre.
+$dst = 'C:\MT5_Demo2\MQL5\Experts' 
 if (-not (Test-Path $dst)) { New-Item -ItemType Directory -Force $dst | Out-Null }
 $mq5 = "$dst\FvgLiquidityEngine.mq5"
 $ex5 = "$dst\FvgLiquidityEngine.ex5"

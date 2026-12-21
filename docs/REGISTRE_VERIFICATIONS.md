@@ -11784,3 +11784,76 @@ propres stops, contre un depot de banc a 120 000 $ (1 % d ecart).
 pas un verdict.** Il est mesure sur un banc qui ne reproduit pas le compte.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 114. L ECART EST TROUVE : le robot en service n est pas celui du banc
+
+`chart02.chr` donne la reponse en une ligne :
+
+```
+path=Experts\FvgLiquidityEngine.ex5
+```
+
+**La RACINE de `MQL5\Experts`**, pas `MQL5\Experts\Queu`. Or c est dans `Queu\`
+que je copiais et compilais depuis le 11 decembre.
+
+```
+MQL5\Experts\FvgLiquidityEngine.ex5        173 678 o   11 dec 18:58   <- EN SERVICE
+MQL5\Experts\Queu\FvgLiquidityEngine.ex5   170 604 o    9 dec 15:34   <- copie morte
+C:\MT5_Demo3\...\Queu\FvgLiquidityEngine.ex5 192 226 o  21 dec 12:38  <- le banc
+```
+
+Le robot qui tourne chez lui est le build du **11 decembre**, 2 300 lignes,
+103 entrees. Le banc tourne celui du **21 decembre**, 2 726 lignes, 122 entrees.
+
+```
+entree              EN SERVICE   au depot
+InpSensUnique       OUI          OUI
+InpRetourne         ABSENTE      OUI
+InpNavette          ABSENTE      OUI
+InpGestZone         ABSENTE      OUI
+InpBE_USD           ABSENTE      OUI
+```
+
+### Pourquoi cela explique exactement les 110 contre 68 positions
+
+Les refus, semaine du 11 au 18 :
+
+```
+EN SERVICE (11 dec)                              AU BANC (21 dec)
+133  position opposee deja ouverte (sens unique)   0  (cette raison n existe plus)
+ 17  confluences 2 < 3                             19  confluences 2 < 3
+ 11  journee bloquee : bloque avant le redemarrage  0
+  5  deja une position dans ce sens                25  deja une position dans ce sens
+                                                   30  max trades du jour (20)
+                                                   19  retournement refuse : trop recent
+```
+
+Le **retournement** du build du 21 ferme la position opposee et reprend dans
+l autre sens, la ou le build du 11 refuse l entree et attend. 133 entrees
+refusees d un cote, 42 positions de plus de l autre : le compte y est.
+
+### Ce que cela veut dire pour mes mesures
+
+Toute comparaison banc / direct faite depuis le 11 decembre portait sur deux
+robots differents. Le facteur 6.3 de la section 113.1 n est pas un mystere
+d execution : **ce sont deux programmes**.
+
+### Et ce que cela veut dire pour son compte
+
+Mes modifications du FVGLE posterieures au 11 decembre -- la gestion par zone,
+le diagnostic du panneau, et maintenant le break-even -- **ne sont jamais
+arrivees chez lui**. Elles sont allees dans `Queu\`, que rien ne charge.
+
+`tools/pose_be_399.ps1` visait lui aussi `Queu\`. Corrige : il ecrit desormais
+dans la racine de `Experts`, avec la raison en commentaire. Il n avait jamais
+ete lance -- sans quoi j aurais annonce une pose qui n aurait rien change.
+
+### La regle qui manquait
+
+**Avant de compiler dans une installation, lire `path=` dans le `.chr` du
+graphique.** Le dossier ou se trouve une source homonyme ne prouve rien : le
+399 en portait deux, a douze jours d ecart.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
