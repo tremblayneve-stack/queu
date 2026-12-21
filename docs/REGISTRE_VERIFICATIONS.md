@@ -11902,3 +11902,79 @@ Il faudra le remesurer sur le build du 11 decembre, ou sur le nouveau avec le
 retournement eteint, avant d en dire quoi que ce soit.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 116. Son objection : « si tu t es trompe pour le NAS tu as du te tromper pour le BTC »
+
+Objection juste. J ai cherche au lieu de le rassurer. Trois resultats, dont un
+contre moi.
+
+### 1. Le piege du chemin n a PAS frappe le BTC
+
+`chart01.chr` porte `path=Experts\CANAL_SCALP_GRID_V2.ex5`, et il n existe
+**qu un seul** binaire de ce nom dans le 399. Pas de doublon, pas de copie
+morte. Verifie, pas suppose.
+
+### 2. MON PREMIER TEST ETAIT FAUX, et il criait au loup
+
+J ai d abord teste l identite des cellules avec un lecteur HTML ecrit sur
+place. Il rendait `?` pour **tous** les champs, donc toutes les signatures
+etaient egales, donc les 13 batteries paraissaient nulles. J allais annoncer
+141 passes perdues.
+
+Ce qui m a sauve : imprimer les chiffres bruts avant de conclure. Les `?`
+sautaient aux yeux. Avec `lit_pgrille.champs`, le lecteur eprouve des 486
+passes du criblage, **11 batteries sur 13 ont toutes leurs cellules
+distinctes**.
+
+**Un test de controle doit lui-meme etre controle sur un cas connu avant de
+servir de preuve.**
+
+### 3. CE QUI EST REELLEMENT CASSE : les passes a zero trade
+
+2 075 passes relues, **58 a zero trade (2,8 %)**.
+
+```
+batterie      passes  a zero  etat
+ptol              18      18  TOUTE VIDE -- deja reprise en ptol2 (median 319 trades)
+psens              9       9  TOUTE VIDE -- deja reprise en psens2 (median 2 469)
+csg_pic5          16      12  JAMAIS REPRISE  <- son idee de la bougie x5
+presserre         12       4  JAMAIS REPRISE  (fenetre f20250401)
+mesure_canal       3       3  mesures de geometrie, sans verdict
+preint_FAUSSE_*   12+12     3  deja marquees FAUSSE
+```
+
+Les deux qui comptent avaient deja ete reprises : les verdicts du sens unique
+et de la tolerance d ecart reposent sur `psens2` et `ptol2`, qui ont trade.
+**`csg_pic5` et `presserre`, elles, n ont jamais ete reprises** : tout verdict
+tire de ces fenetres-la ne vaut rien.
+
+### 4. Les doublons restants s expliquent
+
+`pslpanier` / f20260401 : `sl0000`, `sl2400` et `sl3000` rendent exactement
+`-9 938.30`, 2 108 trades. Sur un depot de 10 000 $ avec 99,4 % de repli, un
+coupe-panier a 2 400 ou 3 000 $ **n est jamais atteint** : il se comporte comme
+« aucun stop ». Explication structurelle, pas defaut de mesure -- la meme que
+la section sur le SL panier devenu inerte.
+
+### 5. Deux defauts attrapes dans la garde que je venais d ecrire
+
+En posant la garde « ne pas toucher au CSG si le panier n est pas a plat » :
+
+- ma regex exigeait `deal #N buy 0.25 / 0.25 BTCUSD`. Le format reel est
+  `deal #N buy 0.25 BTCUSD at 44791.75 done`, **sans le `/ volume`**. Zero
+  correspondance rendait net = 0, donc « a plat ». Un faux feu vert.
+- une fois la regex juste, PowerShell lisait encore 0 quand Python lisait 168 :
+  MT5 **garde son journal ouvert**, et `ReadAllText` echoue avec « le processus
+  ne peut pas acceder au fichier ». Il faut un `FileStream` en
+  `FileShare::ReadWrite`.
+
+Les deux donnaient le meme symptome : zero, donc a plat, donc on touche au CSG
+au milieu d un panier. Corriges, plus un garde-fou : **zero transaction lue =
+on ne conclut pas**, on laisse le CSG tranquille.
+
+Verification finale, journal du 21 decembre, MT5 ouvert : PowerShell et Python
+disent tous deux 168 transactions, achats 15,80 / ventes 15,80, net 0,00.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>

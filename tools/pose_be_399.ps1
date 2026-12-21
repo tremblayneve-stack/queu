@@ -83,6 +83,95 @@ foreach ($kv in @(@('InpBE_USD','100.0'), @('InpRetourne','false'),
   $_ -match '^(InpBE_USD|InpRetourne|InpNavette|InpGestZone|InpSensUnique|InpRiskPct|InpSmartBE)='
 } | ForEach-Object { '  chart02 : ' + $_ }
 
+# ===================== LE CSG DU BTC =====================
+# Son accord du 21 decembre : mettre le CSG a jour aussi. Le chemin est sain
+# ici (chart01 porte path=Experts\CANAL_SCALP_GRID_V2.ex5, un seul binaire),
+# mais le binaire en service date du 16 decembre et il manque SIX regles qu il
+# a demandees. On ne pose que celles qu il a demandees COMME DES REGLES ; le
+# gel et la tolerance d ecart restent eteints, faute de verdict.
+#
+# GARDE : si le panier BTC n etait pas a plat a la fermeture, on ne touche PAS
+# au CSG. Changer le binaire au milieu d un panier, c est changer les regles
+# pendant la partie.
+$jour = Get-Date -Format 'yyyyMMdd'
+$jlog = "C:\MT5_Demo2\logs\$jour.log"
+$aplat = $true
+if (-not (Test-Path $jlog)) {
+  "  journal du jour introuvable ($jlog) -- je ne touche pas au CSG"
+  $aplat = $false
+}
+if (Test-Path $jlog) {
+  # MT5 garde son journal OUVERT : ReadAllText echoue avec « le processus ne
+  # peut pas acceder au fichier ». Il faut ouvrir en PARTAGE de lecture ET
+  # d ecriture, sinon on lit zero et on croit le panier a plat.
+  $fs = New-Object System.IO.FileStream($jlog, [System.IO.FileMode]::Open,
+          [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+  $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::Unicode)
+  $brut = $sr.ReadToEnd()
+  $sr.Close(); $fs.Close()
+  # Le format reel : « deal #358349926 buy 0.25 BTCUSD at 44791.75 done ».
+  # PAS de « / volume » : une regex qui l exigeait ne trouvait rien et rendait
+  # un faux « a plat ». Garde-fou : zero transaction trouvee = on ne conclut
+  # PAS que le panier est a plat, on refuse de toucher au CSG.
+  $achat = 0.0; $vente = 0.0; $trouve = 0
+  $ci = [System.Globalization.CultureInfo]::InvariantCulture
+  foreach ($m in [regex]::Matches($brut, 'deal #\d+ (buy|sell) ([0-9.]+) BTCUSD')) {
+    $trouve++
+    $lot = [double]::Parse($m.Groups[2].Value, $ci)
+    if ($m.Groups[1].Value -eq 'buy') { $achat += $lot } else { $vente += $lot }
+  }
+  $net = [math]::Abs($achat - $vente)
+  "  panier BTC : {0} transaction(s) | achats {1:N2} / ventes {2:N2} -> net {3:N2}" -f $trouve, $achat, $vente, $net
+  if ($trouve -eq 0) {
+    '  AUCUNE transaction BTC lue dans le journal -- je ne peux pas conclure'
+    $aplat = $false
+  } elseif ($net -ge 0.005) { $aplat = $false }
+}
+if (-not $aplat) {
+  '  PANIER BTC PAS A PLAT -- le CSG n est PAS touche, seul le NAS est a jour'
+} else {
+  $cmq = "$dst\CANAL_SCALP_GRID_V2.mq5"
+  $cex = "$dst\CANAL_SCALP_GRID_V2.ex5"
+  foreach ($f in @($cmq, $cex)) { if (Test-Path $f) { Copy-Item $f "$f.avant_$h" -Force } }
+  $cav = if (Test-Path $cex) { (Get-Item $cex).LastWriteTime } else { [datetime]'2000-01-01' }
+  "  CSG avant : {0:N0} o du {1}" -f (Get-Item $cex).Length, $cav.ToString('MM-dd HH:mm')
+
+  Copy-Item 'C:\MT5_work\queu\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2.mq5' $cmq -Force
+  $clog = "$dst\CANAL_SCALP_GRID_V2_v.log"
+  Remove-Item $clog -Force -EA SilentlyContinue
+  & 'C:\MT5_Demo2\metaeditor64.exe' /compile:"$cmq" /log:$clog | Out-Null
+  Start-Sleep -Seconds 5
+  if (Test-Path $clog) {
+    (Get-Content $clog -Raw -Encoding Unicode) -split "`n" |
+      Where-Object { $_ -match 'error|warning|Result' } | ForEach-Object { '  CSG ' + $_.Trim() }
+  }
+  $cok = (Test-Path $cex) -and ((Get-Item $cex).Length -gt 80000) -and ((Get-Item $cex).LastWriteTime -gt $cav)
+  if (-not $cok) {
+    '  CSG PAS REECRIT -- je restaure sa source ET son binaire'
+    if (Test-Path "$cex.avant_$h") { Copy-Item "$cex.avant_$h" $cex -Force }
+    if (Test-Path "$cmq.avant_$h") { Copy-Item "$cmq.avant_$h" $cmq -Force }
+  } else {
+    "  CSG apres : {0:N0} o du {1}" -f (Get-Item $cex).Length, (Get-Item $cex).LastWriteTime.ToString('MM-dd HH:mm')
+    $c1 = "$cd\chart01.chr"
+    if (Test-Path $c1) {
+      $x = [System.IO.File]::ReadAllText($c1, [System.Text.Encoding]::Unicode)
+      foreach ($kv in @(@('InpSensUnique','true'), @('InpSafetyNbMin','4'),
+                        @('InpSafetyPlancherUSD','-50.0'), @('InpFigeAuRetourne','false'),
+                        @('InpFigeSiHors','false'), @('InpTolEcart','false'),
+                        @('InpStopMode','0'))) {
+        $k, $v = $kv
+        if ($x -match "(?m)^$k=") { $x = $x -replace "(?m)^$k=.*$", "$k=$v" }
+        elseif ($x -match '(?m)^InpStopPanierUSD=') { $x = $x -replace '(?m)^(InpStopPanierUSD=.*)$', "`$1`r`n$k=$v" }
+        else { "  ni $k ni InpStopPanierUSD dans chart01 -- $k laissee au defaut" }
+      }
+      [System.IO.File]::WriteAllText($c1, $x, [System.Text.Encoding]::Unicode)
+      ($x -split "`r`n") | Where-Object {
+        $_ -match '^(InpSensUnique|InpSafetyNbMin|InpSafetyPlancherUSD|InpFigeAuRetourne|InpTolEcart|InpStopPanierUSD|InpStopMode|InpCanalFige)='
+      } | ForEach-Object { '  chart01 : ' + $_ }
+    }
+  }
+}
+
 # --- relance du terminal, puis on rend la main au gardien
 Start-Process -FilePath 'C:\MT5_Demo2\terminal64.exe' -ArgumentList '/portable' -WorkingDirectory 'C:\MT5_Demo2'
 Start-Sleep -Seconds 20
