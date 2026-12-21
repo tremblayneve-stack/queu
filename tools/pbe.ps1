@@ -8,7 +8,10 @@ param(
   [int]   $Part = 0,
   [int]   $Parts = 1,
   [int]   $Depot = 10000,
-  [string]$Suffixe = ''
+  [string]$Suffixe = '',
+  [string]$Cellules = 'be0,be100',
+  [string]$Du = '2026.09.01',
+  [string]$Au = '2026.11.01'
 )
 $sortie = 'C:\MT5_work\resultats\pbe' + $Suffixe
 New-Item -ItemType Directory -Force $sortie | Out-Null
@@ -28,7 +31,7 @@ if ((Get-Item $src).LastWriteTime -gt (Get-Item $ex5).LastWriteTime) {
 "[$Install] binaire : {0:N0} o du {1}" -f (Get-Item $ex5).Length, (Get-Item $ex5).LastWriteTime.ToString('HH:mm:ss')
 
 # --- garde 3 : chaque preset porte-t-il son BOM ? (voir garde 6)
-foreach ($c in @('be0','be100')) {
+foreach ($c in @($Cellules -split ',')) {
   $s = Join-Path $Install "MQL5\Profiles\Tester\CRIB_FvgLiquidityEngine_$c.set"
   if (-not (Test-Path $s)) { "[$Install] ABANDON : preset absent : $s"; exit 6 }
   $b = [System.IO.File]::ReadAllBytes($s)
@@ -40,11 +43,14 @@ foreach ($c in @('be0','be100')) {
 
 $fenetres = @(
   @('f20260901','2026.09.01','2026.10.01'),
-  @('f20261001','2026.10.01','2026.11.01')
+  @('f20261001','2026.10.01','2026.11.01'),
+  @('f20261101','2026.11.01','2026.12.01'),
+  @('f20261201','2026.12.01','2026.12.20'),
+  @('fLIVE','2026.12.11','2026.12.19')
 )
 
 $premiere = $true
-foreach ($c in @('be0','be100')) {
+foreach ($c in @($Cellules -split ',')) {
   foreach ($f in $fenetres) {
     $nom = "$c`_$($f[0])"
     $csv = Join-Path $sortie "liste_$nom.csv"

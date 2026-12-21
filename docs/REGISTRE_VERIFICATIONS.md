@@ -11688,3 +11688,99 @@ reessaie au tick suivant, et le journal l ecrit (`BE_USD_REFUSE`). Aucun refus
 dans les quatre passes du banc, mais ses lots y etaient plus petits.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+---
+
+## 113. J ai mesure le mauvais robot, et le proprietaire l a vu avant moi
+
+Il a demande : « comment il perd partout si depuis quil es en demo il as fait
+des beau profit? ». Question juste, et la reponse est que mon test ne portait
+pas sur son robot.
+
+J avais pris comme base le preset qui trainait sur le banc au lieu de partir de
+son `chart02` en service. **39 entrees sur 104 differaient** :
+
+```
+entree                   EN SERVICE     AU BANC
+InpProfile               2              0
+InpMaxTradesDay          20             8
+InpMaxPerDirection       3              1
+InpMaxConsecLoss         10             4
+InpDailyLossPct          100.0          2.0
+InpMaxDDPct              100.0          8.0
+InpFvgMinATR             0.05           0.25
+InpFvgMaxATR             10.0           3.0
+InpStopMaxATR            10.0           4.0
+InpMaxSpreadStopPct      100.0          10.0
+InpNewsFilter            false          true
+InpForbiddenHours        (vide)         15:00-16:10
+InpFlatBeforeClose       false          true
+```
+
+Le banc tournait bride : filtres cinq fois plus stricts, coupure a 2 % de perte
+quotidienne et 8 % de repli, stops larges refuses. **Comparer les reglages en
+service aux reglages du banc doit passer AVANT toute mesure.**
+
+### Ce que son compte a vraiment fait
+
+```
+56 trades fermes, 11 au 18 decembre | net +7 861.58 $ | PF 1.57
+gagnants 32 (+21 761.53)  perdants 24 (-13 899.95)  reussite 57.1 %
+```
+
+### Repasse avec SES reglages (depot 120 000 $, son equity mesuree a 121 200 $)
+
+```
+fenetre    cell     net $    gain retir   PF    trades  DD %
+septembre  vb0     -33 110     +3 659     0.72   598    31.30
+septembre  vb100   -15 266        +70     0.64   408    12.91
+octobre    vb0     -27 022     +3 870     0.75   633    29.40
+octobre    vb100    -6 494     +5 426     0.84   445     9.97
+novembre   vb0         -93     +8 070     1.00   591    11.64
+novembre   vb100    -2 861     +8 153     0.93   371     8.55
+1-20 dec   vb0      +7 451    +11 720     1.10   448    10.98
+1-20 dec   vb100    -5 203     +5 180     0.81   294    10.79
+```
+
+Son robot n est pas perdant partout : il est **irregulier**. Septembre et
+octobre sont tres mauvais (repli a 31 %), novembre est a l equilibre, decembre
+est bon.
+
+## 113.1 CORRECTION : le banc ne reproduit PAS son resultat en direct
+
+J ai ecrit que le +7 451 de decembre « reproduit son mois gagnant a 5 % pres ».
+**C est faux** : je comparais deux fenetres differentes (1-20 decembre au banc
+contre 11-18 decembre en direct). Repasse sur la fenetre EXACTE :
+
+```
+                    banc (11-19 dec)   compte reel (11-18 dec)
+positions ouvertes        110                    56
+Total Trades (sorties)    186                    56
+net                   +1 257.67              +7 861.58
+PF                         1.04                  1.57
+gain brut             +29 580.99             +21 761.53
+perte brute           -28 323.32             -13 899.95
+repli maximal       5 215.40 (4.22 %)             ?
+```
+
+**Facteur 6.3 sur le net.** Le gain brut est du meme ordre, mais la perte brute
+est DEUX FOIS plus grosse au banc. Le banc ouvre deux fois plus de positions que
+lui, et aucune n est coupee par un blocage de journee (`PERTE_JOUR` et
+`STOP_JOUR` : 0 des deux cotes).
+
+Une part du 186 contre 56 s explique : MT5 compte chaque sortie partielle comme
+un trade, et le robot ferme 40 % a TP1 puis 30 % a TP2 -- 110 positions donnent
+bien ~186 sorties. Mais 110 positions contre ses 56 reste inexplique.
+
+Causes possibles, aucune verifiee :
+- le binaire en service est plus ancien que celui compile aujourd hui ;
+- l execution reelle (remplissages, glissement, refus) contre le testeur ;
+- sa semaine contient des positions ouvertes avant le 11.
+
+Son equity n est PAS la cause : mesuree a 121 200 $ depuis le risque de ses
+propres stops, contre un depot de banc a 120 000 $ (1 % d ecart).
+
+**Consequence : le -12 654 $ que le break-even coute sur decembre est un signal,
+pas un verdict.** Il est mesure sur un banc qui ne reproduit pas le compte.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
