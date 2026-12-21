@@ -134,6 +134,12 @@ input double InpTP2_Pct           = 30.0;      // % du volume initial ferme a TP
 input bool   InpSmartBE           = true;      // Break-even apres TP1, couvrant spread et commission
 input bool   InpTrailAfterTP1     = false;     // Trail structurel des TP1 (false = apres TP2)
 input double InpTrailBufferATR    = 0.20;      // Trail : buffer sous / sur le swing LTF (x ATR LTF)
+   // 21 decembre : le proprietaire veut un break-even des que la position
+   // gagne un montant fixe, sans attendre TP1. ATTENTION : 100 $ ne veut pas
+   // dire la meme distance selon le lot -- sur NAS100.s (1 $ le point par lot)
+   // c est 200 points a 0.50 lot, 35 points a 2.84 lots, 3 points a 32 lots.
+   // Sous le plancher du courtier le stop est refuse : on reessaie au tick suivant.
+input double InpBE_USD            = 100.0;     // Break-even des ce profit flottant, en $ (0 = inactif)
 input int    InpMaxHoldBars       = 72;        // Sortie apres X bougies LTF (0 = jamais ; 72 M5 = 6 h)
 input bool   InpFlatBeforeClose   = true;      // Tout fermer avant la pause quotidienne
 input int    InpFlatH             = 16;        // ... a HH (heure NY)
@@ -1772,6 +1778,30 @@ void ManageAll(bool newBar)
       if(dayLoss)    { ClosePos(i, "PERTE_JOUR"); continue; }
       if(newBar && InpMaxHoldBars > 0 && TimeCurrent() - g_pos[i].openTime >= (long)InpMaxHoldBars * TfSec(LE_LTF))
         { ClosePos(i, "DUREE_MAX"); continue; }
+      // --- BREAK-EVEN EN DOLLARS (21 decembre). Des que le profit flottant de la
+      // position atteint InpBE_USD, le stop passe au seuil de rentabilite, sans
+      // attendre TP1. Le niveau est celui de SmartBE, qui couvre deja la commission
+      // et un tick. Tighten refuse un stop trop pres du marche et rend false : on
+      // reessaie alors au tick suivant, et beDone reste faux.
+      if(InpBE_USD > 0 && !g_pos[i].beDone)
+        {
+         double flot = PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
+         if(flot >= InpBE_USD)
+           {
+            double niv = SmartBE(i);
+            if(Tighten(i, niv, "BE_USD"))
+               g_pos[i].beDone = true;
+            else
+               if(newBar)
+                 {
+                  long pl = (long)MathMax((double)SymbolInfoInteger(g_sym, SYMBOL_TRADE_STOPS_LEVEL),
+                                          (double)SymbolInfoInteger(g_sym, SYMBOL_TRADE_FREEZE_LEVEL));
+                  LogDec("BE_USD_REFUSE", g_pos[i].dir, -1, 0, 0, -1, -1, "",
+                         StringFormat("profit %.2f $ atteint mais le break-even %.2f est trop pres du marche (plancher %d points) -- nouvel essai au tick suivant",
+                                      flot, niv, (int)pl));
+                 }
+           }
+        }
       if(g_pos[i].stage == 0 && r >= InpTP1_R)
         {
          Partial(i, InpTP1_Pct, "TP1");

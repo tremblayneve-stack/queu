@@ -11572,3 +11572,119 @@ positions ouvertes et MT5 tourne. Le script `tools/pose_gel_399.ps1` est pret --
 il sauvegarde les graphiques et la source, refuse de s executer si MT5 est
 ouvert, restaure si le binaire n est pas reecrit, et pose les quatre cles dans
 `chart01`. Il attend que le panier soit a plat et que le proprietaire ferme MT5.
+
+---
+
+## 111. Un preset en UTF-16 sans BOM est ignore en silence par MT5
+
+Le proprietaire veut un break-even des qu une position du NAS gagne 100 $. Code
+pose, compile, et premiere verification au banc : **zero trade**, solde final
+intact, **pas une seule erreur**. La banniere disait la verite :
+
+```
+FVGLE-1.00 demarre sur NAS100.s | H1/M15/M5 | SIGNAUX SEULEMENT
+```
+
+J avais lu le preset de base (UTF-16 LE, ecrit par MT5 lui-meme), modifie deux
+cles, et reecrit le fichier **sans son BOM**. MT5 ne reconnait alors pas
+l encodage, ignore le fichier ENTIER, et retombe sur les defauts compiles --
+dont `InpTradeEnabled = false`. Le contenu etait pourtant juste : `grep` y
+trouvait bien `InpTradeEnabled=true`.
+
+```
+CRIB_FvgLiquidityEngine.set        BOM = fffe   (lu)
+CRIB_FvgLiquidityEngine_be0.set    BOM = 4900   ('I' -- ignore)
+```
+
+### Les autres batteries sont-elles touchees ?
+
+Non, et je l ai verifie au lieu de le supposer. Les generateurs du CSG ecrivent
+en **ASCII**, que MT5 lit normalement. La preuve n est pas dans le format mais
+dans les resultats : sur les 486 rapports de `pgrille`, le controle d identite
+rend **150 / 136 / 133 signatures distinctes sur 162 cellules**, et les seuls
+groupes identiques s expliquent tous par une raison structurelle (le SL de
+panier vert est inerte quand 100 % ferme a la mediane). Des presets ignores
+auraient rendu 162 cellules identiques.
+
+### Deux gardes de plus
+
+- **garde 3** : avant de lancer, chaque `.set` doit porter `FF FE`.
+- **garde 6** : apres la premiere passe, le journal ne doit pas contenir
+  `SIGNAUX SEULEMENT`. Comme la garde 5, elle teste le RESULTAT, pas l intention.
+
+---
+
+## 112. 100 $ de break-even : invisible au banc, actif sur son compte
+
+### Le banc ne pouvait pas voir la regle
+
+Presets corriges, la batterie trade -- et les deux cellules rendent **exactement
+le meme solde** : 9 331.70 puis 9 198.78. `BE_USD` : **0 declenchement**.
+
+La raison est arithmetique. `InpRiskPct = 0.5` sur un depot de 10 000 $ fait
+**50 $ de risque** par trade, donc 1 R = 50 $. Le break-even de TP1 (1.0 R)
+s arme a +50 $, bien avant mes 100 $, et comme les deux regles partagent le
+drapeau `beDone`, la mienne ne pouvait jamais passer.
+
+Sur son compte en service, j ai mesure le risque reel de ses trades du jour :
+
+```
+2.06 lot | stop 294.3 points | risque 606.22 $
+2.84 lot | stop 213.5 points | risque 606.43 $
+3.97 lot | stop 152.6 points | risque 605.70 $
+```
+
+**1 R = 606 $** -- donc son equity est d environ 121 000 $, et un break-even a
+100 $ s arme a **0.165 R**, tres tot. Le banc a 10 000 $ a un R douze fois plus
+petit : il ne pouvait structurellement pas exercer la regle.
+
+### Repasse au vrai niveau de risque (depot 120 000 $)
+
+```
+cellule  fenetre      net $   gain retir   PF    trades  DD %   reste
+be0      f20260901    -8 016      -28      0.69   123    7.80   93 %
+be0      f20261001    -9 615      +36      0.61   121    8.01   92 %
+be100    f20260901    -2 504      +83      0.82   139    3.62   98 %
+be100    f20261001    -7 000     +584      0.54   132    6.27   94 %
+```
+
+```
+be100_f20260901  : 89 break-even poses, 0 refus du courtier
+be100_f20261001  : 83 break-even poses, 0 refus du courtier
+```
+
+La regle agit : le break-even de TP1 tombe a 0 declenchement, le mien prend sa
+place 85 fois par mois. La perte est divisee par trois sur septembre, le repli
+maximal est divise par deux.
+
+### Ce que ca ne prouve pas
+
+1. **Le robot perd dans les quatre cas.** Reduire une perte n est pas gagner.
+2. **Deux fenetres ne jugent rien**, et ce sont les deux que j ai choisies --
+   ce n est pas une confirmation aveugle (voir section 109 : mes fenetres de
+   confirmation sont plus clementes que celles de criblage).
+3. **Le PF se degrade** sur octobre (0.61 -> 0.54) alors que le gain retirable
+   monte : les deux criteres divergent, comme a la section 110.
+4. **Le nombre de trades change** (123 -> 139) : les positions sorties au
+   break-even liberent des places, donc ce ne sont pas les memes trades. La
+   comparaison n est pas a trades egaux.
+
+### La distance depend du lot, et il a des gros lots
+
+NAS100.s vaut **1.0000 $ le point par lot** (mediane sur ses 56 trades fermes,
+min 0.9997, max 1.0001). 100 $ de profit, c est donc :
+
+```
+lot      points
+0.50      200.0
+2.84       35.2
+12.84       7.8
+32.31       3.1
+```
+
+Il a porte des shorts de 32 lots aujourd hui. A ce volume le break-even tombe a
+3 points du marche, sous le plancher du courtier : `Tighten` rend false, on
+reessaie au tick suivant, et le journal l ecrit (`BE_USD_REFUSE`). Aucun refus
+dans les quatre passes du banc, mais ses lots y etaient plus petits.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
