@@ -45,7 +45,9 @@ $avant = if (Test-Path $ex5) { (Get-Item $ex5).LastWriteTime } else { [datetime]
 Copy-Item 'C:\MT5_work\queu\MQL5\Experts\Queu\FvgLiquidityEngine.mq5' $mq5 -Force
 $log = "$dst\FvgLiquidityEngine_v.log"
 Remove-Item $log -Force -EA SilentlyContinue
-& 'C:\MT5_Demo2\metaeditor64.exe' /compile:"$mq5" /log:$log | Out-Null
+# /inc : sans lui le compilateur ne trouve pas <Trade/Trade.mqh>, qui est
+# pourtant bien la. Les lanceurs du banc le passent depuis toujours.
+& 'C:\MT5_Demo2\metaeditor64.exe' /compile:"$mq5" /inc:'C:\MT5_Demo2\MQL5' /log:$log | Out-Null
 Start-Sleep -Seconds 5
 if (Test-Path $log) {
   (Get-Content $log -Raw -Encoding Unicode) -split "`n" |
@@ -74,8 +76,8 @@ $txt = [System.IO.File]::ReadAllText($c2, [System.Text.Encoding]::Unicode)
 foreach ($kv in @(@('InpBE_USD','100.0'), @('InpRetourne','false'),
                   @('InpNavette','false'), @('InpGestZone','false'))) {
   $k, $v = $kv
-  if ($txt -match "(?m)^$k=") { $txt = $txt -replace "(?m)^$k=.*$", "$k=$v" }
-  elseif ($txt -match '(?m)^InpSensUnique=') { $txt = $txt -replace '(?m)^(InpSensUnique=.*)$', "`$1`r`n$k=$v" }
+  if ($txt -match "(?m)^$k=") { $txt = $txt -replace "(?m)^$k=[^\r\n]*", "$k=$v" }
+  elseif ($txt -match '(?m)^InpSensUnique=') { $txt = $txt -replace '(?m)^(InpSensUnique=[^\r\n]*)', "`$1`r`n$k=$v" }
   else { "  ni $k ni InpSensUnique dans chart02 -- $k laissee au defaut compile" }
 }
 [System.IO.File]::WriteAllText($c2, $txt, [System.Text.Encoding]::Unicode)
@@ -139,7 +141,7 @@ if (-not $aplat) {
   Copy-Item 'C:\MT5_work\queu\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2.mq5' $cmq -Force
   $clog = "$dst\CANAL_SCALP_GRID_V2_v.log"
   Remove-Item $clog -Force -EA SilentlyContinue
-  & 'C:\MT5_Demo2\metaeditor64.exe' /compile:"$cmq" /log:$clog | Out-Null
+  & 'C:\MT5_Demo2\metaeditor64.exe' /compile:"$cmq" /inc:'C:\MT5_Demo2\MQL5' /log:$clog | Out-Null
   Start-Sleep -Seconds 5
   if (Test-Path $clog) {
     (Get-Content $clog -Raw -Encoding Unicode) -split "`n" |
@@ -155,13 +157,17 @@ if (-not $aplat) {
     $c1 = "$cd\chart01.chr"
     if (Test-Path $c1) {
       $x = [System.IO.File]::ReadAllText($c1, [System.Text.Encoding]::Unicode)
-      foreach ($kv in @(@('InpSensUnique','true'), @('InpSafetyNbMin','4'),
+      # SON CHOIX du 21 decembre : le SL panier passe de 300 a 1 000 $. La
+      # confirmation aveugle a refute le 300 sur les trois fenetres (0 tenue
+      # sur 3) ; 1 000 est le seul niveau qui ne ruine nulle part (3 sur 3).
+      foreach ($kv in @(@('InpStopPanierUSD','1000.0'),
+                        @('InpSensUnique','true'), @('InpSafetyNbMin','4'),
                         @('InpSafetyPlancherUSD','-50.0'), @('InpFigeAuRetourne','false'),
                         @('InpFigeSiHors','false'), @('InpTolEcart','false'),
                         @('InpStopMode','0'))) {
         $k, $v = $kv
-        if ($x -match "(?m)^$k=") { $x = $x -replace "(?m)^$k=.*$", "$k=$v" }
-        elseif ($x -match '(?m)^InpStopPanierUSD=') { $x = $x -replace '(?m)^(InpStopPanierUSD=.*)$', "`$1`r`n$k=$v" }
+        if ($x -match "(?m)^$k=") { $x = $x -replace "(?m)^$k=[^\r\n]*", "$k=$v" }
+        elseif ($x -match '(?m)^InpStopPanierUSD=') { $x = $x -replace '(?m)^(InpStopPanierUSD=[^\r\n]*)', "`$1`r`n$k=$v" }
         else { "  ni $k ni InpStopPanierUSD dans chart01 -- $k laissee au defaut" }
       }
       [System.IO.File]::WriteAllText($c1, $x, [System.Text.Encoding]::Unicode)

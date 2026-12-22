@@ -12115,3 +12115,60 @@ Trois fenetres font trois observations. Je ne peux pas departager 1 000,
 2 000 et 3 000 la-dessus : l ecart entre eux peut tenir a une seule fenetre.
 Pour trancher il faut elargir -- six fenetres au moins, et les lire sur la
 tenue et le sommet ensemble.
+
+---
+
+## 119. Sa decision : le SL panier a 1 000 $, et deux defauts trouves en la posant
+
+Il a tranche entre les deux candidats : **1 000 $**, celui qui ne ruine
+aucune des trois fenetres aveugles, plutot que 3 000 $ qui monte plus haut
+mais ruine une fenetre sur trois.
+
+### Le NAS est enfin a jour, et ses zones sont revenues
+
+La premiere tentative de pose a echoue sur :
+
+    FvgLiquidityEngine.mq5(47,10) : error 106: file 'Include\Trade\Trade.mqh' not found
+
+`Trade.mqh` est pourtant bien la (69 541 o). La cause : **le script de pose ne
+passait pas `/inc`**, alors que les lanceurs du banc le font depuis toujours
+(`/inc:"$Install\MQL5"`). Corrige sur les deux lignes de compilation.
+
+Le script a fait ce qu il devait : il a restaure la source ET le binaire et
+relache le gardien, sans rien laisser de casse.
+
+Deuxieme passage : `0 errors, 1 warnings`, binaire **192 666 o** du 21 a
+20:15, contre 173 678 o du 11 decembre. C est la premiere fois depuis dix
+jours que le FVGLE en service correspond a la source. Au demarrage :
+
+    [FVGLE] DESSIN : 21 FVG dans le tableau -> 13 poses (0 morts, 8 en M5)
+            | 12 niveau(x) de liquidite
+
+Les zones qu il ne voyait plus sont revenues du meme coup.
+
+### Le CSG n a PAS ete touche, et sa garde avait raison
+
+    panier BTC : 205 transaction(s) | achats 19,10 / ventes 18,30 -> net 0,80
+    PANIER BTC PAS A PLAT -- le CSG n est PAS touche, seul le NAS est a jour
+
+**Fermer MT5 ne ferme pas les positions** : elles vivent chez le courtier.
+Desserrer le SL panier de 300 a 1 000 sur un panier deja ouvert aurait change
+la protection d un trade en cours. La garde a refuse, c est le bon reflexe.
+
+### Deux bogues attrapes par des controles, pas par la chance
+
+1. **Le retour chariot.** `-replace "(?m)^$k=.*$"` avale aussi le `\r`, donc
+   la ligne reecrite perdait le sien et le `.chr` se retrouvait en fins de
+   ligne melangees. Corrige en `[^\r\n]*` dans les deux blocs (NAS et CSG).
+   Trouve en essayant le remplacement sur une **copie** de chart01 avant de
+   toucher l original : CR et LF comptes avant et apres.
+2. **Le gardien mis en pause pendant l attente.** Mon premier poseur mettait
+   le gardien en pause des son lancement. Si le proprietaire fermait MT5 avec
+   des positions ouvertes, MT5 serait reste ferme et **le panier aurait vecu
+   sans robot pour le gerer**. Reecrit : le gardien reste actif tout du long,
+   et le poseur n ecrit que lorsque MT5 est ferme ET le panier a plat.
+
+`tools/pose_sl1000.ps1` est arme. Il ne touche **qu a InpStopPanierUSD**,
+sauvegarde chart01 avant, verifie que le compte de `\r` n a pas bouge, relit
+la valeur apres ecriture, relance MT5, puis **relit une seconde fois** 60 s
+plus tard au cas ou MT5 se serait relance pendant l ecriture.
