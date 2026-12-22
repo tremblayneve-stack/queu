@@ -12172,3 +12172,97 @@ la protection d un trade en cours. La garde a refuse, c est le bon reflexe.
 sauvegarde chart01 avant, verifie que le compte de `\r` n a pas bouge, relit
 la valeur apres ecriture, relance MT5, puis **relit une seconde fois** 60 s
 plus tard au cas ou MT5 se serait relance pendant l ecriture.
+
+---
+
+## 120. Trois batteries finies depuis des jours, jamais lues -- et mon lecteur etait casse
+
+**Date** : 22 decembre 2026.
+
+### Le defaut du lecteur
+
+Les 42 rapports de `pgel`, `psens2` et `ptol2` rendaient « 0 bougie, 0 trade,
+0 $ » alors que chaque fichier pese 4,4 Mo. Deux defauts empiles dans mon
+lecteur HTML :
+
+1. Apres avoir retire les balises, je collapsais `[\t ]+` mais PAS les sauts de
+   ligne : `Bars:` et sa valeur restaient separes par un `\n` que la regex
+   refusait.
+2. Surtout : le rapport MT5 separe les mots de ses libelles et les milliers de
+   ses nombres par des **espaces insecables** (`&nbsp;` -> `\xa0`). Donc
+   « Total Net Profit » est en realite trois mots, et « -9 934.60 » contient un
+   espace. Aucune regex sur le libelle entier ne pouvait matcher.
+
+**La regle** : apres `html.unescape`, remplacer `\xa0` par une espace ordinaire
+AVANT tout collapse, puis accepter l espace dans le nombre et le retirer.
+Lecteur corrige : `scratchpad/lit5.py`.
+
+**Ce que ca veut dire** : un tableau qui rend des zeros partout n est pas un
+resultat, c est un symptome. Verifier la taille du fichier avant de conclure.
+
+### Le sens unique ne change RIEN (psens2, criblage)
+
+`u0` (InpSensUnique=false) et `u1` (true) rendent des chiffres **identiques au
+dollar pres sur les trois fenetres** : 11 266 bougies / 2 469 trades / -9 935 $
+/ +1 873 retirable des deux cotes, et pareil sur les deux autres.
+
+Le robot n ouvrait **jamais** les deux sens en meme temps de toute facon. Le
+garde-fou qu il a demande est donc inerte -- mais inoffensif, et il protege
+contre un cas qui pourrait arriver apres une autre modification. A garder.
+
+### La securite 4 positions + plancher -50 $ coute le sommet (psens2 + ptol2)
+
+`u1safe` contre `u1` :
+
+| fenetre    | sans securite       | avec securite        |
+|------------|---------------------|----------------------|
+| 2025.01-05 | 100 % / +1 873      | **56 % (ruine)** / +32 |
+| 2025.09-01 | 25 % (ruine) / +531 | 100 % / +576         |
+| 2026.05-09 | 100 % / +643        | **62 % (ruine)** / +892 |
+
+Elle ecrase le gain retirable de +1 873 a **+32** sur la premiere fenetre et
+ruine deux fenetres sur trois. C est le meme mecanisme que le SL panier a
+300 $ : elle coupe avant le retour a la moyenne et force des re-entrees en
+rafale qui paient chacune l ecart. **Refute** comme reglage par defaut.
+
+Ce n est pas un refus de ce qu il a demande : il l a demandee comme un filet,
+pas comme un gain. Mais elle ne doit pas partir armee sans qu il le sache.
+
+### La tolerance d ecart : aucun avantage net (ptol2, 3 fenetres de 7 jours)
+
+`t0` (temoin) contre `tol` (absorber l ecart, tout tester sur le BID), gain
+retirable : 320 -> 232 (pire), 246 -> 304 (mieux), 425 -> 402 (pire).
+Deux fenetres sur trois sont moins bonnes. Sur des fenetres de 2 000 bougies
+(une semaine), c est trop court pour trancher, mais rien n indique un gain.
+
+### LE GEL DU CANAL PASSE LE CRIBLAGE SUR LES DEUX CRITERES (pgel)
+
+`zh` = `InpCanalFige=true` + `InpFigeAuRetourne=true` + `InpFigeSiHors=true`,
+c est-a-dire exactement sa specification : geler seulement au changement de
+cote, et seulement si le prix est hors du canal memorise.
+
+| fenetre    | temoin z0            | gel zh                 |
+|------------|----------------------|------------------------|
+| 2025.01-05 | 100 % / +1 873       | 100 % / **+2 380**     |
+| 2025.09-01 | **25 % (ruine)** / +531 | **100 %** / **+696** |
+| 2026.05-09 | 100 % / +643         | 100 % / **+1 470**     |
+
+**Il bat le temoin sur les trois fenetres, en tenue ET en sommet.** Aucune des
+quatorze idees precedentes n avait reussi ca. Les autres variantes du gel
+(`ze` sans condition, `zr` au retournement seul, `zr2` avec pente minimale)
+ruinent ou font moins bien : c est bien **sa** condition precise qui porte le
+resultat, pas le gel en general.
+
+**NON ETABLI** : ce sont les fenetres de CRIBLAGE. Confirmation aveugle lancee
+le 22 decembre a 14:44 sur `C:\MT5_Demo3` (batterie `pgelconf`, 6 passes),
+conditions fixees d avance dans `PREENREGISTREMENT_GEL_CANAL.md`. Je predis
+qu il passe -- et j ai predit exactement pareil, a tort, pour le SL panier a
+3 000 $.
+
+### Et ce qui n est PAS en service chez lui
+
+Le binaire CSG du 399 date du 16 decembre (96 296 o, 95 entrees) alors que la
+source en declare 102. Les sept entrees ajoutees depuis -- dont le gel --
+**ne sont pas chez lui**. Le poseur arme le 21 decembre a expire a 14:38 le 22
+sans rien poser : sa condition etait « MT5 ferme ET panier a plat », et le
+gardien a relance MT5 a 20:15 le 21 sans qu il le referme.
