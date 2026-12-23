@@ -12423,3 +12423,96 @@ ne couvre :
    ne verifie ca.
 2. **Combien de choses change chaque cellule par rapport au temoin ?** Si la
    reponse est plus d une, le resultat n est attribuable a rien.
+
+---
+
+## 123. La grille de 486 : zero gagnant, mais le PREMIER effet solide -- et c est son idee
+
+**Date** : 22 decembre 2026. Batterie `pgrille`, lue pour la premiere fois
+quatre jours apres sa fin.
+
+### Le plan
+
+162 reglages x 3 fenetres de criblage = 486 passes, `-Model 4`, 100 % vrais
+ticks, depot 10 000 $. Cinq axes croises, **tous des idees a lui** :
+
+| lettre | reglage | valeurs |
+|--------|---------|---------|
+| `h` | `InpEntreeHorsPct` -- distance hors du canal avant d entrer | 0 / 25 / 50 % |
+| `v` | `InpSLvertPct` -- SL quand le panier passe vert | 0 / 50 / 75 % |
+| `e` | `InpEcartMinAtr` -- ecart entre renforts | 0,5 / 1,2 / 1,8 |
+| `c` | `InpMaxParSens` -- renforts maximum | 3 / 6 |
+| `m` | `InpSortiePartMed` -- part fermee a la mediane | 50 / 80 / 100 % |
+
+Lots fixes identiques partout, SL panier fige a 300 $ -- le niveau que la
+section 118 a refute. Toute la grille est donc handicapee par son stop.
+
+### Le verdict brut
+
+- 95 reglages sur 162 tiennent les trois fenetres.
+- **0 sur 162 finit positif sur les trois. Zero.**
+
+Les quinze « meilleures » cellules ont toutes des nets a -3 000, -7 000,
+-9 000 $. Leur sommet est flatteur (+5 591 pour la premiere) parce que le
+sommet est une borne basse du solde, pas un gain conserve. **La grille qu il a
+demandee ne contient aucun reglage profitable.**
+
+### Le seul axe qui compte -- et il va dans SON sens
+
+Effet moyen, chaque ligne moyennee sur 54 cellules :
+
+| distance hors du canal | tenue moyenne | net moyen |
+|------------------------|---------------|-----------|
+| 0 % (entrer au contact) | **14 %** | **-9 994 $** |
+| 25 % | 87 % | -6 802 $ |
+| 50 % | **100 %** | **-2 839 $** |
+
+Attendre que le prix soit sorti du canal fait passer la tenue de 14 % a 100 %
+et divise la perte par 3,5.
+
+**Le controle de monotonie, celui qui m a deja pris en defaut.** Une somme
+monotone sans une seule ligne monotone est un piege deja paye (le SL panier,
+section perimee le jour meme). Donc : pour chacune des 54 combinaisons des
+quatre autres axes, le net croit-il strictement avec la distance ?
+
+**54 sur 54. Zero contre-exemple, zero combinaison plate.**
+
+C est le premier effet de toute cette recherche qui survit a ce controle.
+Ce n est ni une moyenne qui cache des sens contraires, ni le meilleur de 162
+candidats : il se voit dans chaque combinaison prise separement.
+
+### Les quatre autres axes
+
+- **SL panier vert** : tenue 67 / 67 / 67 %, sommet 304 / 353 / 306.
+  **Parfaitement inerte.** C est son idee du SL a mi-distance quand le panier
+  passe vert : mesuree, elle ne change rien.
+- **Part fermee a la mediane** : 69 / 66 / 67 %, sommet 370 / 309 / 284.
+  Inerte aussi, avec une legere preference pour 50 %.
+- **Ecart entre renforts** : net -6 994 -> -6 058 en montant, mais sommet
+  472 -> 188. Le piege « tenue sans sommet », encore.
+- **3 contre 6 renforts** : 72 % contre 62 % de tenue, sommet 255 contre 387.
+  Arbitrage pur, aucun gagnant.
+
+### Ce qui tourne chez lui, sur l axe qui compte
+
+`InpEntreeHorsPct` est **absente de son `chart01.chr`**. Elle prend donc le
+defaut compile, qui est **0.0** -- la pire des trois valeurs, celle qui tient
+14 % du chemin et perd 9 994 $ en moyenne.
+
+### La suite, lancee le 22 decembre
+
+Batterie `phors2`, en file derriere `ptfprop` : cinq cellules (`x0` temoin a
+0 %, puis 25, 50, 75, 100 %), **seule la distance bouge**, les quatre autres
+axes figes sur ses valeurs en service, SL panier a 1 000 $ pour les cinq.
+Trois fenetres **aveugles** (2025.05-09, 2026.01-05, 2026.09-12) -- aucune
+reprise du criblage. Conditions dans `PREENREGISTREMENT_HORS_CANAL.md`.
+
+**Aucune prediction.** Trois fois de suite un resultat de criblage n a rien
+predit.
+
+### Ce que ca vaut, honnetement
+
+Meme si ca passe, ca ne rend pas le robot profitable : **rien dans les 486 ne
+gagne**. Ca ferait passer d une ruine presque certaine a une perte plus lente.
+Le seul interet est que, pour la premiere fois, on saurait quel reglage a un
+effet reel -- et ce serait le sien.
