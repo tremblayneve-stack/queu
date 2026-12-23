@@ -12341,3 +12341,85 @@ dans un `finally`.
 
 Quatre valeurs sur six sont « eteint ». Ce n est pas de la prudence : c est ce
 que les mesures disent. La seule vraie amelioration posee est le SL panier.
+
+---
+
+## 122. Le « premier vrai resultat » n en etait pas un : deux facteurs melanges, et des fenetres recyclees
+
+**Date** : 22 decembre 2026.
+
+### L inventaire : neuf batteries jamais lues
+
+Le banc est libre et 1 400 rapports dorment sur le disque. Les plus grosses
+jamais lues : `pgrille` (486), `pgeo` (132), `calib` (108), `csg_matrice`
+(105), `csg_tfper` (90), `csg_confirm` (72), `batt1` (72), `pdivg` (54),
+`pconf2` (39). C est plus de travail de lecture que de calcul.
+
+### Ce que `pconf2` avait l air de dire
+
+Treize reglages de canal (unite de temps x periode) sur trois fenetres. Neuf
+tiennent leurs trois fenetres, et **trois finissent positifs partout** :
+
+| reglage | 2025.05-09 | 2026.01-05 | 2026.09-12 |
+|---------|-----------|------------|------------|
+| c10_200 | +6 391 (PF 1,15 / 670 trades) | +2 108 (1,07) | +5 552 (1,23) |
+| c10_120 | +4 571 (1,11 / 801 trades)    | +7 531 (1,33) | +1 816 (1,12) |
+| c60_50  | +1 124 (1,16)                | +4 149 (1,53) | +8 (1,00)     |
+
+Des centaines de trades par cellule, PF au-dessus de 1 partout. Apres quinze
+idees tombees, ca ressemblait enfin a quelque chose.
+
+### Pourquoi ce n en est pas un
+
+**1. Les fenetres etaient recyclees.** Le criblage TF/periode (`csg_tfper`,
+11 decembre) a tourne sur `f20260101`, `f20260601`, `f20260901`. La
+« confirmation » `pconf2` (19 decembre) a tourne sur `f20250501`,
+`f20260101`, `f20260901`. **Deux sur trois sont les memes.** Le reglage a ete
+choisi sur ces fenetres puis « confirme » sur ces memes fenetres. Il ne reste
+qu **une** observation honnete : f20250501.
+
+**2. Chaque cellule changeait deux choses a la fois.** Le SL panier suivait la
+largeur du canal : 238 $ pour c1_50, 335 $ pour c2_50, 860 $ pour c5_120,
+1 300 $ pour c10_120, **1 737 $ pour c10_200**, 3 857 $ pour c30_300.
+
+Or la section 118 a **deja etabli** que le SL panier decide a lui seul de la
+tenue et du sommet : 300 $ ruine 3 fenetres sur 3, 1 000 $ les tient toutes.
+Les gagnantes sont donc exactement celles dont le SL est large, et les
+perdantes celles dont le SL est dans la zone deja refutee. **Le canal n est
+pas attribuable.** Confusion de facteurs, pas resultat.
+
+**3. Il n y avait aucun temoin.** Ce qui roule chez lui est M1 periode 80. Ce
+reglage ne figure dans aucune des treize cellules. Impossible de dire que
+quoi que ce soit battait ce qu il a deja.
+
+**4. Et le choix lui-meme est une comparaison multiple.** Retenir « positif sur
+les trois » parmi treize candidats : sous une piece equilibree par fenetre, on
+attend 13/8 = 1,6 reussite par pur hasard. J en ai trouve 3. Ce n est pas un
+ecart significatif.
+
+### Le test propre, lance le 22 decembre a 20:00
+
+Batterie `ptfprop`, `C:\MT5_Demo3`, 3 cellules x 2 fenetres, `-Model 4`,
+depot 10 000 $, SL panier fixe a **1 000 $ pour les trois** :
+
+- `w1_80` : M1 periode 80 -- **le temoin, ce qui roule chez lui**
+- `w10_200` : M10 periode 200
+- `w10_120` : M10 periode 120
+
+Fenetres **2025.01-05** et **2025.09-2026.01** : ni `csg_tfper` ni `pconf2` ne
+les a vues.
+
+Conditions fixees d avance dans `PREENREGISTREMENT_TF_PERIODE.md`. **Aucune
+prediction cette fois** : deux fois de suite (SL 3 000 $, gel du canal) j ai
+annonce qu un 3/3 de criblage passerait, deux fois il est tombe.
+
+### La regle qui manquait
+
+Avant de lire une batterie, verifier **deux** choses qu aucune garde du lanceur
+ne couvre :
+
+1. **Ses fenetres croisent-elles celles qui ont servi a choisir le reglage ?**
+   Les gardes verifient les ticks, le binaire, le format des `.set` -- aucune
+   ne verifie ca.
+2. **Combien de choses change chaque cellule par rapport au temoin ?** Si la
+   reponse est plus d une, le resultat n est attribuable a rien.
