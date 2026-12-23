@@ -23,6 +23,9 @@ import banc_canal_btc as bc  # noqa: E402
 
 DONNEES = os.path.join(os.path.dirname(ICI), 'docs', 'donnees', 'BTCUSD_M1.csv.gz')
 
+# stress de confirmation 2026 : (glissement en prix, multiplicateur du spread)
+STRESS = (5.0, 1.5)
+
 # sorties : sl / tp en ATR de la TF, suivi = stop suiveur (distance ATR) des l'entree, h = bougies max
 SORTIES = {
     'E1': {'sl': 1.0, 'tp': 2.0, 'suivi': None, 'h': 48},     # objectif fixe 2 R
@@ -348,7 +351,7 @@ def _etape2(cell):
         T = simule(m1, cell)
         r[an] = mesure(T, temoin(m1, T, cell))
     m1 = _donnees(2026)
-    r['stress'] = mesure(simule(m1, cell, gliss=5.0, spread_x=1.5))
+    r['stress'] = mesure(simule(m1, cell, gliss=STRESS[0], spread_x=STRESS[1]))
     return cell, r
 
 
