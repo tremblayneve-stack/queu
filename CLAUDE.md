@@ -70,3 +70,8 @@ Modeles des nouveaux comptes demo (23 decembre 2026) : 2 BTC + 2 NAS, differents
 (BTC « croissance », 5 %, arret a +50 %). Aucun n a passe tous les criteres : suivre
 **`docs/MISSION_CLAUDE_CODE_MODELES_DEMO.md`** (fichier autonome ; pourquoi et limites : `docs/MODELES_DEMO.md`).
 Logique identique a `tools/banc_methodes.py` / `tools/banc_nas.py` ; tests : `python -m pytest tools/tests/test_modeles_demo.py -q`.
+
+VMC cassure (`VmcCassure.mq5`, l'indicateur TradingView « MTF LRC + VMC » de l'utilisateur joue dans le sens
+INVERSE : 5/15/30, canal 200, SL meche, TP 200 $ ; magic 20261290, signaux seulement ; n'a PAS passe tous les
+criteres du banc) : suivre **`docs/MISSION_CLAUDE_CODE_VMC_CASSURE.md`** (fichier autonome).
+Logique identique a `tools/banc_vmc.py` ; tests : `python -m pytest tools/tests/test_vmc_cassure.py -q`.

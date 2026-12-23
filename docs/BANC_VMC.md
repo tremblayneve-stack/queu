@@ -139,3 +139,35 @@ chances de retourner au milieu du canal. » Moteur : `tools/banc_div_milieu.py`.
 les deux annees (sinon le meilleur est de la chance).
 **Prediction** : la divergence augmente la part de TP touches par rapport au hasard, mais pas assez pour
 couvrir les pertes : majorite des PF sous 1, 0 reglage retenu.
+
+### Resultats famille 2 (23 decembre 2026)
+
+- Etape 1 : 114 reglages sur 468 a PF > 1 en 2025 (>= 50 trades). **Etape 2 : 0 retenu** : les 12 meilleurs
+  de 2025 perdent TOUS en 2026 (PF 0,67 a 0,91), aucun ne bat le hasard en 2026.
+- Divergences : la mediane des PF reste sous 1 (RSI 0,91 contrer / 0,97 suivre ; WaveTrend 0,82 / 1,03).
+  Le meilleur reglage a divergence (WaveTrend M30 suivre, stop suiveur) : PF 1,23 en 2025, 0,84 en 2026.
+- Prediction : juste pour le 0 retenu ; fausse pour V_tendance / V_lrc_wt (pas meilleurs que le reste).
+- Resultats complets : `docs/resultats/banc_vmc2_20261223.json`.
+
+### Resultats famille 3 : divergence RSI + hors canal -> milieu (23 decembre 2026)
+
+- **1 reglage sur 40** a un PF > 1 les deux annees : M240 canal 100 k5 SL 1 ATR (PF 1,25 / 1,43), avec 3 et
+  5 trades seulement : rien a conclure. La regle demandait la majorite : **l'idee ne tient pas**.
+- Le TP au milieu est touche 34 % du temps en moyenne : pas plus que le hasard (t entre -3,5 et +1,6).
+- Le meilleur de 2025 (M15 canal 200 k5 SL pivot : PF 1,48, 103 trades) fait 0,44 en 2026.
+- Prediction : juste.
+
+### Mois haussiers et mois baissiers (demande de l'utilisateur : « 2025 haussier, 2026 baissier »)
+
+Chaque mois classe haussier ou baissier (cloture du mois au-dessus ou sous son ouverture). Les reglages
+qui gagnaient en 2025 et perdent en 2026 perdent AUSSI dans les mois haussiers de 2026 (ex. divergence
+RSI hors canal : PF 0,39 en mois haussiers 2026 ; repli dans la tendance contrer : 0,70). Ce n'est donc
+pas la direction du marche qui explique l'echec, c'est le hasard de 2025. Ceux qui tiennent les deux
+annees tiennent dans les deux sortes de mois : VMC 5/15/30 sens inverse (PF 1,20 a 2,03 dans les quatre
+cases), Elan BTC M15 (1,06 a 1,54), CanalCassure M30 (1,08 a 1,41).
+
+### Robot construit : `MQL5/Experts/Queu/VmcCassure.mq5` (magic 20261290, signaux seulement)
+
+Le reglage le plus proche de passer (5/15/30, canal 200, sens inverse, entree directe, SL meche, TP 200 $,
+sortie apres 96 bougies M30), lots fixes par couleur (egaux par defaut : mesure) ou risque %, objectif de
+retrait. Mission : `docs/MISSION_CLAUDE_CODE_VMC_CASSURE.md`. Tests : `tools/tests/test_vmc_cassure.py`.
