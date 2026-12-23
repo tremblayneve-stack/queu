@@ -99,3 +99,27 @@ font mieux les deux annees (2025 : +949 $ contre +777 $ ; 2026 : +719 $ contre +
 
 **Conclusion** : comme pour tous les bancs precedents, parier sur le retour (le sens de l'indicateur)
 perd sur ce BTC ; suivre la sortie fait mieux, sans passer les criteres. Pas de robot construit.
+
+## Famille 2 : autres logiques, autres TF, DIVERGENCES (pre-enregistre le 23 decembre 2026, AVANT le calcul)
+
+Demande : « test autre chose, d'autre TF d'autre logique », puis « avec des divergences ».
+Moteur : `tools/banc_vmc2.py` branche sur `tools/banc_methodes.py` (signal a la fermeture, entree minute
+suivante, une position, temoin au hasard ; sorties E1 SL 1 ATR TP 2 ATR, E2 stop suiveur 2 ATR,
+E3 sortie apres 12 bougies). TF : M5, M15, M30, H1, H4. Chaque reglage en suivre ET en contrer.
+
+| famille | logique (sens « suivre ») |
+|---|---|
+| V_point | le point VMC seul sur UNE TF (croisement sous -60 ou -45) : achat |
+| V_div | divergence sur les points : point vert plus bas que le precedent, wt2 plus haut : achat |
+| **V_div_rsi** | divergence RSI 14 classique sur creux / sommets confirmes (k = 3 ou 5 bougies de chaque cote) |
+| **V_div_wt** | la meme avec WaveTrend wt2 |
+| **V_div_canal** | divergence WaveTrend ET le creux (sommet) est sorti du canal 100 : ton idee avec une vraie divergence |
+| V_tendance | repli dans la tendance : canal qui monte, prix au-dessus du milieu, croisement WT sous 0 : achat |
+| V_htf | pente du canal H4 (bougie fermee) + point VMC dans le meme sens |
+| V_lrc_wt | sortie du canal 100 ou 200 avec l'elan WT dans le meme sens : on suit |
+
+Les creux et sommets ne sont connus que k bougies apres (verifie par un test : couper les donnees ne
+change aucun signal passe). 468 reglages. Meme regle de decision (12 meilleurs de 2025, six criteres).
+
+**Prediction** : 0 retenu. Les divergences (parier sur le retournement) perdent en contrer comme en
+suivre, au mieux autour de PF 1. Les meilleurs : V_tendance et V_lrc_wt en suivre sur M30 a H4.
