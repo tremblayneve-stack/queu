@@ -12743,3 +12743,88 @@ recent que lui. Comparer les `.ex5` entre eux ne prouve rien, ni dans un sens ni
 d un compte, le proprietaire se connecte lui-meme. `InpTradeEnabled=false` relu dans les quatre
 presets, et le magique relu et confronte a l attendu dans chacun. CanalCassure n a pas d install :
 il ne tient pas (section 127).
+
+---
+
+## 129. Criblage d integrite des huit batteries non lues : aucun fichier casse, trois fenetres de confirmation brulees
+
+Le proprietaire a demande de cribler les batteries « une a la fois » parce que sa
+machine ramait. Fait, huit batteries, 1 119 rapports, un balayage par batterie.
+
+### Ce que le criblage cherchait
+
+Trois defauts, pas un seul : (1) un rapport tronque ou illisible, (2) une passe a
+zero trade, (3) une passe qui a mesure beaucoup moins de bougies que ses voisines
+-- le piege du banc sans ticks, deja paye.
+
+### Le resultat
+
+| batterie     | rapports | tronques | zero trade | cellules courtes | fenetre(s) |
+|--------------|---------:|---------:|-----------:|-----------------:|------------|
+| pgrille      |      486 |        0 |          0 |  108, TOUTES ruinees | criblage (3 x 117 j) |
+| pgeo         |      132 |        0 |          0 |   26, TOUTES ruinees | criblage |
+| calib        |      108 |        0 |          0 |                0 | une seule, 67 619 bougies |
+| csg_matrice  |      105 |        0 |          0 |   31, TOUTES ruinees | 7 x 14 jours |
+| csg_tfper    |       90 |        0 |          0 |   35, TOUTES ruinees | f20260101, f20260601, f20260901 |
+| csg_confirm  |       72 |        0 |          0 |               20 | 12 x 14 jours |
+| batt1        |       72 |        0 |          0 |                0 | UNE SEULE : 2026.04.01-08.01 |
+| pdivg        |       54 |        0 |          0 |   15, TOUTES ruinees | criblage |
+
+**Aucun rapport tronque, aucune passe a zero trade, sur 1 119.** Les lanceurs
+corriges tiennent.
+
+### Les cellules courtes ne sont pas un defaut : ce sont des ruines
+
+Verifie, pas suppose. Les 108 cellules courtes de pgrille et les 26 de pgeo ont
+toutes un net sous -8 500 $ sur 10 000 $ de depot et un drawdown de solde de
+99 a 100 %. Exemple : `f20250901_gh0v0e05c6m80s300`, 3 235 bougies au lieu de
+33 571, net -9 926,31, DD 99,36 %. Le testeur s arrete parce que le compte est
+vide, pas parce qu il manque des ticks. **Une passe courte avec un DD de 99 %
+est un resultat, pas une panne.**
+
+Trois cellules de csg_tfper tombaient juste au-dessus de mon seuil de -8 500
+(-8 248, -8 421, -8 470) avec des DD de 82 a 89 % : le seuil etait arbitraire,
+elles sont ruinees aussi.
+
+### Le vrai defaut : la duree des fenetres
+
+`csg_matrice` et `csg_confirm` tournent sur des fenetres de **14 jours**
+(4 032 bougies M5 au maximum). Mediane reelle : **1 635 bougies** pour matrice,
+**426 bougies pour csg_confirm** -- un jour et demi. Le minimum de csg_confirm
+est de **58 bougies**, moins de cinq heures.
+
+Or l horizon de ruine mesure sur ce robot est de **13 a 22 jours** (section 46).
+Une cellule qui « survit » 14 jours n a rien demontre : elle n a pas vecu assez
+longtemps pour mourir. **Ces deux batteries ne peuvent pas servir a juger la
+tenue.** Elles ne disent rien non plus du sommet, faute de temps pour en faire un.
+
+### Le defaut qui compte : trois fenetres de confirmation sont brulees
+
+La partition : criblage = f20250101, f20250901, f20260501 ; confirmation aveugle
+= f20250501, f20260101, f20260901.
+
+- `csg_matrice` : ses sept fenetres de 14 jours vont du 2026.01.01 au 2026.04.09,
+  **entierement a l interieur de la fenetre de confirmation f20260101**.
+- `csg_tfper` : tourne directement sur **f20260101 ET f20260901**, deux des trois
+  fenetres de confirmation.
+- `csg_confirm` : du 2026.05.01 au 2026.11.24, donc **a cheval sur f20260901**.
+
+Consequence exacte, sans exagerer : une confirmation lancee apres coup sur
+f20260101 ou f20260901 **n est plus aveugle pour les facteurs que ces batteries
+ont explores** -- modes de sortie (e8020, ebord, emed, fixD, tienne, x2_4, pic,
+renvol) pour matrice, unite de temps x periode du canal pour tfper. Elle reste
+aveugle pour tout autre facteur. Il ne reste **qu une fenetre de confirmation
+intacte pour ces facteurs-la : f20250501.**
+
+### Et batt1 : une seule fenetre
+
+72 cellules, toutes sur 2026.04.01-2026.08.01, 34 898 bougies. Aucune variation
+de fenetre. La section 55 a deja montre que le classement du banc se deplace sur
+4 fenetres sur 5 : **un classement issu d une fenetre unique n est pas un
+classement.** batt1 ne sert qu a lire des ordres de grandeur.
+
+### Ce que ca change
+
+Rien a jeter : aucun fichier n est casse. Mais trois batteries sur huit ne
+peuvent pas servir a ce pour quoi leur nom les annonce. `csg_confirm`, malgre son
+nom, **ne confirme rien** : une mediane de 426 bougies ne confirme rien du tout.
