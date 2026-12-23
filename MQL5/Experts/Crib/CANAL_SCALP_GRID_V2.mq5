@@ -154,7 +154,7 @@ input bool   InpTracePaquets      = false;// trace chaque paquet de sortie (mesu
 //    photographie le canal quand la 1re position du cycle s'ouvre, et toutes
 //    les SORTIES du cycle visent ces niveaux figes. Les ENTREES continuent de
 //    se decider sur le canal vivant.
-input bool   InpCanalFige    = true;
+input bool   InpCanalFige    = false;  // refute le 22 dec. 2026 : part ETEINT
 input bool   InpFigeAuRetourne = true;  //     ne figer QU AU changement de cote (sinon des la 1re position)
 input double InpFigePenteMin   = 0.5;   //     au-dela de ce nombre de degres le canal a un cote
    // 20 decembre, mesure pgel : restreindre le gel aux cas ou le prix

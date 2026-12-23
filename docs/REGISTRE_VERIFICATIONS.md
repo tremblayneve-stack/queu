@@ -12266,3 +12266,78 @@ source en declare 102. Les sept entrees ajoutees depuis -- dont le gel --
 **ne sont pas chez lui**. Le poseur arme le 21 decembre a expire a 14:38 le 22
 sans rien poser : sa condition etait « MT5 ferme ET panier a plat », et le
 gardien a relance MT5 a 20:15 le 21 sans qu il le referme.
+
+---
+
+## 121. Le gel du canal est refute -- et j ai refait la MEME erreur de prediction
+
+**Date** : 22 decembre 2026. **15e idee tombee.**
+
+### Le verdict aveugle
+
+Fenetres jamais utilisees pour choisir un reglage. 100 % vrais ticks, 10 000 $ :
+
+| fenetre    | temoin z0 : tenue / retirable | gel zh : tenue / retirable |
+|------------|-------------------------------|----------------------------|
+| 2025.05-09 | 100 % / +976                  | **98 % (ruine)** / +827    |
+| 2026.01-05 | 100 % / +160                  | 100 % / **+816**           |
+| 2026.09-12 | 100 % / +34                   | **62 % (ruine)** / +34     |
+
+Les conditions etaient ecrites d avance :
+
+1. `zh` tient les trois fenetres -> **NON**, il en ruine deux.
+2. Son retirable depasse `z0` sur au moins 2 sur 3 -> **NON**, 1 sur 3
+   (mieux une fois, pire une fois, egal une fois).
+3. Aucune fenetre pire de plus de 30 % -> oui (-15 % au pire).
+
+Deux conditions sur trois tombent. **Le gel est refute.** Et le temoin, lui,
+tient les trois fenetres : **ne rien changer bat le gel.**
+
+### La meme erreur, deux fois
+
+Au criblage, `zh` battait le temoin 3 fois sur 3 sur les deux criteres --
+le seul candidat de toute la recherche a y arriver. J ai predit qu il
+passerait. Il n est pas passe.
+
+C est exactement ce qui s est produit avec le SL panier a 3 000 $ : 3/3 au
+criblage, refute en aveugle. Deux fois de suite, un succes 3 sur 3 au criblage
+n a rien predit.
+
+**La regle que j en tire** : un resultat de criblage, meme parfait sur les
+trois fenetres, ne vaut rien comme prediction. Je n annonce plus « je predis
+qu il passe » -- je lance la confirmation et je me tais. Trois fenetres de
+criblage, c est trois observations choisies parmi celles qui ont servi a
+fabriquer le reglage.
+
+### LE PIEGE QUI ALLAIT PARTIR EN SERVICE
+
+`InpCanalFige` etait compile a **`true`**. Avec `InpFigeAuRetourne=true` et
+`InpFigeSiHors=false` (les autres defauts), ca donne exactement la cellule
+`zr` -- celle qui ruine 61 % et 20 % au criblage.
+
+Donc **recompiler le CSG sans ecrire la cle aurait deploye chez lui la pire
+variante du gel**, silencieusement, le jour meme ou la confirmation la
+refutait. Defaut corrige dans la source : `InpCanalFige = false`.
+
+C est la troisieme fois qu un defaut compile menace de passer en service sans
+une seule erreur a l ecran. Les deux premieres : les cles absentes d un `.set`,
+et le `.set` en UTF-16 sans BOM.
+
+### Ce qui part en service, et pourquoi
+
+Poseur `tools/pose_csg_399.ps1` arme le 22 decembre a 19:46, fenetre de 72 h,
+condition : MT5 ferme ET panier BTC a plat. Le gardien reste actif pendant
+toute l attente et n est en pause que pendant les ~60 s du travail, relache
+dans un `finally`.
+
+| cle | valeur | raison |
+|-----|--------|--------|
+| `InpStopPanierUSD` | 1000.0 | son choix ; seul niveau qui ne ruine nulle part (3/3) |
+| `InpCanalFige` | false | refute ci-dessus |
+| `InpSensUnique` | true | inerte au banc, mais il l a demande explicitement |
+| `InpSafetyNbMin` | 0 | **sa decision** : « Laisse-la eteinte » |
+| `InpTolEcart` | false | aucun avantage net (2 fenetres sur 3 moins bonnes) |
+| `InpStopMode` | 0 | dollars fixes ; le mode 1 n agit jamais |
+
+Quatre valeurs sur six sont « eteint ». Ce n est pas de la prudence : c est ce
+que les mesures disent. La seule vraie amelioration posee est le SL panier.
