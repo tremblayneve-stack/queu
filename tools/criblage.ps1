@@ -34,7 +34,8 @@ param(
   [string]$Au       = '2026.12.01',
   [int]   $Depot    = 10000,
   [string]$Seulement = '',
-  [int]   $Model    = 1          # 1 = OHLC M1 (rapide), 4 = ticks reels (la verite)
+  [int]   $Model    = 1,         # 1 = OHLC M1 (rapide), 4 = ticks reels (la verite)
+  [int]   $Execution = 0         # delai d execution : 0 = aucun, -1 = aleatoire, n = n ms
 )
 
 $exe = Join-Path $Install 'terminal64.exe'
@@ -83,7 +84,7 @@ ToDate=$Au
 Deposit=$Depot
 Currency=USD
 Leverage=1:100
-ExecutionMode=0
+ExecutionMode=$Execution
 Visual=0
 Report=$rapport
 ReplaceReport=1

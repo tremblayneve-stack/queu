@@ -12516,3 +12516,84 @@ Meme si ca passe, ca ne rend pas le robot profitable : **rien dans les 486 ne
 gagne**. Ca ferait passer d une ruine presque certaine a une perte plus lente.
 Le seul interet est que, pour la premiere fois, on saurait quel reglage a un
 effet reel -- et ce serait le sien.
+
+---
+
+## 124. La distance hors du canal : REFUTEE en aveugle (16e idee tombee)
+
+Criblage (section 123) : effet monotone sur 54 combinaisons sur 54, zero contre-exemple.
+Confirmation aveugle `phors2`, 15 passes, SL panier a 1 000 $ pour les cinq cellules,
+quatre autres axes figes sur les valeurs en service, trois fenetres jamais vues :
+
+| fenetre | x0 (contact) | x25 | x50 | x75 | x100 |
+|---|---|---|---|---|---|
+| 2025.05-09 | +4 | +2 366 | +1 192 | -145 | -244 |
+| 2026.01-05 | -10 005 | +3 435 | -361 | -772 | -263 |
+| 2026.09-12 | -4 613 | -7 237 | -3 941 | +44 | -16 |
+
+Conditions pre-enregistrees :
+1. monotonie x0 -> x50 sur les trois : **NON**, zero fenetre sur trois.
+2. x50 tient la ou x0 ruine : **sans objet**, aucune cellule ne ruine.
+3. net de x50 > net de x0 sur les trois : **OUI**, 3/3.
+
+Une sur trois. Les trois etaient exigees. **REFUTEE.**
+
+### Pourquoi le criblage s etait trompe
+
+La tenue vaut **100 % pour les quinze cellules**. Dans la grille, elle allait de 14 % a 100 %.
+La seule difference entre les deux series est le SL panier : 300 $ dans la grille, 1 000 $ ici.
+L effet monotone de la distance n etait pas un effet de la distance : c etait la distance
+qui evitait de toucher un SL panier deja refute. Avec un stop sain, elle ne fait plus rien.
+
+**La lecon :** un facteur fige a une valeur refutee n est pas un facteur controle. Un plan
+factoriel dont toutes les cellules portent le meme reglage casse mesure l effet de ce reglage
+casse, pas celui des axes.
+
+## 125. L unite de temps et la periode du canal : REFUTEES (17e idee tombee)
+
+`ptfprop`, 6 passes, SL panier a 1 000 $ **pour les trois cellules**, temoin `w1_80` = ce qui
+roule en service, deux fenetres neuves :
+
+| cellule | 2025.01-05 | 2025.09-2026.01 |
+|---|---|---|
+| w1_80 (temoin) | -8 182 / tenue 100 % / retirable 824 | **+1 037** / 100 % / 1 037 |
+| w10_120 | -4 991 / 100 % / 3 498 | -2 569 / 100 % / 5 314 |
+| w10_200 | -9 996 / **51 % RUINE** / 1 569 | -3 114 / 100 % / 4 714 |
+
+Conditions : (1) tient les deux fenetres -- `w10_200` ruine. (2) retirable > temoin sur les
+deux -- `w10_120` passe. (3) net positif sur les deux -- **aucune des deux**, et le temoin est
+la seule cellule positive de la batterie.
+
+**REFUTEES.** Le temoin reste le meilleur sur le net, `w10_120` sur le retirable.
+
+## 126. Les cinq modeles des nouveaux comptes demo : prepares, pas juges
+
+Recus de GitHub le 23 decembre (eb45612). Etat verifie avant tout resultat :
+
+| modele | source | magique | symbole | preset |
+|---|---|---|---|---|
+| Elan BTC | Elan.mq5 | 20261260 | BTCUSD M15 | Elan_BTCUSD_M15.set |
+| Elan NAS | Elan.mq5 | 20261270 | NAS100.s H1 | Elan_NAS100_H1.set |
+| ReplisNAS | ReplisNAS.mq5 | 20261280 | NAS100.s H1 | ReplisNAS_NAS100_H1.set |
+| CanalCassure | CanalCassure.mq5 | 20261250 | BTCUSD M30 | CanalCassure_BTCUSD_M30_retrait.set |
+| VmcCassure | VmcCassure.mq5 | 20261290 | BTCUSD M30 | VmcCassure_BTCUSD_M30.set |
+
+- **Compilation** : 5 / 5 en 0 erreur 0 avertissement dans Demo3 **et** Demo4, binaires
+  reecrits (horodatage verifie, pas seulement le « 0 errors »).
+- **Presets** : les 113 cles des cinq .set correspondent **exactement** aux entrees declarees.
+  Zero cle absente, zero cle inconnue. Premiere fois qu aucune valeur ne tombe sur un defaut
+  compile.
+- **Securite** : `InpTradeEnabled=false` dans les cinq sources **et** les cinq presets. Les
+  magiques 20261250 a 20261290 n entrent en collision avec aucun EA du depot.
+- **Parite du banc Python** reproduite sur ce poste, au trade pres : elan_btc 277 trades
+  PF 1,21 ; elan_nas 234 PF 1,22 ; replis_nas 65 PF 1,36.
+- **Donnees** : 24 mois de vrais ticks (2025.01 a 2026.12) pour BTCUSD et NAS100.s, aucun
+  fichier sous 100 Ko.
+
+### Le piege du jour : une garde qui se plaint et laisse passer
+
+Le lanceur verifiait les ticks et les binaires avec `Select-Object -ExpandProperty` sur des
+tables de hachage. PowerShell 5.1 ne le fait pas : il ecrit une erreur et **continue**. Les
+deux gardes n ont donc rien verifie, et les passes sont parties quand meme. Corrige en
+`ForEach-Object { $_.cle }`, et surtout `$ErrorActionPreference = 'Stop'` en tete : une garde
+cassee **arrete** desormais le script.
