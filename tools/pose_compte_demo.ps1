@@ -51,9 +51,17 @@ Copy-Item "C:\MT5_work\queu\MQL5\Experts\Queu\$($m.ea).mq5" (Join-Path $Dossier 
 $ex = Join-Path $Dossier "MQL5\Experts\Queu\$($m.ea).ex5"
 $avant = if (Test-Path $ex) { (Get-Item $ex).LastWriteTime } else { [datetime]'2000-01-01' }
 Start-Sleep -Milliseconds 1100
-& (Join-Path $Dossier 'metaeditor64.exe') /compile:(Join-Path $Dossier "MQL5\Experts\Queu\$($m.ea).mq5") /inc:(Join-Path $Dossier 'MQL5') | Out-Null
+$me  = Join-Path $Dossier 'metaeditor64.exe'
+$src = Join-Path $Dossier "MQL5\Experts\Queu\$($m.ea).mq5"
+$inc = Join-Path $Dossier 'MQL5'
+$jrn = Join-Path $Dossier "MQL5\$($m.ea)_compile.log"
+& $me "/compile:$src" "/inc:$inc" "/log:$jrn" | Out-Null
 Start-Sleep -Seconds 3
-if (-not (Test-Path $ex) -or (Get-Item $ex).LastWriteTime -le $avant) { "  BINAIRE PAS REECRIT -- j arrete"; exit 1 }
+if (-not (Test-Path $ex) -or (Get-Item $ex).LastWriteTime -le $avant) {
+  "  BINAIRE PAS REECRIT -- voici ce que MetaEditor a dit :"
+  if (Test-Path $jrn) { Get-Content $jrn -Encoding Unicode -Tail 12 | ForEach-Object { "    " + $_ } }
+  exit 1
+}
 "  $($m.ea).ex5 : {0:N0} o du {1}" -f (Get-Item $ex).Length, (Get-Item $ex).LastWriteTime.ToString('MM-dd HH:mm')
 
 # --- le preset, pose dans Profiles\Tester (MT5 le propose au chargement de l expert)

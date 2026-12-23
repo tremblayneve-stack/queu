@@ -12687,3 +12687,59 @@ Les **113 cles** des cinq presets correspondent exactement aux entrees declarees
 zero inconnue. Premiere fois dans ce depot qu aucun reglage ne tombe sur un defaut compile.
 `InpTradeEnabled=false` dans les cinq sources et les cinq presets. Magiques 20261250/60/70/80/90
 et 20261230 : aucune collision.
+
+---
+
+## 128. Deux pieges de plus : l argument coupe en deux, et le .ex5 qui n est pas reproductible
+
+### Le poseur d installs ne compilait rien, et il l a dit
+
+`tools/pose_compte_demo.ps1` lancait :
+
+```powershell
+& (Join-Path $Dossier 'metaeditor64.exe') /compile:(Join-Path $Dossier "...mq5") /inc:(Join-Path $Dossier 'MQL5')
+```
+
+PowerShell evalue la parenthese mais **ne la colle pas au prefixe** : MetaEditor recoit DEUX
+arguments, `/compile:` tout seul puis le chemin. Il ne compile donc rien, sans erreur.
+Les quatre installs ont echoue avec « BINAIRE PAS REECRIT -- j arrete ». C est exactement la
+garde d horodatage posee apres l episode des dix jours de compilation dans le mauvais dossier :
+elle a fait son travail au lieu d annoncer un succes. Remede : composer les arguments dans des
+variables, puis `& $me "/compile:$src" "/inc:$inc" "/log:$jrn"`, et afficher le journal de
+MetaEditor quand le binaire n est pas reecrit, au lieu d echouer muettement.
+
+Apres correctif : 4 posees, 0 ratees.
+
+### Un .ex5 ne se compare NI par sa taille NI par son md5
+
+En verifiant que les deux bancs portaient le meme robot, les `CANAL_SCALP_GRID_V2G.ex5` de
+Demo3 et Demo4 differaient de 1 030 octets et de 147 461 octets au total -- alors que le `.mq5`
+present dans chaque install a le **meme md5** (`1c1f745398f7`), que MetaEditor est le meme
+binaire (70 516 152 o du 2026-12-12) et que les neuf fichiers d include utilises sont identiques.
+
+Mesure directe qui tranche : `ReplisNAS.mq5`, un seul et meme fichier (md5 `96ac62b0a955`),
+compile dans trois installs, donne **trois tailles differentes** :
+
+| install | source md5 | ex5 |
+|---|---|---|
+| MT5_Demo3 | 96ac62b0a955 | 48 756 o |
+| MT5_Demo4 | 96ac62b0a955 | 48 738 o |
+| MT5_Replis_NAS | 96ac62b0a955 | 49 316 o |
+
+Le compilateur MQL5 embarque des metadonnees propres a l install. **Consequence** : pour savoir
+si deux bancs portent le meme code, comparer le `.mq5` (md5) et verifier que le `.ex5` est plus
+recent que lui. Comparer les `.ex5` entre eux ne prouve rien, ni dans un sens ni dans l autre.
+
+### Les quatre installs posees
+
+| dossier | robot | magique | trading | compte herite |
+|---|---|---|---|---|
+| C:\MT5_Elan_BTC | Elan (BTCUSD M15) | 20261260 | false | non |
+| C:\MT5_Elan_NAS | Elan (NAS100.s H1) | 20261270 | false | non |
+| C:\MT5_Replis_NAS | ReplisNAS (NAS100.s H1) | 20261280 | false | non |
+| C:\MT5_Vmc_BTC | VmcCassure (BTCUSD M30) | 20261290 | false | non |
+
+285 Mo chacune, sans donnees de marche. `config\accounts.dat` supprime : aucune install n herite
+d un compte, le proprietaire se connecte lui-meme. `InpTradeEnabled=false` relu dans les quatre
+presets, et le magique relu et confronte a l attendu dans chacun. CanalCassure n a pas d install :
+il ne tient pas (section 127).
