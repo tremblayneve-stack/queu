@@ -22,7 +22,7 @@ $MODELES = @(
   @{ cle='elan_btc';      ea='Elan';         sym='BTCUSD';   tf='M15'; preset='Elan_BTCUSD_M15.set' },
   @{ cle='elan_nas';      ea='Elan';         sym='NAS100.s'; tf='H1';  preset='Elan_NAS100_H1.set' },
   @{ cle='replis_nas';    ea='ReplisNAS';    sym='NAS100.s'; tf='H1';  preset='ReplisNAS_NAS100_H1.set' },
-  @{ cle='canal_cassure'; ea='CanalCassure'; sym='BTCUSD';   tf='M30'; preset='CanalCassure_BTCUSD_M30_retrait.set' },
+  @{ cle='canal_mesure'; ea='CanalCassure'; sym='BTCUSD';   tf='M30'; preset='CanalCassure_BTCUSD_M30.set' },
   @{ cle='vmc_cassure';   ea='VmcCassure';   sym='BTCUSD';   tf='M30'; preset='VmcCassure_BTCUSD_M30.set' }
 )
 $PASSES = @(

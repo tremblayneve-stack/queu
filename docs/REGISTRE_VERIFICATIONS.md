@@ -12597,3 +12597,93 @@ tables de hachage. PowerShell 5.1 ne le fait pas : il ecrit une erreur et **cont
 deux gardes n ont donc rien verifie, et les passes sont parties quand meme. Corrige en
 `ForEach-Object { $_.cle }`, et surtout `$ErrorActionPreference = 'Stop'` en tete : une garde
 cassee **arrete** desormais le script.
+
+---
+
+## 127. Les cinq modeles demo au banc MT5 : quatre tiennent, CanalCassure echoue la parite 2025
+
+Mission : `docs/MISSION_CLAUDE_CODE_MODELES_DEMO.md`. Verdict TIENT = PF > 1,0 en 2026 avec
+ticks reels ET avec le glissement, ET parite OK. Banc Demo3 (NAS) et Demo4 (BTC), Model 4
+(ticks reels), depot 10 000 $, commission reelle. 18 passes au total.
+
+### Les quatre qui tiennent
+
+| passe | trades | net $ | PF | parite |
+|---|---|---|---|---|
+| elan_btc_p2026 | 253 | +1 114 | 1,21 | -9 % trades, PF +0,00 OK |
+| elan_btc_p2026g | 253 | +1 084 | 1,21 | |
+| elan_nas_p2026 | 235 | +1 441 | 1,20 | +0 % trades, PF -0,02 OK |
+| elan_nas_p2026g | 235 | +1 441 | 1,20 | |
+| replis_nas_p2026 | 68 | +295 | 1,28 | +5 % trades, PF -0,08 OK |
+| replis_nas_p2026g | 68 | +284 | 1,27 | |
+| vmc_cassure_p2026 | 80 | +448 | 1,24 | -9 % trades, PF -0,09 OK |
+| vmc_cassure_p2026g | 80 | +436 | 1,24 | |
+
+Les quatre sont aussi positifs sur 2025 (PF 1,24 / 1,20 / 1,27 / 1,60). Parite tenue sur les deux
+annees pour les trois premiers. Pour `VmcCassure` le repere vient de sa propre mission
+(88 trades, PF 1,33 en 2026), pas de la note du proprietaire.
+
+### Le mauvais preset, et ce qu il a montre
+
+Les trois premieres passes de CanalCassure ont tourne avec `CanalCassure_BTCUSD_M30_retrait.set`
+(risque 5 %, `InpObjectifPct=50`) au lieu du preset de MESURE que la mission exige. Le robot a
+fait ce pour quoi il est ecrit : arret net a **+5 002 $** le 2025.03.28 et le **2026.02.05**,
+soit l objectif de +50 % atteint en **35 jours** en 2026, 86 en 2025. C est le plus gros gain
+retirable des cinq. La mission interdit de le lire :
+
+> Le plan de retrait se lit seulement si le verdict TIENT : avec un PF sous 1, atteindre
+> l objectif quelques fois ne change pas que la moyenne est perdante.
+
+### CanalCassure au preset de mesure : NE TIENT PAS
+
+`CanalCassure_BTCUSD_M30.set` (risque 1 %, sans objectif). Reperes de la mission :
+594 trades / PF 1,35 en 2025, 693 / PF 1,08 en 2026, tolerance +/- 15 % et +/- 0,10.
+
+| passe | trades | net $ | PF | DD max | parite |
+|---|---|---|---|---|---|
+| canal_mesure_p2025 | 611 | +5 815 | 1,21 | 2 974 | +3 % trades, PF **-0,14 HORS TOLERANCE** |
+| canal_mesure_p2026 | 633 | +990 | 1,03 | 2 799 | -9 % trades, PF -0,05 OK |
+| canal_mesure_p2026g | 630 | +850 | 1,03 | 2 982 | |
+
+Reglages relus dans le `.set` du testeur : `InpRisquePct=1.0`, `InpObjectifPct=0.0`,
+`InpMagic=20261250`. Les lots varient bien avec le risque (0,04 a 0,15).
+
+Les deux conditions de 2026 passent, la parite 2025 echoue. **Cause nommee, pas devinee** :
+le nombre de trades est juste (+3 %), donc le signal est le meme ; c est le resultat par trade
+qui differe. Brut 2025 : +33 248 / -27 433. Atteindre PF 1,35 demanderait ~37 000 de brut gain,
+soit **~6 $ de plus par trade sur 611 trades**. L ecart de spread median sur BTC est de 17 $ :
+une demi-fourchette par trade suffit a l expliquer. Et c est year-specific seulement parce que
+2025 n a aucun gros gagnant (plus gros gain 595 $ contre 1 434 $ en 2026), donc le meme cout
+mord plus fort.
+
+La mission dit elle-meme que le banc est **+0,04 de PF plus optimiste** que MT5. En 2026 l ecart
+vaut 0,05 : conforme. En 2025 il vaut 0,14 : trois fois trop. Et la troisieme colonne du banc
+(frais un peu plus hauts) donnait deja **0,99**. Le cout par trade non porte par le banc est
+exactement ce qui fait passer ce modele sous 1.
+
+**Verdict : NE TIENT PAS.** Une des deux jambes de parite echoue, et PF 1,03 en 2026 est dans le
+bruit de 1,00. Les 5 002 $ du plan de retrait ne se lisent donc pas, et les six departs echelonnes
+de l etape 3 ne se lancent pas. Aucun reglage n a ete touche pour rattraper le verdict.
+
+### Le delai aleatoire ne teste rien
+
+Les passes `g` utilisent `ExecutionMode=-1`. Sur elan_nas 2026 : 1 440,64 $ contre 1 440,63 $
+sans delai -- **un cent sur 235 trades**. Sonde sur des delais fixes : 1 000 ms donne 1 365 $,
+10 000 ms donne 1 484 $. Dix secondes de retard rendent le robot MEILLEUR. Ce n est pas un cout,
+c est du bruit dans les deux sens. La condition « PF > 1 avec le glissement » du verdict est donc
+satisfaite trivialement et ne prouve rien ; la vraie menace est le spread et la commission.
+
+### Deux gardes qui se plaignaient et laissaient passer
+
+`modeles_demo.ps1` verifiait les ticks et les binaires avec `Select-Object -ExpandProperty` sur
+des tables de hachage. PowerShell 5.1 ecrit « La propriete "ea" est introuvable » et **continue**.
+Les deux gardes n ont rien verifie et les passes sont parties quand meme. Remede : `ForEach-Object
+{ $_.cle }` et `$ErrorActionPreference = 'Stop'` en tete, pour qu une garde cassee **arrete** le
+script au lieu de se plaindre.
+
+### Ce qui est propre pour la premiere fois
+
+Les **113 cles** des cinq presets correspondent exactement aux entrees declarees : zero absente,
+zero inconnue. Premiere fois dans ce depot qu aucun reglage ne tombe sur un defaut compile.
+`InpTradeEnabled=false` dans les cinq sources et les cinq presets. Magiques 20261250/60/70/80/90
+et 20261230 : aucune collision.
