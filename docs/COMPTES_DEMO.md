@@ -24,6 +24,21 @@ plus aucune mesure n est attribuable a un robot.
 | a ouvrir, n 3 | a creer | CanalContact | BTCUSD | H1 | 20261240 | 10 000 $ |
 | a ouvrir, n 4 | a creer | RsiSuiviH4 | BTCUSD | H4 | 20261230 | 10 000 $ |
 
+**Proposition du 23 decembre 2026 (5 nouveaux comptes, `docs/MODELES_DEMO.md`)** : ces modeles
+remplacent les lignes n 2 a 4 ci-dessus si l utilisateur le confirme (CanalContact ne tient pas dans
+le testeur, section 68 et suivantes) :
+
+| compte | robot | symbole | graphique | magique | preset |
+|---|---|---|---|---|---|
+| a ouvrir, BTC 1 | Elan | BTCUSD | M15 | 20261260 | Elan_BTCUSD_M15.set (0,5 %) |
+| a ouvrir, BTC 2 | CanalCassure | BTCUSD | M30 | 20261250 | CanalCassure_BTCUSD_M30_retrait.set (5 %, arret +50 %) |
+| a ouvrir, NAS 1 | Elan | NAS100.s | H1 | 20261270 | Elan_NAS100_H1.set (0,5 %) |
+| a ouvrir, NAS 2 | ReplisNAS | NAS100.s | H1 | 20261280 | ReplisNAS_NAS100_H1.set (0,5 %) |
+| a ouvrir, 5e | RsiSuiviH4 | BTCUSD | H4 | 20261230 | voir sa mission |
+
+Exception assumee a la regle des 0,25 % : 0,5 % sur les trois modeles « stables » (pire baisse du banc
+2 a 8,5 %), 5 % sur CanalCassure a la demande de l utilisateur (plan « retirer avant la ruine »).
+
 Les deux CanalContact portent le **meme** numero magique mais vivent sur des
 comptes differents : aucun conflit. Sur un meme compte il en faudrait deux.
 

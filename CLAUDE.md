@@ -63,3 +63,10 @@ suivre **`docs/MISSION_CLAUDE_CODE_CSG_V2R.md`** ; tests : `python -m pytest too
 
 Publier les donnees pour le Claude du cloud (reglages `.set` de la grille en demo, bougies BTCUSD PU Prime M1/M5
 depuis 2025, historique des trades ; AUCUN ordre) : suivre **`docs/MISSION_CLAUDE_CODE_PUBLIER_DONNEES.md`**.
+
+Modeles des nouveaux comptes demo (23 decembre 2026) : 2 BTC + 2 NAS, differents de ce qui tourne deja.
+`Elan.mq5` (on suit un mouvement fort : BTC M15 grosse bougie magic 20261260, NAS H1 exces magic 20261270),
+`ReplisNAS.mq5` (RSI(2) < 5 au-dessus de l EMA 200, achats seulement, magic 20261280) et `CanalCassure.mq5`
+(BTC « croissance », 5 %, arret a +50 %). Aucun n a passe tous les criteres : suivre
+**`docs/MISSION_CLAUDE_CODE_MODELES_DEMO.md`** (fichier autonome ; pourquoi et limites : `docs/MODELES_DEMO.md`).
+Logique identique a `tools/banc_methodes.py` / `tools/banc_nas.py` ; tests : `python -m pytest tools/tests/test_modeles_demo.py -q`.

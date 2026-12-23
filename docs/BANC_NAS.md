@@ -47,6 +47,36 @@ avantage de timing, pas la hausse du marche, qui se capture sans robot.
 - Si 0 retenu : le meilleur robot « stable » sur le NAS reste un robot de tendance a tres faible
   risque, et je le dirai comme tel (il gagne avec le marche, pas contre le hasard).
 
-## Resultats
+## Resultats (23 decembre 2026)
 
-(a remplir apres le calcul)
+Reference achat-conserve : **+19,8 % en 2025, +2,0 % en 2026** (le NAS monte jusqu'a 30 400 puis redescend).
+
+**Etape 1 (2025)** : 88 reglages sur 210 ont un PF > 1 (la hausse de 2025 aide). PF median par famille :
+suivre > contrer partout sauf les croisements EMA ; N orb ~ 1,00 (rien) ; N rsi2 « suivre » 1,07.
+
+**Etape 2 : 0 retenu** (prediction : 0 a 2). Les 12 confirmes :
+
+| reglage | 2025 | 2026 | stress 2026 |
+|---|---|---|---|
+| E exces H1 k3 z2,5 suivre E1 | 252 trades PF 1,23 t +2,0 | 234 PF 1,22 t +1,2, 6/12 mois | 1,14 |
+| A donchian H1 n55 suivre E1 | 238 PF 1,24 t +0,8 | 254 PF 1,14 t +0,5 | 1,08 |
+| G veille M15 suivre E2 | 226 PF 1,35 t +2,5 | 218 PF 1,17 t +0,8 | 1,03 |
+| A donchian H1 n20 contrer E3 | 317 PF 1,37 t +2,1 | 307 PF 1,10 t +0,4 | 1,05 |
+| A donchian M15 n100 contrer E3 | 556 PF 1,20 t +2,0 | 546 PF 1,09 t +1,1 | 1,03 |
+| (7 autres) | | PF 0,92 a 1,05 en 2026 | |
+
+Aucun ne bat le hasard (t > 2) en 2026. Ma prediction sur N orb et N rsi2 etait fausse pour l'orb
+(rien du tout) et a moitie juste pour le rsi2 (positif, mais trop peu de trades pour battre le hasard).
+
+### Voisins (calcul ajoute APRES, donc moins fiable : `docs/resultats/banc_nas_voisins_20261223.json`)
+
+- **Exces en H1 : plateau.** Les 5 variantes (k 2/3/6, z 2 a 3,5) ont un PF 0,99 a 1,24 en 2025 et
+  **1,14 a 1,35 en 2026**, stress 1,07 a 1,25. En M30 et H2, ca ne tient pas : c'est un effet H1.
+- **RSI(2) achats seulement en H1 : positif avec toutes les sorties** a RSI < 5 (PF 0,97 a 1,39 en 2025,
+  1,21 a 1,54 en 2026), mais 65 a 120 trades par an seulement. En H4 : trop peu de trades, perdant en 2026.
+
+### Ce qui en sort pour les comptes demo (`docs/MODELES_DEMO.md`)
+
+- NAS n 1 : **Elan NAS** = exces H1 k3 z2,5 suivre E1 (le reglage de l'etape 2, pas le meilleur voisin).
+- NAS n 2 : **ReplisNAS** = RSI(2) < 5 au-dessus de l'EMA 200, achats seulement, H1, sortie E3.
+Ni l'un ni l'autre n'a passe les six criteres. Ce sont les deux meilleures pistes, pas des preuves.

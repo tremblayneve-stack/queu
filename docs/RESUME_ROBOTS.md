@@ -201,6 +201,44 @@ Il N'A PAS passé les critères fixés d'avance. Construit pour ton plan « reti
 À vérifier dans MetaTrader avant tout dépôt réel.
 
 ====================================================================
+4 ter. Elan — on SUIT un mouvement fort (BTC M15 et NAS H1)
+====================================================================
+Fichier : MQL5/Experts/Queu/Elan.mq5 — numéros magiques 20261260 (BTC) et 20261270 (NAS)
+Réglages : MQL5/Presets/Elan_BTCUSD_M15.set (BTC « viable », 0,5 %)
+           MQL5/Presets/Elan_NAS100_H1.set (NAS « stable » n° 1, 0,5 %)
+Bancs : tools/banc_methodes.py (BTC), tools/banc_nas.py (NAS) — Mission : docs/MISSION_CLAUDE_CODE_MODELES_DEMO.md
+
+FONCTIONNEMENT
+- À la fermeture de chaque bougie, il regarde s'il vient d'y avoir un mouvement fort :
+  - InpSignal = 1 (BTC) : une bougie plus grande que 3 fois sa taille normale (ATR), fermée tout près de son
+    plus haut → achat, ou de son plus bas → vente ;
+  - InpSignal = 2 (NAS) : le prix a bougé de plus de 2,5 ATR en 3 bougies → il suit ce sens.
+- Il entre à l'ouverture de la bougie suivante.
+- Sorties : stop à X ATR, objectif à Y ATR (0 = aucun), et sortie au temps après N bougies.
+  BTC : stop 3 ATR, pas d'objectif, sortie après 12 bougies (3 h). NAS : stop 1 ATR, objectif 2 ATR, 48 bougies max.
+- Une seule position, aucun renfort. Option d'objectif de retrait (comme CanalCassure), éteinte.
+
+CE QU'ON SAIT (prix PU Prime)
+BTC : PF 1,26 en 2025, 1,21 en 2026, 1,08 avec frais majorés. NAS : 1,23 / 1,22 / 1,14.
+Les seuils voisins sont aussi positifs les deux années. N'a PAS passé tous les critères fixés d'avance.
+
+====================================================================
+4 quater. ReplisNAS — acheter un repli dans la tendance (NAS H1)
+====================================================================
+Fichier : MQL5/Experts/Queu/ReplisNAS.mq5 — numéro magique 20261280
+Réglages : MQL5/Presets/ReplisNAS_NAS100_H1.set (NAS « stable » n° 2, 0,5 %)
+
+FONCTIONNEMENT
+- Achète quand le RSI(2) H1 passe sous 5 alors que le prix est au-dessus de sa moyenne EMA 200
+  (le NAS monte, mais vient de reculer d'un coup).
+- Sortie après 12 bougies (12 h), stop de secours à 3 ATR. Achats seulement.
+- Une seule position, aucun renfort.
+
+CE QU'ON SAIT
+PF 1,39 en 2025, 1,36 en 2026, 1,32 avec frais majorés ; seulement 65 à 90 trades par an.
+Il gagne surtout AVEC la hausse du NAS : il ne bat pas des achats au hasard. Le plus calme des quatre.
+
+====================================================================
 5. FundingExtremeBTC — le contre-pied du levier excessif
 ====================================================================
 Fichier : MQL5/Experts/Queu/FundingExtremeBTC.mq5 — numéro magique 20261220
