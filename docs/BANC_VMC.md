@@ -61,6 +61,41 @@ positifs en 2026. Lots : on garde les tiens seulement s'ils font mieux que des l
 - Tes lots par couleur : utiles seulement si le vert fait nettement mieux que le bleu et le jaune ;
   je prevois des couleurs a peu pres equivalentes (avant les 2 premiers mois : vert trop rare pour conclure).
 
-## Resultats
+## Resultats (23 decembre 2026) -- `docs/resultats/banc_vmc_20261223.json`
 
-(a remplir apres le calcul)
+**Le script tel quel** (1/3/5, canal 100, machine a etats, sens de l'indicateur), 2025, environ 300 trades :
+
+| sortie | PF | total | bleu | jaune | vert |
+|---|---|---|---|---|---|
+| X1 (le script : SL meche, TP 200 $) | 0,68 | -57 R | 194 trades, -0,21 R | 105, -0,15 R | 11, -0,07 R |
+| X2 (TP 2 R) | 0,71 | -64 R | -0,23 | -0,12 | -0,70 |
+| X3 (SL 1 ATR, TP 2 ATR) | 0,79 | -48 R | -0,12 | -0,19 | -0,45 |
+| X4 (sortie au temps) | 0,90 | -15 R | -0,06 | -0,04 | +0,07 |
+
+**Etape 1** : 28 reglages sur 224 a PF > 1 en 2025. PF median : 0,81 en « contrer » (sens de
+l'indicateur, 14 reglages > 1), 0,92 en « suivre » (32 reglages > 1). Ta condition « canal 200 »
+n'aide pas le sens de l'indicateur.
+
+**Etape 2 : 0 retenu** (prediction : 0, au mieux 1 sur un trio lent). Le plus proche :
+
+| reglage | 2025 | 2026 | stress 2026 | manque |
+|---|---|---|---|---|
+| 5/15/30 canal 200, entree directe, **suivre**, SL meche + TP 200 $ | 78 trades PF 1,62 t +1,7 | 88 PF 1,33 t +1,95, 8/12 mois | 1,20 | bat le hasard (t 1,7 et 1,95 < 2) |
+| script + canal 200 en M5, direct, suivre, X4 | 126 PF 1,21 t +0,4 | 160 PF 1,17 t +0,6 | 1,04 | bat le hasard, mois positifs |
+| 5/15/30 canal 100, direct, suivre, X4 | 57 PF 1,22 | 65 PF 1,14 | 1,08 | bat le hasard, mois |
+| (9 autres) | | PF 0,68 a 1,04 en 2026 | | |
+
+Voisins du plus proche (calcul ajoute apres, en « suivre ») : en 5/15/30 canal 200, 6 sorties sur 8
+gagnent en 2026 mais seulement 4 sur 8 en 2025 ; 30 a 90 trades par an : trop peu pour conclure.
+
+**Couleurs** (mediane sur toutes les cellules) : aucune couleur ne bat clairement les autres ;
+le **jaune est le pire** dans les deux sens (-0,19 R en contrer, -0,32 R en suivre). Le vert est trop
+rare (6 a 11 trades par an) pour etre mesure.
+
+**Tes lots** (bleu 0,1 / jaune 0,2 / vert 0,3) : ils perdent MOINS que des lots egaux dans 96 cellules
+sur 154 en 2025, mais seulement parce que les cellules sont perdantes et que tu mets le plus petit lot
+sur le bleu, la couleur la plus frequente. Sur le reglage le plus proche (gagnant), les lots egaux
+font mieux les deux annees (2025 : +949 $ contre +777 $ ; 2026 : +719 $ contre +640 $).
+
+**Conclusion** : comme pour tous les bancs precedents, parier sur le retour (le sens de l'indicateur)
+perd sur ce BTC ; suivre la sortie fait mieux, sans passer les criteres. Pas de robot construit.
