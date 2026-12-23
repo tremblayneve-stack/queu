@@ -123,3 +123,19 @@ change aucun signal passe). 468 reglages. Meme regle de decision (12 meilleurs d
 
 **Prediction** : 0 retenu. Les divergences (parier sur le retournement) perdent en contrer comme en
 suivre, au mieux autour de PF 1. Les meilleurs : V_tendance et V_lrc_wt en suivre sur M30 a H4.
+
+## Famille 3 : divergence RSI + prix hors du canal -> retour au MILIEU (idee de l'utilisateur, pre-enregistre AVANT le calcul)
+
+« Quand il y a une divergence sur le RSI et que le prix est hors du canal, ca pourrait fortifier les
+chances de retourner au milieu du canal. » Moteur : `tools/banc_div_milieu.py`.
+
+- Achat : creux confirme plus bas que le precedent (< 60 bougies), RSI 14 plus haut, creux SOUS la ligne
+  basse du canal (100 ou 200, 2 ecarts-types). Vente : l'inverse.
+- TP = **milieu du canal** a la confirmation. SL = derriere le creux + 0,25 ATR, ou 1 ATR. Sortie apres 96 bougies.
+- 40 reglages : M5, M15, M30, H1, H4 x canal 100 / 200 x creux k 3 / 5 x 2 SL. Temoin au hasard
+  (meme heure, meme sens, memes distances). Toutes les cellules rapportees en 2025 ET 2026 (pas de tri).
+
+**Regle** : l'idee tient si au moins un reglage passe les six criteres ET que la majorite des 40 a un PF > 1
+les deux annees (sinon le meilleur est de la chance).
+**Prediction** : la divergence augmente la part de TP touches par rapport au hasard, mais pas assez pour
+couvrir les pertes : majorite des PF sous 1, 0 reglage retenu.
