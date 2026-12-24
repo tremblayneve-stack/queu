@@ -13220,3 +13220,52 @@ Elle n est pas refutee et elle n est pas validee : elle est INDECISE, et il n y
 a plus de fenetre aveugle pour la departager sur ce facteur. Le seul juge qui
 reste est du marche qui n existe pas encore. Je ne la propose pas pour un
 compte demo sur la foi de +360 $.
+
+---
+
+## 136. MetaEditor sans /portable compile contre le MAUVAIS dossier d includes
+
+### Le symptome
+
+Les six robots neufs refusaient de compiler : « error 106: file
+'Include\Queu\QuantCore.mqh' not found », alors que le fichier etait bien a
+C:\MT5_Demo3\MQL5\Include\Queu\QuantCore.mqh, 3 274 octets, et que la ligne
+d include est « #include <Queu/QuantCore.mqh> ».
+
+### La cause
+
+Les installs du banc sont PORTABLES : leur dossier de donnees est dans
+l install (C:\MT5_Demo3\config existe). Mais metaeditor64.exe lance SANS
+/portable resout les includes <...> contre le dossier itinerant
+%APPDATA%\MetaQuotes\Terminal\<hash>\MQL5\Include, pas contre l install.
+Ajouter /portable a la ligne de commande a suffi : 6 compiles sur 6, de 28 652
+a 36 006 octets.
+
+### Combien de degats avant ? AUCUN, et c est mesure
+
+43 des 47 scripts qui appellent metaeditor n ont PAS /portable. Mais le seul
+include non standard de tout le depot est Queu/QuantCore.mqh, utilise par les
+cinq robots neufs et par personne d autre. Tout le reste est la bibliotheque
+MetaQuotes (Trade\, Expert\, Canvas\, Controls\), et Trade\Trade.mqh a le meme
+md5 (2b59256dfc86) dans l install Demo3 et dans les trois dossiers itinerants
+examines. Les compilations passees ont donc utilise le meme CONTENU : rien n a
+ete casse en silence.
+
+Le piege est latent, pas retroactif. Il frappera le prochain robot qui
+s appuiera sur un include a nous.
+
+### La regle
+
+Tout appel a metaeditor64.exe sur une install portable prend /portable AVANT
+/compile:. Sans lui, un include du depot est invisible et l erreur ne dit pas
+pourquoi.
+
+### Ce que les six sont vraiment
+
+Pas dix robots : SIX sources. Les cinq noms BTC du rapport (BtcBullSustainable,
+BtcBullHarvest, BtcBear, BtcRange, BtcRegimeRouter) sont CINQ PRESETS d un seul
+EA, BtcRegimeEA.mq5, selectionnes par InpMode = 1 a 5 (1 bull, 2 bull harvest,
+3 bear, 4 range, 5 routeur) et par les magiques 20261310 a 20261314. Les six
+sources font de 2 454 a 6 348 octets : toute la logique est dans QuantCore.mqh
+(97 lignes, 6 fonctions : EMA, ATR, regime BTC, controle de spread, lots,
+presence de position).
