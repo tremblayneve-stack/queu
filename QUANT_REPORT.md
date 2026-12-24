@@ -179,6 +179,60 @@ Filtres sur la meilleure cellule ATR 2025 : le stop panier a 20 $ ou 100 $, et l
 
 **Verdict CANAL_SCALP_GRID_V2 : NON RETENU.** Aucun preset. L'ecart en % et l'ecart ATR plus large retardent parfois la ruine. Ils ne donnent pas, hors echantillon 2026, une recolte +50 % avant -50 % avec esperance positive. Elan BTC a 2 % reste la reference de recolte sur ces fichiers : 58 % et EV +158 $.
 
+## CANAL_SCALP_GRID_V2 — lots ×3, compte 2 000 $
+
+Script : `python3 tools/calib_csg_v2_x3.py`. Chiffres : `docs/resultats/canal_scalp_grid_v2_x3_2000_20261224.json`.
+
+Lots demandes : 0,01 puis ×3, soit 0,01 / 0,03 / 0,09 / 0,27 / 0,81 / 2,43. La formule de l'EA, avec `InpLotIncrement=0,01` et `InpLotMult=3`, donnerait 0,01 / 0,06 / 0,27. La suite demandee correspond a `InpLotIncrement=0` et `InpLotMult=3`. Plafonds testes : 4, 5 et 6 positions, soit 3, 4 et 5 renforts.
+
+Compte 2 000 $. Deux ruines : -50 % a 1 000 $, et wipe a 0 $ ou stop-out. Recolte a 3 000 $. Les journaux du testeur du depot sont en levier 1:100. Un ajout est refuse si la marge depasse l'equite. Le stop-out est suppose a 50 % de niveau de marge, defaut MT5 : le niveau PU Prime n'est pas dans les fichiers. Spread, swap, commission 0, canal sur bougie fermee, execution M1.
+
+Grille 2025 : 9 000 cellules. 369 ne touchent pas 1 000 $ en 2025. Les 369 ont ete relues en 2026. Choix des tableaux ci-dessous : meilleures esperances de recolte -50 % sur 2025, puis lecture 2026.
+
+### Baseline ×3
+
+M1, periode 120, 0,5 ATR, touche, mediane 80, 6 positions, lots ×3.
+
+| Annee | Regle | n | Gagnants | Perdants | Winrate | Pic cloture | Pic MTM | Min | Final | PF | Net | Date ruine |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2025 | -50 % | 170 | 135 | 35 | 79,4 % | 5 072 $ (2025-01-04) | 5 146 $ (2025-01-04) | 966 $ | 966 $ | 0,90 | -1 034 $ | 2025-01-06 |
+| 2025 | wipe | 252 | 193 | 59 | 76,6 % | 5 072 $ (2025-01-04) | 5 146 $ (2025-01-04) | 4 $ | 4 $ | 0,84 | -1 996 $ | pas a 0 $, compte a 4 $ |
+| 2026 | -50 % | 38 | 27 | 11 | 71,1 % | 2 000 $ (2026-01-01) | 2 010 $ (2026-01-01) | 905 $ | 905 $ | 0,32 | -1 095 $ | 2026-01-02 |
+| 2026 | wipe | 204 | 127 | 77 | 62,3 % | 2 000 $ (2026-01-01) | 2 010 $ (2026-01-01) | 4 $ | 4 $ | 0,53 | -1 996 $ | pas a 0 $, compte a 4 $ |
+
+| Annee | Recolte 3 000 avant 1 000 | Recolte 3 000 avant wipe |
+|---|---|---|
+| 2025 | 50 %, EV -258 $, 4 cycles | 67 %, EV -469 $, 3 cycles |
+| 2026 | 0 %, EV -1 095 $, 1 cycle | 0 cycle decide : le compte finit a 4 $ sans toucher exactement 0 $ |
+
+### Meilleures cellules ATR choisies sur 2025
+
+Les trois premieres sont M5, periode 60, 3,0 ATR, renfort sur cloture.
+
+| Config | 2025 -50 % | 2026 -50 % | 2026 wipe | Recolte 2026, 3 000 avant 1 000 | Recolte 2026, 3 000 avant wipe |
+|---|---|---|---|---|---|
+| 6 positions, mediane 80 | 4 584 paniers, 80,4 %, PF 1,77, +12 380 $, pic 15 503 $ le 2025-10-17, min 1 936 $, pas de ruine | 231 paniers, 82,3 %, PF 0,30, -1 101 $, pic 2 216 $ le 2026-01-18, min 899 $, ruine 2026-01-19 | 680 paniers, min 3 $, final 3 $ | 0 %, EV -1 101 $, 1 cycle | 0 cycle, compte a 3 $ |
+| 6 positions, mediane 100 | 4 585 paniers, 80,2 %, PF 1,77, +12 327 $, pic 14 855 $ le 2025-11-11, min 1 930 $ | 231 paniers, PF 0,29, -1 112 $, ruine 2026-01-19 | 357 paniers, min -104 $, ruine 2026-01-30 | 0 %, EV -1 112 $ | 0 %, EV -2 104 $ |
+| 5 positions, mediane 100 | 4 585 paniers, PF 1,61, +10 757 $, pic 14 246 $ le 2025-10-12, min 1 930 $ | meme ruine 2026-01-19, -1 112 $ | meme wipe 2026-01-30 | 0 %, EV -1 112 $ | 0 %, EV -2 104 $ |
+
+### Meilleures cellules en % choisies sur 2025
+
+| Config | 2025 -50 % | 2026 -50 % | 2026 wipe | Recolte 2026, 3 000 avant 1 000 | Recolte 2026, 3 000 avant wipe |
+|---|---|---|---|---|---|
+| M15 p200, 2,0 %, direct, mediane 80, 6 positions | 452 paniers, 74,6 %, PF 13,16, +26 405 $, pic 28 910 $ le 2025-12-01, pic MTM 35 727 $ le 2025-10-11, min 1 353 $ | 39 paniers, 74,4 %, PF 0,17, -1 091 $, pic 2 167 $ le 2026-01-28, ruine 2026-01-30 | min -3 $, ruine 2026-01-30 | 0 %, EV -1 091 $ | 0 %, EV -2 003 $ |
+| M15 p200, 2,0 %, direct, mediane 100, 6 positions | 452 paniers, PF 12,98, +25 926 $, min 1 353 $ | ruine 2026-01-30, -1 091 $ | ruine 2026-01-30, -2 003 $ | 0 %, EV -1 091 $ | 0 %, EV -2 003 $ |
+| M30 p60, 1,5 %, cloture, mediane 100, 6 positions | 771 paniers, 74,7 %, PF 8,56, +24 006 $, pic 26 012 $ le 2025-12-30, min 1 739 $ | 83 paniers, 78,3 %, PF 0,67, -2 024 $, pic 6 019 $ le 2026-02-05, ruine 2026-02-06 | meme chemin, ruine 2026-02-06 | 50 %, EV -1 012 $, 2 cycles | 50 %, EV -1 012 $, 2 cycles |
+
+Plafonner a 3 ou 4 renforts ne sauve pas ces champions 2025. Sur la cellule M5 ATR, 5 positions et 6 positions ruinent le meme jour de 2026.
+
+### Cellules qui passent 2026, hors du top 2025
+
+Parmi les 369 survivantes 2025, 21 passent en 2026 la recolte 3 000 $ avant 1 000 $ avec EV positive. Elles n'etaient pas les meilleures de 2025. Exemple ATR exprimable en partie seulement : H1, periode 200, 1,5 ATR, cloture, cible 1 $ par 0,01 lot, 6 positions. 2025 : 1 147 paniers, 99,7 %, PF 344, +2 083 $, min 1 278 $. 2026 : 939 paniers, 933 gagnants, 6 perdants, 99,4 %, PF 131, +2 453 $, pic 4 453 $ le 2026-12-15, min 1 725 $, recolte 100 %, EV +1 002 $, 2 cycles. Exemple en % : H1, periode 60, 3,0 %, direct, mediane 100, 6 positions. 2026 : 401 paniers, 72,6 %, PF 2,44, +3 922 $, min 1 282 $, recolte 100 %, EV +1 869 $, 2 cycles. Cette cellule etait 69e sur 369 pour l'esperance 2025.
+
+Aucun preset. Les champions choisis sur 2025 echouent en 2026. Les cellules qui passent 2026 n'ont pas ete choisies sur 2025. De plus l'EA ne sait pas mesurer un ecart en %, ni le declencheur direct, et son mode cloture n'applique pas l'ecart minimum teste ici.
+
+**Verdict lots ×3 sur 2 000 $ : NON RETENU pour un preset.** La baseline ruine a -50 % en janvier des deux annees. Les tops 2025 ruinent en janvier ou fevrier 2026.
+
 ---
 
 Date : 24 decembre 2026.

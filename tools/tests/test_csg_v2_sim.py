@@ -6,7 +6,7 @@ import numpy as np
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, RACINE)
 
-from research.quant.csg_v2_sim import _close_volume, linreg_pop
+from research.quant.csg_v2_sim import _close_volume, _lot_for, linreg_pop
 
 
 def test_linreg_canal_ferme():
@@ -21,6 +21,11 @@ def test_partiel_80_sur_un_centieme():
     closed, remain = _close_volume([(100.0, 0.01)], 0.008)
     assert closed == [(100.0, 0.01)]
     assert remain == []
+
+
+def test_lots_x3():
+    cfg = {"lots": "x3"}
+    assert [_lot_for(cfg, k) for k in range(6)] == [0.01, 0.03, 0.09, 0.27, 0.81, 2.43]
 
 
 def test_partiel_80_sur_trois_lots():

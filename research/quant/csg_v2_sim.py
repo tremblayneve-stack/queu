@@ -114,7 +114,16 @@ def _close_volume(entries, target_vol):
     return closed, remain
 
 
-def simulate_csg(exec_bars: Bars, cfg: dict, channel, start=500.0, ruin=250.0, regime=None):
+def _lot_for(cfg, k):
+    mode = cfg.get("lots", "arith")
+    if mode == "flat":
+        return 0.01
+    if mode == "x3":
+        return round(0.01 * (3 ** k), 2)
+    return round(0.01 * (k + 1), 2)
+
+
+def simulate_csg(exec_bars: Bars, cfg: dict, channel, start=500.0, ruin=250.0, regime=None, half_level=None):
     mid, up, dn, atr_e = channel
     tf_min = int(cfg["tf"])
     equity = float(start)
@@ -135,6 +144,30 @@ def simulate_csg(exec_bars: Bars, cfg: dict, channel, start=500.0, ruin=250.0, r
     ruin_t = None
     basket_pnl = 0.0
     prev_close = None
+    half = None
+    leverage = float(cfg.get("leverage") or 0.0)
+    stopout = float(cfg.get("stopout") or 0.0)
+    max_layers = int(cfg.get("max_layers") or 6)
+
+    def margin_used(price):
+        if leverage <= 0.0:
+            return 0.0
+        return vol() * float(price) / leverage
+
+    def snapshot_half(i):
+        nonlocal half
+        if half_level is None or half is not None:
+            return
+        half = {
+            "n_baskets": len(baskets),
+            "peak_equity_closed": peak_c,
+            "peak_closed_date": _fmt(peak_c_t),
+            "peak_equity_mtm": peak_m,
+            "peak_mtm_date": _fmt(peak_m_t),
+            "min_equity": min_eq,
+            "equity": equity,
+            "date": _fmt(int(exec_bars.t[i])),
+        }
 
     def vol():
         return sum(l for _, l in entries)
@@ -157,6 +190,8 @@ def simulate_csg(exec_bars: Bars, cfg: dict, channel, start=500.0, ruin=250.0, r
             peak_m_t = int(exec_bars.t[i])
         if mtm < min_eq:
             min_eq = mtm
+        if half_level is not None and mtm <= half_level:
+            snapshot_half(i)
 
     def realize(i, bid, sp, fraction, reason):
         nonlocal equity, peak_c, peak_c_t, min_eq, side, entries
@@ -195,6 +230,8 @@ def simulate_csg(exec_bars: Bars, cfg: dict, channel, start=500.0, ruin=250.0, r
             partial = False
             runner_sl = None
             last_ref = 0.0
+        if half_level is not None and equity <= half_level:
+            snapshot_half(i)
         if equity <= ruin:
             ruined = True
             ruin_t = int(exec_bars.t[i])
@@ -221,7 +258,7 @@ def simulate_csg(exec_bars: Bars, cfg: dict, channel, start=500.0, ruin=250.0, r
 
         if side != 0:
             # 1. adverse : ajout, puis stop runner, puis ruine
-            if len(entries) < 6 and bucket != last_bucket:
+            if len(entries) < max_layers and bucket != last_bucket:
                 add_fill = None
                 add_ref = None
                 trig = cfg["trigger"]
@@ -260,13 +297,16 @@ def simulate_csg(exec_bars: Bars, cfg: dict, channel, start=500.0, ruin=250.0, r
                             add_ref = add_fill
                 if add_fill is not None:
                     k = len(entries)
-                    lot = 0.01 if cfg["lots"] == "flat" else round(0.01 * (k + 1), 2)
-                    entries.append((add_fill, lot))
-                    last_ref = add_ref
-                    last_bucket = bucket
-                    partial = False
-                    runner_sl = None
-
+                    lot = _lot_for(cfg, k)
+                    trial_margin = (vol() + lot) * ((bid_l + sp) if side > 0 else bid_h) / leverage if leverage > 0 else 0.0
+                    if leverage > 0 and trial_margin > equity:
+                        lot = 0.0
+                    if lot > 0:
+                        entries.append((add_fill, lot))
+                        last_ref = add_ref
+                        last_bucket = bucket
+                        partial = False
+                        runner_sl = None
             if partial and runner_sl is not None:
                 if side > 0 and bid_l <= runner_sl:
                     px = bid_o if bid_o <= runner_sl else runner_sl
@@ -279,7 +319,15 @@ def simulate_csg(exec_bars: Bars, cfg: dict, channel, start=500.0, ruin=250.0, r
             if side != 0:
                 worst_bid = bid_l if side > 0 else bid_h
                 mark_mtm(i, bid_h if side > 0 else bid_l, sp)
-                if equity + net_at(worst_bid, sp) <= ruin:
+                mtm_worst = equity + net_at(worst_bid, sp)
+                if half_level is not None and mtm_worst <= half_level:
+                    snapshot_half(i)
+                marg = margin_used((worst_bid + sp) if side > 0 else worst_bid)
+                if stopout > 0 and marg > 0 and mtm_worst / marg <= stopout:
+                    realize(i, worst_bid, sp, 1.0, "stopout")
+                    prev_close = bid_c
+                    continue
+                if mtm_worst <= ruin:
                     realize(i, worst_bid, sp, 1.0, "ruin")
                     prev_close = bid_c
                     continue
@@ -355,6 +403,12 @@ def simulate_csg(exec_bars: Bars, cfg: dict, channel, start=500.0, ruin=250.0, r
                     prev_close = bid_c
                     continue
             side = side_new
+            if leverage > 0:
+                px_m = (bid_l + sp) if side > 0 else bid_h
+                if (0.01 * px_m / leverage) > equity:
+                    side = 0
+                    prev_close = bid_c
+                    continue
             if side > 0:
                 raw = bid_o if bid_o <= buy_level else buy_level
                 fill = raw + sp
@@ -436,6 +490,7 @@ def simulate_csg(exec_bars: Bars, cfg: dict, channel, start=500.0, ruin=250.0, r
         "net": equity - start,
         "ruined": ruined,
         "ruin_date": _fmt(ruin_t) if ruin_t else None,
+        "half": half,
         "baskets": baskets,
     }
 
