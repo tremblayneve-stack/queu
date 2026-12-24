@@ -80,6 +80,33 @@ Quand l'equite touche 750 $ ou 250 $, l'EA ferme et s'arrete. Pour repartir apre
 
 Les collisions `20261160` et `20261170` sont separees : `VModelBTC_Trail` passe a **20261161**, `VModelGold` a **20261171**. Les presets de recolte et prop utilisent des magics neufs, distincts des presets demo.
 
+## Canal et martingale — balayage 2025 / 2026
+
+Script : `python3 tools/sweep_canal_martingale.py`. Resultats : `docs/resultats/canal_martingale_20261224.json`.
+
+Regles du moteur : canal sur bougies de TF **deja fermees** ; execution M5 ; dans une meme bougie le renfort adverse passe avant la sortie ; spread PU Prime ; swap BTC ; commission 0 ; lot arrondi a 0,01. La reclaim et la cassure n'entrent qu'a l'ouverture **suivante**.
+
+Balayage 2025, une couche : 288 cellules (TF 15/30/60/240, periodes 20/34/50/100, canaux linreg/donchian/keltner, entrees touche/reclaim/cassure, sorties mediane/bande opposee). 60 cellules ont PF > 1 sans ruine. Les meilleures sont des retours vers la bande opposee.
+
+Puis 512 variantes de martingale : multiplicateurs 1,0 / 1,3 / 1,5 / 2,0, plafonds 1/3/4/6, ecart 0,5 ou 1 ATR, filtre de regime ou non. Compte 500 $.
+
+| Config choisie sur 2025 | 2025 PF / net / DD | 2026 | Cycle 2026 +50 % avant -50 % |
+|---|---|---|---|
+| M30 keltner 100, reclaim, 3 couches, regime | 1,31 / +1 199 $ / 35 % | PF 0,52, ruine | 0 % succes, EV -256 $ |
+| H1 keltner 100, reclaim, 1 couche, regime | 1,20 / +269 $ / 34 % | PF 0,58, ruine | 0 % succes, EV -254 $ |
+| H1 linreg 50, reclaim, 1 couche | 1,20 / +436 $ / 41 % | PF 0,37, ruine en 34 jours | 0 % succes, EV -251 $ |
+| Grille type demo, 6 couches, lot 0,05 | PF 0,79, ruine | ruine en 4 jours | EV 2026 -321 $ |
+
+Aucune martingale du balayage n'a une esperance de cycle positive en 2026. NAS : les meilleures cellules 2025 restent perdantes en 2026 (PF 0,79 a 0,86).
+
+| Moteur, recolte 500 $ | P(750 $ avant 250 $) | EV par cycle |
+|---|---|---|
+| Elan BTC, risque 2 % | **58 %** | **+158 $** |
+| Meilleur canal choisi sur 2025 | **0 %** en 2026 | **-251 $ a -256 $** |
+| Grille demo approximee | 0 % en 2026 | **-321 $** |
+
+Le canal peut gagner en 2025 et ruiner en 2026. La martingale n'ameliore pas l'esperance avant la ruine. Pour la recolte 500 $, Elan BTC a 2 % reste devant. Presets `CanalMartingaleCalib_BTC_*.set` : NON RETENU, magics 20261330 et 20261331, trading eteint.
+
 ---
 
 Date : 24 decembre 2026.

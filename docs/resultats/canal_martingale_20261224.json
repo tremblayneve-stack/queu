@@ -1,0 +1,1522 @@
+{
+  "stage_a_n": 288,
+  "stage_a_survivors": 60,
+  "stage_a_top": [
+    {
+      "cfg": {
+        "tf": 60,
+        "kind": "linreg",
+        "period": 50,
+        "entry": "reclaim",
+        "exit": "opposite",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "regime_gate": false,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025": {
+        "n": 314,
+        "pf": 1.1957752380734945,
+        "net": 435.8861930294422,
+        "max_dd_pct": 24.57296292258514,
+        "ruined": 0.0,
+        "min_equity": 940.9030716398006,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "kind": "keltner",
+        "period": 100,
+        "entry": "reclaim",
+        "exit": "opposite",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "regime_gate": false,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025": {
+        "n": 365,
+        "pf": 1.1866770462349896,
+        "net": 406.9802186819645,
+        "max_dd_pct": 14.169888006646417,
+        "ruined": 0.0,
+        "min_equity": 912.0226317722049,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "kind": "linreg",
+        "period": 34,
+        "entry": "reclaim",
+        "exit": "opposite",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "regime_gate": false,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025": {
+        "n": 442,
+        "pf": 1.1338662925283602,
+        "net": 364.4052366327189,
+        "max_dd_pct": 19.90981469299099,
+        "ruined": 0.0,
+        "min_equity": 969.0146899314852,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "kind": "linreg",
+        "period": 50,
+        "entry": "touch",
+        "exit": "opposite",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "regime_gate": false,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025": {
+        "n": 309,
+        "pf": 1.1514302701638834,
+        "net": 350.26642857519505,
+        "max_dd_pct": 19.940945728944758,
+        "ruined": 0.0,
+        "min_equity": 954.3833635773335,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "kind": "linreg",
+        "period": 34,
+        "entry": "touch",
+        "exit": "opposite",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "regime_gate": false,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025": {
+        "n": 429,
+        "pf": 1.1144129438312664,
+        "net": 319.6701730665702,
+        "max_dd_pct": 21.656834477302205,
+        "ruined": 0.0,
+        "min_equity": 963.5507617286739,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "kind": "keltner",
+        "period": 100,
+        "entry": "touch",
+        "exit": "opposite",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "regime_gate": false,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025": {
+        "n": 212,
+        "pf": 1.150954010233411,
+        "net": 312.41892596694174,
+        "max_dd_pct": 27.744480271130044,
+        "ruined": 0.0,
+        "min_equity": 897.8610150930499,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "kind": "keltner",
+        "period": 100,
+        "entry": "reclaim",
+        "exit": "opposite",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "regime_gate": false,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025": {
+        "n": 193,
+        "pf": 1.1737572544775743,
+        "net": 309.03968505109697,
+        "max_dd_pct": 23.404384009402456,
+        "ruined": 0.0,
+        "min_equity": 844.5930949733345,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 240,
+        "kind": "donchian",
+        "period": 20,
+        "entry": "reclaim",
+        "exit": "opposite",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "regime_gate": false,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025": {
+        "n": 78,
+        "pf": 1.2546915007390516,
+        "net": 283.6613859999977,
+        "max_dd_pct": 24.892840205266992,
+        "ruined": 0.0,
+        "min_equity": 981.7105819999988,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    }
+  ],
+  "stage_b_n": 512,
+  "chosen_2025": [
+    {
+      "cfg": {
+        "tf": 30,
+        "kind": "keltner",
+        "period": 100,
+        "entry": "reclaim",
+        "exit": "opposite",
+        "mult": 1.0,
+        "layers": 3,
+        "spacing": 1.0,
+        "regime_gate": true,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025_500": {
+        "n": 279,
+        "pf": 1.314537025647384,
+        "net": 1198.913971997619,
+        "max_dd_pct": 35.00342390266846,
+        "ruined": 0.0,
+        "min_equity": 473.37827003037404,
+        "harvest_50": {
+          "cycles": 4,
+          "wins": 4,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 267.58723803790735,
+          "median_days_win": 21.39409722222222,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 2,
+          "wins": 2,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 512.388042691013,
+          "median_days_win": 48.564236111111114,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 4,
+          "wins": 4,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 267.58723803790735,
+          "median_days_win": 21.39409722222222,
+          "median_days_ruin": null
+        }
+      },
+      "y2026_500": {
+        "n": 24,
+        "pf": 0.5197237152626847,
+        "net": -256.0345613529425,
+        "max_dd_pct": 51.206912270588504,
+        "ruined": true,
+        "min_equity": 243.9654386470575,
+        "harvest_50": {
+          "cycles": 1,
+          "wins": 0,
+          "ruins": 1,
+          "open_end": 0,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -256.0345613529425,
+          "median_days_win": null,
+          "median_days_ruin": 26.76388888888889
+        },
+        "harvest_100": {
+          "cycles": 1,
+          "wins": 0,
+          "ruins": 1,
+          "open_end": 0,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -256.0345613529425,
+          "median_days_win": null,
+          "median_days_ruin": 26.76388888888889
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      },
+      "y2026_1000": {
+        "n": 262,
+        "pf": 1.0267651878873387,
+        "net": 69.61264343818925,
+        "max_dd_pct": 40.956970050104566,
+        "ruined": 0.0,
+        "min_equity": 590.4302994989544,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "kind": "keltner",
+        "period": 100,
+        "entry": "reclaim",
+        "exit": "opposite",
+        "mult": 1.3,
+        "layers": 3,
+        "spacing": 1.0,
+        "regime_gate": true,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025_500": {
+        "n": 279,
+        "pf": 1.314537025647384,
+        "net": 1198.913971997619,
+        "max_dd_pct": 35.00342390266846,
+        "ruined": 0.0,
+        "min_equity": 473.37827003037404,
+        "harvest_50": {
+          "cycles": 4,
+          "wins": 4,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 267.58723803790735,
+          "median_days_win": 21.39409722222222,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 2,
+          "wins": 2,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 512.388042691013,
+          "median_days_win": 48.564236111111114,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 4,
+          "wins": 4,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 267.58723803790735,
+          "median_days_win": 21.39409722222222,
+          "median_days_ruin": null
+        }
+      },
+      "y2026_500": {
+        "n": 24,
+        "pf": 0.5197237152626847,
+        "net": -256.0345613529425,
+        "max_dd_pct": 51.206912270588504,
+        "ruined": true,
+        "min_equity": 243.9654386470575,
+        "harvest_50": {
+          "cycles": 1,
+          "wins": 0,
+          "ruins": 1,
+          "open_end": 0,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -256.0345613529425,
+          "median_days_win": null,
+          "median_days_ruin": 26.76388888888889
+        },
+        "harvest_100": {
+          "cycles": 1,
+          "wins": 0,
+          "ruins": 1,
+          "open_end": 0,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -256.0345613529425,
+          "median_days_win": null,
+          "median_days_ruin": 26.76388888888889
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      },
+      "y2026_1000": {
+        "n": 262,
+        "pf": 1.0267651878873387,
+        "net": 69.61264343818925,
+        "max_dd_pct": 40.956970050104566,
+        "ruined": 0.0,
+        "min_equity": 590.4302994989544,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "kind": "keltner",
+        "period": 100,
+        "entry": "reclaim",
+        "exit": "opposite",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 0.5,
+        "regime_gate": true,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025_500": {
+        "n": 144,
+        "pf": 1.2035058853227154,
+        "net": 268.6147768102651,
+        "max_dd_pct": 34.28865182833737,
+        "ruined": 0.0,
+        "min_equity": 423.77387710007827,
+        "harvest_50": {
+          "cycles": 1,
+          "wins": 1,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 266.3106408306313,
+          "median_days_win": 69.68055555555556,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 1,
+          "wins": 1,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 266.3106408306313,
+          "median_days_win": 69.68055555555556,
+          "median_days_ruin": null
+        }
+      },
+      "y2026_500": {
+        "n": 56,
+        "pf": 0.5838278647382433,
+        "net": -253.57484979400033,
+        "max_dd_pct": 52.973450955340425,
+        "ruined": true,
+        "min_equity": 246.42515020599967,
+        "harvest_50": {
+          "cycles": 1,
+          "wins": 0,
+          "ruins": 1,
+          "open_end": 0,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -253.57484979400033,
+          "median_days_win": null,
+          "median_days_ruin": 146.94444444444446
+        },
+        "harvest_100": {
+          "cycles": 1,
+          "wins": 0,
+          "ruins": 1,
+          "open_end": 0,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -253.57484979400033,
+          "median_days_win": null,
+          "median_days_ruin": 146.94444444444446
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      },
+      "y2026_1000": {
+        "n": 128,
+        "pf": 0.8417096322851556,
+        "net": -162.90689204311457,
+        "max_dd_pct": 37.9722750471196,
+        "ruined": 0.0,
+        "min_equity": 635.1718612864811,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "kind": "keltner",
+        "period": 100,
+        "entry": "reclaim",
+        "exit": "opposite",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "regime_gate": true,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025_500": {
+        "n": 144,
+        "pf": 1.2035058853227154,
+        "net": 268.6147768102651,
+        "max_dd_pct": 34.28865182833737,
+        "ruined": 0.0,
+        "min_equity": 423.77387710007827,
+        "harvest_50": {
+          "cycles": 1,
+          "wins": 1,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 266.3106408306313,
+          "median_days_win": 69.68055555555556,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 1,
+          "wins": 1,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 266.3106408306313,
+          "median_days_win": 69.68055555555556,
+          "median_days_ruin": null
+        }
+      },
+      "y2026_500": {
+        "n": 56,
+        "pf": 0.5838278647382433,
+        "net": -253.57484979400033,
+        "max_dd_pct": 52.973450955340425,
+        "ruined": true,
+        "min_equity": 246.42515020599967,
+        "harvest_50": {
+          "cycles": 1,
+          "wins": 0,
+          "ruins": 1,
+          "open_end": 0,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -253.57484979400033,
+          "median_days_win": null,
+          "median_days_ruin": 146.94444444444446
+        },
+        "harvest_100": {
+          "cycles": 1,
+          "wins": 0,
+          "ruins": 1,
+          "open_end": 0,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -253.57484979400033,
+          "median_days_win": null,
+          "median_days_ruin": 146.94444444444446
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      },
+      "y2026_1000": {
+        "n": 128,
+        "pf": 0.8417096322851556,
+        "net": -162.90689204311457,
+        "max_dd_pct": 37.9722750471196,
+        "ruined": 0.0,
+        "min_equity": 635.1718612864811,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "kind": "keltner",
+        "period": 100,
+        "entry": "reclaim",
+        "exit": "opposite",
+        "mult": 1.3,
+        "layers": 1,
+        "spacing": 0.5,
+        "regime_gate": true,
+        "swap_long": -34.9718,
+        "swap_short": 0.0
+      },
+      "y2025_500": {
+        "n": 144,
+        "pf": 1.2035058853227154,
+        "net": 268.6147768102651,
+        "max_dd_pct": 34.28865182833737,
+        "ruined": 0.0,
+        "min_equity": 423.77387710007827,
+        "harvest_50": {
+          "cycles": 1,
+          "wins": 1,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 266.3106408306313,
+          "median_days_win": 69.68055555555556,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 1,
+          "wins": 1,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 266.3106408306313,
+          "median_days_win": 69.68055555555556,
+          "median_days_ruin": null
+        }
+      },
+      "y2026_500": {
+        "n": 56,
+        "pf": 0.5838278647382433,
+        "net": -253.57484979400033,
+        "max_dd_pct": 52.973450955340425,
+        "ruined": true,
+        "min_equity": 246.42515020599967,
+        "harvest_50": {
+          "cycles": 1,
+          "wins": 0,
+          "ruins": 1,
+          "open_end": 0,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -253.57484979400033,
+          "median_days_win": null,
+          "median_days_ruin": 146.94444444444446
+        },
+        "harvest_100": {
+          "cycles": 1,
+          "wins": 0,
+          "ruins": 1,
+          "open_end": 0,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -253.57484979400033,
+          "median_days_win": null,
+          "median_days_ruin": 146.94444444444446
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      },
+      "y2026_1000": {
+        "n": 128,
+        "pf": 0.8417096322851556,
+        "net": -162.90689204311457,
+        "max_dd_pct": 37.9722750471196,
+        "ruined": 0.0,
+        "min_equity": 635.1718612864811,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    }
+  ],
+  "demo_like_2025": {
+    "n": 49,
+    "pf": 0.7874417177379844,
+    "net": -307.70079644395986,
+    "max_dd_pct": 82.09228969927457,
+    "ruined": true,
+    "min_equity": 192.29920355604014,
+    "harvest_50": {
+      "cycles": 4,
+      "wins": 2,
+      "ruins": 2,
+      "open_end": 0,
+      "p_win": 0.5,
+      "p_ruin": 0.5,
+      "ev": -76.92519911098991,
+      "median_days_win": 1.015625,
+      "median_days_ruin": 1.6267361111111112
+    },
+    "harvest_100": {
+      "cycles": 3,
+      "wins": 1,
+      "ruins": 2,
+      "open_end": 0,
+      "p_win": 0.3333333333333333,
+      "p_ruin": 0.6666666666666666,
+      "ev": -102.56693214798655,
+      "median_days_win": 1.9027777777777777,
+      "median_days_ruin": 1.6909722222222223
+    },
+    "harvest_50_wipe": {
+      "cycles": 3,
+      "wins": 2,
+      "ruins": 1,
+      "open_end": 0,
+      "p_win": 0.6666666666666666,
+      "p_ruin": 0.3333333333333333,
+      "ev": -102.5669321479866,
+      "median_days_win": 1.015625,
+      "median_days_ruin": 3.2534722222222223
+    }
+  },
+  "demo_like_2026": {
+    "n": 39,
+    "pf": 0.6131204960476023,
+    "net": -321.2284521783671,
+    "max_dd_pct": 75.87361329284462,
+    "ruined": true,
+    "min_equity": 178.7715478216329,
+    "harvest_50": {
+      "cycles": 1,
+      "wins": 0,
+      "ruins": 1,
+      "open_end": 0,
+      "p_win": 0.0,
+      "p_ruin": 1.0,
+      "ev": -321.2284521783671,
+      "median_days_win": null,
+      "median_days_ruin": 3.8715277777777777
+    },
+    "harvest_100": {
+      "cycles": 1,
+      "wins": 0,
+      "ruins": 1,
+      "open_end": 0,
+      "p_win": 0.0,
+      "p_ruin": 1.0,
+      "ev": -321.2284521783671,
+      "median_days_win": null,
+      "median_days_ruin": 3.8715277777777777
+    },
+    "harvest_50_wipe": {
+      "cycles": 0,
+      "wins": 0,
+      "ruins": 0,
+      "open_end": 1,
+      "p_win": 0.0,
+      "p_ruin": 0.0,
+      "ev": 0.0,
+      "median_days_win": null,
+      "median_days_ruin": null
+    }
+  },
+  "nas": [
+    {
+      "cfg": {
+        "tf": 60,
+        "kind": "linreg",
+        "period": 50,
+        "entry": "touch",
+        "exit": "mid",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "swap_long": -5.7591,
+        "swap_short": 1.1322,
+        "regime_gate": false
+      },
+      "y2025": {
+        "n": 307,
+        "pf": 0.7425524023353569,
+        "net": -59.89126222215077,
+        "max_dd_pct": 8.084209141097896,
+        "ruined": 0.0,
+        "min_equity": 921.9377096454882,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      },
+      "y2026": {
+        "n": 275,
+        "pf": 0.7943142006559393,
+        "net": -60.03329629015593,
+        "max_dd_pct": 7.817923939681408,
+        "ruined": 0.0,
+        "min_equity": 924.6567824440522,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "kind": "linreg",
+        "period": 50,
+        "entry": "touch",
+        "exit": "mid",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "swap_long": -5.7591,
+        "swap_short": 1.1322,
+        "regime_gate": false
+      },
+      "y2025": {
+        "n": 1304,
+        "pf": 0.7631110741546272,
+        "net": -103.51434338548847,
+        "max_dd_pct": 10.879427153419275,
+        "ruined": 0.0,
+        "min_equity": 891.7073976983222,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      },
+      "y2026": {
+        "n": 1203,
+        "pf": 0.8266342130490167,
+        "net": -99.62497344821543,
+        "max_dd_pct": 10.594464347571611,
+        "ruined": 0.0,
+        "min_equity": 895.1058730672868,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "kind": "linreg",
+        "period": 20,
+        "entry": "touch",
+        "exit": "mid",
+        "mult": 1.0,
+        "layers": 1,
+        "spacing": 1.0,
+        "swap_long": -5.7591,
+        "swap_short": 1.1322,
+        "regime_gate": false
+      },
+      "y2025": {
+        "n": 798,
+        "pf": 0.7068179700672454,
+        "net": -109.06389958788964,
+        "max_dd_pct": 11.57904184813231,
+        "ruined": 0.0,
+        "min_equity": 886.628465316152,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      },
+      "y2026": {
+        "n": 748,
+        "pf": 0.8627434594338814,
+        "net": -61.58268367977428,
+        "max_dd_pct": 8.031235410947799,
+        "ruined": 0.0,
+        "min_equity": 924.5447017382614,
+        "harvest_50": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_100": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        },
+        "harvest_50_wipe": {
+          "cycles": 0,
+          "wins": 0,
+          "ruins": 0,
+          "open_end": 1,
+          "p_win": 0.0,
+          "p_ruin": 0.0,
+          "ev": 0.0,
+          "median_days_win": null,
+          "median_days_ruin": null
+        }
+      }
+    }
+  ]
+}
