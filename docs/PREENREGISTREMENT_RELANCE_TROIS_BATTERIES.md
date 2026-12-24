@@ -62,3 +62,51 @@ exploree pour un facteur, elle l est pour toujours. Il ne reste qu une seule fen
 de confirmation intacte pour les modes de sortie et pour le couple TF x periode :
 **f20250501**, celle que `csg_confirm2` consomme ici. Apres cette relance, il n y
 aura plus aucune fenetre aveugle pour ces deux facteurs.
+
+---
+
+## Addendum du 24 decembre, ecrit AVANT la confirmation aveugle
+
+### Ma prediction principale est FAUSSE
+
+J avais ecrit : « Aucune des 51 cellules ne passera les deux criteres sur les
+trois fenetres. » Les 45 rapports de csg_matrice2 sont depouilles, et chacun a
+ete confronte a sa cellule (45 sains, 0 ecart). Quatre cellules passent :
+
+    cellule     gain retirable (3 fenetres)    tenue      net
+    C_expo      +5862 / +4736 / +3563          100/100/100   POSITIF partout
+    C_ddurg      +293 / +8659 / +3154          100/100/100   un negatif
+    C_renvol   +16018 / +1321 / +5920          100/100/100   deux negatifs
+    B_fixD      +1609 /  +903 / +1300          100/100/100   negatif partout
+
+C_expo est la seule a etre positive en NET sur les trois, avec PF 1,55 / 1,35 /
+2,04. Je ne predis pas qu elle passera la confirmation : je l ai dit trop de
+fois pour dix idees mortes.
+
+### Je change les cellules de la confirmation aveugle
+
+csg_confirm2 allait tester A_e8020, A_emed, C_ichi, C_pic, C_pic200, D_ecart --
+toutes des cellules qui ONT ECHOUE au criblage, et aucune des quatre qui ont
+passe. Confirmer une perdante n apprend rien, et f20250501 est la DERNIERE
+fenetre intacte pour le facteur « mode de sortie ». La depenser sur les
+perdantes la brulait pour la gagnante.
+
+Les six anciennes sont sauvegardees dans csg_confirm2\avant_20261224_161012\.
+La confirmation tourne desormais sur les QUATRE qui ont passe : C_expo,
+C_ddurg, C_renvol, B_fixD. Les quatre .set sont en CRLF propre (CR=LF=85,
+84 cles chacune), verifie a la main parce que la garde de format du lanceur
+avait deja tourne a 14:36.
+
+### Prediction de la confirmation, nominative
+
+C_expo passera la confirmation sur f20250501 si et seulement si elle y tient
+>= 95 % de 34 500 bougies ET y sort un net positif. Je ne prevois pas le
+resultat. Si elle echoue, c est la 14e idee tombee et je le consignerai ainsi.
+
+### Ce que j ai casse en chemin, consigne ici pour ne pas l oublier
+
+A_e8020 et B_x3_6 sont LE MEME REGLAGE : leurs .set ne different que par
+« InpStopPanierUSD=3000.0 » contre « 3000.00 ». La matrice ne testait donc que
+14 reglages distincts sur 15, et trois passes par fenetre etaient du doublon.
+Leurs chiffres sont identiques au centime sur les trois fenetres -- c est ce
+qui a mis la puce a l oreille, pas une relecture du plan.
