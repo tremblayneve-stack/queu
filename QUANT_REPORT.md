@@ -40,8 +40,17 @@ Familles d'EA deja dans le depot :
 | Canal contact / cassure | `CanalContact.mq5`, `CanalCassure.mq5` | Les PF 2,1 a 2,8 venaient d'un moteur qui voyait le plus haut de la bougie avant qu'il arrive. Corrige, CanalContact M15 tombe vers PF 0,86 |
 | FVG | `FvgLiquidityEngine.mq5` | 13 idees, aucune ne bat le hasard. Abandonne |
 | V Model | `VModel22Hardened.mq5`, `VModelBTC.mq5` | Retour au canal : moins bien que le hasard sur NAS |
-| Elan / Replis | `Elan.mq5`, `ReplisNAS.mq5` | Meilleures pistes de decembre, mais aucun n'avait passe les six criteres |
-| RSI H4, funding, VMC | `RsiSuiviH4.mq5`, `FundingExtremeBTC.mq5`, `VmcCassure.mq5` | Non confirmes en ticks reels, ou hors du verdict de ce rapport |
+| Elan / Replis | `Elan.mq5`, `ReplisNAS.mq5` | Registre section 127 : au banc MT5 ticks reels, Elan BTC, Elan NAS et ReplisNAS tiennent 2026 (PF 1,21 / 1,20 / 1,28). Ils n'ont pas passe les six criteres du banc Python |
+| RSI H4, funding, VMC | `RsiSuiviH4.mq5`, `FundingExtremeBTC.mq5`, `VmcCassure.mq5` | VmcCassure tient aussi 2026 au banc MT5 (PF 1,24, section 127). RSI H4 a passe un test Python pre-enregistre, pas encore les ticks PU Prime. Funding : pas d'edge prouve |
+
+Collisions de magic deja dans le code, a ne pas fusionner sur un meme compte :
+
+| Magic | Fichiers |
+|---|---|
+| 20261160 | `VModelBTC.mq5` et `VModelBTC_Trail.mq5` |
+| 20261170 | `VModel22Trail.mq5` et `VModelGold.mq5` |
+
+CanalCassure, section 127 : **ne tient pas**. La parite 2025 echoue (PF banc 1,35, PF MT5 1,21). Le preset de retrait a atteint +50 % en 35 jours en 2026, mais ce gain ne se lit pas tant que le verdict de mesure est negatif.
 
 Defauts transversaux :
 
@@ -257,9 +266,11 @@ bootstrap 400 tirages, horizon 150 trades, ruine a -50 %, depart 1 000 $ :
 Lecture : avec un petit avantage par trade, l'objectif le plus souvent atteint
 avant la ruine est le plus bas, pas x5. Le profit moyen est tire par quelques
 cycles chanceux ; la mediane reste 0 parce que beaucoup de fenetres n'atteignent
-ni l'objectif ni la ruine dans l'horizon. **Ne pas lancer cette recolte sur
-Elan sans confirmation ticks reels dans MetaTrader.** Le banc Python est deja
-connu pour etre un peu optimiste face a MT5.
+ni l'objectif ni la ruine dans l'horizon. Ces cycles sont calcules sur les R du
+moteur Python de ce rapport, pas sur les deals MT5. Le registre section 127 a
+deja mesure Elan BTC en ticks reels 2026 : PF 1,21, +1 114 $ a 0,50 % de risque.
+Cela confirme une petite esperance a faible risque. Cela ne confirme pas une
+recolte a 5 % par trade.
 
 ---
 
@@ -301,8 +312,9 @@ Les EA n'ont pas ete compiles : pas de MetaEditor dans cet environnement.
 5. Ticks reels ou seulement M1/M5 ? Le testeur MT5 en ticks reste le juge.
 6. Heure serveur exacte en hiver et en ete, et si 16:30 serveur reste 9:30 NY
    toute l'annee.
-7. Faut-il mesurer Elan et Replis dans MetaTrader avant d'ouvrir de nouveaux
-   comptes, plutot que d'ajouter des EA non retenus ?
+7. Le registre section 127 a deja un banc MT5 2026 pour Elan, ReplisNAS et
+   VmcCassure. Faut-il s'en tenir a ces trois-la, a risque faible, plutot que
+   d'ajouter les EA non retenus de cette refonte ?
 8. Pour la piste recolte : depot par cycle, seuil de ruine accepte, et multiple
    de retrait. Les chiffres ci-dessus utilisent 1 000 $, ruine a 500 $,
    objectifs x1,5 / x2 / x3 / x5.
@@ -320,6 +332,7 @@ La refonte a produit des architectures distinctes, un detecteur de regime
 objectif, un moteur sans lookahead, et une mesure IS / OOS / stress / cycles.
 Elle n'a pas produit un nouvel edge confirme. Sur les fichiers PU Prime
 2025-2026, le spread, le swap et le changement de regime mangent les nouvelles
-regles. Les robots a ne pas oublier restent ceux qui avaient deja une petite
-esperance positive dans ce depot, a faire confirmer dans MetaTrader, a risque
-faible, et eteints tant que cette confirmation n'existe pas.
+regles. Les robots a ne pas oublier restent Elan, ReplisNAS et VmcCassure,
+deja mesures en ticks reels dans la section 127 du registre, a risque faible.
+CanalCassure ne tient pas cette confirmation. Les nouveaux EA de cette refonte
+restent eteints.
