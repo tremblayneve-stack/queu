@@ -12828,3 +12828,64 @@ classement.** batt1 ne sert qu a lire des ordres de grandeur.
 Rien a jeter : aucun fichier n est casse. Mais trois batteries sur huit ne
 peuvent pas servir a ce pour quoi leur nom les annonce. `csg_confirm`, malgre son
 nom, **ne confirme rien** : une mediane de 426 bougies ne confirme rien du tout.
+
+---
+
+## 130. Les numeros magiques en double : deux corriges sur la branche, quatre encore ouverts
+
+Le proprietaire a signale le 24 decembre : « tu as des magique number identique
+pour different EA sur github ». Verifie, un fichier a la fois, sur la branche
+`cursor/quant-overhaul-nas-btc-e02a` -- 37 robots, 60 presets.
+
+### Ce que la branche a deja corrige
+
+`QUANT_REPORT.md` ligne 81 separe deux collisions reelles :
+`VModelBTC_Trail` passe de 20261160 a **20261161**, `VModelGold` de 20261170 a
+**20261171**. Verifie dans les sources de la branche : c est fait.
+
+### Ce que cette correction a laisse passer
+
+Le rapport n a regarde que les **sources**. Or c est le **preset** qui decide du
+magique en service. L audit des 60 presets donne quatre cas que le rapport ne
+nomme pas :
+
+| magique | presets qui le partagent | risque |
+|---------|--------------------------|--------|
+| **970600** | CSG_M5_p80, CSG_M5_p300, CSG_M15_p200, CSG_V2_BTC_sortie_deux_etages | **ELEVE** |
+| 20261240 | CanalContact H1, H1_suivi, M15, M15_suivi | moyen |
+| 20261210 | FVGLE_DEMO399 x3 + FvgLiquidityEngine | nul |
+| 990011 | ConfluenceEA_NAS100 et DIAG_ConfluenceEA_NAS100 | faible |
+
+**Le 970600 est celui qui compte, et c est exactement ce que le proprietaire a
+prevu de faire.** Il a dit le 21 decembre : « garde les 2 M5 et le M15 de cote
+je vais ouvrir d autres demo tantot pour les voir rouler ». Les trois presets
+portent le meme 970600. Sur des comptes separes, aucun probleme : le magique
+n a de sens qu a l interieur d un terminal. **Mais si deux de ces trois tournent
+sur le MEME compte, chaque instance verra les positions de l autre comme les
+siennes** -- elle comptera son panier, posera ses stops, fermera ses trades. Le
+« sens unique » et le SL de panier se mettraient a agir sur un panier qui n est
+pas le leur.
+
+Le 20261210 n est pas une collision : `EXPORT_HISTO_NAS.mq5` est un script de
+lecture, verifie sans CTrade, sans OrderSend, sans PositionModify. Il utilise le
+magique comme **filtre** pour retrouver les trades du FVGLE. C est voulu.
+
+Le 990011 est une vraie collision de source -- `ConfluenceEA_NAS100.mq5` et
+`DIAG_ConfluenceEA_NAS100.mq5` envoient tous deux des ordres sous le meme numero
+-- mais les deux sont refutes et le DIAG vit dans `resultats/diag/`, hors du
+dossier des Experts, donc hors de portee d une compilation normale.
+
+### Trois robots neufs sans aucun preset
+
+`NasOrbRegime` (20261301), `NasTrendPullback` (20261302) et `NasEnsemble`
+(20261303) ont un magique dans leur source mais **aucun preset**. Pose tel quel,
+chacun tournerait sur ses defauts compiles -- le piege deja paye deux fois
+(section 100, section 117). Seul `NasOvernightTrend` (20261304) a le sien.
+
+### Ce que je n ai pas fait
+
+Je n ai **rien change** aux presets du CSG. Donner un magique distinct a chaque
+unite de temps rendrait illisibles les rapports deja produits sous 970600, et
+c est au proprietaire de dire s il veut faire tourner les trois sur un seul
+compte ou sur trois. La reponse change le correctif : trois comptes separes ne
+demandent rien du tout.
