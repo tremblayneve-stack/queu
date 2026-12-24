@@ -1,0 +1,325 @@
+# Rapport de recherche quantitative — refonte NAS et BTC
+
+Date : 24 decembre 2026.
+Donnees de decision : prix PU Prime du depot, spread reel bougie par bougie.
+Protocole ecrit avant le calcul : `docs/PREENREGISTREMENT_QUANT_OVERHAUL.md`.
+Chiffres bruts : `docs/resultats/quant_overhaul_20261224.json`.
+Relance : `python3 tools/run_quant_suite.py`.
+
+**Verdict.** Aucune des nouvelles architectures n'a passe la regle de retention
+(PF > 1,05 en 2025 et en 2026, assez de trades, PF > 1 sous stress 2026).
+Les temoins deja presents dans le depot restent meilleurs sur ces fichiers :
+Elan BTC, Elan NAS, ReplisNAS. Ce rapport ne promet aucun gain.
+
+---
+
+## 1. Audit du depot
+
+### 1.1 Deux branches, un seul jeu de donnees utile
+
+| Branche | Contenu |
+|---|---|
+| `claude/allo-nc6j5i` (branche par defaut) | Ancien socle QueuBreakoutEA, or et BTC, sans les historiques PU Prime |
+| `claude/vmodel-v22-hardened-mql5-3mev69` | Travail reel de decembre 2026 : EA, bancs, registre, donnees |
+
+L'audit et les backtests ont ete faits sur la seconde branche. La branche par
+defaut ne contient ni `BTCUSD_M5.csv.gz` ni `NAS100_s_M5.csv.gz`.
+
+### 1.2 Ce qui existait
+
+Plateforme : MetaTrader 5, fichiers `.mq5`. Courtier documente : PU Prime.
+Symboles : `BTCUSD`, `NAS100.s`. Compte demo cite : 700140399. Capital de test
+habituel : 10 000 $.
+
+Familles d'EA deja dans le depot :
+
+| Famille | Exemples | Probleme principal deja mesure dans le depot |
+|---|---|---|
+| Cassure / regression Queu | `QueuBreakoutEA.mq5` | Socle de septembre, pas calibre sur les CSV PU Prime publies plus tard |
+| Grille martingale | `CANAL_SCALP_GRID_V2*.mq5` | Renforts et lots croissants : ruine en 13 a 22 jours selon les mesures du registre |
+| Canal contact / cassure | `CanalContact.mq5`, `CanalCassure.mq5` | Les PF 2,1 a 2,8 venaient d'un moteur qui voyait le plus haut de la bougie avant qu'il arrive. Corrige, CanalContact M15 tombe vers PF 0,86 |
+| FVG | `FvgLiquidityEngine.mq5` | 13 idees, aucune ne bat le hasard. Abandonne |
+| V Model | `VModel22Hardened.mq5`, `VModelBTC.mq5` | Retour au canal : moins bien que le hasard sur NAS |
+| Elan / Replis | `Elan.mq5`, `ReplisNAS.mq5` | Meilleures pistes de decembre, mais aucun n'avait passe les six criteres |
+| RSI H4, funding, VMC | `RsiSuiviH4.mq5`, `FundingExtremeBTC.mq5`, `VmcCassure.mq5` | Non confirmes en ticks reels, ou hors du verdict de ce rapport |
+
+Defauts transversaux :
+
+- Le spread BTC PU Prime vaut environ 17 $ et ne bouge presque pas. En M1 il
+  mange 20 a 40 % d'un ATR. Toute methode a stop serre est morte avant le signal.
+- Le swap BTC a l'achat vaut environ -35 $ par nuit et par lot. Un suivi de
+  tendance qui garde plusieurs nuits paie ce portage.
+- Plusieurs robots du depot n'ont jamais ete compiles ici : cet environnement
+  n'a pas MetaEditor.
+- Les grilles melangent le signal et la taille. Une esperance negative plus une
+  martingale donne une ruine, pas un edge.
+
+### 1.3 Audit des historiques
+
+Format commun : `temps_serveur;open;high;low;close;volume;spread`.
+Le spread est en points. Point = 0,01 pour BTCUSD et pour NAS100.s
+(230 points NAS = 2,30 points d'indice). OHLC traite comme le bid.
+
+| Fichier | Bougies | Debut | Fin | Qualite |
+|---|---|---|---|---|
+| `BTCUSD_M1.csv.gz` | 1 008 397 | 2025-01-01 00:00 | 2026-12-16 00:00 | 0 OHLC incoherent, 6 bougies a range nul |
+| `BTCUSD_M5.csv.gz` | 201 746 | 2025-01-01 00:00 | 2026-12-16 00:00 | 0 OHLC incoherent |
+| `NAS100_s_M5.csv.gz` | 138 485 | 2025-01-02 01:00 | 2026-12-15 23:55 | 0 week-end, trous = fermetures normales |
+
+BTC M5, spread en points : min 360, mediane 1694, p90 1894, max 1995.
+Soit environ 16,94 $ en mediane. Le volume est un compte de ticks, pas un volume
+de bourse.
+
+NAS M5, spread en points : min 0, mediane 230, p90 230, max 380.
+Soit environ 2,30 points d'indice. 16:30 serveur correspond a 9:30 New York
+(deja verifie dans le depot par le pic de volume).
+
+Trous BTC notables : plusieurs week-ends ou le flux s'arrete 1 a 2 jours
+(aout, septembre, novembre 2025, janvier 2026), plus une coupure d'environ
+2 jours fin octobre 2025. Ce ne sont pas des bougies manquantes isolees au
+milieu d'une seance liquide.
+
+**2024 n'est pas dans les fichiers PU Prime.** La consigne du depot interdit
+d'utiliser des donnees anterieures au 1er janvier 2025 pour choisir un reglage.
+Pour decrire le cycle 2024 seulement, un fichier de contexte a ete ajoute :
+`docs/donnees/BTCUSDT_BINANCE_D1_2024_2025_contexte.csv` (Binance, journalier,
+sans spread courtier). Aucun P&L de robot n'est calcule dessus.
+
+### 1.4 Cycles BTC reellement observes
+
+| Periode | Source | Ouverture | Plus haut | Plus bas | Cloture | Variation |
+|---|---|---|---|---|---|---|
+| 2024 | Binance, contexte | 42 284 | 108 353 | 38 555 | 94 592 | **+124 %** haussier |
+| 2025 | PU Prime | 93 888 | 126 188 | 74 496 | 87 787 | **-6,5 %** sur l'annee civile |
+| 2026 jusqu'au 16 dec. | PU Prime | 87 787 | 97 926 | 40 839 | 45 173 | **-48,5 %** baissier |
+
+Lecture importante pour Jeremy : 2024 est bien un marche haussier. 2026 est bien
+un marche baissier. **2025, sur le flux PU Prime, n'est pas un haussier propre.**
+Le prix monte jusqu'a 126 188 puis rend tout et finit l'annee sous l'ouverture.
+Un EA « specialiste haussier » calibre sur l'etiquette « 2025 = bull » serait
+calibre sur une etiquette fausse.
+
+NAS100.s : +19,8 % en 2025, +2,0 % en 2026. La hausse 2025 aide tout robot
+qui achete sans filtre de hasard.
+
+---
+
+## 2. Detecteur de regime, regles objectives
+
+Calcule sur la bougie **journaliere fermee**. Le regime d'un jour n'est utilisable
+qu'a partir du jour suivant. Aucun regard sur la bougie en cours.
+
+| Regime | Regle, toutes vraies |
+|---|---|
+| Haussier | cloture > EMA200, EMA50 > EMA200, rendement 60 jours > +8 % |
+| Baissier | cloture < EMA200, EMA50 < EMA200, rendement 60 jours < -8 % |
+| Range | tout le reste |
+
+L'EMA200 a besoin de 200 jours. Les fichiers PU Prime commencent le 1er janvier
+2025 : sans amorce, tout le premier semestre 2025 serait inclassable. L'EMA est
+donc amorcee avec les clotures Binance 2024, uniquement pour l'etat du
+detecteur. Le P&L reste 100 % PU Prime.
+
+Jours classes apres amorce :
+
+| Annee | Haussier | Baissier | Range |
+|---|---|---|---|
+| 2025 | 125 | 44 | 190 |
+| 2026 | 39 | 160 | 150 |
+
+Quand allumer quoi, si un jour un specialiste est confirme (ce n'est pas le cas
+aujourd'hui) :
+
+- Haussier : `BtcRegimeEA` mode 1, risque 0,40 %. Mode 2 seulement pour un
+  compte dont la ruine est acceptee, et seulement si le R moyen est positif.
+- Baissier : mode 3, ventes seulement.
+- Range : mode 4, ou pause.
+- Des que le regime change sur la cloture D1 : ne plus ouvrir. Laisser le stop
+  gerer la position deja ouverte, ou la fermer a la main.
+- Retrait : objectif d'equite atteint, robot arrete, retrait, nouveau depot de
+  reference. Ne pas « laisser courir » un compte de recolte.
+
+Aujourd'hui, la consigne operationnelle est plus simple : **ne pas deployer ces
+nouveaux EA en reel.** Le detecteur est pret. Les specialistes ne le sont pas.
+
+---
+
+## 3. Hypotheses de cout
+
+| Poste | BTCUSD | NAS100.s |
+|---|---|---|
+| Spread | colonne du fichier, mediane 16,94 $ | colonne du fichier, mediane 2,30 points |
+| Glissement de base | 2 $ | 0,30 point |
+| Stress 2026 | spread x 1,5 et glissement 5 $ | spread x 1,5 et glissement 1,0 point |
+| Swap | long -34,97 $/nuit/lot, short 0, triple le vendredi | long -5,76, short +1,13, triple le vendredi |
+| Commission | inconnue, posee a 0 | inconnue, posee a 0 |
+| Contrat suppose | 1 lot = 1 BTC, 1 $ par dollar de prix | 1 lot = 1 $ par point d'indice (mesure du depot) |
+| Capital des courbes | 10 000 $ | 10 000 $ |
+
+Execution : signal a la cloture, entree a l'ouverture suivante, achat au ask.
+Si stop et objectif tombent dans la meme bougie, le stop gagne.
+Une position a la fois. Pas de martingale.
+
+---
+
+## 4. Nouvelles versions et resultats
+
+Sharpe = Sharpe par trade, multiplie par la racine du nombre de trades.
+Ce n'est pas un Sharpe annualise. Capital 10 000 $, risque indique dans le
+tableau. 2025 = choix, 2026 = confirmation jamais utilisee pour choisir
+le premier jeu de regles. Une seconde passe a corrige un bug du detecteur
+(EMA200 sans amorce) apres une premiere lecture de 2026 : la confirmation
+2026 des EA BTC n'est donc plus parfaitement vierge. Les chiffres restent
+ceux de la passe corrigee.
+
+### 4.1 NAS
+
+| Version | Idee | Risque | 2025 trades / PF / DD | 2026 trades / PF / DD / Sharpe | Stress 2026 PF | Retenu |
+|---|---|---|---|---|---|---|
+| NasOrbRegime | Cassure du range 9:30-10:00 NY, filtre de largeur | 0,40 % | 20 / 1,56 / 0,7 % | 26 / 0,63 / 1,9 % / -0,89 | 0,60 | Non |
+| NasTrendPullback | Repli H1 vers EMA20 dans la tendance, deux sens | 0,40 % | 182 / 0,83 / 8,9 % | 188 / 0,80 / 10,1 % / -1,35 | 0,77 | Non |
+| NasEnsemble | Routeur tendance / range, coupe-circuit | 0,35 % | 51 / 0,45 / 6,7 % | 41 / 1,49 / 2,9 % / 1,12 | 1,44 | Non : 2025 negatif |
+| NasOvernightTrend | Achat 23:00 serveur si veille > EMA50, sortie 16:30 | 0,40 % | 159 / 1,09 / 0,7 % | 132 / 0,81 / 1,1 % / -0,92 | 0,78 | Non |
+| Temoin Elan NAS | Exces H1, deja dans le depot | 0,50 % | 253 / 1,09 / 9,2 % | 234 / 1,09 / 11,5 % / 0,59 | 0,96 | Temoin, pas un nouveau robot |
+| Temoin ReplisNAS | RSI(2) au-dessus EMA200, deja dans le depot | 0,50 % | 92 / 1,21 / 3,4 % | 70 / 1,29 / 2,1 % / 0,92 | 1,25 | Temoin le plus calme |
+
+NasOvernightTrend avait un PF brut de 1,50 sur 2025 dans un calcul close-to-open
+simplifie. Rejoue dans le moteur avec stop de catastrophe, le PF 2025 tombe a
+1,09, puis 0,81 en 2026. L'ecart entre les deux calculs est exactement le genre
+d'optimisme que ce depot a deja paye.
+
+### 4.2 BTC, ventilation par annee et par regime
+
+Les specialistes ne tradent que dans leur regime. D'ou le petit nombre de trades.
+
+| Version | Role | 2025 n / PF / net | 2026 n / PF / net / DD | Stress 2026 PF | Retenu |
+|---|---|---|---|---|---|
+| BtcBullSustainable | Haussier, suivi H4, 0,40 % | 17 / 0,89 / -38 $ | 3 / 0,50 / -25 $ / 0,5 % | 0,49 | Non |
+| BtcBullHarvest | Haussier, 2,50 %, objectif +100 % | 26 / 0,58 / -1 160 $ | 6 / 0,49 / -313 $ / 5,2 % | 0,48 | Non |
+| BtcBear | Baissier, ventes H4, 0,40 % | 10 / 0,16 / -223 $ | 27 / 1,18 / +98 $ / 2,3 % | 1,16 | Non : 2025 perd |
+| BtcRange | Range, fade H1, 0,35 % | 6 / 2,11 / +119 $ | 7 / 0,55 / -79 $ / 1,8 % | 0,53 | Non : trop peu de trades, 2026 perd |
+| BtcRegimeRouter / AllWeather | Routeur des trois | 33 / 0,82 / -112 $ | 37 / 0,98 / -15 $ / 3,0 % | 0,96 | Non |
+| BtcHarvestCycle | Routeur a 3 %, piste recolte | 33 / 0,81 / -1 087 $ | 37 / 0,92 / -482 $ / 24,2 % | 0,90 | Non |
+| Temoin Elan BTC | Grosse bougie M15, deja dans le depot | 271 / 1,22 / +1 190 $ | 278 / 1,17 / +1 009 $ / 8,8 % | 1,07 | Temoin |
+| Temoin CanalCassure approx. | Cassure M30 Donchian, pas la parite exacte du canal | 236 / 0,89 / -833 $ | 228 / 0,84 / -702 $ / 13,1 % | 0,78 | Temoin negatif ici |
+
+Elan BTC, seule serie BTC a PF > 1 les deux annees dans ce moteur, decoupee
+par regime detecte sur 2026 :
+
+| Regime 2026 | Trades | PF | Net |
+|---|---|---|---|
+| Haussier | 32 | 0,78 | -192 $ |
+| Baissier | 132 | 1,01 | +15 $ |
+| Range | 114 | 1,51 | +1 186 $ |
+
+Meme le temoin le moins mauvais ne gagne pas dans le regime haussier detecte
+en 2026. Un specialiste haussier n'a pas, sur ces fichiers, de matiere
+suffisante : 2026 ne compte que 39 jours haussiers.
+
+2024 : aucun trade PU Prime n'est calculable. Le contexte Binance dit seulement
+que 2024 a ete un haussier de +124 %.
+
+Sensibilite 2025, sans retoucher 2026 :
+
+| Variante | Trades | PF 2025 |
+|---|---|---|
+| ORB 15 min | 84 | 1,13 |
+| ORB 30 min | 20 | 1,56 |
+| ORB 45 min | 9 | 4,22 |
+| Bull trail 2,4 / 3,0 ATR | 8 | 0,17 / 0,11 |
+
+Le PF 4,22 de l'ORB 45 min repose sur 9 trades. Ce n'est pas un plateau.
+La regle de retention l'ecarte.
+
+---
+
+## 5. Piste B — recolte avant ruine
+
+Les nouvelles versions de recolte ont un R moyen negatif. Monter le risque
+sur une esperance negative augmente la vitesse de ruine. Les cycles Monte Carlo
+de `BtcBullHarvest` et `BtcHarvestCycle` ne montrent pas d'esperance de retrait
+positive utilisable : probabilite de toucher 2x avant ruine proche de zero,
+profit median par cycle nul ou negatif.
+
+Pour repondre quand meme a la question « si l'esperance etait positive » :
+la seule serie BTC de ce moteur a R moyen positif est le **temoin Elan BTC**
+(549 trades 2025-2026, R moyen +0,080, PF 1,19). Ce n'est pas une nouvelle
+version, et Elan n'a toujours pas passe tous les criteres du depot. Sur ses R,
+bootstrap 400 tirages, horizon 150 trades, ruine a -50 %, depart 1 000 $ :
+
+| Risque / trade | Objectif | P(ruine) | P(2x avant ruine) | P(3x) | P(5x) | Profit moyen / cycle |
+|---|---|---|---|---|---|---|
+| 2 % | x2 | 0 % | 4 % | 0 % | 0 % | +42 $ |
+| 3 % | x3 | 1 % | 16 % | 3 % | 0 % | +63 $ |
+| 5 % | x5 | 17 % | 44 % | 22 % | 7 % | +205 $ |
+| 5 % | x1,5 | 8 % | 1 % | 0 % | 0 % | +226 $ |
+
+Lecture : avec un petit avantage par trade, l'objectif le plus souvent atteint
+avant la ruine est le plus bas, pas x5. Le profit moyen est tire par quelques
+cycles chanceux ; la mediane reste 0 parce que beaucoup de fenetres n'atteignent
+ni l'objectif ni la ruine dans l'horizon. **Ne pas lancer cette recolte sur
+Elan sans confirmation ticks reels dans MetaTrader.** Le banc Python est deja
+connu pour etre un peu optimiste face a MT5.
+
+---
+
+## 6. Fichiers livres
+
+Recherche :
+
+- `research/quant/` : donnees, indicateurs, regimes, moteur, strategies, metriques, cycles
+- `tools/run_quant_suite.py` : relance complete
+- `tools/tests/test_quant_suite.py` : causalite, spread, stop avant objectif, regime du jour clos
+- `docs/PREENREGISTREMENT_QUANT_OVERHAUL.md`
+- `docs/resultats/quant_overhaul_20261224.json`
+
+EA MQL5, tous en signaux seulement par defaut :
+
+| Fichier | Magic | Role |
+|---|---|---|
+| `NasOrbRegime.mq5` | 20261301 | NAS, range d'ouverture |
+| `NasTrendPullback.mq5` | 20261302 | NAS, repli de tendance |
+| `NasEnsemble.mq5` | 20261303 | NAS, routeur. Cousin lisible du banc, pas une parite octet a octet |
+| `NasOvernightTrend.mq5` | 20261304 | NAS, portage de nuit |
+| `BtcRegimeEA.mq5` | 20261310 a 20261314 selon preset | BTC bull, harvest, bear, range, routeur |
+
+Les EA n'ont pas ete compiles : pas de MetaEditor dans cet environnement.
+`tools/check_mql5_syntax.py` : structure correcte. Le juge reste le testeur MT5.
+
+---
+
+## 7. Ce qui manque, questions pour Jeremy
+
+1. Fiche symbole PU Prime complete : taille de contrat BTCUSD, tick value,
+   commission, swap exact du compte qui tradera, levier BTC et NAS.
+2. Les historiques PU Prime 2024. Sans eux, aucun EA ne peut etre mesure sur
+   le haussier 2024 avec le spread reel.
+3. Capital de depart reel, et s'il s'agit d'un compte perso ou d'une prop firm
+   (perte journaliere max, perte totale max, news, overnight interdit ou non).
+4. Le NAS overnight est interdit sur certaines prop firms. Le confirmer avant
+   toute suite sur `NasOvernightTrend`.
+5. Ticks reels ou seulement M1/M5 ? Le testeur MT5 en ticks reste le juge.
+6. Heure serveur exacte en hiver et en ete, et si 16:30 serveur reste 9:30 NY
+   toute l'annee.
+7. Faut-il mesurer Elan et Replis dans MetaTrader avant d'ouvrir de nouveaux
+   comptes, plutot que d'ajouter des EA non retenus ?
+8. Pour la piste recolte : depot par cycle, seuil de ruine accepte, et multiple
+   de retrait. Les chiffres ci-dessus utilisent 1 000 $, ruine a 500 $,
+   objectifs x1,5 / x2 / x3 / x5.
+9. Jeremy pense qu'un nouveau haussier BTC peut commencer. Le detecteur
+   l'allumera seulement quand la cloture D1, l'EMA50, l'EMA200 et le rendement
+   60 jours seront d'accord. Au 16 decembre 2026, le prix PU Prime est vers
+   45 000 $, en regime baissier. Un specialiste haussier doit rester eteint
+   tant que ces quatre conditions ne sont pas vraies.
+
+---
+
+## 8. Conclusion
+
+La refonte a produit des architectures distinctes, un detecteur de regime
+objectif, un moteur sans lookahead, et une mesure IS / OOS / stress / cycles.
+Elle n'a pas produit un nouvel edge confirme. Sur les fichiers PU Prime
+2025-2026, le spread, le swap et le changement de regime mangent les nouvelles
+regles. Les robots a ne pas oublier restent ceux qui avaient deja une petite
+esperance positive dans ce depot, a faire confirmer dans MetaTrader, a risque
+faible, et eteints tant que cette confirmation n'existe pas.
