@@ -13161,3 +13161,62 @@ est ruine par REPETITION, pas par un seul coup.
 Ca confirme la section « le SL panier est un garde-fou, pas un reglage » au lieu
 de la contredire : il empeche le coup fatal unique, il n empeche pas la mort
 lente. Un garde-fou qui fonctionne parfaitement peut laisser ruiner un compte.
+
+---
+
+## 135. C_expo passe la confirmation aveugle -- et son gain est du bruit
+
+### Le resultat brut
+
+Les quatre rapports de f20250501 sont prouves conformes a leurs cellules
+(84, 83, 83, 83 cles communes, 0 ecart) AVANT lecture.
+
+    cellule   gain ret.   tenue      net     PF   trades
+    B_fixD         +632   57,8 %   -9985   0,78    2602   ECHOUE
+    C_ddurg        +105  100,0 %   -1353   0,15      26   ECHOUE
+    C_expo        +1937  100,0 %    +360   1,05     289   PASSE
+    C_renvol       +102  100,0 %   -2309   0,90     497   ECHOUE
+
+Selon les criteres pre-enregistres -- tenue >= 95 % de 34 500 bougies ET net
+positif -- C_expo PASSE la confirmation aveugle. C est la premiere idee a y
+arriver.
+
+### Mais +360 $ sur 289 trades n est pas distinguable de zero
+
+    157 gagnants a +48,94 $   132 perdants a -55,48 $
+    moyenne par trade  +1,246 $
+    erreur type        3,060 $   (BORNE BASSE : la dispersion interne est ignoree)
+    t                  +0,41
+    IC 95 %            [-4,75 ; +7,24] $ par trade
+
+L erreur type est calculee sur un melange a deux points, donc elle MINORE la
+vraie dispersion : la plus grosse perte est de -991,18 $ contre une moyenne de
+-55,48 $, et le plus gros gain de +553,45 $ contre +48,94 $. La vraie erreur
+type est plus grande, donc l intervalle est plus large que celui-ci. Meme dans
+le cas le plus favorable, l ecart n est pas distinguable de zero.
+
+### Et quatre essais pour un succes ne sont pas une preuve
+
+J ai criblé 15 reglages sur 3 fenetres, retenu les 4 qui passaient, puis les ai
+confirmes sur une fenetre. Trouver UN net positif parmi 4 tirages dont chacun
+est a peu pres a pile ou face n apprend rien : c est ce qu on attend du hasard.
+La correction pour essais multiples ne sauve pas un t de 0,41, elle l enfonce.
+
+### Ce que ca revele de MON critere, et c est le vrai resultat
+
+« Net positif » n a AUCUNE puissance statistique a n = 289 avec cette
+dispersion. Pour qu un gain soit distinguable de zero il faudrait une moyenne
+par trade superieure a 1,96 x 3,06 = 6,0 $, soit un net superieur a 1 734 $ sur
+289 trades -- et davantage avec la vraie dispersion. Mon critere declarait
+« passe » un resultat que le bruit produit une fois sur deux.
+
+Le critere corrige, a appliquer desormais : un net positif ne compte que s il
+depasse 1,96 erreur type. Les verdicts « passe » des sections precedentes qui
+reposent sur un net faiblement positif doivent etre relus avec cette barre.
+
+### Statut de C_expo
+
+Elle n est pas refutee et elle n est pas validee : elle est INDECISE, et il n y
+a plus de fenetre aveugle pour la departager sur ce facteur. Le seul juge qui
+reste est du marche qui n existe pas encore. Je ne la propose pas pour un
+compte demo sur la foi de +360 $.
