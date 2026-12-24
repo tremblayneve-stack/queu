@@ -13046,3 +13046,62 @@ La section 127 a mesure que le banc est environ **+0,04 de PF plus optimiste que
 MT5** sur CanalCassure, et jusqu a +0,14 sur une annee pauvre en gros gagnants.
 Un PF de 0,98 au banc n est pas « presque 1 » : il est en dessous de 1 au banc
 **et** plus bas encore en ticks reels.
+
+---
+
+## 133. La matrice relancee : ma prediction est fausse, et la confirmation visait les perdantes
+
+### Les 45 rapports sont prouves bons avant d etre lus
+
+Chacun des 45 rapports de csg_matrice2 a ete confronte aux Inp de sa propre
+cellule : 45 sains, 0 ecart, 0 cellule sans .set. Le controle de la section 131
+est donc passe AVANT toute lecture de verdict, pour la premiere fois.
+
+### Quatre cellules passent les deux criteres sur les trois fenetres
+
+J avais pre-enregistre « aucune des 51 cellules ne passera ». C est FAUX.
+
+    cellule   gain retirable          tenue          net
+    C_expo    +5862 / +4736 / +3563   100/100/100    +5862 / +3618 / +3563
+    C_ddurg    +293 / +8659 / +3154   100/100/100    -1868 / +5498 /  +434
+    C_renvol +16018 / +1321 / +5920   100/100/100    +5327 /  -866 / -3706
+    B_fixD    +1609 /  +903 / +1300   100/100/100    -6405 /-10036 / -2361
+
+C_expo est la seule positive en NET sur les trois, PF 1,55 / 1,35 / 2,04, de
+288 a 490 trades. C_ddurg ne fait que 12 a 47 trades : beaucoup trop peu.
+B_fixD gagne au sommet et perd en net partout -- c est exactement le cas que la
+section « tenue sans sommet » decrit a l envers.
+
+### Le piege de la martingale, encore : un sommet n est pas une tenue
+
+C_cool f20250901 affiche un gain retirable de +8663 (sommet du solde 18 663 $
+reconstruit par D/(P/100) = 18 487,93 / 0,9906). Mais sa tenue est de 26,3 % :
+le compte a atteint 18 663 $ puis a ete ruine au quart de la fenetre. Meme
+histoire pour A_e8020 (+8663, tenue 13,9 %) et C_bascule f20250101 (+24 779,
+tenue 100 %) qui s effondre a 3,8 % de tenue sur f20250901. Le sommet seul
+aurait fait passer trois cellules mortes.
+
+### A_e8020 et B_x3_6 sont LE MEME REGLAGE
+
+Leurs .set ne different que par « InpStopPanierUSD=3000.0 » contre « 3000.00 ».
+Leurs chiffres sont identiques au centime sur les trois fenetres -- c est ce
+qui l a revele, pas une relecture du plan. La matrice testait 14 reglages
+distincts, pas 15 ; trois passes par fenetre etaient du doublon.
+
+### La confirmation aveugle allait tester les perdantes
+
+csg_confirm2 etait monte sur A_e8020, A_emed, C_ichi, C_pic, C_pic200,
+D_ecart : six cellules qui ont ECHOUE au criblage, et aucune des quatre qui ont
+passe. Or f20250501 est la DERNIERE fenetre intacte pour le facteur « mode de
+sortie » (sections 129 et 132). La depenser sur les perdantes la brulait pour
+C_expo. Les six sont sauvegardees dans csg_confirm2\avant_20261224_161012\ et
+remplacees par les quatre qui ont passe, verifiees en CRLF propre a la main
+(CR=LF=85, 84 cles) parce que la garde du lanceur avait deja tourne a 14:36.
+
+### Ce que ca coute a la methode
+
+Rien de brule de plus : les quatre cellules confirmees sont du meme facteur que
+les six qu elles remplacent. Mais apres cette passe, il n y aura plus AUCUNE
+fenetre aveugle pour les modes de sortie. Si C_expo echoue, c est fini pour
+cette famille d idees ; si elle passe, le seul moyen de la verifier a nouveau
+sera du marche qui n existe pas encore.
