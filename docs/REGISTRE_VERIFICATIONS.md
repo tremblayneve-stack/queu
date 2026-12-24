@@ -13105,3 +13105,59 @@ les six qu elles remplacent. Mais apres cette passe, il n y aura plus AUCUNE
 fenetre aveugle pour les modes de sortie. Si C_expo echoue, c est fini pour
 cette famille d idees ; si elle passe, le seul moyen de la verifier a nouveau
 sera du marche qui n existe pas encore.
+
+---
+
+## 134. La grille unite de temps x periode est refutee, et 31 passes finissent en solde negatif
+
+### Les 90 rapports sont prouves bons avant d etre lus
+
+90 sains, 0 ecart, 0 sans .set. Comme pour la section 133, le controle est passe
+AVANT toute lecture.
+
+### Aucune cellule n est positive sur deux fenetres, et encore moins sur trois
+
+Sur 30 cellules, QUATRE sont positives en net sur au moins une fenetre
+(tf10_p080, tf10_p100, tf15_p080, tf15_p100) et AUCUNE sur deux. Les gros
+chiffres sont des coups de chance d une seule fenetre :
+
+    tf10_p080  f20250101  gain +11365  tenue  83,1 %  net  -9916  PF 0,93
+    tf10_p080  f20250901  gain      -0  tenue   6,6 %  net  -9565  PF 0,40
+    tf10_p080  f20260501  gain +27056  tenue 100,0 %  net +18425  PF 1,19
+
+    tf10_p100  f20250101  gain +22150  tenue 100,0 %  net  +3074  PF 1,02
+    tf10_p100  f20250901  gain      +0  tenue 100,0 %  net -10761  PF 0,17
+    tf10_p100  f20260501  gain +20769  tenue 100,0 %  net   -419  PF 0,99
+
+tf10_p080 fait +18 425 $ sur une fenetre et perd le compte en 6,6 % de la
+suivante. tf10_p100 tient 100 % des trois et ne gagne nulle part deux fois.
+C est la 14e famille d idees qui tombe.
+
+### Le cas tf10_p100 f20250901 : tenue 100 % et gain ZERO
+
+Tenue de 100 % avec un gain retirable de +0 et un net de -10 761 : le compte a
+traverse toute la fenetre sans jamais depasser son depot d un dollar, puis est
+passe sous zero. C est le contre-exemple parfait a « juger par la tenue seule ».
+
+### 31 passes sur 135 finissent avec un SOLDE NEGATIF
+
+Net inferieur a -10 000 $ sur un depot de 10 000 $, donc solde sous zero :
+31 passes sur les 135 des deux batteries, soit 23 %. La pire, tf01_p150
+f20260501, finit a -11 845 $ (solde -1 845 $). Le rapport MT5 ne declare aucun
+niveau de stop-out : le testeur laisse le solde passer sous zero la ou un vrai
+courtier aurait coupe. La PROFONDEUR des ruines est donc irrealiste ; les
+sommets, eux, sont atteints avant la ruine et ne sont pas touches.
+
+### Le SL panier FONCTIONNE et ne sauve rien -- mesure, pas suppose
+
+B_fixD f20250901 a un SL de panier de 308,23 $ et finit a -10 036 $. Deux
+explications possibles : soit il ne se declenche jamais, soit il se declenche
+une trentaine de fois. La distribution des pertes tranche : la plus grosse
+perte d un seul trade est de -188,76 $, la moyenne de -39,21 $, avec 21 pertes
+consecutives au maximum. Aucun trade ne depasse le plafond du panier -- le SL
+se declenche bien, et repartit ses 308 $ sur les positions du panier. Le compte
+est ruine par REPETITION, pas par un seul coup.
+
+Ca confirme la section « le SL panier est un garde-fou, pas un reglage » au lieu
+de la contredire : il empeche le coup fatal unique, il n empeche pas la mort
+lente. Un garde-fou qui fonctionne parfaitement peut laisser ruiner un compte.
