@@ -127,6 +127,58 @@ NAS, renforts a 1 / 2 / 4 ATR : 2026 reste perdant (PF 0,61 a 0,82). L'ecart 4 A
 
 Elargir l'ecart donne plus d'air a la grille. Cela ne suffit pas a survivre a 2026, et cela ne bat pas Elan BTC pour la recolte. Les presets restent NON RETENU. `CanalMartingaleCalib.mq5` accepte maintenant `InpSpacingDollar` et `InpStepMult` pour rejouer ces ecarts en demo, trading eteint.
 
+## CANAL_SCALP_GRID_V2 — ecart ATR contre ecart en %
+
+Calibrage de l'EA reel `MQL5/Experts/Crib/CANAL_SCALP_GRID_V2.mq5`, pas de la grille multiplicative des deux sections precedentes. Script : `python3 tools/calib_csg_v2.py`. Chiffres : `docs/resultats/canal_scalp_grid_v2_calib_20261224.json`.
+
+Regles reprises de l'EA : canal de regression lineaire, deviation 2,0, ecart-type de population ; premiere entree sur touche de la bande exterieure ; un seul sens ; au plus 6 positions ; lots 0,01 puis +0,01, et en comparaison 0,01 fixe ; tolerance de touche 0,15 ATR ; un ajout par bougie de la TF du canal ; partiel 80 % a la mediane puis runner avec SL a un quart de largeur du canal ; spread PU Prime bougie par bougie ; swap BTC, triple le vendredi ; commission 0. Le canal est lu sur la derniere bougie de TF **deja fermee**. L'EA live inclut la bougie en cours ; ici elle est exclue.
+
+Compte 500 $. Ruine a 250 $. Recolte a 750 $. Grille 2025 : 6 000 cellules (TF M1/M5/M15/M30/H1, periodes 30/60/120/200, ecarts ATR 0,5 a 3,0 et ecarts 0,5 % a 3,0 %, declencheurs touche/cloture/direct, sorties mediane 80, mediane 100, cible 1 $ ou 2 $ par 0,01 lot, bande opposee, lots croissants ou plats). Choix sur 2025, lecture 2026 separee. 87 cellules ne ruinent pas en 2025. Les 87 ont ete relues en 2026.
+
+### Baseline demandee
+
+M1, periode 120, 0,5 ATR, lots +0,01, 6 positions, renfort sur touche, sortie 80 % mediane, sans filtre de regime.
+
+| Annee | n | Gagnants | Perdants | Winrate | Pic cloture | Pic MTM | Min | Final | PF | Net | Ruine | P(750 avant 250) | EV cycle | Cycles |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2025 | 170 | 133 | 37 | 78,2 % | 842 $ (2025-01-04) | 843 $ (2025-01-04) | 217 $ | 217 $ | 0,81 | -283 $ | 2025-01-06 | 50 % | -142 $ | 2 |
+| 2026 | 40 | 24 | 16 | 60,0 % | 500 $ (2026-01-01) | 501 $ (2026-01-01) | 250 $ | 250 $ | 0,25 | -250 $ | 2026-01-02 | 0 % | -250 $ | 1 |
+
+La baseline touche 750 $ le 4 janvier 2025, puis ruine le 6 janvier. En 2026 elle ruine le 2 janvier.
+
+### Meilleures cellules ATR choisies sur 2025
+
+| Config 2025 | 2025 n / winrate / PF / net / ruine | 2025 pic cloture / pic MTM / min | 2025 recolte | 2026 n / winrate / PF / net / ruine | 2026 pic cloture / pic MTM / min / final | 2026 recolte |
+|---|---|---|---|---|---|---|
+| H1 p120, 0,5 ATR, touche, cible 1 $, lots +0,01 | 1429 / 99,9 % / 9150 / +2698 $ / non | 3198 $ (2025-12-30) / 3198 $ / 311 $ | 100 %, EV +254 $, 10 cycles | 44 / 97,7 % / 0,27 / -253 $ / 2026-01-14 | 594 $ (2026-01-13) / 608 $ (2026-01-14) / 247 $ / 247 $ | 0 %, EV -253 $, 1 cycle |
+| H1 p120, 0,5 ATR, direct, cible 1 $, lots +0,01 | 1456 / 99,9 % / 9145 / +2697 $ / non | 3197 $ (2025-12-30) / 3197 $ / 393 $ | 100 %, EV +254 $, 10 cycles | 46 / 97,8 % / 0,28 / -251 $ / 2026-01-14 | 595 $ (2026-01-13) / 610 $ (2026-01-14) / 249 $ / 249 $ | 0 %, EV -251 $, 1 cycle |
+| H1 p120, 3,0 ATR, cloture, cible 2 $, lots plats | 603 / 99,5 % / 122 / +1402 $ / non | 1902 $ (2025-12-30) / 1903 $ / 338 $ | 100 %, EV +253 $, 5 cycles | 38 / 97,4 % / 0,26 / -270 $ / 2026-02-02 | 597 $ (2026-01-28) / 602 $ (2026-01-30) / 230 $ / 230 $ | 0 %, EV -270 $, 1 cycle |
+
+La cible 1 $ par 0,01 lot gagne presque chaque panier de 1 $ a 15 $, puis un seul panier perd environ 250 $ a 350 $. Le PF 2025 est enorme parce que la perte unique de 2025 est petite. En 2026 cette perte unique arrive en janvier.
+
+### Meilleures cellules en % choisies sur 2025
+
+| Config 2025 | 2025 n / winrate / PF / net / ruine | 2025 pic cloture / pic MTM / min | 2025 recolte | 2026 n / winrate / PF / net / ruine | 2026 pic cloture / pic MTM / min / final | 2026 recolte |
+|---|---|---|---|---|---|---|
+| H1 p60, 3,0 %, cloture, bande opposee, lots plats | 252 / 71,0 % / 1,49 / +1077 $ / non | 1577 $ (2025-12-31) / 1578 $ / 340 $ | 100 %, EV +280 $, 3 cycles | 15 / 53,3 % / 0,22 / -253 $ / 2026-01-30 | 515 $ (2026-01-04) / 519 $ / 247 $ / 247 $ | 0 %, EV -253 $, 1 cycle |
+| M30 p120, 3,0 %, cloture, bande opposee, lots plats | 239 / 69,9 % / 1,44 / +917 $ / non | 1417 $ (2025-12-31) / 1418 $ / 340 $ | 100 %, EV +279 $, 3 cycles | 22 / 63,6 % / 0,44 / -272 $ / 2026-02-05 | 515 $ (2026-01-04) / 520 $ / 228 $ / 228 $ | 0 %, EV -272 $, 1 cycle |
+| M15 p200, 3,0 %, cloture, mediane 80, lots +0,01 | 452 / 69,5 % / 1,57 / +1044 $ / non | 1779 $ (2025-11-21) / 1786 $ (2025-10-11) / 353 $ | 100 %, EV +277 $, 4 cycles | 45 / 71,1 % / 0,46 / -265 $ / 2026-02-06 | 587 $ (2026-01-28) / 593 $ / 235 $ / 235 $ | 0 %, EV -265 $, 1 cycle |
+
+### Ce qui survit a 2026, sans passer la regle
+
+Parmi les 87 survivantes 2025, deux comptes ne sont pas ruines a la fin de 2026. Aucune des 87 n'a a la fois P(750 avant 250) >= 50 % et une esperance de cycle positive.
+
+| Config | 2025 n / winrate / PF / net | 2025 pic cloture / min / final | 2026 n / winrate / PF / net | 2026 pic cloture / pic MTM / min / final | 2026 recolte |
+|---|---|---|---|---|---|
+| M15 p200, 3,0 %, cloture, mediane 80, lots plats | 452 / 65,7 % / 1,08 / +154 $ | 871 $ (2025-06-27) / 402 $ / 654 $ | 477 / 69,6 % / 0,95 / -100 $ | 756 $ (2026-07-13) / 757 $ (2026-07-02) / 273 $ / 400 $ | 50 %, EV -3 $, 2 cycles |
+| M15 p200, 3,0 %, cloture, mediane 100, lots plats | 452 / 65,7 % / 1,07 / +149 $ | 865 $ (2025-06-27) / 402 $ / 649 $ | 477 / 69,6 % / 0,94 / -104 $ | 754 $ (2026-07-13) / 756 $ / 273 $ / 396 $ | 50 %, EV -4 $, 2 cycles |
+
+Le taux de 50 % vient d'un cycle gagne puis d'un cycle ruine. L'esperance reste negative. Le compte continu finit 2026 vers 400 $, sous le depot.
+
+Filtres sur la meilleure cellule ATR 2025 : le stop panier a 20 $ ou 100 $, et le filtre de regime D1, font ruiner cette cellule des 2025. Ils ne creent pas de survie 2026.
+
+**Verdict CANAL_SCALP_GRID_V2 : NON RETENU.** Aucun preset. L'ecart en % et l'ecart ATR plus large retardent parfois la ruine. Ils ne donnent pas, hors echantillon 2026, une recolte +50 % avant -50 % avec esperance positive. Elan BTC a 2 % reste la reference de recolte sur ces fichiers : 58 % et EV +158 $.
+
 ---
 
 Date : 24 decembre 2026.
