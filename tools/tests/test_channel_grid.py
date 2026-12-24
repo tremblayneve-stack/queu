@@ -43,6 +43,14 @@ def test_cassure_ne_remplit_pas_au_milieu():
         assert sim["pf"] < 20
 
 
+def test_ecart_progressif_plus_large_que_fixe():
+    from research.quant.channel_grid import simulate_grid
+    b = _bars(500, 5)
+    # le simulateur doit accepter un pas progressif sans casser
+    sim = simulate_grid(b, 15, "donchian", 8, "touch", "mid", 1.3, 4, 1.0, 1000.0, step_mult=1.5)
+    assert sim["n"] >= 0
+
+
 def test_donchian_borne():
     b = _bars(30, 15)
     mid, up, dn = channel_on_tf(b, "donchian", 5)

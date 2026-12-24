@@ -113,6 +113,8 @@ def simulate_grid(
     swap_short: float = 0.0,
     regime: np.ndarray | None = None,
     regime_gate: bool = False,
+    step_mult: float = 1.0,
+    spacing_dollar: float = 0.0,
 ):
     tf = resample(exec_bars, tf_minutes)
     mid_tf, up_tf, dn_tf = channel_on_tf(tf, kind, period, 2.0)
@@ -183,7 +185,13 @@ def simulate_grid(
         bid_h = float(exec_bars.h[i])
         bid_l = float(exec_bars.l[i])
         sp = float(exec_bars.spread[i])
-        spacing = max(spacing_atr * float(atr_e[i]), 2.0 * sp)
+        if spacing_dollar > 0:
+            base_spacing = spacing_dollar
+        else:
+            base_spacing = spacing_atr * float(atr_e[i])
+        # ecart du prochain renfort : constant si step_mult=1, sinon il grandit a chaque couche
+        layer_ix = max(0, len(entries) - 1)
+        spacing = max(base_spacing * (step_mult ** layer_ix), 2.0 * sp)
 
         if side != 0:
             # 1. adverse d'abord

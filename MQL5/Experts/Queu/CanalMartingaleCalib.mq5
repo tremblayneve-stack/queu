@@ -19,6 +19,8 @@ input double InpLotBase        = 0.01;
 input double InpLotMult        = 1.0;
 input int    InpMaxLayers      = 1;
 input double InpSpacingAtr     = 1.0;
+input double InpSpacingDollar  = 0.0;    // >0 : ecart fixe en prix, prioritaire sur l'ATR
+input double InpStepMult       = 1.0;    // 1 = ecart constant ; 1.5 ou 2 = ecart qui grandit a chaque couche
 input double InpMaxSpreadPts   = 2200;
 input double InpDepotRef       = 500.0;
 input double InpObjectifPct    = 50.0;
@@ -116,6 +118,28 @@ void OnTick()
    int nb = CountSide(1), ns = CountSide(-1);
    if(nb + ns > 0)
      {
+      int layers = nb + ns;
+      double base = (InpSpacingDollar > 0.0) ? InpSpacingDollar : InpSpacingAtr * atr;
+      double gap = base * MathPow(InpStepMult, MathMax(0, layers - 1));
+      double sprice = ask - bid;
+      if(gap < 2.0 * sprice) gap = 2.0 * sprice;
+      if(InpTradeEnabled && layers < InpMaxLayers)
+        {
+         double last = 0;
+         datetime last_t = 0;
+         for(int i = PositionsTotal() - 1; i >= 0; i--)
+           {
+            ulong tk = PositionGetTicket(i);
+            if(tk == 0 || (ulong)PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+            datetime ot = (datetime)PositionGetInteger(POSITION_TIME);
+            if(ot >= last_t) { last_t = ot; last = PositionGetDouble(POSITION_PRICE_OPEN); }
+           }
+         double lot = InpLotBase * MathPow(InpLotMult, layers);
+         lot = MathFloor(lot / 0.01 + 1e-9) * 0.01;
+         if(lot < 0.01) lot = 0.01;
+         if(nb > 0 && bid <= last - gap) g_trade.Buy(lot, _Symbol, ask, 0, 0, "CMC");
+         if(ns > 0 && ask >= last + gap) g_trade.Sell(lot, _Symbol, bid, 0, 0, "CMC");
+        }
       double target_buy = (InpSortie == 0) ? mid : up;
       double target_sell = (InpSortie == 0) ? mid : dn;
       if(nb > 0 && bid >= target_buy && InpTradeEnabled) CloseAll();

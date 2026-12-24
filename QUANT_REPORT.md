@@ -107,6 +107,26 @@ Aucune martingale du balayage n'a une esperance de cycle positive en 2026. NAS :
 
 Le canal peut gagner en 2025 et ruiner en 2026. La martingale n'ameliore pas l'esperance avant la ruine. Pour la recolte 500 $, Elan BTC a 2 % reste devant. Presets `CanalMartingaleCalib_BTC_*.set` : NON RETENU, magics 20261330 et 20261331, trading eteint.
 
+## Ecarts elargis entre renforts
+
+Second balayage : `docs/resultats/canal_martingale_wide_20261224.json`, 2 880 cellules 2025. Ecarts ATR 0,5 a 4,0 ; ecart progressif ×1,5 ou ×2,0 par couche ; ecarts fixes BTC 500 a 3 000 $. Meme discipline : canal ferme, M5, renfort adverse avant la sortie, spread, swap, lot 0,01. Choix sur 2025, lecture 2026 separee. Compte 500 $, cible 750 $, ruine 250 $.
+
+Les cinq meilleures esperances 2025 sont toutes des ecarts fixes en dollars, souvent 1 500 ou 3 000 $, avec 3 a 6 couches. En 2025 elles enchainent les cycles. En 2026 elles ruinent toutes.
+
+| Famille, champion 2025 | 2025 PF / EV cycle | 2026 PF / net | 2026 P(750 avant 250) | Jours avant ruine 2026 | EV 2026 |
+|---|---|---|---|---|---|
+| Dollar 1 500 $, 6 couches, mult 2,0 | 6,52 / +617 $ | 0,35 / -377 $ | 0 % | 27 | -377 $ |
+| Dollar 3 000 $, 6 couches, mult 1,5 | 1,92 / +372 $ | 0,30 / -269 $ | 0 % | 27 | -269 $ |
+| ATR 4,0, 6 couches | 1,41 / +315 $ | 0,30 / -346 $ | 0 % | — | -346 $ |
+| Progressif, base 2 ATR, pas ×1,5 | 1,19 / +310 $ | 0,62 / -254 $ | 0 % | — | -254 $ |
+| Elan BTC, risque 2 % | — | — | **58 %** | — | **+158 $** |
+
+Sur la meilleure base une couche de 2025, avec 4 couches et mult 1,5, l'ecart plus large retarde la ruine sans l'eviter : ecart 0,5-1 ATR ruine en 5 jours en 2026 ; 1,5-4 ATR en 11 jours ; progressif en 11 jours ; dollar 3 000 $ en 26 jours. Toutes finissent a -50 %, EV negative.
+
+NAS, renforts a 1 / 2 / 4 ATR : 2026 reste perdant (PF 0,61 a 0,82). L'ecart 4 ATR reduit la perte (-72 $ contre -252 $ a 1 ATR) mais ne cree pas d'esperance positive.
+
+Elargir l'ecart donne plus d'air a la grille. Cela ne suffit pas a survivre a 2026, et cela ne bat pas Elan BTC pour la recolte. Les presets restent NON RETENU. `CanalMartingaleCalib.mq5` accepte maintenant `InpSpacingDollar` et `InpStepMult` pour rejouer ces ecarts en demo, trading eteint.
+
 ---
 
 Date : 24 decembre 2026.

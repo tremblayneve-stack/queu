@@ -17,7 +17,7 @@ from research.quant.channel_grid import harvest_cycles, simulate_grid
 from research.quant.data import load_btc_m5, load_nas_m5, year_bounds
 from research.quant.regime import daily_regime, regime_on_bars
 
-OUT = os.path.join(RACINE, "docs", "resultats", "canal_martingale_20261224.json")
+OUT = os.path.join(RACINE, "docs", "resultats", "canal_martingale_wide_20261224.json")
 
 
 def run_cell(bars, regime, year, cfg, start, stop_frac):
@@ -42,6 +42,8 @@ def run_cell(bars, regime, year, cfg, start, stop_frac):
         swap_short=cfg.get("swap_short", 0.0),
         regime=reg,
         regime_gate=cfg.get("regime_gate", False),
+        step_mult=cfg.get("step_mult", 1.0),
+        spacing_dollar=cfg.get("spacing_dollar", 0.0),
     )
     h50 = harvest_cycles(sim["baskets"], start, 1.5, 0.50)
     h100 = harvest_cycles(sim["baskets"], start, 2.0, 0.50)
@@ -91,15 +93,25 @@ def main():
     top = ok[:8]
     print("stage A survivors", len(ok), "top", len(top), flush=True)
 
+    spacing_grid = []
+    for sp in (0.5, 1.0, 1.5, 2.0, 3.0, 4.0):
+        spacing_grid.append({"spacing": sp, "step_mult": 1.0, "spacing_dollar": 0.0, "family": "atr"})
+    for base_sp in (1.0, 2.0):
+        for step in (1.5, 2.0):
+            spacing_grid.append({"spacing": base_sp, "step_mult": step, "spacing_dollar": 0.0, "family": "progressif"})
+    for dol in (500.0, 1000.0, 1500.0, 2000.0, 3000.0):
+        spacing_grid.append({"spacing": 1.0, "step_mult": 1.0, "spacing_dollar": dol, "family": "dollar"})
+
     stage_b = []
     bases = [c for c, _ in top] or [scored[0][0]]
     for base in bases:
         for mult in (1.0, 1.3, 1.5, 2.0):
-            for layers in (1, 3, 4, 6):
-                for spacing in (0.5, 1.0):
+            for layers in (3, 4, 6):
+                for sg in spacing_grid:
                     for gate in (False, True):
                         cfg = dict(base)
-                        cfg.update({"mult": mult, "layers": layers, "spacing": spacing, "regime_gate": gate})
+                        cfg.update({"mult": mult, "layers": layers, "regime_gate": gate})
+                        cfg.update(sg)
                         stage_b.append(cfg)
     print("stage B", len(stage_b), flush=True)
     b_scored = []
@@ -126,23 +138,55 @@ def main():
         "mult": 1.0, "layers": 6, "spacing": 0.5, "base_lot": 0.05,
         "regime_gate": False, "swap_long": -34.9718, "swap_short": 0.0,
     }
-    # NAS : petite grille sur les meilleurs axes, 2025 puis 2026
+    # NAS : une couche d'abord, puis renforts a ecart large ou en points fixes
     nas_rows = []
     for tf in (15, 60):
         for period in (20, 50):
-            for entry in ("touch", "breakout"):
-                cfg = {
-                    "tf": tf, "kind": "linreg", "period": period, "entry": entry, "exit": "mid",
-                    "mult": 1.0, "layers": 1, "spacing": 1.0,
-                    "swap_long": -5.7591, "swap_short": 1.1322, "regime_gate": False,
-                }
-                r25 = run_cell(nas, None, 2025, cfg, 1000.0, 0.50)
-                nas_rows.append({"cfg": cfg, "y2025": r25})
+            cfg = {
+                "tf": tf, "kind": "linreg", "period": period, "entry": "reclaim", "exit": "opposite",
+                "mult": 1.0, "layers": 1, "spacing": 1.0, "step_mult": 1.0, "spacing_dollar": 0.0,
+                "swap_long": -5.7591, "swap_short": 1.1322, "regime_gate": False, "family": "une_couche",
+            }
+            r25 = run_cell(nas, None, 2025, cfg, 1000.0, 0.50)
+            nas_rows.append({"cfg": cfg, "y2025": r25})
     nas_rows.sort(key=lambda x: x["y2025"]["net"], reverse=True)
+    nas_base = nas_rows[0]["cfg"]
+    nas_wide = []
+    for sg in (
+        {"spacing": 1.0, "step_mult": 1.0, "spacing_dollar": 0.0, "family": "atr_1"},
+        {"spacing": 2.0, "step_mult": 1.0, "spacing_dollar": 0.0, "family": "atr_2"},
+        {"spacing": 4.0, "step_mult": 1.0, "spacing_dollar": 0.0, "family": "atr_4"},
+        {"spacing": 1.0, "step_mult": 1.5, "spacing_dollar": 0.0, "family": "progressif"},
+        {"spacing": 1.0, "step_mult": 1.0, "spacing_dollar": 50.0, "family": "pts_50"},
+        {"spacing": 1.0, "step_mult": 1.0, "spacing_dollar": 150.0, "family": "pts_150"},
+        {"spacing": 1.0, "step_mult": 1.0, "spacing_dollar": 300.0, "family": "pts_300"},
+    ):
+        cfg = dict(nas_base)
+        cfg.update({"mult": 1.3, "layers": 4})
+        cfg.update(sg)
+        r25 = run_cell(nas, None, 2025, cfg, 500.0, 0.50)
+        nas_wide.append({"cfg": cfg, "y2025": r25})
+    nas_wide.sort(key=lambda x: x["y2025"]["harvest_50"]["ev"], reverse=True)
     nas_conf = []
-    for row in nas_rows[:3]:
-        row["y2026"] = run_cell(nas, None, 2026, row["cfg"], 1000.0, 0.50)
+    for row in nas_wide[:3]:
+        row["y2026"] = run_cell(nas, None, 2026, row["cfg"], 500.0, 0.50)
         nas_conf.append(row)
+
+    # meilleure cellule 2025 de chaque famille d'ecart, puis confirmation 2026
+    families = {}
+    for cfg, r in b_scored:
+        fam = cfg.get("family", "atr")
+        if cfg["layers"] < 2:
+            continue
+        key = fam
+        if key not in families or r["harvest_50"]["ev"] > families[key][1]["harvest_50"]["ev"]:
+            if not r["ruined"]:
+                families[key] = (cfg, r)
+    family_oos = []
+    for fam, (cfg, r25) in families.items():
+        r26 = run_cell(btc, reg, 2026, cfg, 500.0, 0.50)
+        family_oos.append({"family": fam, "cfg": cfg, "y2025": r25, "y2026": r26})
+        print("family", fam, "2026 ev", r26["harvest_50"]["ev"], "pf", r26["pf"], "ruin", r26["ruined"], flush=True)
 
     out = {
         "stage_a_n": len(stage_a),
@@ -153,6 +197,7 @@ def main():
         "demo_like_2025": run_cell(btc, reg, 2025, demo, 500.0, 0.50),
         "demo_like_2026": run_cell(btc, reg, 2026, demo, 500.0, 0.50),
         "nas": nas_conf,
+        "family_oos": family_oos,
     }
     with open(OUT, "w") as f:
         json.dump(out, f, indent=2, default=float)

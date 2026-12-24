@@ -1,0 +1,19 @@
+; NON RETENU. Ecart fixe 1 500 $, 6 couches : meilleur 2025, ruine 2026.
+InpTradeEnabled=false
+InpMagic=20261332
+InpCanalTF=30
+InpCanalPeriode=100
+InpCanalType=2
+InpEntree=1
+InpSortie=1
+InpLotBase=0.01
+InpLotMult=2.0
+InpMaxLayers=6
+InpSpacingAtr=1.0
+InpSpacingDollar=1500.0
+InpStepMult=1.0
+InpMaxSpreadPts=2200
+InpDepotRef=500.0
+InpObjectifPct=50.0
+InpRuinePct=50.0
+InpRegimeGate=true
