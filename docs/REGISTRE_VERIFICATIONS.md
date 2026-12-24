@@ -12971,3 +12971,78 @@ premier calcul, toutes passees :
 Le banc Demo4 reste bloque et n est pas repare. Tant qu il l est, **il n y a
 qu un seul banc utilisable**, donc plus de parallelisme : le plafond n est plus
 deux bancs, c est un.
+
+---
+
+## 132. Les presets des robots neufs : le rapport les a tous refuses, et six en ont un quand meme
+
+Le proprietaire a corrige mon resume du 24 decembre : « il sont sencer en avoir
+tous deja! le nas et le btc ». J ai donc cherche les `.set` **partout** sur la
+branche `cursor/quant-overhaul-nas-btc-e02a`, pas seulement dans `MQL5/Presets` :
+73 fichiers au total, y compris `docs/donnees`, `docs/resultats` et `resultats/`.
+
+### Ce que j ai trouve, et ce que j avais mal dit
+
+Il n y a pas de preset pour `NasOrbRegime`, `NasTrendPullback` ni `NasEnsemble`,
+nulle part. Mais j avais pose la mauvaise question. La bonne se lit dans la
+derniere colonne des tableaux 4.1 et 4.2 du `QUANT_REPORT.md`, intitulee
+**« Retenu »** :
+
+| robot neuf | 2025 PF | 2026 PF | Retenu | preset ? |
+|------------|--------:|--------:|--------|----------|
+| NasOrbRegime        | 1,56 | 0,63 | **Non** | aucun |
+| NasTrendPullback    | 0,83 | 0,80 | **Non** | aucun |
+| NasEnsemble         | 0,45 | 1,49 | **Non : 2025 negatif** | aucun |
+| NasOvernightTrend   | 1,09 | 0,81 | **Non** | **oui** |
+| BtcBullSustainable  | 0,89 | 0,50 | **Non** | **oui** |
+| BtcBullHarvest      | 0,58 | 0,49 | **Non** | **oui** |
+| BtcBear             | 0,16 | 1,18 | **Non : 2025 perd** | **oui** |
+| BtcRange            | 2,11 | 0,55 | **Non : trop peu de trades** | **oui** |
+| BtcRegimeRouter     | 0,82 | 0,98 | **Non** | **oui** |
+
+**Les dix robots neufs sont refuses par le rapport lui-meme.** Aucun n a de PF
+superieur a 1 sur les deux annees. Et pourtant six d entre eux ont un preset,
+plus les trois de `CanalMartingaleCalib`, dont les propres commits disent
+« 2025 gagne, 2026 ruine » et « la ruine 2026 est retardee, pas evitee ».
+
+Donc neuf presets existent pour des robots marques « Non », et trois robots
+marques « Non » n en ont aucun. Les presets ne suivent pas les verdicts, dans un
+sens comme dans l autre. **Ce n est pas un manque a combler : c est un surplus a
+expliquer.** Fabriquer les trois qui manquent armerait trois robots perdants de
+plus.
+
+### Ce qui tient, dans ce rapport
+
+Seuls les **temoins** passent, et ce sont ceux qui etaient deja dans le depot et
+deja valides en ticks reels a la section 127 :
+
+| temoin | 2025 PF | 2026 PF |
+|--------|--------:|--------:|
+| Elan BTC    | 1,22 | 1,17 |
+| Elan NAS    | 1,09 | 1,09 |
+| ReplisNAS   | 1,21 | 1,29 |
+
+### Le controle de securite, fait
+
+Les neuf presets des robots refuses portent tous `InpTradeEnabled=false` et des
+magiques distincts (20261304, 20261310 a 20261314, 20261330 a 20261332). Les
+trois sources sans preset portent aussi `InpTradeEnabled=false` **compile**.
+Aucun de ces robots ne peut trader par accident, preset ou pas.
+
+### Le piege de methode a retenir
+
+Le rapport avertit lui-meme, ligne 414 : « Une seconde passe a corrige un bug du
+detecteur (EMA200 sans amorce) **apres** une premiere lecture de 2026 : la
+confirmation 2026 des EA BTC n est donc plus parfaitement vierge. » C est la meme
+faute que celle de la section 129 sur mes propres fenetres. Les PF 2026 des six
+robots BTC ci-dessus ne sont donc pas des confirmations aveugles -- ce qui, vu
+qu ils perdent tous, ne change rien au verdict.
+
+### Et tous ces chiffres viennent d un banc Python
+
+Aucun des dix n a tourne dans MetaTrader. Les PF ci-dessus sortent de
+`tools/calibrate_jeremy.py` et `tools/sweep_canal_martingale.py` sur des CSV.
+La section 127 a mesure que le banc est environ **+0,04 de PF plus optimiste que
+MT5** sur CanalCassure, et jusqu a +0,14 sur une annee pauvre en gros gagnants.
+Un PF de 0,98 au banc n est pas « presque 1 » : il est en dessous de 1 au banc
+**et** plus bas encore en ticks reels.
