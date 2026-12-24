@@ -12889,3 +12889,85 @@ unite de temps rendrait illisibles les rapports deja produits sous 970600, et
 c est au proprietaire de dire s il veut faire tourner les trois sur un seul
 compte ou sur trois. La reponse change le correctif : trois comptes separes ne
 demandent rien du tout.
+
+---
+
+## 131. Deux lanceurs sur un meme banc se volent leurs reglages -- et comment le prouver
+
+Sa decision du 24 decembre : **les trois CSG iront sur trois comptes separes.**
+Le magique 970600 partage par CSG_M5_p80, CSG_M5_p300 et CSG_M15_p200 ne demande
+donc **aucun correctif** -- un magique n a de sens qu a l interieur d un terminal.
+Rien n a ete touche aux presets.
+
+### L incident
+
+Pour gagner du temps j ai lance `csg_matrice2` sur Demo3 et `csg_tfper2` sur
+Demo4. Demo4 s est bloque : son agent demarrait, se connectait, annoncait
+« testing of CANAL_SCALP_GRID_V2G.ex5 from 2025.01.01 to 2025.05.01 », puis ne
+testait rien -- sept minutes, 1 seconde de processeur. J ai alors mis tfper2 en
+file derriere matrice2 **sur le meme banc**, avec une attente « tant que Demo3
+tourne ».
+
+L attente etait fausse. Entre deux passes de matrice2, Demo3 n a aucun processus
+pendant quelques secondes. Mon guetteur a vu ce trou a 14:06:24 et a demarre.
+
+**Les deux lanceurs copient leur cellule dans LE MEME fichier**
+`MQL5\Profiles\Tester\CRIB_CANAL_SCALP_GRID_V2G.set`. Pendant 86 secondes, deux
+batteries ecrivaient dans ce fichier a tour de role.
+
+### Ce que ca a coute, mesure et pas devine
+
+Un rapport MT5 **liste ses propres parametres d entree**. On peut donc comparer
+ce que le rapport dit avoir utilise avec ce que sa cellule demandait. Fait sur
+les dix rapports produits :
+
+| cellule | cles comparees | ecarts |
+|---------|---------------:|-------:|
+| A_e8020, A_ebord, A_emed | 83 | 0 |
+| B_fixD, B_tienne | 84 | 0 |
+| B_x2_4, B_x3_6, C_bascule | 83 | 0 |
+| **C_cool** | 83 | **3** |
+| tfper tf01_p050 | 74 | 0 |
+
+`f20250101_C_cool` a tourne avec les mauvais reglages :
+
+```
+InpCooldownH        attendu 0.5     trouve 0.0
+InpSLavantPause     attendu 1       trouve 100
+InpSortieSimple     attendu false   trouve true
+```
+
+Un seul rapport sur dix. Supprime, il sera refait. **Les neuf autres sont
+prouves bons**, pas supposes bons.
+
+### Le controle qui manquait depuis le debut
+
+Comparer les `Inp*` du rapport a ceux du `.set` est le seul controle qui attrape
+ce genre de panne, et aucun lanceur ne le faisait. Il aurait aussi attrape le
+piege du `.set` a CRLF double (section 101) et celui du preset sans BOM, parce
+que dans les deux cas le rapport annonce des valeurs que la cellule ne demandait
+pas. Le lecteur vit dans le bac a sable de session ; il doit entrer dans
+`tools/`.
+
+Noter sa limite : il ne compare que les cles **communes** au rapport et au
+`.set`. Une cle absente des deux -- donc laissee a son defaut compile -- passe
+inapercue. Ce controle ne remplace pas la verification des defauts compiles.
+
+### Le correctif
+
+`tools/relance_trois.ps1` : les 141 passes des trois batteries dans **un seul
+processus sequentiel**, aucun recouvrement possible. Trois gardes avant le
+premier calcul, toutes passees :
+
+```
+[14:36:14] binaire du 12-22 20:16, source du 12-20 17:07 -- a jour
+[14:36:14] csg_matrice2 : 15 .set en CRLF propre
+[14:36:16] csg_tfper2 : 30 .set en CRLF propre
+[14:36:16] csg_confirm2 : 6 .set en CRLF propre
+```
+
+### Ce qui reste ouvert
+
+Le banc Demo4 reste bloque et n est pas repare. Tant qu il l est, **il n y a
+qu un seul banc utilisable**, donc plus de parallelisme : le plafond n est plus
+deux bancs, c est un.
