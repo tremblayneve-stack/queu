@@ -1,5 +1,87 @@
 # Rapport de recherche quantitative — refonte NAS et BTC
 
+## Pour Jeremy — calibrage PU Prime du 24 decembre 2026
+
+Compte d'abord en **demo PU Prime**. Commission posee a **0**. Spread BTC environ **17 $**, spread NAS lu dans le CSV. Lot minimum **0,01**, pas **0,01**. Les chiffres ci-dessous viennent de `python3 tools/calibrate_jeremy.py` sur les prix 2025-2026. Les fichiers 2024 PU Prime ne sont pas encore la : le chargeur les prendra tout seul des qu'ils s'appelleront `BTCUSD_M1_2024.csv.gz`, `BTCUSD_M5_2024.csv.gz` et `NAS100_s_M5_2024.csv.gz` dans `docs/donnees/`.
+
+### Ce qu'il faut charger en demo, un EA par compte
+
+| Compte | EA | Preset | Magic | Risque |
+|---|---|---|---|---|
+| BTC demo 1 000 $ | `Elan.mq5` | `Elan_BTCUSD_M15_demo1000.set` | 20261260 | 0,50 % |
+| NAS demo 1 000 $, DD le plus bas | `ReplisNAS.mq5` | `ReplisNAS_NAS100_H1_demo1000.set` | 20261280 | 0,40 % |
+| NAS demo 1 000 $, plus de trades | `Elan.mq5` | `Elan_NAS100_H1_demo1000.set` | 20261270 | 0,25 % |
+| BTC demo 1 000 $, second modele | `VmcCassure.mq5` | `VmcCassure_BTCUSD_M30_demo1000.set` | 20261290 | 0,50 %, mode risque |
+| NAS prop, un seul EA | `ReplisNAS.mq5` | `ReplisNAS_NAS100_prop.set` | 20261281 | 0,40 % |
+| BTC recolte 500 $ | `Elan.mq5` | `Elan_BTCUSD_M15_recolte500.set` | 20261261 | 2,00 % |
+
+`InpTradeEnabled` reste **false** tant que la demo n'a pas ete verifiee dans le testeur. Pour trader la demo : le passer a true, compte demo seulement.
+
+VmcCassure est un robot **BTC**, pas NAS. Ne pas le mettre sur un challenge NAS.
+
+### Lot minimum sur 1 000 $
+
+| EA | Perte mediane a 0,01 lot | En % de 1 000 $ | A 0,50 % de risque |
+|---|---|---|---|
+| Elan BTC, stop 3 ATR M15 | 6,76 $ | 0,68 % | le budget est 5 $ : **la plupart des trades sont refuses** (399 sur 549) |
+| VmcCassure | environ 5,7 $ | 0,57 % | 96 trades sur 166 refuses a 0,50 % |
+| Elan NAS, stop 1 ATR H1 | 0,80 $ | 0,08 % | le lot peut monter au-dessus de 0,01 |
+| ReplisNAS, stop 3 ATR H1 | 2,40 $ | 0,24 % | faisable ; a 0,25 % quelques stops larges sont refuses |
+
+Sur 1 000 $, le risque **minimum reel** d'Elan BTC n'est pas 0,25 % : a 0,25 % presque rien ne passe. Le plus petit risque qui trade encore souvent est environ **0,75 % a 1,0 %**, et le drawdown monte alors a 7,7 % puis 15,0 %. Pour le DD le plus bas en acceptant de sauter les stops trop larges : **0,50 %**, DD mesure 6,1 %, seulement 150 trades pris.
+
+Courbes 1 000 $, lot 0,01, 2025-2026 :
+
+| EA | Risque | Fin | DD max | Pire jour | Trades pris / refuses |
+|---|---|---|---|---|---|
+| ReplisNAS | 0,40 % | 1 035 $ | **2,4 %** | -0,7 % | 160 / 2 |
+| ReplisNAS | 0,50 % | 1 047 $ | 3,6 % | -1,0 % | 162 / 0 |
+| Elan NAS | 0,25 % | 1 086 $ | 4,9 % | -0,9 % | 485 / 2 |
+| Elan BTC | 0,50 % | 1 061 $ | 6,1 % | -1,3 % | 150 / 399 |
+| VmcCassure | 0,50 % | 1 042 $ | 2,5 % | -0,9 % | 70 / 96 |
+
+### Prop firm NAS
+
+Aucun des deux modeles NAS ne passe un challenge +8 % de facon fiable dans le Monte Carlo (3 000 tirages, fenetres de 250 trades, echec a -5 % jour ou -10 % total) :
+
+| EA | Risque | P(challenge +8 %) | P(echec DD) | P(challenge +10 %) |
+|---|---|---|---|---|
+| ReplisNAS | 0,40 % | 0 % | 0 % | 0 % |
+| ReplisNAS | 0,50 % | 0 % | 0 % | 0 % |
+| Elan NAS | 0,40 % | 20 % | 3 % | 2 % |
+| Elan NAS | 0,50 % | 33 % | 29 % | 7 % |
+
+ReplisNAS est le bon candidat **apres** un compte finance, parce que le DD reste petit. Il est trop lent pour un challenge +8 %. Elan NAS a 0,50 % passe parfois, et echoue aussi souvent par le drawdown. **Ne pas acheter un challenge sur ces chiffres.**
+
+Les presets prop coupent a 4 % de perte du jour et 8 % de DD total, refusent le spread au-dela de 350 points, et ferment a 22:00 serveur si `InpAllowOvernight=false`.
+
+### Recolte BTC, depot 500 $, objectif +250 $
+
+Monte Carlo 5 000 cycles, lot 0,01, spread et swap inclus. Un cycle s'arrete a +50 %, a la ruine, ou apres 400 trades. Les jours medians du bootstrap ne sont pas des jours calendaires fiables : le tableau donne les trades medians jusqu'au +50 %.
+
+Elan BTC sans filtre, ruine = -50 % (250 $) :
+
+| Risque | P(toucher 750 $ avant 250 $) | P(ruine -50 %) | EV par cycle | Trades medians si succes |
+|---|---|---|---|---|
+| 1,5 % | 46 % | 0 % | +123 $ | 173 |
+| **2,0 %** | **58 %** | **0 %** | **+158 $** | **178** |
+| 2,5 % | 67 % | 0,4 % | +186 $ | 152 |
+| 3,0 % | 76 % | 2,4 % | +209 $ | 132 |
+
+Avec ruine = -100 % (0 $), a 2,0 % : meme taux de succes 58 %, ruine observee 0 % dans ces 400 trades. Le risque le plus bas qui atteint **au moins 50 % de cycles gagnants** avec une esperance positive est **2,0 %**.
+
+Filtrer Elan pour ne garder que le regime range fait passer le seuil a 1,5 % (53 % de succes), mais ce filtre n'est pas dans l'EA livre : il reste une mesure, pas un preset.
+
+VmcCassure a 2,0 % donne 84 % de succes dans le banc Python. C'est plus beau qu'Elan, et moins solide : 166 trades seulement, et le preset d'origine en lots fixes 0,20 est inutilisable sur 500 $. Le preset de recolte recommande reste **Elan a 2,0 %**. Vmc est le second essai, en demo, avec `VmcCassure_BTCUSD_M30_recolte500.set`.
+
+Quand l'equite touche 750 $ ou 250 $, l'EA ferme et s'arrete. Pour repartir apres un retrait : `InpRepartir=true`, puis le remettre a false.
+
+### Magics
+
+Les collisions `20261160` et `20261170` sont separees : `VModelBTC_Trail` passe a **20261161**, `VModelGold` a **20261171**. Les presets de recolte et prop utilisent des magics neufs, distincts des presets demo.
+
+---
+
 Date : 24 decembre 2026.
 Donnees de decision : prix PU Prime du depot, spread reel bougie par bougie.
 Protocole ecrit avant le calcul : `docs/PREENREGISTREMENT_QUANT_OVERHAUL.md`.

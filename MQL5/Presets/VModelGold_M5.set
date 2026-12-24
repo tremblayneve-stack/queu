@@ -1,7 +1,7 @@
 ; V MODEL GOLD (VModelGold.mq5) - retour au canal, XAUUSD M5, 5 j / 7, fermeture 16:25 NY, distances en ATR M5.
 ; Mode SIGNAUX par defaut : InpTradeEnabled=true seulement dans le testeur ou sur demande explicite.
 InpTradeEnabled=false
-InpMagic=20261170
+InpMagic=20261171
 InpComment=VMGOLD
 InpDeviationPts=50
 InpTimeMode=0

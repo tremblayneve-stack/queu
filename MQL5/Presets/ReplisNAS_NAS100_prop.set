@@ -1,0 +1,30 @@
+; ReplisNAS configuration prop : risque 0,40 %, perte jour 4 %, DD total 8 %, overnight interdit.
+; Un seul EA sur le compte. Magic distinct.
+InpTradeEnabled=false
+InpMagic=20261281
+InpComment=REPLISPROP
+InpDeviationPts=100
+InpTF=60
+InpRsiLen=2
+InpRsiBas=5.0
+InpEmaLen=200
+InpHisto=1500
+InpAtrLen=14
+InpSlAtr=3.0
+InpTpAtr=0.0
+InpBougiesMax=12
+InpRisquePct=0.40
+InpObjectifPct=8.0
+InpDepotRef=0.0
+InpRepartir=false
+InpAchats=true
+InpVentes=false
+InpRuinePct=10.0
+InpMaxDailyLossPct=4.0
+InpMaxTotalDDPct=8.0
+InpMaxSpreadPts=350
+InpAllowOvernight=false
+InpFlattenHour=22
+InpJournalCsv=true
+InpPrefixe=REPLISPROP
+InpPrefixeTest=BT_

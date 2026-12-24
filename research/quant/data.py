@@ -69,16 +69,61 @@ def load_gz(path: str, minutes: int) -> Bars:
     )
 
 
-def load_btc_m5() -> Bars:
-    return load_gz(os.path.join(DONNEES, "BTCUSD_M5.csv.gz"), 5)
+def _optional(path: str, minutes: int) -> Bars | None:
+    if not os.path.exists(path):
+        return None
+    return load_gz(path, minutes)
 
 
-def load_btc_m1() -> Bars:
-    return load_gz(os.path.join(DONNEES, "BTCUSD_M1.csv.gz"), 1)
+def concat_bars(parts: list) -> Bars:
+    parts = [p for p in parts if p is not None and len(p)]
+    if not parts:
+        raise FileNotFoundError("aucune bougie a concatener")
+    parts = sorted(parts, key=lambda b: int(b.t[0]))
+    minutes = parts[0].minutes
+    arrays = {
+        "t": np.concatenate([p.t for p in parts]),
+        "o": np.concatenate([p.o for p in parts]),
+        "h": np.concatenate([p.h for p in parts]),
+        "l": np.concatenate([p.l for p in parts]),
+        "c": np.concatenate([p.c for p in parts]),
+        "spread": np.concatenate([p.spread for p in parts]),
+        "volume": np.concatenate([p.volume for p in parts]),
+    }
+    _, idx = np.unique(arrays["t"], return_index=True)
+    idx = np.sort(idx)
+    return Bars(arrays["t"][idx], arrays["o"][idx], arrays["h"][idx], arrays["l"][idx],
+                arrays["c"][idx], arrays["spread"][idx], arrays["volume"][idx], minutes)
 
 
-def load_nas_m5() -> Bars:
-    return load_gz(os.path.join(DONNEES, "NAS100_s_M5.csv.gz"), 5)
+def load_btc_m5(include_2024: bool = True) -> Bars:
+    """Charge 2025-2026. Si BTCUSD_M5_2024.csv.gz est present, il est ajoute devant."""
+    cur = load_gz(os.path.join(DONNEES, "BTCUSD_M5.csv.gz"), 5)
+    if not include_2024:
+        return cur
+    old = _optional(os.path.join(DONNEES, "BTCUSD_M5_2024.csv.gz"), 5)
+    return concat_bars([old, cur]) if old is not None else cur
+
+
+def load_btc_m1(include_2024: bool = True) -> Bars:
+    cur = load_gz(os.path.join(DONNEES, "BTCUSD_M1.csv.gz"), 1)
+    if not include_2024:
+        return cur
+    old = _optional(os.path.join(DONNEES, "BTCUSD_M1_2024.csv.gz"), 1)
+    return concat_bars([old, cur]) if old is not None else cur
+
+
+def load_nas_m5(include_2024: bool = True) -> Bars:
+    cur = load_gz(os.path.join(DONNEES, "NAS100_s_M5.csv.gz"), 5)
+    if not include_2024:
+        return cur
+    old = _optional(os.path.join(DONNEES, "NAS100_s_M5_2024.csv.gz"), 5)
+    return concat_bars([old, cur]) if old is not None else cur
+
+
+def fichiers_2024_attendus() -> dict:
+    noms = ("BTCUSD_M1_2024.csv.gz", "BTCUSD_M5_2024.csv.gz", "NAS100_s_M5_2024.csv.gz")
+    return {n: os.path.exists(os.path.join(DONNEES, n)) for n in noms}
 
 
 def resample(bars: Bars, minutes: int) -> Bars:
