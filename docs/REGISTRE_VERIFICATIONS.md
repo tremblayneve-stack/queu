@@ -13269,3 +13269,76 @@ EA, BtcRegimeEA.mq5, selectionnes par InpMode = 1 a 5 (1 bull, 2 bull harvest,
 sources font de 2 454 a 6 348 octets : toute la logique est dans QuantCore.mqh
 (97 lignes, 6 fonctions : EMA, ATR, regime BTC, controle de spread, lots,
 presence de position).
+
+---
+
+## 137. Dix-huit passes a zero trade : le preset de securite etait aussi dans le banc
+
+Le 24 decembre, 68 minutes de banc, 18 rapports, **0 trade au total**.
+
+Les six robots neufs portent tous `InpTradeEnabled = false` compile dans la source.
+C'est voulu : pose sur un graphique sans preset, le robot ne peut pas trader par accident.
+J'avais note cette propriete comme un point de SECURITE -- et j'avais raison.
+
+Puis j'ai construit les neuf presets du banc en recopiant cette ligne telle quelle.
+
+Ce que fait le drapeau, verifie dans le code :
+
+```
+BtcRegimeEA.mq5:163    if(!InpTradeEnabled) { Print("... SIGNAL ..."); return; }
+NasTrendPullback.mq5:66 if(!InpTradeEnabled) { Print("... SIGNAL ..."); return; }
+```
+
+Le robot calcule son signal, l'imprime au journal, et **retourne sans ouvrir
+la position**. Aucune exception pour le testeur : pas de `MQLInfoInteger(MQL_TESTER)`
+nulle part dans les six sources.
+
+Resultat : 18 rapports parfaitement valides, 18 fois `Total Trades 0`,
+`Total Net Profit 0.00`, `Profit Factor 0.00`.
+
+### Le controle rapport-contre-cellule est passe, et n'a rien vu
+
+Les 18 rapports sont conformes a leur `.set` : 5 a 8 cles communes chacun,
+zero ecart, aucune cle manquante ni en trop. `InpMode` vaut bien 1 a 5
+pour les cinq cellules BTC -- elles sont donc bien cinq modes distincts
+d'un seul `BtcRegimeEA.mq5`.
+
+**Le controle a confirme que le banc avait fait exactement ce que je lui
+demandais. Je lui demandais de ne rien faire.** Un controle de conformite
+ne dit jamais si la consigne avait du sens.
+
+### Les signaux sont perdus aussi
+
+Le robot imprimait `SIGNAL` a chaque entree qu'il aurait prise. Cette trace
+aurait suffi a mesurer la parite du portage sans aucun trade.
+
+Mais le lanceur `pneuf.ps1` **effacait le journal central apres chaque passe**
+-- la protection que j'avais ajoutee le matin meme apres le journal de 39 Go --
+**sans en garder de copie**. Les dossiers de resultat ne contiennent que
+`rapport.htm`. Les 18 journaux sont detruits.
+
+Une protection contre un probleme reel (39 Go) a detruit la seule donnee
+qui restait d'un autre probleme.
+
+### Les deux correctifs
+
+1. **Garde 4 dans `pneuf.ps1`** : le lanceur refuse de demarrer si un seul
+   preset du banc porte `InpTradeEnabled=false`. `exit 5`, avant la premiere passe.
+2. **Le journal est garde avant d'etre efface** : une tranche de 64 Mo au plus
+   (40 000 lignes si le fichier depasse), copiee dans le dossier de la passe
+   sous `passe.log.txt`, puis le journal central est vide.
+
+Les neuf `.set` du banc (`C:\MT5_work\resultats\pneuf\`) sont passes a
+`InpTradeEnabled=true`. **Les 15 presets du depot restent a `false`** : ce sont
+eux qu'on poserait sur un compte, et la securite leur appartient.
+
+### Ce que ca coute et ce que ca apprend
+
+68 minutes de banc perdues. Rien d'autre : aucun verdict n'a ete tire de ces
+rapports, aucun chiffre n'est entre au registre.
+
+La lecon est le pendant de la section 133. Un controle qui verifie que le banc
+a fait ce qu'on lui demandait ne remplace pas un controle qui verifie que le
+resultat est seulement POSSIBLE. **Un total de 0 trade sur 18 passes aurait du
+arreter la lecture a la premiere ligne** -- c'est ce que fait la garde 4,
+desormais, avant meme de lancer.
