@@ -13965,3 +13965,60 @@ deja sortis de la memoire vive.
 
 **Il n y avait aucun test a ralentir.** Zero rapport ecrit depuis minuit, aucun
 `metatester64`, aucun lanceur. Le seul MT5 en vie est celui du 399, a 72 Mo.
+
+---
+
+## 143. Les deux gardiens se reveillaient toutes les deux minutes
+
+Le proprietaire a signale voir « une page ouvrir » alors qu aucun test ne
+tournait. Deux taches planifiees a moi se declenchent **toutes les deux
+minutes** (`PT2M`), chacune lancant un `powershell.exe` et son `conhost` :
+
+```
+Gardien banc MT5     PT2M   gardien_banc.ps1   relance une batterie si des rapports manquent
+Gardien MT5 Demo2    PT2M   gardien_mt5.ps1    relance C:\MT5_Demo2\terminal64.exe /portable
+```
+
+Les deux portent `-WindowStyle Hidden`, mais un `conhost` peut clignoter malgre
+tout. Mes propres appels d outils en ouvrent un aussi : le releve des processus
+les plus recents montrait `cmd`, `powershell` et deux `conhost` demarres a
+15:00:26, l instant exact ou je lancais une commande. **Les deux sources sont
+plausibles** ; je ne vois pas son ecran et je ne tranche pas.
+
+Trois autres taches existaient, dont aucune n est de moi ou n est active :
+`QueueReporting` est le rapport d erreurs de Windows (`wermgr.exe`, toutes les
+4 h), et les deux `MT5_annuler_orphelins_0410_*` n ont plus tourne depuis le
+10 novembre.
+
+### Le gardien du banc est desactive
+
+Sa regle : s il manque des rapports a une batterie et qu aucun lanceur ne
+tourne, il relance. **Il demarrerait donc une batterie pendant qu il joue**, ce
+qui contredit directement sa consigne du jour. Desactive (`Disabled`). Son
+journal s arretait d ailleurs au 19 decembre.
+
+Le resultat `267009` que la tache affichait n est pas une erreur : c est
+`0x00041301`, « la tache est en cours d execution ».
+
+### Le gardien de MT5 reste -- mais il bloque la mise a jour
+
+Celui-la, il l a demande explicitement : « arrange toi quil arrete de fermer ou
+quil ce re ouvre toujours quand il fermer ». Il reste actif.
+
+Mais il relance MT5 **dans les deux minutes**, donc la fenetre « MT5 ferme ET
+panier a plat » dont `maj_csg_399.ps1` a besoin ne s ouvre jamais toute seule.
+C est deja arrive : le poseur du 21 decembre a expire sans rien faire parce que
+« le gardien a relance MT5 sans que le proprietaire le referme ».
+
+Le frein existe : `gardien_mt5.ps1` ne relance rien si
+`C:\MT5_work\tools\PAUSE_GARDIEN.txt` existe. Ce fichier est **absent**
+aujourd hui. Il faudra le creer juste avant la mise a jour et l effacer apres --
+c est l etape qui manquait a ma procedure.
+
+### La lecon
+
+**Une tache planifiee est un processus qu on oublie.** Celle du banc tournait
+toutes les deux minutes depuis des jours pour relancer des batteries finies, et
+je ne l avais pas comptee en repondant « aucun test ne tourne » : je n avais
+regarde que les processus vivants, pas le planificateur. Un inventaire de ce qui
+tourne doit inclure `Get-ScheduledTask`, pas seulement `Get-Process`.
