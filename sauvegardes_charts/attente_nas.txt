@@ -1,0 +1,300 @@
+08:58:53  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+08:59:54  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:00:54  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:01:55  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:02:55  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:03:56  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:04:56  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:05:57  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:06:58  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:07:58  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:08:59  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:09:59  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:11:00  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:12:01  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:13:01  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:14:02  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:15:02  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:16:03  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:17:03  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:18:04  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:19:04  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:20:05  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:21:06  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:22:06  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:23:07  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:24:07  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:25:08  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:26:08  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:27:09  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:28:09  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:29:10  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:30:11  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:31:11  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:32:12  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:33:12  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:34:13  [FVGLE] BE ACHAT  | stop 26301.54 -> 26362.46
+09:35:13  [FVGLE] BE ACHAT  | stop 26301.24 -> 26403.16
+09:36:14  [FVGLE] BE ACHAT  | stop 26301.24 -> 26403.16
+09:37:14  [FVGLE] BE ACHAT  | stop 26301.24 -> 26403.16
+09:38:15  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:39:15  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:40:16  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:41:17  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:42:17  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:43:18  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:44:18  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:45:19  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:46:19  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:47:20  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:48:20  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:49:21  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:50:22  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:51:22  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:52:23  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:53:23  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:54:24  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:55:24  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:56:25  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:57:25  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:58:26  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+09:59:27  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:00:27  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:01:28  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:02:28  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:03:29  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:04:29  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:05:30  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:06:31  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:07:31  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:08:32  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:09:32  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:10:33  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:11:33  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:12:34  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:13:34  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:14:35  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:15:36  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:16:36  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:17:37  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:18:37  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:19:38  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:20:38  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:21:39  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:22:39  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:23:40  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:24:41  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:25:41  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:26:42  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:27:42  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:28:43  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:29:43  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:30:44  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:31:44  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:32:45  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:33:45  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:34:46  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:35:47  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:36:47  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:37:48  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:38:48  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:39:49  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:40:49  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:41:50  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:42:51  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:43:51  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:44:52  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:45:53  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:46:54  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:47:54  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:48:55  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:49:56  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:50:57  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:51:57  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:52:58  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:53:59  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:55:00  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:56:00  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:57:01  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:58:02  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+10:59:03  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:00:03  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:01:04  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:02:05  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:03:05  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:04:06  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:05:07  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:06:08  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:07:08  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:08:09  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:09:10  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:10:11  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:11:11  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:12:12  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:13:13  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:14:14  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:15:14  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:16:15  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:17:16  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:18:16  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:19:17  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:20:18  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:21:19  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:22:19  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:23:20  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:24:21  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:25:21  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:26:22  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:27:23  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:28:23  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:29:24  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:30:25  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:31:26  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:32:26  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:33:27  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:34:28  [FVGLE] TP2 ACHAT  | ferme 1.79 lot a 2.05 R
+11:35:29  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:36:29  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:37:30  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:38:31  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:39:32  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:40:32  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:41:33  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:42:34  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:43:35  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:44:35  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:45:36  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:46:37  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:47:38  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:48:38  [FVGLE] BE VENTE  | stop 26691.95 -> 26557.74
+11:49:39  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+11:50:40  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+11:51:41  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+11:52:41  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+11:53:42  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+11:54:43  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+11:55:44  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+11:56:44  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+11:57:45  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+11:58:46  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+11:59:47  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:00:47  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:01:48  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:02:49  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:03:49  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:04:50  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:05:51  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:06:52  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:07:52  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:08:53  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:09:54  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:10:55  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:11:56  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:12:56  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:13:57  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:14:58  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:15:59  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:16:59  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:18:00  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:19:01  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:20:02  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:21:02  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:22:03  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:23:04  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:24:05  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:25:05  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:26:06  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:27:07  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:28:08  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:29:08  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:30:09  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:31:10  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:32:11  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:33:11  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:34:12  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:35:13  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:36:14  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:37:14  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:38:15  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:39:16  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:40:17  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:41:18  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:42:18  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:43:19  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:44:20  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:45:21  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:46:21  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:47:22  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:48:23  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:49:24  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:50:24  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:51:25  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:52:26  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:53:26  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:54:27  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:55:28  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:56:29  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:57:29  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:58:30  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+12:59:31  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:00:32  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:01:32  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:02:33  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:03:34  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:04:35  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:05:35  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:06:36  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:07:37  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:08:38  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:09:38  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:10:39  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:11:40  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:12:40  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:13:41  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:14:42  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:15:42  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:16:43  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:17:44  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:18:44  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:19:45  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:20:46  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:21:47  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:22:47  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:23:48  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:24:49  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:25:49  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:26:50  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:27:51  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:28:52  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:29:52  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:30:53  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:31:54  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:32:55  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:33:55  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:34:56  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:35:56  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:36:57  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:37:58  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:38:59  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:40:00  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:41:00  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:42:01  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:43:02  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:44:03  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:45:03  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:46:04  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:47:05  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:48:05  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:49:06  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:50:07  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:51:07  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:52:08  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:53:09  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:54:10  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:55:10  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:56:11  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:57:12  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:58:13  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+13:59:13  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+14:00:14  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R
+14:01:15  [FVGLE] TP2 VENTE  | ferme 1.37 lot a 2.01 R

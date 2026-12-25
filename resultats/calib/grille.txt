@@ -1,0 +1,41 @@
+GRILLE DE CALIBRATION : 108 cellules lues dans C:\MT5_work\resultats\calib
+==========================================================================================================================
+  CE TABLEAU N EST PAS UN RESULTAT. Il sert a CHOISIR une configuration,
+  qui devra ensuite etre jouee sur une fenetre qu il n a pas vue, en ticks
+  reels, contre un temoin apparie en direction.
+
+  LES DIX MEILLEURES PAR FACTEUR DE RECUPERATION (net / drawdown)
+    cellule  ADX   conf  SL    TP      pos.  % longs      net $     PF    DD %    recup
+    cell108  28.0  4     2.0   4.0      116    79.3 %       +473   1.16    4.66     1.01
+    cell107  28.0  4     2.0   3.0      117    79.5 %       +459   1.16    4.64     0.99
+    cell104  28.0  4     1.5   3.0      121    80.2 %       +390   1.13    4.32     0.90
+    cell101  28.0  4     1.0   3.0      122    80.3 %       +382   1.12    4.65     0.82
+    cell105  28.0  4     1.5   4.0      120    80.0 %       +381   1.12    4.96     0.77
+    cell090  28.0  2     2.0   4.0      129    79.8 %       +431   1.13    5.91     0.73
+    cell106  28.0  4     2.0   2.0      120    80.0 %       +321   1.12    4.82     0.67
+    cell089  28.0  2     2.0   3.0      130    80.0 %       +420   1.13    6.36     0.66
+    cell100  28.0  4     1.0   2.0      125    80.8 %       +310   1.10    4.78     0.65
+    cell103  28.0  4     1.5   2.0      124    80.6 %       +317   1.11    4.93     0.64
+
+  LA DISTRIBUTION, qui dit si le meilleur sort du lot
+    net $                min   -342.31  25e    -92.29  median    +41.48  75e   +239.88  max   +472.76
+    PF                   min     +0.92  25e     +0.98  median     +1.01  75e     +1.07  max     +1.16
+    facteur de recup.    min     -0.38  25e     -0.14  median     +0.05  75e     +0.41  max     +1.01
+    positions            min   +116.00  25e   +137.50  median   +158.50  75e   +181.00  max   +207.00
+    % longs              min    +74.05  25e    +75.81  median    +77.87  75e    +80.00  max    +82.22
+
+    cellules a net positif : 63 sur 108 (58 %)
+    le maximum est a 1.98 ecarts-types de la moyenne de la grille
+
+    Si la part de cellules positives est proche de 100 %%, le resultat tient
+    au signal et non au reglage. Si elle est proche de 50 %%, le maximum est
+    surtout le maximum d un echantillon.
+
+  EFFET DE CHAQUE PARAMETRE, pris seul (mediane du net par valeur)
+    InpAdxThreshold    16.0 : +58  20.0 : -37  24.0 : -130  28.0 : +310
+    InpMinConfluence   2 : +53  3 : -69  4 : +245
+    InpSL_ATR          1.0 : +13  1.5 : +64  2.0 : +53
+    InpTP_ATR          2.0 : -119  3.0 : +115  4.0 : +92
+
+    Un parametre dont la mediane varie peu ne sert a rien ; un parametre
+    dont elle varie beaucoup est aussi celui par lequel on se surajuste.

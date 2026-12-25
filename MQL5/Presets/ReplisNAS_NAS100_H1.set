@@ -1,0 +1,24 @@
+; ReplisNAS - NAS100.s H1 : achat si RSI(2) < 5 au-dessus de l EMA 200, sortie apres 12 bougies, SL 3 ATR.
+; Modele NAS "stable" n 2 : risque 0,5 % par trade, achats seulement. SIGNAUX SEULEMENT tant que InpTradeEnabled=false.
+InpTradeEnabled=false
+InpMagic=20261280
+InpComment=REPLIS
+InpDeviationPts=100
+InpTF=60
+InpRsiLen=2
+InpRsiBas=5.0
+InpEmaLen=200
+InpHisto=1500
+InpAtrLen=14
+InpSlAtr=3.0
+InpTpAtr=0.0
+InpBougiesMax=12
+InpRisquePct=0.5
+InpObjectifPct=0.0
+InpDepotRef=0.0
+InpRepartir=false
+InpAchats=true
+InpVentes=false
+InpJournalCsv=true
+InpPrefixe=REPLIS
+InpPrefixeTest=BT_

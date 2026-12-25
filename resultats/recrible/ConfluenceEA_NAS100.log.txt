@@ -1,0 +1,77 @@
+EXTRAIT (journal complet 8098 lignes, 1888338 octets ; reduit pour le depot)
+
+--- 40 premieres lignes ---
+Cloud servers switched off
+"Crib\ConfluenceEA_NAS100.ex5" X64
+NAS100.s: history data begins from 2022.10.19 00:00
+agent process started on 127.0.0.1:3000
+connecting to 127.0.0.1:3000
+connected
+authorized (agent build 6230)
+NAS100.s,M15 (PUPrime-Demo): testing of Experts\Crib\ConfluenceEA_NAS100.ex5 from 2026.08.01 00:00 to 2026.12.01 00:00
+common synchronization completed
+NAS100.s: history for 2026 year synchronized
+NAS100.s: history synchronization completed [13 Kb]
+NAS100.s: 13.34 Kb of history processed in 0:00:00.000
+quality of analyzed history is 99%
+MetaTester 5 started on 127.0.0.1:3000
+cloud network mode is off
+initialization finished
+login (build 6230)
+34312 bytes of account info loaded
+1478 bytes of tester parameters loaded
+42692 bytes of input parameters loaded
+6599 bytes of symbols list loaded (1301 symbols)
+expert file added: Experts\Crib\ConfluenceEA_NAS100.ex5. 91818 bytes loaded
+8485 Mb available, 105 blocks set for ticks generating
+initial deposit 10000.00 USD, leverage 1:100
+successfully initialized
+100 Kb of total initialization data received
+11th Gen Intel Core i5-1135G7 @ 2.40GHz, 16103 MB
+NAS100.s: symbol to be synchronized
+NAS100.s: symbol synchronized, 4520 bytes of symbol info received
+NAS100.s: load 13 Kb of history data to synchronize in 0:00:00.011
+NAS100.s: history synchronized from 2024.01.02 to 2026.12.01
+NAS100.s,M15: history cache allocated for 45653 bars and contains 37287 bars from 2025.01.02 01:00 to 2026.07.31 23:45
+NAS100.s,M15: history begins from 2025.01.02 01:00
+NAS100.s,M15 (PUPrime-Demo): 1 minutes OHLC ticks generating
+NAS100.s,M15: testing of Experts\Crib\ConfluenceEA_NAS100.ex5 from 2026.08.01 00:00 to 2026.12.01 00:00 started with inputs:
+=== GENERAL ====
+InpMagic=990011
+InpTradeComment=ConfEA
+InpVerboseLog=true
+InpShowDashboard=true
+
+--- messages regroupes, les 15 plus frequents ---
+    7724 x [ConfEA][v] Donnees indicateurs pas encore pretes, on saute la barre.
+     108 x [ConfEA][v] Trade refuse (filtre): hors session
+      86 x [ConfEA] Nouveau jour: reset circuit breaker journalier.
+      32 x [ConfEA][v] Biais neutre (HN/HN non alignes ou ADX faible).
+      17 x [ConfEA] Nouvelle semaine: reset circuit breaker hebdo + streak.
+       2 x NASNs,HN: history cache allocated for N bars and contains N bars from N N:N to N N:N
+       2 x NASNs,HN: history begins from N N:N
+       1 x Cloud servers switched off
+       1 x "Crib\ConfluenceEA_NASNexN" XN
+       1 x NASNs: history data begins from N N:N
+       1 x agent process started on N:N
+       1 x connecting to N:N
+       1 x connected
+       1 x authorized (agent build N)
+       1 x NASNs,MN (PUPrimeNDemo): testing of Experts\Crib\ConfluenceEA_NASNexN from N N:N to N N:N
+
+--- 15 dernieres lignes ---
+2026.11.30 22:00:00   [ConfEA][v] Donnees indicateurs pas encore pretes, on saute la barre.
+2026.11.30 22:15:00   [ConfEA][v] Donnees indicateurs pas encore pretes, on saute la barre.
+2026.11.30 22:30:00   [ConfEA][v] Donnees indicateurs pas encore pretes, on saute la barre.
+2026.11.30 22:45:00   [ConfEA][v] Donnees indicateurs pas encore pretes, on saute la barre.
+2026.11.30 23:00:00   [ConfEA][v] Donnees indicateurs pas encore pretes, on saute la barre.
+2026.11.30 23:15:00   [ConfEA][v] Donnees indicateurs pas encore pretes, on saute la barre.
+2026.11.30 23:30:00   [ConfEA][v] Donnees indicateurs pas encore pretes, on saute la barre.
+2026.11.30 23:45:00   [ConfEA][v] Donnees indicateurs pas encore pretes, on saute la barre.
+final balance 10000.00 USD
+NAS100.s,M15: 471797 ticks, 7865 bars generated. Environment synchronized in 0:00:00.024. Test passed in 0:00:00.286 (including ticks preprocessing 0:00:00.015).
+NAS100.s,M15: total time from login to stop testing 0:00:00.310 (including 0:00:00.024 for history data synchronization)
+70 Mb memory used including 4 Mb of history data, 64 Mb of tick data
+log file "C:\MT5_Demo3\Tester\Agent-127.0.0.1-3000\logs\20261202.log" written
+automatic testing finished
+connection closed

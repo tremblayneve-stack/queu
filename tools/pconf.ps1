@@ -1,0 +1,155 @@
+<#  LA RE-INTEGRATION DU CANAL : 4 cellules, criblage sur 3 fenetres.
+
+    Prend -Install et -Part. Deux bancs tournent en parallele : la part 0 prend
+    une cellule sur deux, la part 1 l'autre. REPRENABLE : une passe dont le
+    rapport existe deja est sautee, donc on peut arreter et relancer sans perdre
+    les heures deja faites.
+
+    Les gardes des batteries precedentes sont toutes la : couverture des ticks,
+    binaire reecrit (le piege du 16 decembre), et chaque fonctionnalite presente
+    dans la source.
+#>
+param(
+  [Parameter(Mandatory=$true)][string]$Install,
+  [Parameter(Mandatory=$true)][int]$Part,
+  [int]$Parts = 2
+)
+$sortie = 'C:\MT5_work\resultats\pconf'
+$ea     = 'CANAL_SCALP_GRID_V2G'
+$libre = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'").FreeSpace / 1GB
+if ($libre -lt 15) { "[$Install part $Part] ABANDON : {0:N1} Go libres seulement" -f $libre; exit 4 }
+"[$Install part $Part] disque : {0:N1} Go libres" -f $libre
+$cells = @('gh0v0e05c6m50s300','gh0v50e05c6m50s300','gh0v75e05c6m50s300','gh0v0e05c6m80s300')
+
+# ATTENTE : un seul lanceur par banc. On ne demarre pas tant que la grande
+# grille n a pas ses 486 rapports -- sinon les deux se volent le banc, et la
+# compilation changerait son binaire en plein vol (l erreur du 16 decembre).
+while (((Get-ChildItem 'C:\MT5_work\resultats\pgrille' -Recurse -Filter 'CANAL_SCALP_GRID_V2G.htm' -EA SilentlyContinue).Count -lt 486) -or
+       ((Get-ChildItem 'C:\MT5_work\resultats\pdiv' -Recurse -Filter 'CANAL_SCALP_GRID_V2G.htm' -EA SilentlyContinue).Count -lt 15) -or
+       ((Get-ChildItem 'C:\MT5_work\resultats\preint' -Recurse -Filter 'CANAL_SCALP_GRID_V2G.htm' -EA SilentlyContinue).Count -lt 12)) {
+  Start-Sleep -Seconds 120
+}
+"[$Install] la grille et la divergence sont finies, depart a $(Get-Date -Format 'HH:mm:ss')"
+
+# CONFIRMATION AVEUGLE : les trois fenetres qu AUCUNE cellule de la grille
+$fenetres = @(@('2025.05.01','2025.09.01'),
+              @('2026.01.01','2026.05.01'),
+              @('2026.09.01','2026.12.01'))
+
+# --- garde 1 : la couverture des ticks
+$tk = "$Install\bases\PUPrime-Demo\ticks\BTCUSD"
+$manque = @()
+$premiere = $true
+foreach ($f in $fenetres) {
+  $a = [datetime]::ParseExact($f[0], 'yyyy.MM.dd', $null)
+  $b = [datetime]::ParseExact($f[1], 'yyyy.MM.dd', $null)
+  for ($m = $a; $m -lt $b; $m = $m.AddMonths(1)) {
+    $n = '{0:yyyyMM}.tkc' -f $m
+    if (-not (Test-Path (Join-Path $tk $n))) { $manque += $n }
+  }
+}
+if ($manque.Count) { "TICKS MANQUANTS sur $Install : $($manque -join ', ') -- j arrete"; exit 1 }
+"[$Install part $Part] couverture des ticks verifiee"
+
+# --- garde 1b : LA COUVERTURE DES BARRES (19 decembre 2026).
+#     La garde des ticks ne suffit pas. ptol a rendu 18 rapports a zero trade
+#     parce que les ticks allaient jusqu au 17 decembre mais les BARRES
+#     s arretaient au 10 novembre : « history cache allocated ... contains
+#     191614 bars from 2025.01.01 to 2026.11.10 ». Toute fenetre posterieure
+#     rend Bars=0 sans la moindre erreur.
+$h = "$Install\bases\PUPrime-Demo\history\BTCUSD"
+$fin = $null
+if (Test-Path $h) {
+  $an = Get-ChildItem $h -Filter '*.hcc' -EA SilentlyContinue |
+        Sort-Object Name | Select-Object -Last 1
+  if ($an) { $fin = [datetime]::ParseExact($an.BaseName + '-12-31', 'yyyy-MM-dd', $null) }
+}
+foreach ($f in $fenetres) {
+  $b = [datetime]::ParseExact($f[1], 'yyyy.MM.dd', $null)
+  if ($fin -and $b -gt $fin) {
+    "[$Install part $Part] ABANDON : la fenetre finit le $($f[1]) mais les barres s arretent en $($an.BaseName)"
+    exit 7
+  }
+}
+"[$Install part $Part] barres : fichiers jusqu a $($an.BaseName)"
+
+# --- garde 2 : le binaire, avec verification d horodatage
+Copy-Item 'C:\MT5_work\queu\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5' "$Install\MQL5\Experts\Crib\" -Force
+$ex = "$Install\MQL5\Experts\Crib\$ea.ex5"
+$avant = if (Test-Path $ex) { (Get-Item $ex).LastWriteTime } else { [datetime]0 }
+& "$Install\metaeditor64.exe" /compile:"$Install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5" /inc:"$Install\MQL5" /log | Out-Null
+Start-Sleep -Seconds 4
+$lg = "$Install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.log"
+if (Test-Path $lg) { '[' + $Install + '] ' + ((Get-Content $lg -Encoding Unicode | Select-String 'Result:') -join '') }
+if (-not (Test-Path $ex)) { 'PAS DE BINAIRE -- j arrete'; exit 1 }
+if ((Get-Item $ex).LastWriteTime -le $avant) { 'BINAIRE PAS REECRIT -- j arrete'; exit 1 }
+
+# --- garde 3 : chaque fonctionnalite est bien dans la source
+$s = "$Install\MQL5\Experts\Crib\CANAL_SCALP_GRID_V2G.mq5"
+foreach ($g in @(@('g_beAttente',5,'correctif des stops'),
+                 @('InpLotIncrement',3,'echelle additive'),
+                 @('InpEntreeHorsPct',4,'entree hors canal'),
+                 @('InpSLvertPct',5,'SL de panier vert'),
+                 @('vertArmable',3,'garde armable du SL vert'),
+                 @('DivergenceCalcul',2,'detecteur de divergence'),
+                 @('WaveTrendSerie',2,'oscillateur WaveTrend'),
+                 @('InpDivCachee',3,'divergences cachees'),
+                 @('g_sortiArme',6,'latch de sortie du canal'),
+                 @('InpReintegrPct',3,'seuil de sortie'))) {
+  $n = (Select-String -Path $s -Pattern $g[0] -EA SilentlyContinue).Count
+  if ($n -lt $g[1]) { "LA SOURCE N A PAS $($g[2]) ($n occurrence) -- j arrete"; exit 1 }
+}
+"[$Install part $Part] toutes les gardes passees -- {0} cellule(s) x {1} fenetre(s)" -f $cells.Count, $fenetres.Count
+"[$Install part $Part] depart a $(Get-Date -Format 'HH:mm:ss')"
+
+$setFile = "$Install\MQL5\Profiles\Tester\CRIB_$ea.set"
+$liste   = Join-Path $sortie "_liste_$Part.csv"
+# criblage.ps1 exige ce CSV (sa ligne 43). Les 486 premieres passes ont echoue
+# en 8 secondes parce que je ne le creais pas : le lanceur l a dit a chaque
+# passe (« RATE »), ce qui a coute huit secondes au lieu de deux heures.
+"ea;relatif;symbole;timeframe`n$ea;Crib\$ea.mq5;BTCUSD;M5" |
+  Out-File -FilePath $liste -Encoding ASCII
+$fait = 0; $saute = 0; $rate = 0; $t00 = Get-Date
+foreach ($f in $fenetres) {
+  $du = $f[0]; $au = $f[1]
+  foreach ($c in $cells) {
+    $nom = 'f' + ($du -replace '\.','') + '_' + $c
+    $rap = Join-Path (Join-Path $sortie $nom) "$ea.htm"
+    if (Test-Path $rap) { $saute++; continue }     # REPRENABLE
+    Copy-Item (Join-Path $sortie "$c.set") $setFile -Force
+    & 'C:\MT5_work\queu\tools\criblage.ps1' -Install $Install -Liste $liste `
+        -Sortie (Join-Path $sortie $nom) -Du $du -Au $au -Depot 10000 -Model 4 2>&1 | Out-Null
+    # --- garde 5 : LA PREMIERE PASSE A-T-ELLE VU DES BOUGIES ? (19 dec 2026)
+    #     ptol a enchaine 18 passes a Bars=0 sans un mot. Le nom du fichier
+    #     .hcc ne suffit pas : il couvre l annee entiere et ne dit pas que les
+    #     barres s arretent au 10 novembre a l interieur de 2026.
+    if ($premiere) {
+      $premiere = $false
+      $rap = Join-Path (Join-Path $sortie $nom) 'CANAL_SCALP_GRID_V2G.htm'
+      if (Test-Path $rap) {
+        $txt = Get-Content $rap -Raw -Encoding Unicode
+        if ($txt -match 'Bars:</td>\s*<td[^>]*>\s*0\s*<' -or $txt -match '>Bars:<[^0-9]*0<') {
+          "[$Install part $Part] ABANDON : la premiere passe n a vu AUCUNE bougie -- fenetre hors des donnees"
+          exit 8
+        }
+      }
+    }
+    if (Test-Path $rap) { $fait++ } else { $rate++; "  RATE : $nom" }
+    # 18 decembre : le journal du testeur a atteint 63,1 Go en 200 passes et a
+    # SATURE le disque (21 Go libres sur 238), ce qui a bloque le banc 85 minutes
+    # -- aucun rapport entre 14h30 et 15h55, plus aucun processus de test, et la
+    # cadence s etait degradee de 31 a 64 s/passe en montant. Ce ne sont pas des
+    # stops refuses cette fois (zero « Invalid stops ») mais les lignes de trades
+    # ordinaires de MT5 : 3000 trades par passe x 5 lignes x 200 passes. On vide
+    # a chaque passe ; les rapports .htm, eux, sont deja ecrits ailleurs.
+    foreach ($jd in (Join-Path $Install 'Tester\logs'),
+                    (Join-Path $Install 'Tester\Agent-127.0.0.1-3000\logs')) {
+      if (Test-Path $jd) { Get-ChildItem $jd -File -EA SilentlyContinue | Remove-Item -Force -EA SilentlyContinue }
+    }
+    if ((($fait + $rate) % 25) -eq 0) {
+      $e = ((Get-Date) - $t00).TotalMinutes
+      "  [$Part] {0} faites, {1} sautees, {2} ratees -- {3:N1} min, {4:N1} s/passe" -f $fait, $saute, $rate, $e, ($e*60/[math]::Max($fait,1))
+    }
+  }
+}
+"[$Install part $Part] FINI a $(Get-Date -Format 'HH:mm:ss') : $fait faites, $saute sautees, $rate ratees"

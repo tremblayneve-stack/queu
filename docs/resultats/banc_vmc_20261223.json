@@ -1,0 +1,9210 @@
+{
+ "signaux": [
+  {
+   "nom": "script 1/3/5 lrc100",
+   "tfs": [
+    1,
+    3,
+    5
+   ],
+   "lrc": 100
+  },
+  {
+   "nom": "script + canal 200 en M1",
+   "tfs": [
+    1,
+    3,
+    5
+   ],
+   "lrc": 100,
+   "f200": 1
+  },
+  {
+   "nom": "script + canal 200 en M3",
+   "tfs": [
+    1,
+    3,
+    5
+   ],
+   "lrc": 100,
+   "f200": 3
+  },
+  {
+   "nom": "script + canal 200 en M5",
+   "tfs": [
+    1,
+    3,
+    5
+   ],
+   "lrc": 100,
+   "f200": 5
+  },
+  {
+   "nom": "script + canal 200 en M15",
+   "tfs": [
+    1,
+    3,
+    5
+   ],
+   "lrc": 100,
+   "f200": 15
+  },
+  {
+   "nom": "script + canal 200 en M30",
+   "tfs": [
+    1,
+    3,
+    5
+   ],
+   "lrc": 100,
+   "f200": 30
+  },
+  {
+   "nom": "script + canal 200 en M60",
+   "tfs": [
+    1,
+    3,
+    5
+   ],
+   "lrc": 100,
+   "f200": 60
+  },
+  {
+   "nom": "1/3/5 lrc200",
+   "tfs": [
+    1,
+    3,
+    5
+   ],
+   "lrc": 200
+  },
+  {
+   "nom": "5/15/30 lrc100",
+   "tfs": [
+    5,
+    15,
+    30
+   ],
+   "lrc": 100
+  },
+  {
+   "nom": "5/15/30 lrc200",
+   "tfs": [
+    5,
+    15,
+    30
+   ],
+   "lrc": 200
+  },
+  {
+   "nom": "15/30/60 lrc100",
+   "tfs": [
+    15,
+    30,
+    60
+   ],
+   "lrc": 100
+  },
+  {
+   "nom": "15/30/60 lrc200",
+   "tfs": [
+    15,
+    30,
+    60
+   ],
+   "lrc": 200
+  },
+  {
+   "nom": "30/60/240 lrc100",
+   "tfs": [
+    30,
+    60,
+    240
+   ],
+   "lrc": 100
+  },
+  {
+   "nom": "30/60/240 lrc200",
+   "tfs": [
+    30,
+    60,
+    240
+   ],
+   "lrc": 200
+  }
+ ],
+ "sorties": {
+  "X1": "SL meche du point, TP 200 $ (le script)",
+  "X2": "SL meche du point, TP 2 R",
+  "X3": "SL 1 ATR, TP 2 ATR",
+  "X4": "sortie au temps 12 bougies, SL 2 ATR"
+ },
+ "etape1": [
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 310,
+    "pf": 0.6766772735070776,
+    "r_moyen": -0.18329150989815612,
+    "total_r": -56.8203680684284,
+    "mois_pos": 1,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 194,
+      "r_moyen": -0.21027632139086344
+     },
+     "jaune": {
+      "trades": 105,
+      "r_moyen": -0.1452379893288285
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": -0.07061571264308177
+     }
+    },
+    "dollars": {
+     "utilisateur": -1187.9899999999793,
+     "egaux": -1899.0739999999792,
+     "inverse": -2610.157999999978
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 306,
+    "pf": 0.7081098734967793,
+    "r_moyen": -0.21045604092421952,
+    "total_r": -64.39954852281117,
+    "mois_pos": 0,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 193,
+      "r_moyen": -0.23089205175498612
+     },
+     "jaune": {
+      "trades": 103,
+      "r_moyen": -0.12463478188445487
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.7
+     }
+    },
+    "dollars": {
+     "utilisateur": -2141.5549999999757,
+     "egaux": -3515.8879999999804,
+     "inverse": -4890.220999999984
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 312,
+    "pf": 0.7857053353284889,
+    "r_moyen": -0.1538543323804202,
+    "total_r": -48.00255170269111,
+    "mois_pos": 2,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 194,
+      "r_moyen": -0.118569854137584
+     },
+     "jaune": {
+      "trades": 107,
+      "r_moyen": -0.18691588785046678
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": -0.4545454545454422
+     }
+    },
+    "dollars": {
+     "utilisateur": -1853.5934706924527,
+     "egaux": -2806.211285472935,
+     "inverse": -3758.829100253417
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 299,
+    "pf": 0.9003324749545434,
+    "r_moyen": -0.04889297906949771,
+    "total_r": -14.619000741779816,
+    "mois_pos": 5,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 191,
+      "r_moyen": -0.061649483410081474
+     },
+     "jaune": {
+      "trades": 97,
+      "r_moyen": -0.03781953477820949
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": 0.07495867845746065
+     }
+    },
+    "dollars": {
+     "utilisateur": -304.36064512968295,
+     "egaux": -357.0473673938074,
+     "inverse": -409.7340896579324
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 186,
+    "pf": 0.5872280058297298,
+    "r_moyen": -0.25169257395518485,
+    "total_r": -46.81481875566438,
+    "mois_pos": 2,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 131,
+      "r_moyen": -0.13060693178663998
+     },
+     "jaune": {
+      "trades": 47,
+      "r_moyen": -0.5503977157441918
+     },
+     "vert": {
+      "trades": 8,
+      "r_moyen": -0.4795772564546912
+     }
+    },
+    "dollars": {
+     "utilisateur": -615.3550000000193,
+     "egaux": -674.3100000000212,
+     "inverse": -733.2650000000226
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 185,
+    "pf": 0.8031553531330862,
+    "r_moyen": -0.13933667400499836,
+    "total_r": -25.777284690924695,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 131,
+      "r_moyen": -0.0248118536791016
+     },
+     "jaune": {
+      "trades": 46,
+      "r_moyen": -0.4889069483949749
+     },
+     "vert": {
+      "trades": 8,
+      "r_moyen": -0.004651529099192517
+     }
+    },
+    "dollars": {
+     "utilisateur": 609.9159999999858,
+     "egaux": 591.1219999999857,
+     "inverse": 572.3279999999853
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 308,
+    "pf": 0.9193891258104885,
+    "r_moyen": -0.05522621528716915,
+    "total_r": -17.009674308448098,
+    "mois_pos": 6,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 194,
+      "r_moyen": -0.010359145919836216
+     },
+     "jaune": {
+      "trades": 103,
+      "r_moyen": -0.1262135922330095
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": -0.18181818181817225
+     }
+    },
+    "dollars": {
+     "utilisateur": -160.58734692529978,
+     "egaux": -106.56904858891502,
+     "inverse": -52.55075025253028
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 305,
+    "pf": 1.015880958730238,
+    "r_moyen": 0.007613374839465938,
+    "total_r": 2.322079326037111,
+    "mois_pos": 7,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 192,
+      "r_moyen": 0.04954476196777349
+     },
+     "jaune": {
+      "trades": 102,
+      "r_moyen": -0.031153971361296277
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": -0.36480089935665255
+     }
+    },
+    "dollars": {
+     "utilisateur": 463.28671725404,
+     "egaux": 994.878277170993,
+     "inverse": 1526.4698370879457
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 311,
+    "pf": 0.6865729897740632,
+    "r_moyen": -0.24456229393732626,
+    "total_r": -76.05887341450847,
+    "mois_pos": 3,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 193,
+      "r_moyen": -0.2314349749020929
+     },
+     "jaune": {
+      "trades": 104,
+      "r_moyen": -0.2042431219644725
+     },
+     "vert": {
+      "trades": 14,
+      "r_moyen": -0.7250456124356711
+     }
+    },
+    "dollars": {
+     "utilisateur": -470.5050000000004,
+     "egaux": -696.8619999999968,
+     "inverse": -923.2189999999929
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 308,
+    "pf": 0.619132824966646,
+    "r_moyen": -0.30131606034555836,
+    "total_r": -92.80534658643198,
+    "mois_pos": 2,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 193,
+      "r_moyen": -0.25433808628725973
+     },
+     "jaune": {
+      "trades": 101,
+      "r_moyen": -0.30881318717568473
+     },
+     "vert": {
+      "trades": 14,
+      "r_moyen": -0.8948545734461921
+     }
+    },
+    "dollars": {
+     "utilisateur": -1077.4929999999847,
+     "egaux": -1472.6619999999791,
+     "inverse": -1867.8309999999735
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 394,
+    "pf": 0.9513108614232222,
+    "r_moyen": -0.032994923857867224,
+    "total_r": -12.999999999999687,
+    "mois_pos": 5,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 252,
+      "r_moyen": -0.07142857142857122
+     },
+     "jaune": {
+      "trades": 122,
+      "r_moyen": 0.05737704918032714
+     },
+     "vert": {
+      "trades": 20,
+      "r_moyen": -0.09999999999998264
+     }
+    },
+    "dollars": {
+     "utilisateur": -31.575849767010386,
+     "egaux": -305.2051558403328,
+     "inverse": -578.8344619136551
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 352,
+    "pf": 1.005295035323308,
+    "r_moyen": 0.002733609257191918,
+    "total_r": 0.9622304585315552,
+    "mois_pos": 6,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 229,
+      "r_moyen": -0.02449824085273827
+     },
+     "jaune": {
+      "trades": 105,
+      "r_moyen": 0.08948931903088192
+     },
+     "vert": {
+      "trades": 18,
+      "r_moyen": -0.15689171580188788
+     }
+    },
+    "dollars": {
+     "utilisateur": 1260.2847778423893,
+     "egaux": 1800.595874884265,
+     "inverse": 2340.90697192614
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 390,
+    "pf": 0.6426965427632794,
+    "r_moyen": -0.18971518753339092,
+    "total_r": -73.98892313802246,
+    "mois_pos": 1,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 247,
+      "r_moyen": -0.07821465889628193
+     },
+     "jaune": {
+      "trades": 125,
+      "r_moyen": -0.4635630814793581
+     },
+     "vert": {
+      "trades": 18,
+      "r_moyen": 0.18197126634883032
+     }
+    },
+    "dollars": {
+     "utilisateur": -2156.8200000000234,
+     "egaux": -3103.7320000000245,
+     "inverse": -4050.644000000025
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 347,
+    "pf": 0.7774165949049266,
+    "r_moyen": -0.15694259834967575,
+    "total_r": -54.45908162733749,
+    "mois_pos": 4,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 213,
+      "r_moyen": 0.017583314005564225
+     },
+     "jaune": {
+      "trades": 118,
+      "r_moyen": -0.5514189913934058
+     },
+     "vert": {
+      "trades": 16,
+      "r_moyen": 0.4289445921187
+     }
+    },
+    "dollars": {
+     "utilisateur": -681.5140000000248,
+     "egaux": -1606.1240000000369,
+     "inverse": -2530.734000000049
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 365,
+    "pf": 0.741574366604222,
+    "r_moyen": -0.1883321054336349,
+    "total_r": -68.74121848327674,
+    "mois_pos": 2,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 229,
+      "r_moyen": -0.08296943231440887
+     },
+     "jaune": {
+      "trades": 117,
+      "r_moyen": -0.41659161096818104
+     },
+     "vert": {
+      "trades": 19,
+      "r_moyen": -0.05263157894736527
+     }
+    },
+    "dollars": {
+     "utilisateur": -1381.9571818441634,
+     "egaux": -1192.1106630113268,
+     "inverse": -1002.2641441784901
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 0,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 319,
+    "pf": 0.8881276964136243,
+    "r_moyen": -0.06480178409569574,
+    "total_r": -20.671769126526943,
+    "mois_pos": 5,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 196,
+      "r_moyen": -0.02537551194803127
+     },
+     "jaune": {
+      "trades": 109,
+      "r_moyen": -0.24056021986478826
+     },
+     "vert": {
+      "trades": 14,
+      "r_moyen": 0.7516353700392219
+     }
+    },
+    "dollars": {
+     "utilisateur": -1181.293250956644,
+     "egaux": -2171.8117583886255,
+     "inverse": -3162.330265820607
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 242,
+    "pf": 0.6365816999519054,
+    "r_moyen": -0.20684637661713623,
+    "total_r": -50.05682314134697,
+    "mois_pos": 1,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 189,
+      "r_moyen": -0.2161924138183747
+     },
+     "jaune": {
+      "trades": 43,
+      "r_moyen": -0.1894129042993191
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.10517020448034273
+     }
+    },
+    "dollars": {
+     "utilisateur": -1140.6709999999935,
+     "egaux": -1908.293999999992,
+     "inverse": -2675.9169999999895
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 239,
+    "pf": 0.6621142382314575,
+    "r_moyen": -0.24688198195766722,
+    "total_r": -59.00479368788247,
+    "mois_pos": 1,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 188,
+      "r_moyen": -0.25830939355698046
+     },
+     "jaune": {
+      "trades": 42,
+      "r_moyen": -0.10577684998024159
+     },
+     "vert": {
+      "trades": 9,
+      "r_moyen": -0.6666666666666666
+     }
+    },
+    "dollars": {
+     "utilisateur": -1646.262999999983,
+     "egaux": -3205.7839999999883,
+     "inverse": -4765.304999999993
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 244,
+    "pf": 0.7885714285714299,
+    "r_moyen": -0.151639344262294,
+    "total_r": -36.99999999999974,
+    "mois_pos": 5,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 189,
+      "r_moyen": -0.12698412698412614
+     },
+     "jaune": {
+      "trades": 45,
+      "r_moyen": -0.1333333333333338
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.6999999999999871
+     }
+    },
+    "dollars": {
+     "utilisateur": -1353.8663225336393,
+     "egaux": -2248.979146770551,
+     "inverse": -3144.0919710074622
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 237,
+    "pf": 0.865769975258745,
+    "r_moyen": -0.0707410011768062,
+    "total_r": -16.765617278903072,
+    "mois_pos": 5,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 186,
+      "r_moyen": -0.06792185911436106
+     },
+     "jaune": {
+      "trades": 41,
+      "r_moyen": -0.09989206084307584
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.0036576989065805338
+     }
+    },
+    "dollars": {
+     "utilisateur": -302.74246846298337,
+     "egaux": -327.70245582854835,
+     "inverse": -352.66244319411373
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 163,
+    "pf": 0.6784598235453098,
+    "r_moyen": -0.18330939587663103,
+    "total_r": -29.87943152789086,
+    "mois_pos": 2,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 128,
+      "r_moyen": -0.12166689240859843
+     },
+     "jaune": {
+      "trades": 27,
+      "r_moyen": -0.3877574536278789
+     },
+     "vert": {
+      "trades": 8,
+      "r_moyen": -0.4795772564546912
+     }
+    },
+    "dollars": {
+     "utilisateur": -298.84500000001145,
+     "egaux": -331.6520000000137,
+     "inverse": -364.4590000000156
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 163,
+    "pf": 0.8897607540057849,
+    "r_moyen": -0.07538383475310337,
+    "total_r": -12.28756506475585,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 128,
+      "r_moyen": -0.025393381499705544
+     },
+     "jaune": {
+      "trades": 27,
+      "r_moyen": -0.3333333333333333
+     },
+     "vert": {
+      "trades": 8,
+      "r_moyen": -0.004651529099192517
+     }
+    },
+    "dollars": {
+     "utilisateur": 1009.5960000000007,
+     "egaux": 950.7160000000005,
+     "inverse": 891.836
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 244,
+    "pf": 1.0122852274103236,
+    "r_moyen": 0.008157072506359527,
+    "total_r": 1.9903256915517247,
+    "mois_pos": 7,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 189,
+      "r_moyen": -0.015924202690202095
+     },
+     "jaune": {
+      "trades": 45,
+      "r_moyen": 0.13333333333332997
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.0999999999999928
+     }
+    },
+    "dollars": {
+     "utilisateur": 329.5618048365796,
+     "egaux": 313.0876251760085,
+     "inverse": 296.6134455154373
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 241,
+    "pf": 1.1553069182720233,
+    "r_moyen": 0.07383823276380583,
+    "total_r": 17.795014096077203,
+    "mois_pos": 9,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 186,
+      "r_moyen": 0.058340832489768395
+     },
+     "jaune": {
+      "trades": 45,
+      "r_moyen": 0.22125398102007682
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.30128098929231745
+     }
+    },
+    "dollars": {
+     "utilisateur": 1448.999673778558,
+     "egaux": 2024.6457484730608,
+     "inverse": 2600.2918231675635
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 234,
+    "pf": 0.6545717536384381,
+    "r_moyen": -0.27511687291414694,
+    "total_r": -64.37734826191038,
+    "mois_pos": 2,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 182,
+      "r_moyen": -0.22796409797183706
+     },
+     "jaune": {
+      "trades": 40,
+      "r_moyen": -0.3971436712737787
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": -0.5835112983404079
+     }
+    },
+    "dollars": {
+     "utilisateur": -762.1050000000032,
+     "egaux": -984.4839999999998,
+     "inverse": -1206.862999999996
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 233,
+    "pf": 0.6298371242071452,
+    "r_moyen": -0.28972738833435724,
+    "total_r": -67.50648148190524,
+    "mois_pos": 2,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 182,
+      "r_moyen": -0.24223764095297326
+     },
+     "jaune": {
+      "trades": 39,
+      "r_moyen": -0.35999409728799797
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": -0.7816217528526823
+     }
+    },
+    "dollars": {
+     "utilisateur": -1137.0819999999846,
+     "egaux": -1510.2559999999794,
+     "inverse": -1883.429999999974
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 311,
+    "pf": 0.947867298578201,
+    "r_moyen": -0.03536977491961273,
+    "total_r": -10.99999999999956,
+    "mois_pos": 5,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 241,
+      "r_moyen": -0.05394190871369295
+     },
+     "jaune": {
+      "trades": 53,
+      "r_moyen": 0.07547169811320956
+     },
+     "vert": {
+      "trades": 17,
+      "r_moyen": -0.11764705882350966
+     }
+    },
+    "dollars": {
+     "utilisateur": -259.28550981236333,
+     "egaux": -370.9763006509777,
+     "inverse": -482.667091489592
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 281,
+    "pf": 1.000526674371605,
+    "r_moyen": 0.0002884004639374362,
+    "total_r": 0.08104053036641956,
+    "mois_pos": 6,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 220,
+      "r_moyen": -0.021565144569834795
+     },
+     "jaune": {
+      "trades": 46,
+      "r_moyen": 0.13537630740505507
+     },
+     "vert": {
+      "trades": 15,
+      "r_moyen": -0.0934625203268306
+     }
+    },
+    "dollars": {
+     "utilisateur": 1077.6720794459864,
+     "egaux": 1698.6208525869647,
+     "inverse": 2319.569625727943
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 306,
+    "pf": 0.7390695378914316,
+    "r_moyen": -0.12109256269948276,
+    "total_r": -37.054324186041725,
+    "mois_pos": 4,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 235,
+      "r_moyen": -0.07778802317479462
+     },
+     "jaune": {
+      "trades": 55,
+      "r_moyen": -0.3611340097859636
+     },
+     "vert": {
+      "trades": 16,
+      "r_moyen": 0.06801448739143813
+     }
+    },
+    "dollars": {
+     "utilisateur": -993.5730000000159,
+     "egaux": -1931.0100000000186,
+     "inverse": -2868.44700000002
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 271,
+    "pf": 0.9092382528909156,
+    "r_moyen": -0.060485758829946945,
+    "total_r": -16.391640642915622,
+    "mois_pos": 8,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 206,
+      "r_moyen": -0.00609103940201369
+     },
+     "jaune": {
+      "trades": 52,
+      "r_moyen": -0.4230769230769231
+     },
+     "vert": {
+      "trades": 13,
+      "r_moyen": 0.5279318056845539
+     }
+    },
+    "dollars": {
+     "utilisateur": 644.5789999999892,
+     "egaux": -443.7160000000236,
+     "inverse": -1532.0110000000361
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 289,
+    "pf": 0.7922705314009678,
+    "r_moyen": -0.14878892733563842,
+    "total_r": -42.9999999999995,
+    "mois_pos": 5,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 221,
+      "r_moyen": -0.10407239819004374
+     },
+     "jaune": {
+      "trades": 52,
+      "r_moyen": -0.36538461538461586
+     },
+     "vert": {
+      "trades": 16,
+      "r_moyen": -0.062499999999988246
+     }
+    },
+    "dollars": {
+     "utilisateur": -347.86353588627395,
+     "egaux": -287.7810434480722,
+     "inverse": -227.69855100987033
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 253,
+    "pf": 0.9401481677190274,
+    "r_moyen": -0.03606214733258775,
+    "total_r": -9.123723275144702,
+    "mois_pos": 5,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 191,
+      "r_moyen": -0.04016547035921326
+     },
+     "jaune": {
+      "trades": 50,
+      "r_moyen": -0.24262619874164354
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": 0.8899326250456006
+     }
+    },
+    "dollars": {
+     "utilisateur": -352.6035194828073,
+     "egaux": -1476.7304306040867,
+     "inverse": -2600.857341725366
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 232,
+    "pf": 0.6270368479554351,
+    "r_moyen": -0.2069605682178713,
+    "total_r": -48.01485182654614,
+    "mois_pos": 1,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 154,
+      "r_moyen": -0.19248899321801913
+     },
+     "jaune": {
+      "trades": 67,
+      "r_moyen": -0.2626085676402582
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": -0.07061571264308177
+     }
+    },
+    "dollars": {
+     "utilisateur": -852.8809999999767,
+     "egaux": -1451.875999999975,
+     "inverse": -2050.870999999973
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 228,
+    "pf": 0.6901842056674901,
+    "r_moyen": -0.22370523547316873,
+    "total_r": -51.00479368788247,
+    "mois_pos": 1,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 153,
+      "r_moyen": -0.206288666592891
+     },
+     "jaune": {
+      "trades": 65,
+      "r_moyen": -0.19142504152569456
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.7
+     }
+    },
+    "dollars": {
+     "utilisateur": -1802.2359999999755,
+     "egaux": -2948.4119999999766,
+     "inverse": -4094.587999999977
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 233,
+    "pf": 0.7737977708222944,
+    "r_moyen": -0.16310108026906264,
+    "total_r": -38.0025517026916,
+    "mois_pos": 1,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 154,
+      "r_moyen": -0.08443215391358225
+     },
+     "jaune": {
+      "trades": 68,
+      "r_moyen": -0.2941176470588245
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": -0.4545454545454422
+     }
+    },
+    "dollars": {
+     "utilisateur": -1618.8250103217201,
+     "egaux": -2401.4231602747313,
+     "inverse": -3184.0213102277426
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 223,
+    "pf": 0.8367957201229593,
+    "r_moyen": -0.08365301917284175,
+    "total_r": -18.65462327554371,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 152,
+      "r_moyen": -0.07666386208052109
+     },
+     "jaune": {
+      "trades": 60,
+      "r_moyen": -0.1304376950389428
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": 0.07495867845746065
+     }
+    },
+    "dollars": {
+     "utilisateur": -346.0375363320331,
+     "egaux": -422.0291212770011,
+     "inverse": -498.02070622196953
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 143,
+    "pf": 0.6729946649605244,
+    "r_moyen": -0.185057501039461,
+    "total_r": -26.463222648642923,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 105,
+      "r_moyen": -0.12341632804411967
+     },
+     "jaune": {
+      "trades": 30,
+      "r_moyen": -0.3222630050790943
+     },
+     "vert": {
+      "trades": 8,
+      "r_moyen": -0.4795772564546912
+     }
+    },
+    "dollars": {
+     "utilisateur": -293.5580000000206,
+     "egaux": -315.3560000000203,
+     "inverse": -337.15400000001966
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 143,
+    "pf": 0.9244519971124764,
+    "r_moyen": -0.050961993459831115,
+    "total_r": -7.287565064755849,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 105,
+      "r_moyen": 0.01666330636226372
+     },
+     "jaune": {
+      "trades": 30,
+      "r_moyen": -0.3
+     },
+     "vert": {
+      "trades": 8,
+      "r_moyen": -0.004651529099192517
+     }
+    },
+    "dollars": {
+     "utilisateur": 662.2059999999852,
+     "egaux": 677.8239999999905,
+     "inverse": 693.4419999999953
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 230,
+    "pf": 1.0065359477124214,
+    "r_moyen": 0.004347826086958505,
+    "total_r": 1.000000000000456,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 154,
+      "r_moyen": 0.03246753246753437
+     },
+     "jaune": {
+      "trades": 65,
+      "r_moyen": -0.03076923076922988
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": -0.18181818181817225
+     }
+    },
+    "dollars": {
+     "utilisateur": 148.76326639475016,
+     "egaux": 401.9912901977631,
+     "inverse": 655.219314000776
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 227,
+    "pf": 1.1072223710804525,
+    "r_moyen": 0.04921109144126056,
+    "total_r": 11.170917757166148,
+    "mois_pos": 9,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 152,
+      "r_moyen": 0.07031519410186335
+     },
+     "jaune": {
+      "trades": 64,
+      "r_moyen": 0.07024715854072025
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": -0.36480089935665255
+     }
+    },
+    "dollars": {
+     "utilisateur": 737.5091429325026,
+     "egaux": 1395.7079556516023,
+     "inverse": 2053.906768370702
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 233,
+    "pf": 0.7111024774652809,
+    "r_moyen": -0.21999702804533292,
+    "total_r": -51.259307534562566,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 151,
+      "r_moyen": -0.1836683197127375
+     },
+     "jaune": {
+      "trades": 68,
+      "r_moyen": -0.19668753946823248
+     },
+     "vert": {
+      "trades": 14,
+      "r_moyen": -0.7250456124356711
+     }
+    },
+    "dollars": {
+     "utilisateur": -401.795999999992,
+     "egaux": -486.5599999999891,
+     "inverse": -571.3239999999859
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 230,
+    "pf": 0.607700079206707,
+    "r_moyen": -0.3111633627996017,
+    "total_r": -71.5675734439084,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 151,
+      "r_moyen": -0.22574338181086842
+     },
+     "jaune": {
+      "trades": 65,
+      "r_moyen": -0.3838824424957012
+     },
+     "vert": {
+      "trades": 14,
+      "r_moyen": -0.8948545734461921
+     }
+    },
+    "dollars": {
+     "utilisateur": -1012.5379999999801,
+     "egaux": -1260.97399999997,
+     "inverse": -1509.4099999999596
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 293,
+    "pf": 0.8866995073891646,
+    "r_moyen": -0.0784982935153569,
+    "total_r": -22.999999999999574,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 198,
+      "r_moyen": -0.0757575757575735
+     },
+     "jaune": {
+      "trades": 75,
+      "r_moyen": -0.08000000000000489
+     },
+     "vert": {
+      "trades": 20,
+      "r_moyen": -0.09999999999998264
+     }
+    },
+    "dollars": {
+     "utilisateur": -440.71076049946276,
+     "egaux": -558.5716168729356,
+     "inverse": -676.4324732464083
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 264,
+    "pf": 0.9173841010004813,
+    "r_moyen": -0.04491356970197087,
+    "total_r": -11.85718240132031,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 184,
+      "r_moyen": -0.07313799462351897
+     },
+     "jaune": {
+      "trades": 62,
+      "r_moyen": 0.07135902409421226
+     },
+     "vert": {
+      "trades": 18,
+      "r_moyen": -0.15689171580188788
+     }
+    },
+    "dollars": {
+     "utilisateur": 492.67747953994547,
+     "egaux": 736.3108921070526,
+     "inverse": 979.9443046741594
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 290,
+    "pf": 0.707020558845099,
+    "r_moyen": -0.14151499720974864,
+    "total_r": -41.0393491908271,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 195,
+      "r_moyen": -0.04248170928334438
+     },
+     "jaune": {
+      "trades": 77,
+      "r_moyen": -0.46793374902407653
+     },
+     "vert": {
+      "trades": 18,
+      "r_moyen": 0.18197126634883032
+     }
+    },
+    "dollars": {
+     "utilisateur": -1280.0280000000162,
+     "egaux": -2015.776000000016,
+     "inverse": -2751.524000000015
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 255,
+    "pf": 0.7978357168614527,
+    "r_moyen": -0.14085554820256424,
+    "total_r": -35.91816479165388,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 168,
+      "r_moyen": -0.004249031435304812
+     },
+     "jaune": {
+      "trades": 71,
+      "r_moyen": -0.5924991687946742
+     },
+     "vert": {
+      "trades": 16,
+      "r_moyen": 0.4289445921187
+     }
+    },
+    "dollars": {
+     "utilisateur": -803.7900000000127,
+     "egaux": -2176.1940000000236,
+     "inverse": -3548.598000000034
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 272,
+    "pf": 0.833333333333335,
+    "r_moyen": -0.11764705882352776,
+    "total_r": -31.99999999999955,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 182,
+      "r_moyen": -0.010989010989007656
+     },
+     "jaune": {
+      "trades": 71,
+      "r_moyen": -0.4084507042253551
+     },
+     "vert": {
+      "trades": 19,
+      "r_moyen": -0.05263157894736527
+     }
+    },
+    "dollars": {
+     "utilisateur": -622.3111521261716,
+     "egaux": -195.09554689859513,
+     "inverse": 232.12005832898143
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 241,
+    "pf": 0.9217600975581292,
+    "r_moyen": -0.04510008351396727,
+    "total_r": -10.869120126866113,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 160,
+      "r_moyen": -0.043040256412792986
+     },
+     "jaune": {
+      "trades": 66,
+      "r_moyen": -0.2268836490923593
+     },
+     "vert": {
+      "trades": 15,
+      "r_moyen": 0.7327761159517653
+     }
+    },
+    "dollars": {
+     "utilisateur": -568.411856388372,
+     "egaux": -1690.3760506946796,
+     "inverse": -2812.3402450009876
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 119,
+    "pf": 0.842235481600682,
+    "r_moyen": -0.07354640573827016,
+    "total_r": -8.75202228285415,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 87,
+      "r_moyen": -0.04602091639271184
+     },
+     "jaune": {
+      "trades": 22,
+      "r_moyen": -0.19050112796086924
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.05571777415490953
+     }
+    },
+    "dollars": {
+     "utilisateur": -422.30799999999005,
+     "egaux": -617.6739999999876,
+     "inverse": -813.0399999999847
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 118,
+    "pf": 0.728612352265552,
+    "r_moyen": -0.18451207049028892,
+    "total_r": -21.772424317854092,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 87,
+      "r_moyen": -0.13718438831902574
+     },
+     "jaune": {
+      "trades": 21,
+      "r_moyen": -0.2779705968618501
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.4
+     }
+    },
+    "dollars": {
+     "utilisateur": -421.8439999999843,
+     "egaux": -970.4259999999865,
+     "inverse": -1519.0079999999884
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 119,
+    "pf": 0.7674190904028064,
+    "r_moyen": -0.16808866977051817,
+    "total_r": -20.00255170269166,
+    "mois_pos": 2,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 87,
+      "r_moyen": -0.03451208853668521
+     },
+     "jaune": {
+      "trades": 22,
+      "r_moyen": -0.7272727272727306
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.09999999999999737
+     }
+    },
+    "dollars": {
+     "utilisateur": -1235.6993189970906,
+     "egaux": -1878.554044717757,
+     "inverse": -2521.4087704384233
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 116,
+    "pf": 0.8030407996901913,
+    "r_moyen": -0.1009782383898538,
+    "total_r": -11.71347565322304,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 85,
+      "r_moyen": -0.07096000543289924
+     },
+     "jaune": {
+      "trades": 21,
+      "r_moyen": -0.26879335234365076
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.0037214792209939035
+     }
+    },
+    "dollars": {
+     "utilisateur": -122.25915089030899,
+     "egaux": -125.15483440298993,
+     "inverse": -128.05051791567124
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 72,
+    "pf": 0.75536717844507,
+    "r_moyen": -0.11822652653183274,
+    "total_r": -8.512309910291957,
+    "mois_pos": 2,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 58,
+      "r_moyen": -0.08303003536457153
+     },
+     "jaune": {
+      "trades": 9,
+      "r_moyen": -0.3177722008343642
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -0.16732361032750592
+     }
+    },
+    "dollars": {
+     "utilisateur": 61.85999999999616,
+     "egaux": 16.888000000000375,
+     "inverse": -28.083999999995246
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 72,
+    "pf": 1.0509474578627642,
+    "r_moyen": 0.03278540690396043,
+    "total_r": 2.360549297085151,
+    "mois_pos": 5,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 58,
+      "r_moyen": 0.04134071603239122
+     },
+     "jaune": {
+      "trades": 9,
+      "r_moyen": -0.3333333333333333
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": 0.5925575534412919
+     }
+    },
+    "dollars": {
+     "utilisateur": 585.7380000000063,
+     "egaux": 111.64800000001864,
+     "inverse": -362.4419999999693
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 119,
+    "pf": 1.0909090909090948,
+    "r_moyen": 0.05882352941176708,
+    "total_r": 7.000000000000282,
+    "mois_pos": 9,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 87,
+      "r_moyen": 0.06896551724138231
+     },
+     "jaune": {
+      "trades": 22,
+      "r_moyen": -0.045454545454546164
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": 0.20000000000000365
+     }
+    },
+    "dollars": {
+     "utilisateur": 45.37122039646057,
+     "egaux": 204.10044562338157,
+     "inverse": 362.8296708503025
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 118,
+    "pf": 1.1047222079155194,
+    "r_moyen": 0.046784303168799536,
+    "total_r": 5.520547773918345,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 86,
+      "r_moyen": -0.006630523871892849
+     },
+     "jaune": {
+      "trades": 22,
+      "r_moyen": 0.3645830321997073
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.193005388149243
+     }
+    },
+    "dollars": {
+     "utilisateur": 501.6515150885666,
+     "egaux": 558.2491346605326,
+     "inverse": 614.8467542324986
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 117,
+    "pf": 0.7327066478449566,
+    "r_moyen": -0.19261220340240945,
+    "total_r": -22.535627798081904,
+    "mois_pos": 2,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 85,
+      "r_moyen": -0.1553989691217027
+     },
+     "jaune": {
+      "trades": 23,
+      "r_moyen": -0.24800177725584652
+     },
+     "vert": {
+      "trades": 9,
+      "r_moyen": -0.4025193939836341
+     }
+    },
+    "dollars": {
+     "utilisateur": -194.3119999999908,
+     "egaux": -260.1619999999909,
+     "inverse": -326.01199999999073
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 116,
+    "pf": 0.6741824816606053,
+    "r_moyen": -0.24523517442957926,
+    "total_r": -28.447280233831194,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 85,
+      "r_moyen": -0.18065089659815403
+     },
+     "jaune": {
+      "trades": 22,
+      "r_moyen": -0.32236154649945925
+     },
+     "vert": {
+      "trades": 9,
+      "r_moyen": -0.6666666666666666
+     }
+    },
+    "dollars": {
+     "utilisateur": -152.52899999998624,
+     "egaux": -68.21199999998208,
+     "inverse": 16.1050000000222
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 149,
+    "pf": 0.8380952380952426,
+    "r_moyen": -0.11409395973154011,
+    "total_r": -16.999999999999478,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 108,
+      "r_moyen": -0.11111111111110843
+     },
+     "jaune": {
+      "trades": 26,
+      "r_moyen": -0.07692307692308034
+     },
+     "vert": {
+      "trades": 15,
+      "r_moyen": -0.19999999999997856
+     }
+    },
+    "dollars": {
+     "utilisateur": -248.53037348842045,
+     "egaux": -137.6006413030089,
+     "inverse": -26.67090911759739
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 142,
+    "pf": 0.7653284388252913,
+    "r_moyen": -0.13643372964235587,
+    "total_r": -19.373589609214534,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 103,
+      "r_moyen": -0.1364921557520305
+     },
+     "jaune": {
+      "trades": 26,
+      "r_moyen": -0.13948637657298163
+     },
+     "vert": {
+      "trades": 13,
+      "r_moyen": -0.1298655212198362
+     }
+    },
+    "dollars": {
+     "utilisateur": -92.16182551525857,
+     "egaux": 304.33528298313036,
+     "inverse": 700.832391481519
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 147,
+    "pf": 0.9810833539870403,
+    "r_moyen": -0.0074647949522859865,
+    "total_r": -1.09732485798604,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 107,
+      "r_moyen": 0.0552010765248854
+     },
+     "jaune": {
+      "trades": 26,
+      "r_moyen": -0.3333718715918429
+     },
+     "vert": {
+      "trades": 14,
+      "r_moyen": 0.1188449010885098
+     }
+    },
+    "dollars": {
+     "utilisateur": -347.5900000000083,
+     "egaux": -755.3460000000023,
+     "inverse": -1163.101999999996
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 131,
+    "pf": 1.1078607913088672,
+    "r_moyen": 0.06637076898184921,
+    "total_r": 8.694570736622246,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 93,
+      "r_moyen": 0.15956863585519304
+     },
+     "jaune": {
+      "trades": 26,
+      "r_moyen": -0.5384615384615384
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": 0.6545573001741075
+     }
+    },
+    "dollars": {
+     "utilisateur": 571.2489999999859,
+     "egaux": -212.84000000001978,
+     "inverse": -996.9290000000254
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 143,
+    "pf": 0.9183673469387815,
+    "r_moyen": -0.05594405594405132,
+    "total_r": -7.999999999999339,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 102,
+      "r_moyen": 0.05882352941176925
+     },
+     "jaune": {
+      "trades": 27,
+      "r_moyen": -0.4444444444444439
+     },
+     "vert": {
+      "trades": 14,
+      "r_moyen": -0.1428571428571298
+     }
+    },
+    "dollars": {
+     "utilisateur": -319.6893901937627,
+     "egaux": 125.3827550955262,
+     "inverse": 570.4549003848151
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 126,
+    "pf": 1.208661210740831,
+    "r_moyen": 0.11095184357625608,
+    "total_r": 13.979932290608266,
+    "mois_pos": 8,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 88,
+      "r_moyen": 0.03472043954829259
+     },
+     "jaune": {
+      "trades": 26,
+      "r_moyen": -0.06028640098188444
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": 1.0409983363239597
+     }
+    },
+    "dollars": {
+     "utilisateur": 685.9340914886067,
+     "egaux": -320.3409087411448,
+     "inverse": -1326.6159089708963
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 44,
+    "pf": 0.21785960009528438,
+    "r_moyen": -0.5332775453895788,
+    "total_r": -23.46421199714147,
+    "mois_pos": 1,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 35,
+      "r_moyen": -0.4471545980595303
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -0.7627602130115819
+     }
+    },
+    "dollars": {
+     "utilisateur": -737.6229999999968,
+     "egaux": -922.8139999999956,
+     "inverse": -1108.0049999999944
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 44,
+    "pf": 0.3547156344238292,
+    "r_moyen": -0.5279599354714125,
+    "total_r": -23.23023716074215,
+    "mois_pos": 1,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 35,
+      "r_moyen": -0.4922924903069186
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -0.4
+     }
+    },
+    "dollars": {
+     "utilisateur": -92.30999999998755,
+     "egaux": -411.4839999999851,
+     "inverse": -730.6579999999827
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 45,
+    "pf": 0.43243243243243307,
+    "r_moyen": -0.4666666666666624,
+    "total_r": -20.999999999999808,
+    "mois_pos": 2,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 35,
+      "r_moyen": -0.39999999999999414
+     },
+     "jaune": {
+      "trades": 5,
+      "r_moyen": -1.0000000000000127
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -0.3999999999999897
+     }
+    },
+    "dollars": {
+     "utilisateur": -856.725722846482,
+     "egaux": -1487.4499833782525,
+     "inverse": -2118.1742439100226
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 44,
+    "pf": 0.8022814468017354,
+    "r_moyen": -0.10432865420555792,
+    "total_r": -4.590460785044549,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 35,
+      "r_moyen": -0.07460052447835969
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -0.8706836420795893
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": 0.3006584280032795
+     }
+    },
+    "dollars": {
+     "utilisateur": 292.73661023034947,
+     "egaux": 471.34414412076876,
+     "inverse": 649.9516780111878
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 36,
+    "pf": 0.8397004418524882,
+    "r_moyen": -0.06679148256146325,
+    "total_r": -2.404493372212677,
+    "mois_pos": 5,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.060522427007887986
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 0.020210292909796423
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": -0.33483086680761165
+     }
+    },
+    "dollars": {
+     "utilisateur": 10.949999999997065,
+     "egaux": -25.532000000003663,
+     "inverse": -62.01400000000427
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 36,
+    "pf": 0.8035096680852108,
+    "r_moyen": -0.13392313565356362,
+    "total_r": -4.821232883528291,
+    "mois_pos": 6,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.16070776278427637
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -0.25
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 0.5
+     }
+    },
+    "dollars": {
+     "utilisateur": -351.1070000000051,
+     "egaux": -1055.2540000000095,
+     "inverse": -1759.401000000014
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 44,
+    "pf": 1.2592592592592746,
+    "r_moyen": 0.1590909090909172,
+    "total_r": 7.000000000000357,
+    "mois_pos": 8,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 35,
+      "r_moyen": -0.05714285714284927
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 2.0000000000000018
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": 0.20000000000001478
+     }
+    },
+    "dollars": {
+     "utilisateur": 311.71061476723406,
+     "egaux": 152.6531462147279,
+     "inverse": -6.404322337778224
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 44,
+    "pf": 1.1744764654069548,
+    "r_moyen": 0.0837179246703908,
+    "total_r": 3.683588685497195,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 35,
+      "r_moyen": -0.012872703367087884
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 1.530315764686505
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -0.39742595108015
+     }
+    },
+    "dollars": {
+     "utilisateur": -296.99988959713954,
+     "egaux": -722.4235485944199,
+     "inverse": -1147.8472075917002
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 41,
+    "pf": 0.26234552280721485,
+    "r_moyen": -0.5958697666032795,
+    "total_r": -24.43066043073446,
+    "mois_pos": 1,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 32,
+      "r_moyen": -0.4822081384604519
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -1.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -383.60899999999964,
+     "egaux": -445.5639999999985,
+     "inverse": -507.5189999999973
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 41,
+    "pf": 0.4487761410136291,
+    "r_moyen": -0.44527301379684553,
+    "total_r": -18.256193565670667,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 32,
+      "r_moyen": -0.2892560489272083
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -1.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -349.43300000000164,
+     "egaux": -377.2120000000025,
+     "inverse": -404.9910000000032
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 49,
+    "pf": 1.0624999999999931,
+    "r_moyen": 0.04081632653060793,
+    "total_r": 1.9999999999997886,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 39,
+      "r_moyen": 0.2307692307692269
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -1.0000000000000244
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": -0.4999999999999937
+     }
+    },
+    "dollars": {
+     "utilisateur": -251.24491162758497,
+     "egaux": -43.80324547632194,
+     "inverse": 163.63842067494116
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 48,
+    "pf": 0.8294654511052574,
+    "r_moyen": -0.09938504391095161,
+    "total_r": -4.770482107725678,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 38,
+      "r_moyen": 0.046034393526422
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -0.794204330732401
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": -0.5571619564666849
+     }
+    },
+    "dollars": {
+     "utilisateur": 192.36812502967226,
+     "egaux": 1248.8618641334178,
+     "inverse": 2305.3556032371635
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 49,
+    "pf": 0.9596795885387122,
+    "r_moyen": -0.0139887141804468,
+    "total_r": -0.6854469948418932,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 38,
+      "r_moyen": -0.10217317475329298
+     },
+     "jaune": {
+      "trades": 5,
+      "r_moyen": 0.3895214451648815
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": 0.20825440332647213
+     }
+    },
+    "dollars": {
+     "utilisateur": -151.0950000000012,
+     "egaux": -631.8980000000012,
+     "inverse": -1112.701000000001
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 46,
+    "pf": 1.1407364582388204,
+    "r_moyen": 0.08444420474170436,
+    "total_r": 3.8844334181184004,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 35,
+      "r_moyen": -0.08901618805375999
+     },
+     "jaune": {
+      "trades": 5,
+      "r_moyen": -0.4
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": 1.5
+     }
+    },
+    "dollars": {
+     "utilisateur": 396.13899999999114,
+     "egaux": -1127.864000000013,
+     "inverse": -2651.867000000017
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 49,
+    "pf": 0.8000000000000036,
+    "r_moyen": -0.1428571428571394,
+    "total_r": -6.999999999999831,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 38,
+      "r_moyen": -0.28947368421052183
+     },
+     "jaune": {
+      "trades": 5,
+      "r_moyen": -0.40000000000001423
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": 1.0000000000000115
+     }
+    },
+    "dollars": {
+     "utilisateur": 226.0395650917853,
+     "egaux": -63.99832570361322,
+     "inverse": -354.0362164990118
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 4,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 45,
+    "pf": 0.7448214004042726,
+    "r_moyen": -0.14293190730270083,
+    "total_r": -6.431935828621538,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 34,
+      "r_moyen": -0.4327942868404212
+     },
+     "jaune": {
+      "trades": 5,
+      "r_moyen": 0.05136118476297481
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": 1.3377106666896514
+     }
+    },
+    "dollars": {
+     "utilisateur": 422.09472027525186,
+     "egaux": -672.2741778689145,
+     "inverse": -1766.6430760130809
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 22,
+    "pf": 1.1843401219364917,
+    "r_moyen": 0.07541186806492846,
+    "total_r": 1.6590610974284261,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 18,
+      "r_moyen": 0.004074562678034027
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 0.3964297423059534
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 89.39900000000051,
+     "egaux": 109.40200000000185,
+     "inverse": 129.4050000000032
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 22,
+    "pf": 0.9273392205210443,
+    "r_moyen": -0.04339661828085796,
+    "total_r": -0.9547256021788751,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 18,
+      "r_moyen": -0.16415142234327085
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 0.5
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 167.5869999999966,
+     "egaux": 228.80399999999494,
+     "inverse": 290.0209999999934
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 22,
+    "pf": 0.7500000000000085,
+    "r_moyen": -0.18181818181817402,
+    "total_r": -3.9999999999998286,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 18,
+      "r_moyen": -0.3333333333333235
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 0.49999999999999867
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -321.66224570542397,
+     "egaux": -739.1604838572384,
+     "inverse": -1156.6587220090528
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 22,
+    "pf": 1.1615561347213934,
+    "r_moyen": 0.06441413287786855,
+    "total_r": 1.417110923313108,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 18,
+      "r_moyen": 0.00017817479940212175
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 0.3534759442309675
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 782.8475788456665,
+     "egaux": 1359.6727006910078,
+     "inverse": 1936.497822536349
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 12,
+    "pf": 0.7184505842274559,
+    "r_moyen": -0.11731225657189337,
+    "total_r": -1.4077470788627204,
+    "mois_pos": 5,
+    "mois": 9,
+    "couleurs": {
+     "bleu": {
+      "trades": 11,
+      "r_moyen": -0.0370679162602473
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 8.768000000000749,
+     "egaux": 29.610000000000568,
+     "inverse": 50.45200000000041
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 12,
+    "pf": 0.3182198220155029,
+    "r_moyen": -0.5418302260346485,
+    "total_r": -6.501962712415782,
+    "mois_pos": 2,
+    "mois": 9,
+    "couleurs": {
+     "bleu": {
+      "trades": 11,
+      "r_moyen": -0.5001784284014348
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -589.2480000000025,
+     "egaux": -1166.422000000006,
+     "inverse": -1743.5960000000093
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 22,
+    "pf": 0.5882352941176532,
+    "r_moyen": -0.3181818181818117,
+    "total_r": -6.999999999999857,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 18,
+      "r_moyen": -0.3333333333333251
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -0.25000000000000144
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -503.39142455370313,
+     "egaux": -908.0194650287042,
+     "inverse": -1312.6475055037051
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 22,
+    "pf": 0.8080456384664512,
+    "r_moyen": -0.09860435671836826,
+    "total_r": -2.1692958478041016,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 18,
+      "r_moyen": 0.007774726831674449
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -0.5773102326935604
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -739.9405180211791,
+     "egaux": -1185.4631818856085,
+     "inverse": -1630.9858457500377
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 23,
+    "pf": 0.6956640643275186,
+    "r_moyen": -0.21171195525042186,
+    "total_r": -4.8693749707597025,
+    "mois_pos": 5,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 17,
+      "r_moyen": -0.37813261586112007
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 0.8897198747198347
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": -1.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -146.07999999999592,
+     "egaux": -191.93399999999386,
+     "inverse": -237.7879999999917
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 23,
+    "pf": 0.36122044509478923,
+    "r_moyen": -0.5276874583999567,
+    "total_r": -12.136811543199004,
+    "mois_pos": 3,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 17,
+      "r_moyen": -0.5374595025411179
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -0.25
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": -1.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -262.6709999999992,
+     "egaux": -313.3999999999971,
+     "inverse": -364.12899999999496
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 29,
+    "pf": 0.8999999999999965,
+    "r_moyen": -0.06896551724138182,
+    "total_r": -2.000000000000073,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 21,
+      "r_moyen": -9.93913945854902e-16
+     },
+     "jaune": {
+      "trades": 5,
+      "r_moyen": 0.1999999999999968
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -1.000000000000012
+     }
+    },
+    "dollars": {
+     "utilisateur": -144.13067572619477,
+     "egaux": -70.30118770080158,
+     "inverse": 3.528300324591738
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 26,
+    "pf": 1.5565092429702874,
+    "r_moyen": 0.2171421067634407,
+    "total_r": 5.645694775849458,
+    "mois_pos": 8,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": 0.4011635372163921
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 0.255896892184505
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -1.0000000000000038
+     }
+    },
+    "dollars": {
+     "utilisateur": 1078.4799236571998,
+     "egaux": 2567.421567066753,
+     "inverse": 4056.363210476306
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 27,
+    "pf": 1.2672931630035542,
+    "r_moyen": 0.0692982274453659,
+    "total_r": 1.8710521410248793,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": 0.0909560210877237
+     },
+     "jaune": {
+      "trades": 5,
+      "r_moyen": 0.10826300527208657
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -0.13280909533410132
+     }
+    },
+    "dollars": {
+     "utilisateur": 149.5729999999981,
+     "egaux": 104.66399999999842,
+     "inverse": 59.75499999999883
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 25,
+    "pf": 0.6629770867659724,
+    "r_moyen": -0.2372743966264553,
+    "total_r": -5.9318599156613825,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 18,
+      "r_moyen": -0.6073255508700768
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 0.5
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 1.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -684.9570000000109,
+     "egaux": -2513.028000000015,
+     "inverse": -4341.099000000017
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 26,
+    "pf": 0.5629390758361456,
+    "r_moyen": -0.33620071089527365,
+    "total_r": -8.741218483277114,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": -0.6842105263157912
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 0.3146953791807239
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 1.000000000000007
+     }
+    },
+    "dollars": {
+     "utilisateur": -328.8817495476731,
+     "egaux": -892.8979054102733,
+     "inverse": -1456.9140612728734
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 5,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 23,
+    "pf": 0.9206879141020506,
+    "r_moyen": -0.042679972741877126,
+    "total_r": -0.981639373063174,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 16,
+      "r_moyen": -0.48534228645718347
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -0.4872733939147674
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 2.9109769286369436
+     }
+    },
+    "dollars": {
+     "utilisateur": 172.6015152997745,
+     "egaux": -1029.96415783994,
+     "inverse": -2232.529830979655
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 21,
+    "pf": 0.772989975130945,
+    "r_moyen": -0.08648000947392569,
+    "total_r": -1.8160801989524396,
+    "mois_pos": 6,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": -0.1050390955496877
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 0.08983130824581331
+     }
+    },
+    "dollars": {
+     "utilisateur": 129.84800000000104,
+     "egaux": 220.74400000000023,
+     "inverse": 311.6399999999994
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 21,
+    "pf": 0.6932275637956795,
+    "r_moyen": -0.204514957469547,
+    "total_r": -4.294814106860487,
+    "mois_pos": 3,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": -0.12077968983476249
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": -1.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 42.57100000000064,
+     "egaux": 194.00600000000267,
+     "inverse": 345.44100000000475
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 21,
+    "pf": 0.6250000000000012,
+    "r_moyen": -0.28571428571428514,
+    "total_r": -5.9999999999999885,
+    "mois_pos": 5,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": -0.21052631578947156
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": -1.0000000000000147
+     }
+    },
+    "dollars": {
+     "utilisateur": -417.60975087963163,
+     "egaux": -635.7547144349548,
+     "inverse": -853.899677990278
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 21,
+    "pf": 1.5808318440358373,
+    "r_moyen": 0.23157373652525845,
+    "total_r": 4.863048467030428,
+    "mois_pos": 6,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": 0.3459537596622345
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": -0.8550364832760142
+     }
+    },
+    "dollars": {
+     "utilisateur": 418.4086819955352,
+     "egaux": 1179.7061272452877,
+     "inverse": 1941.0035724950399
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 18,
+    "pf": 1.435739366222486,
+    "r_moyen": 0.12103871283957941,
+    "total_r": 2.1786968311124295,
+    "mois_pos": 6,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 16,
+      "r_moyen": 0.1051739571822497
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 0.2479567580982172
+     }
+    },
+    "dollars": {
+     "utilisateur": 197.89400000000023,
+     "egaux": 235.78800000000044,
+     "inverse": 273.6820000000007
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 18,
+    "pf": 1.2316948726673915,
+    "r_moyen": 0.13562830301655926,
+    "total_r": 2.4413094542980667,
+    "mois_pos": 6,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 16,
+      "r_moyen": -0.03354647164621266
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 1.4890265003187346
+     }
+    },
+    "dollars": {
+     "utilisateur": 281.1740000000063,
+     "egaux": -394.5639999999927,
+     "inverse": -1070.3019999999915
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 21,
+    "pf": 0.9999999999999977,
+    "r_moyen": -1.5913196686293911e-15,
+    "total_r": -3.341771304121721e-14,
+    "mois_pos": 6,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": -0.2105263157894755
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 2.000000000000001
+     }
+    },
+    "dollars": {
+     "utilisateur": 89.50972328788772,
+     "egaux": -219.91012807283553,
+     "inverse": -529.3299794335587
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 21,
+    "pf": 0.9343386994224478,
+    "r_moyen": -0.030014692555579134,
+    "total_r": -0.6303085436671618,
+    "mois_pos": 4,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": -0.11318250003052108
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 0.7600794784563694
+     }
+    },
+    "dollars": {
+     "utilisateur": -182.35014273823327,
+     "egaux": -669.4522854764626,
+     "inverse": -1156.5544282146918
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 19,
+    "pf": 1.2376627721415405,
+    "r_moyen": 0.1375942365029972,
+    "total_r": 2.614290493556947,
+    "mois_pos": 3,
+    "mois": 10,
+    "couleurs": {
+     "bleu": {
+      "trades": 17,
+      "r_moyen": -0.04488440944649096
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 1.6886627270736465
+     }
+    },
+    "dollars": {
+     "utilisateur": 8.795000000001165,
+     "egaux": -7.39400000000024,
+     "inverse": -23.58300000000161
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 19,
+    "pf": 1.071932371400083,
+    "r_moyen": 0.04543097141057871,
+    "total_r": 0.8631884568009955,
+    "mois_pos": 5,
+    "mois": 10,
+    "couleurs": {
+     "bleu": {
+      "trades": 17,
+      "r_moyen": -0.008047737835235557
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 0.5
+     }
+    },
+    "dollars": {
+     "utilisateur": -60.405999999999764,
+     "egaux": -102.34800000000396,
+     "inverse": -144.29000000000815
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 26,
+    "pf": 1.714285714285721,
+    "r_moyen": 0.38461538461538675,
+    "total_r": 10.000000000000055,
+    "mois_pos": 7,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 23,
+      "r_moyen": 0.4347826086956535
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 8.215650382226158e-15
+     }
+    },
+    "dollars": {
+     "utilisateur": 197.4473437920315,
+     "egaux": 355.7958593591903,
+     "inverse": 514.144374926349
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 23,
+    "pf": 2.533866041421901,
+    "r_moyen": 0.5037422363107602,
+    "total_r": 11.586071435147485,
+    "mois_pos": 8,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 20,
+      "r_moyen": 0.7069790376151082
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -0.8511697723848931
+     }
+    },
+    "dollars": {
+     "utilisateur": 1185.908595700338,
+     "egaux": 2778.053127039853,
+     "inverse": 4370.197658379367
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 26,
+    "pf": 0.756148780480347,
+    "r_moyen": -0.08441003752603374,
+    "total_r": -2.1946609756768773,
+    "mois_pos": 5,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 23,
+      "r_moyen": -0.12763125101512932
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 0.24695259922369892
+     }
+    },
+    "dollars": {
+     "utilisateur": 9.884000000002537,
+     "egaux": -220.2319999999949,
+     "inverse": -450.3479999999922
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 22,
+    "pf": 0.8434656679205386,
+    "r_moyen": -0.10388729314356229,
+    "total_r": -2.2855204491583705,
+    "mois_pos": 5,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": -0.3762438906872405
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 1.6210378246330668
+     }
+    },
+    "dollars": {
+     "utilisateur": -178.98199999999787,
+     "egaux": -1903.307999999996,
+     "inverse": -3627.633999999993
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 23,
+    "pf": 0.4210526315789517,
+    "r_moyen": -0.4782608695652127,
+    "total_r": -10.999999999999892,
+    "mois_pos": 2,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 20,
+      "r_moyen": -0.5499999999999977
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 2.0872192862952943e-14
+     }
+    },
+    "dollars": {
+     "utilisateur": -494.7117725036558,
+     "egaux": -937.2630415619205,
+     "inverse": -1379.8143106201853
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 6,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 22,
+    "pf": 0.5515444812889209,
+    "r_moyen": -0.32473892620093747,
+    "total_r": -7.144256376420625,
+    "mois_pos": 2,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": -0.4962865900895371
+     },
+     "jaune": {
+      "trades": 0,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 0.7617296117601936
+     }
+    },
+    "dollars": {
+     "utilisateur": -649.8308869975226,
+     "egaux": -1546.768028952033,
+     "inverse": -2443.705170906543
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 380,
+    "pf": 0.6606754023156568,
+    "r_moyen": -0.18900735550464215,
+    "total_r": -71.82279509176402,
+    "mois_pos": 1,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 224,
+      "r_moyen": -0.10429963653321321
+     },
+     "jaune": {
+      "trades": 119,
+      "r_moyen": -0.38360861587569306
+     },
+     "vert": {
+      "trades": 37,
+      "r_moyen": -0.07595273565180496
+     }
+    },
+    "dollars": {
+     "utilisateur": -1454.187999999992,
+     "egaux": -1910.115999999995,
+     "inverse": -2366.043999999997
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 375,
+    "pf": 0.8305855364199562,
+    "r_moyen": -0.11799704387021817,
+    "total_r": -44.248891451331815,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 222,
+      "r_moyen": -0.03370713801946617
+     },
+     "jaune": {
+      "trades": 116,
+      "r_moyen": -0.2801754508117263
+     },
+     "vert": {
+      "trades": 37,
+      "r_moyen": -0.11528525721216414
+     }
+    },
+    "dollars": {
+     "utilisateur": 697.0849999999859,
+     "egaux": 1028.8779999999824,
+     "inverse": 1360.6709999999787
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 384,
+    "pf": 0.7854232595640542,
+    "r_moyen": -0.15509727042283394,
+    "total_r": -59.557351842368234,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 225,
+      "r_moyen": -0.07803267485496825
+     },
+     "jaune": {
+      "trades": 122,
+      "r_moyen": -0.28688524590164266
+     },
+     "vert": {
+      "trades": 37,
+      "r_moyen": -0.18918918918918853
+     }
+    },
+    "dollars": {
+     "utilisateur": -2265.521353764652,
+     "egaux": -2404.2340854212935,
+     "inverse": -2542.9468170779355
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 368,
+    "pf": 0.8400760790697643,
+    "r_moyen": -0.07909619273862041,
+    "total_r": -29.10739892781231,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 220,
+      "r_moyen": -0.07278818345904095
+     },
+     "jaune": {
+      "trades": 111,
+      "r_moyen": -0.08163111570989336
+     },
+     "vert": {
+      "trades": 37,
+      "r_moyen": -0.10899850602770639
+     }
+    },
+    "dollars": {
+     "utilisateur": -650.0981978134995,
+     "egaux": -454.61256718908845,
+     "inverse": -259.1269365646777
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 209,
+    "pf": 0.9064210439935426,
+    "r_moyen": -0.056250495721692086,
+    "total_r": -11.756353605833645,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 148,
+      "r_moyen": -0.02836107066306866
+     },
+     "jaune": {
+      "trades": 42,
+      "r_moyen": -0.32028533707834705
+     },
+     "vert": {
+      "trades": 19,
+      "r_moyen": 0.3101615268205838
+     }
+    },
+    "dollars": {
+     "utilisateur": 108.05699999999479,
+     "egaux": 74.35599999999668,
+     "inverse": 40.65499999999891
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 206,
+    "pf": 1.0181971329868431,
+    "r_moyen": 0.012157655935852893,
+    "total_r": 2.504477122785696,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 145,
+      "r_moyen": 0.05196260784966077
+     },
+     "jaune": {
+      "trades": 42,
+      "r_moyen": -0.30987704242819303
+     },
+     "vert": {
+      "trades": 19,
+      "r_moyen": 0.4202491982404732
+     }
+    },
+    "dollars": {
+     "utilisateur": 1749.335000000011,
+     "egaux": 2623.940000000023,
+     "inverse": 3498.5450000000346
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 377,
+    "pf": 1.154762140883314,
+    "r_moyen": 0.09811602014211275,
+    "total_r": 36.98973959357651,
+    "mois_pos": 9,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 223,
+      "r_moyen": 0.06278026905829835
+     },
+     "jaune": {
+      "trades": 117,
+      "r_moyen": 0.15375845806475086
+     },
+     "vert": {
+      "trades": 37,
+      "r_moyen": 0.13513513513513856
+     }
+    },
+    "dollars": {
+     "utilisateur": 796.9048661204856,
+     "egaux": 611.6452822717869,
+     "inverse": 426.385698423088
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 342,
+    "pf": 1.1361274210520347,
+    "r_moyen": 0.06065757234742362,
+    "total_r": 20.744889742818877,
+    "mois_pos": 9,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 198,
+      "r_moyen": 0.06479543565434272
+     },
+     "jaune": {
+      "trades": 111,
+      "r_moyen": 0.09771585743306486
+     },
+     "vert": {
+      "trades": 33,
+      "r_moyen": -0.08882020278215695
+     }
+    },
+    "dollars": {
+     "utilisateur": 652.7103282644342,
+     "egaux": 1513.2362986264839,
+     "inverse": 2373.7622689885334
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 484,
+    "pf": 0.7298372680068964,
+    "r_moyen": -0.1968549069084914,
+    "total_r": -95.27777494370983,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 293,
+      "r_moyen": -0.24223391999875798
+     },
+     "jaune": {
+      "trades": 138,
+      "r_moyen": -0.1441994581749774
+     },
+     "vert": {
+      "trades": 53,
+      "r_moyen": -0.08308888973446904
+     }
+    },
+    "dollars": {
+     "utilisateur": -960.3579999999988,
+     "egaux": -1467.356000000006,
+     "inverse": -1974.3540000000123
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 476,
+    "pf": 0.6674877971105287,
+    "r_moyen": -0.2507090591133488,
+    "total_r": -119.33751213795402,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 288,
+      "r_moyen": -0.3123838461230031
+     },
+     "jaune": {
+      "trades": 136,
+      "r_moyen": -0.19155144874735291
+     },
+     "vert": {
+      "trades": 52,
+      "r_moyen": -0.06384552740171427
+     }
+    },
+    "dollars": {
+     "utilisateur": -851.3370000000272,
+     "egaux": -1012.3960000000225,
+     "inverse": -1173.4550000000177
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 554,
+    "pf": 0.7493582619241225,
+    "r_moyen": -0.18233123424063885,
+    "total_r": -101.01150376931392,
+    "mois_pos": 2,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 357,
+      "r_moyen": -0.2521023549729118
+     },
+     "jaune": {
+      "trades": 140,
+      "r_moyen": -0.05720958209051396
+     },
+     "vert": {
+      "trades": 57,
+      "r_moyen": -0.05266002721600802
+     }
+    },
+    "dollars": {
+     "utilisateur": -3125.839652657602,
+     "egaux": -5244.74466854246,
+     "inverse": -7363.649684427317
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 447,
+    "pf": 0.8802710021514671,
+    "r_moyen": -0.0629557789020315,
+    "total_r": -28.14123316920808,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 284,
+      "r_moyen": -0.09539533292615861
+     },
+     "jaune": {
+      "trades": 121,
+      "r_moyen": 0.02007422247006615
+     },
+     "vert": {
+      "trades": 42,
+      "r_moyen": -0.08280808421564378
+     }
+    },
+    "dollars": {
+     "utilisateur": -285.3299494605396,
+     "egaux": -318.74165059821684,
+     "inverse": -352.15335173589403
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 529,
+    "pf": 0.8500113245971068,
+    "r_moyen": -0.07138828898966879,
+    "total_r": -37.76440487553479,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 328,
+      "r_moyen": 0.015150342714948055
+     },
+     "jaune": {
+      "trades": 148,
+      "r_moyen": -0.3072248604332172
+     },
+     "vert": {
+      "trades": 53,
+      "r_moyen": 0.05161437845430947
+     }
+    },
+    "dollars": {
+     "utilisateur": -723.3410000000108,
+     "egaux": -811.1520000000083,
+     "inverse": -898.9630000000047
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 412,
+    "pf": 0.8089426515325209,
+    "r_moyen": -0.13327400099164816,
+    "total_r": -54.908888408559044,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 244,
+      "r_moyen": -0.020722457510193994
+     },
+     "jaune": {
+      "trades": 136,
+      "r_moyen": -0.36549482631000735
+     },
+     "vert": {
+      "trades": 32,
+      "r_moyen": -0.004541012434709665
+     }
+    },
+    "dollars": {
+     "utilisateur": -226.50800000003233,
+     "egaux": -852.1420000000332,
+     "inverse": -1477.7760000000344
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 486,
+    "pf": 0.8755786621829937,
+    "r_moyen": -0.08654762192032653,
+    "total_r": -42.062144253278696,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 301,
+      "r_moyen": -0.07314512872308075
+     },
+     "jaune": {
+      "trades": 139,
+      "r_moyen": -0.13701770149375264
+     },
+     "vert": {
+      "trades": 46,
+      "r_moyen": -0.02173913043477772
+     }
+    },
+    "dollars": {
+     "utilisateur": -16.978477300456163,
+     "egaux": -52.76639603279176,
+     "inverse": -88.55431476512749
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 359,
+    "pf": 1.0852707699330197,
+    "r_moyen": 0.045217464419617666,
+    "total_r": 16.233069726642743,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 211,
+      "r_moyen": 0.09234010099616632
+     },
+     "jaune": {
+      "trades": 124,
+      "r_moyen": -0.05283754328989123
+     },
+     "vert": {
+      "trades": 24,
+      "r_moyen": 0.13754849101658995
+     }
+    },
+    "dollars": {
+     "utilisateur": 844.9194515418508,
+     "egaux": 725.0811861656692,
+     "inverse": 605.2429207894879
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 48,
+    "pf": 0.8010151934149585,
+    "r_moyen": -0.058037235253970414,
+    "total_r": -2.7857872921905797,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.09076904129672154
+     },
+     "jaune": {
+      "trades": 15,
+      "r_moyen": 0.03977539968865436
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -0.21978234953958287
+     }
+    },
+    "dollars": {
+     "utilisateur": -541.5940000000003,
+     "egaux": -491.56600000000043,
+     "inverse": -441.53800000000047
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 47,
+    "pf": 0.6618547357679541,
+    "r_moyen": -0.23566899096249974,
+    "total_r": -11.076442575237488,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.4482671678159574
+     },
+     "jaune": {
+      "trades": 14,
+      "r_moyen": 0.33428711802138483
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -0.7694823976860509
+     }
+    },
+    "dollars": {
+     "utilisateur": -711.2959999999935,
+     "egaux": -1632.3579999999872,
+     "inverse": -2553.4199999999805
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 49,
+    "pf": 1.1143267153521221,
+    "r_moyen": 0.07232914644726063,
+    "total_r": 3.5441281759157706,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 31,
+      "r_moyen": -0.12903225806451243
+     },
+     "jaune": {
+      "trades": 15,
+      "r_moyen": 0.7029418783943768
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -0.9999999999999987
+     }
+    },
+    "dollars": {
+     "utilisateur": 456.6089013571269,
+     "egaux": 441.8858368139889,
+     "inverse": 427.16277227085095
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 48,
+    "pf": 0.8372381346338517,
+    "r_moyen": -0.07112485221876234,
+    "total_r": -3.4139929065005927,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.13630727290304115
+     },
+     "jaune": {
+      "trades": 15,
+      "r_moyen": 0.18237764866273576
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -0.6868131497834647
+     }
+    },
+    "dollars": {
+     "utilisateur": -256.4850328056054,
+     "egaux": -235.8245082965761,
+     "inverse": -215.16398378754675
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 28,
+    "pf": 0.8671689961363568,
+    "r_moyen": -0.04269567981331388,
+    "total_r": -1.1954790347727886,
+    "mois_pos": 5,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 21,
+      "r_moyen": 0.01983061427661462
+     },
+     "jaune": {
+      "trades": 7,
+      "r_moyen": -0.23027456208309935
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 68.97800000000132,
+     "egaux": 258.0360000000015,
+     "inverse": 447.0940000000017
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 28,
+    "pf": 1.5,
+    "r_moyen": 0.2857142857142857,
+    "total_r": 8.0,
+    "mois_pos": 6,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 21,
+      "r_moyen": 0.42857142857142855
+     },
+     "jaune": {
+      "trades": 7,
+      "r_moyen": -0.14285714285714285
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 512.2669999999983,
+     "egaux": 1066.3919999999955,
+     "inverse": 1620.5169999999925
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 50,
+    "pf": 1.2258064516129055,
+    "r_moyen": 0.1400000000000011,
+    "total_r": 7.000000000000055,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 31,
+      "r_moyen": 0.064516129032259
+     },
+     "jaune": {
+      "trades": 16,
+      "r_moyen": -0.062499999999999244
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 2.000000000000005
+     }
+    },
+    "dollars": {
+     "utilisateur": 810.3976794954592,
+     "egaux": 425.08992377862165,
+     "inverse": 39.78216806178385
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 49,
+    "pf": 1.1813104538690224,
+    "r_moyen": 0.06943394305032285,
+    "total_r": 3.40226320946582,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 31,
+      "r_moyen": 0.25102614898486236
+     },
+     "jaune": {
+      "trades": 15,
+      "r_moyen": -0.4344797116016082
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 0.7125494216530699
+     }
+    },
+    "dollars": {
+     "utilisateur": -267.7978567760292,
+     "egaux": -159.17868157213667,
+     "inverse": -50.55950636824437
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 52,
+    "pf": 0.6340352143992611,
+    "r_moyen": -0.2392846675081754,
+    "total_r": -12.44280271042512,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 37,
+      "r_moyen": -0.27851464856883246
+     },
+     "jaune": {
+      "trades": 12,
+      "r_moyen": 0.07185327388514005
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -1.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -306.1660000000018,
+     "egaux": -415.4240000000078,
+     "inverse": -524.6820000000138
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 52,
+    "pf": 0.8108108108108109,
+    "r_moyen": -0.1346153846153846,
+    "total_r": -7.0,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 37,
+      "r_moyen": -0.10810810810810811
+     },
+     "jaune": {
+      "trades": 12,
+      "r_moyen": 0.0
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -1.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 297.70099999999513,
+     "egaux": 675.4579999999901,
+     "inverse": 1053.214999999985
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 64,
+    "pf": 0.9767441860465119,
+    "r_moyen": -0.015624999999999863,
+    "total_r": -0.9999999999999912,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 43,
+      "r_moyen": -0.023255813953488115
+     },
+     "jaune": {
+      "trades": 18,
+      "r_moyen": 0.16666666666666685
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -1.000000000000002
+     }
+    },
+    "dollars": {
+     "utilisateur": -252.381046742505,
+     "egaux": -553.6972484562896,
+     "inverse": -855.0134501700741
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 60,
+    "pf": 0.7666724212755747,
+    "r_moyen": -0.11644624346522195,
+    "total_r": -6.986774607913317,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 41,
+      "r_moyen": -0.1638515603290058
+     },
+     "jaune": {
+      "trades": 16,
+      "r_moyen": -0.024606387933754546
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 0.041613857505331496
+     }
+    },
+    "dollars": {
+     "utilisateur": -427.5468580748392,
+     "egaux": -922.0102313605399,
+     "inverse": -1416.4736046462406
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 66,
+    "pf": 0.8947682469391899,
+    "r_moyen": -0.023916307513820474,
+    "total_r": -1.5784762959121512,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 44,
+      "r_moyen": 0.03153189257586927
+     },
+     "jaune": {
+      "trades": 19,
+      "r_moyen": -0.1914310174060089
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 0.22376992048792343
+     }
+    },
+    "dollars": {
+     "utilisateur": 80.90599999999826,
+     "egaux": 306.60799999999864,
+     "inverse": 532.3099999999991
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 61,
+    "pf": 1.116474956998222,
+    "r_moyen": 0.07299833434876823,
+    "total_r": 4.452898395274862,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 39,
+      "r_moyen": 0.2936640614173041
+     },
+     "jaune": {
+      "trades": 19,
+      "r_moyen": -0.3684210526315789
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -215.7110000000043,
+     "egaux": 1068.8719999999917,
+     "inverse": 2353.454999999987
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 61,
+    "pf": 0.904761904761908,
+    "r_moyen": -0.06557377049180103,
+    "total_r": -3.999999999999863,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 42,
+      "r_moyen": -0.0714285714285704
+     },
+     "jaune": {
+      "trades": 16,
+      "r_moyen": -0.06249999999999359
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -2.886579864025407e-15
+     }
+    },
+    "dollars": {
+     "utilisateur": 20.200680909023493,
+     "egaux": 187.25838699505545,
+     "inverse": 354.3160930810874
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 57,
+    "pf": 1.2233609062353397,
+    "r_moyen": 0.10977137754105318,
+    "total_r": 6.256968519840031,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 38,
+      "r_moyen": 0.08234679605989632
+     },
+     "jaune": {
+      "trades": 16,
+      "r_moyen": 0.1451286152830548
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 0.2685774750116982
+     }
+    },
+    "dollars": {
+     "utilisateur": -112.96576698727871,
+     "egaux": -205.88996500360363,
+     "inverse": -298.8141630199286
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 51,
+    "pf": 1.254345149835193,
+    "r_moyen": 0.05984591760828068,
+    "total_r": 3.0521417980223147,
+    "mois_pos": 8,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 31,
+      "r_moyen": 0.09146271224088996
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": 0.06121781306555747
+     },
+     "vert": {
+      "trades": 7,
+      "r_moyen": -0.0827191216139316
+     }
+    },
+    "dollars": {
+     "utilisateur": -69.46599999999454,
+     "egaux": 288.7020000000076,
+     "inverse": 646.8700000000099
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 49,
+    "pf": 0.8241968073156627,
+    "r_moyen": -0.11565436901286884,
+    "total_r": -5.667064081630573,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": 0.06035991640791481
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": -0.19864080196457878
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": -0.8159218580547489
+     }
+    },
+    "dollars": {
+     "utilisateur": -993.9539999999951,
+     "egaux": -502.34199999998685,
+     "inverse": -10.729999999978306
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 51,
+    "pf": 0.9745809479117891,
+    "r_moyen": -0.016946034725473937,
+    "total_r": -0.8642477709991707,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 31,
+      "r_moyen": 0.06451612903225991
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": 0.08736555607698378
+     },
+     "vert": {
+      "trades": 7,
+      "r_moyen": -0.5714285714285738
+     }
+    },
+    "dollars": {
+     "utilisateur": -1119.9542765399062,
+     "egaux": -597.5609595988674,
+     "inverse": -75.16764265782838
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 48,
+    "pf": 2.503036266551755,
+    "r_moyen": 0.3844826020427579,
+    "total_r": 18.45516489805238,
+    "mois_pos": 9,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 29,
+      "r_moyen": 0.5283660288353382
+     },
+     "jaune": {
+      "trades": 12,
+      "r_moyen": 0.15249161640697775
+     },
+     "vert": {
+      "trades": 7,
+      "r_moyen": 0.18609295213483437
+     }
+    },
+    "dollars": {
+     "utilisateur": 2134.2612138413283,
+     "egaux": 3869.8172482224995,
+     "inverse": 5605.37328260367
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 30,
+    "pf": 1.2535511196819542,
+    "r_moyen": 0.06761363191518781,
+    "total_r": 2.028408957455634,
+    "mois_pos": 8,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 21,
+      "r_moyen": 0.15822737118373137
+     },
+     "jaune": {
+      "trades": 5,
+      "r_moyen": -0.2000431588278456
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": -0.07353751081587417
+     }
+    },
+    "dollars": {
+     "utilisateur": 113.03799999999899,
+     "egaux": 192.16000000000054,
+     "inverse": 271.28200000000214
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 30,
+    "pf": 1.2731769825193184,
+    "r_moyen": 0.16390618951159105,
+    "total_r": 4.917185685347731,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 21,
+      "r_moyen": 0.23415169930227292
+     },
+     "jaune": {
+      "trades": 5,
+      "r_moyen": -0.4
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": 0.5
+     }
+    },
+    "dollars": {
+     "utilisateur": 695.4299999999959,
+     "egaux": 483.34999999999417,
+     "inverse": 271.2699999999924
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 49,
+    "pf": 0.6559359412503424,
+    "r_moyen": -0.2569171180210842,
+    "total_r": -12.588938783033125,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.3000000000000003
+     },
+     "jaune": {
+      "trades": 12,
+      "r_moyen": -0.24999999999999992
+     },
+     "vert": {
+      "trades": 7,
+      "r_moyen": -0.0841341118618741
+     }
+    },
+    "dollars": {
+     "utilisateur": -1513.415644652427,
+     "egaux": -1934.2402446057706,
+     "inverse": -2355.064844559114
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 49,
+    "pf": 0.6554956502088474,
+    "r_moyen": -0.13956029267085968,
+    "total_r": -6.838454340872124,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.0876114678703308
+     },
+     "jaune": {
+      "trades": 12,
+      "r_moyen": -0.21406094967545516
+     },
+     "vert": {
+      "trades": 7,
+      "r_moyen": -0.23448270123667683
+     }
+    },
+    "dollars": {
+     "utilisateur": -933.6317835288777,
+     "egaux": -1373.8416636660609,
+     "inverse": -1814.0515438032437
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 61,
+    "pf": 1.0537950968743708,
+    "r_moyen": 0.02822037868819449,
+    "total_r": 1.7214430999798638,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 39,
+      "r_moyen": 0.11936609295417287
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": 0.050971239260852834
+     },
+     "vert": {
+      "trades": 9,
+      "r_moyen": -0.39960673729155166
+     }
+    },
+    "dollars": {
+     "utilisateur": -227.18300000000167,
+     "egaux": -216.6620000000025,
+     "inverse": -206.14100000000323
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 61,
+    "pf": 0.9519371719686255,
+    "r_moyen": -0.03230452375879276,
+    "total_r": -1.9705759492863584,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 39,
+      "r_moyen": 0.07692307692307693
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": -0.07692307692307693
+     },
+     "vert": {
+      "trades": 9,
+      "r_moyen": -0.44117510547626204
+     }
+    },
+    "dollars": {
+     "utilisateur": 1375.2799999999886,
+     "egaux": 694.9659999999858,
+     "inverse": 14.651999999983024
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 71,
+    "pf": 0.8979591836734713,
+    "r_moyen": -0.07042253521126622,
+    "total_r": -4.999999999999901,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 48,
+      "r_moyen": 7.748431526029739e-16
+     },
+     "jaune": {
+      "trades": 14,
+      "r_moyen": -0.1428571428571416
+     },
+     "vert": {
+      "trades": 9,
+      "r_moyen": -0.3333333333333285
+     }
+    },
+    "dollars": {
+     "utilisateur": 453.0569523777929,
+     "egaux": 500.0292476478993,
+     "inverse": 547.0015429180057
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 63,
+    "pf": 1.3581723507175216,
+    "r_moyen": 0.15428661750184502,
+    "total_r": 9.720056902616237,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 44,
+      "r_moyen": 0.0489776775835552
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": 0.12123339272957954
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": 0.9981674972425458
+     }
+    },
+    "dollars": {
+     "utilisateur": 3221.466207566847,
+     "egaux": 3100.8626322659466,
+     "inverse": 2980.259056965045
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 78,
+    "pf": 1.6242281270409822,
+    "r_moyen": 0.10571972830288559,
+    "total_r": 8.246138807625076,
+    "mois_pos": 9,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 53,
+      "r_moyen": 0.10484552742561429
+     },
+     "jaune": {
+      "trades": 15,
+      "r_moyen": 0.07980156776654186
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": 0.14923023375693906
+     }
+    },
+    "dollars": {
+     "utilisateur": 777.2270000000004,
+     "egaux": 948.6279999999998,
+     "inverse": 1120.0289999999993
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 57,
+    "pf": 1.0562287286956191,
+    "r_moyen": 0.0349611082497479,
+    "total_r": 1.9927831702356302,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 40,
+      "r_moyen": 0.3248195792558907
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": -0.5384615384615384
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": -1.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -3420.040000000001,
+     "egaux": -1425.996000000002,
+     "inverse": 568.0479999999964
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 64,
+    "pf": 0.9028291845176192,
+    "r_moyen": -0.06726827257908917,
+    "total_r": -4.305169445061707,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 46,
+      "r_moyen": 0.16727892510735384
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": -0.5384615384615382
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -0.9999999999999971
+     }
+    },
+    "dollars": {
+     "utilisateur": -1812.9185777919017,
+     "egaux": -1378.1525756501303,
+     "inverse": -943.3865735083587
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 53,
+    "pf": 1.1330178096512504,
+    "r_moyen": 0.05330867957489392,
+    "total_r": 2.825360017469378,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 36,
+      "r_moyen": 0.21345700141762194
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": -0.15986072577057295
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": -0.695225649636891
+     }
+    },
+    "dollars": {
+     "utilisateur": -1624.0483531716861,
+     "egaux": -738.0679691227793,
+     "inverse": 147.91241492612747
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 44,
+    "pf": 0.8046295275004874,
+    "r_moyen": -0.05328285613623072,
+    "total_r": -2.3444456699941516,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.1381400062858188
+     },
+     "jaune": {
+      "trades": 10,
+      "r_moyen": 0.03657858513082038
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": 0.35849216681805196
+     }
+    },
+    "dollars": {
+     "utilisateur": 336.360000000002,
+     "egaux": 94.08400000000246,
+     "inverse": -148.19199999999685
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 44,
+    "pf": 1.0423842256597442,
+    "r_moyen": 0.026971779965291865,
+    "total_r": 1.186758318472842,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.158542039592145
+     },
+     "jaune": {
+      "trades": 10,
+      "r_moyen": 0.09430195062371921
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": 1.25
+     }
+    },
+    "dollars": {
+     "utilisateur": 1200.647999999998,
+     "egaux": 1390.4979999999982,
+     "inverse": 1580.3479999999981
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 44,
+    "pf": 1.0344827586206913,
+    "r_moyen": 0.022727272727273665,
+    "total_r": 1.0000000000000413,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.2999999999999986
+     },
+     "jaune": {
+      "trades": 10,
+      "r_moyen": 0.5000000000000001
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": 1.2499999999999996
+     }
+    },
+    "dollars": {
+     "utilisateur": 1421.9511630198556,
+     "egaux": 537.6844705548837,
+     "inverse": -346.5822219100881
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 44,
+    "pf": 1.598102018862484,
+    "r_moyen": 0.21329115107649244,
+    "total_r": 9.384810647365667,
+    "mois_pos": 9,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": 0.1831414227616383
+     },
+     "jaune": {
+      "trades": 10,
+      "r_moyen": 0.043508671448617475
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": 0.8638703125075856
+     }
+    },
+    "dollars": {
+     "utilisateur": 1832.4229675652052,
+     "egaux": 2250.020528376568,
+     "inverse": 2667.618089187931
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 28,
+    "pf": 0.6434709559578832,
+    "r_moyen": -0.12733180144361314,
+    "total_r": -3.565290440421168,
+    "mois_pos": 6,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": 0.007084872913138433
+     },
+     "jaune": {
+      "trades": 6,
+      "r_moyen": -0.5662179277352404
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -0.10086515311978528
+     }
+    },
+    "dollars": {
+     "utilisateur": -96.75300000000281,
+     "egaux": -6.638000000000517,
+     "inverse": 83.47700000000185
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 28,
+    "pf": 0.9473684210526315,
+    "r_moyen": -0.03571428571428571,
+    "total_r": -1.0,
+    "mois_pos": 5,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 19,
+      "r_moyen": 0.10526315789473684
+     },
+     "jaune": {
+      "trades": 6,
+      "r_moyen": -0.5
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 606.5659999999945,
+     "egaux": 641.4679999999963,
+     "inverse": 676.3699999999984
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 44,
+    "pf": 0.838709677419356,
+    "r_moyen": -0.11363636363636274,
+    "total_r": -4.999999999999961,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": 0.10000000000000077
+     },
+     "jaune": {
+      "trades": 10,
+      "r_moyen": -0.6999999999999991
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": -0.24999999999999833
+     }
+    },
+    "dollars": {
+     "utilisateur": -970.3262506098822,
+     "egaux": -804.9946425288945,
+     "inverse": -639.6630344479067
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 44,
+    "pf": 0.9535746686502079,
+    "r_moyen": -0.020018281773464458,
+    "total_r": -0.8808043980324362,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.02220753527676
+     },
+     "jaune": {
+      "trades": 10,
+      "r_moyen": -0.07948366348003251
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": 0.14506457376767223
+     }
+    },
+    "dollars": {
+     "utilisateur": -374.054325887401,
+     "egaux": -674.1206856565143,
+     "inverse": -974.1870454256276
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 54,
+    "pf": 0.7265635331394398,
+    "r_moyen": -0.14684550998067122,
+    "total_r": -7.929657538956246,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 36,
+      "r_moyen": -0.1962129756633467
+     },
+     "jaune": {
+      "trades": 12,
+      "r_moyen": -0.13111533595345418
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": 0.11789893606094763
+     }
+    },
+    "dollars": {
+     "utilisateur": -253.07200000000162,
+     "egaux": -441.2200000000012,
+     "inverse": -629.3680000000007
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 52,
+    "pf": 0.8888888888888888,
+    "r_moyen": -0.07692307692307693,
+    "total_r": -4.0,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 36,
+      "r_moyen": -0.25
+     },
+     "jaune": {
+      "trades": 11,
+      "r_moyen": 0.09090909090909091
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": 0.8
+     }
+    },
+    "dollars": {
+     "utilisateur": 174.9529999999926,
+     "egaux": -350.4420000000071,
+     "inverse": -875.8370000000067
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 57,
+    "pf": 1.1666666666666643,
+    "r_moyen": 0.10526315789473548,
+    "total_r": 5.999999999999922,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 41,
+      "r_moyen": -0.04878048780487929
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": 0.6153846153846134
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": -9.62193288008469e-16
+     }
+    },
+    "dollars": {
+     "utilisateur": 1130.647499548964,
+     "egaux": 1194.5672101791745,
+     "inverse": 1258.4869208093849
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 50,
+    "pf": 0.8627700339655487,
+    "r_moyen": -0.06276807535841103,
+    "total_r": -3.1384037679205514,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 37,
+      "r_moyen": -0.052849067307597065
+     },
+     "jaune": {
+      "trades": 12,
+      "r_moyen": -0.015249023128288542
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": -0.9999999999999973
+     }
+    },
+    "dollars": {
+     "utilisateur": -489.8403212084987,
+     "egaux": -618.5643792677116,
+     "inverse": -747.2884373269247
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 65,
+    "pf": 1.1447951074957958,
+    "r_moyen": 0.026968299614686678,
+    "total_r": 1.752939474954634,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 46,
+      "r_moyen": 0.044422191651860586
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": 0.03728739901558022
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": -0.12920292137224929
+     }
+    },
+    "dollars": {
+     "utilisateur": 518.0269999999974,
+     "egaux": 806.225999999998,
+     "inverse": 1094.4249999999986
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 46,
+    "pf": 1.0114756140428538,
+    "r_moyen": 0.007536518857241079,
+    "total_r": 0.34667986743308965,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 33,
+      "r_moyen": 0.13171757174039667
+     },
+     "jaune": {
+      "trades": 12,
+      "r_moyen": -0.5
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 2.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 1284.1810000000014,
+     "egaux": 2487.0100000000007,
+     "inverse": 3689.8389999999995
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 51,
+    "pf": 0.8279973000836145,
+    "r_moyen": -0.12219612161069493,
+    "total_r": -6.232002202145441,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 38,
+      "r_moyen": 0.020210468364594055
+     },
+     "jaune": {
+      "trades": 12,
+      "r_moyen": -0.5000000000000006
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": -1.0000000000000095
+     }
+    },
+    "dollars": {
+     "utilisateur": -1127.290675865556,
+     "egaux": -1155.105633649684,
+     "inverse": -1182.920591433812
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 10,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 45,
+    "pf": 1.3223940101954117,
+    "r_moyen": 0.1317171225220248,
+    "total_r": 5.927270513491116,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 32,
+      "r_moyen": 0.1863683188536443
+     },
+     "jaune": {
+      "trades": 12,
+      "r_moyen": -0.30231811470077535
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 3.5913016865838028
+     }
+    },
+    "dollars": {
+     "utilisateur": 745.2433796722137,
+     "egaux": 1025.8786314442348,
+     "inverse": 1306.5138832162556
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 34,
+    "pf": 0.7368699861243161,
+    "r_moyen": -0.08513029860683893,
+    "total_r": -2.894430152632524,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 20,
+      "r_moyen": -0.06266222249249856
+     },
+     "jaune": {
+      "trades": 9,
+      "r_moyen": -0.017329161181181704
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -0.2970446504303835
+     }
+    },
+    "dollars": {
+     "utilisateur": -209.29200000000424,
+     "egaux": -237.1300000000047,
+     "inverse": -264.968000000005
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 33,
+    "pf": 0.8860162898398709,
+    "r_moyen": -0.07796813360301674,
+    "total_r": -2.5729484088995527,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 20,
+      "r_moyen": 0.05
+     },
+     "jaune": {
+      "trades": 8,
+      "r_moyen": 0.125
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -0.9145896817799105
+     }
+    },
+    "dollars": {
+     "utilisateur": -2235.765000000004,
+     "egaux": -1006.6420000000013,
+     "inverse": 222.48100000000127
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 33,
+    "pf": 0.8695652173913045,
+    "r_moyen": -0.09090909090909065,
+    "total_r": -2.9999999999999916,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 20,
+      "r_moyen": -0.09999999999999842
+     },
+     "jaune": {
+      "trades": 8,
+      "r_moyen": 0.499999999999997
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -0.9999999999999998
+     }
+    },
+    "dollars": {
+     "utilisateur": -623.9508638585844,
+     "egaux": -379.2989802452096,
+     "inverse": -134.64709663183447
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 33,
+    "pf": 1.2365298804688214,
+    "r_moyen": 0.0834620129403985,
+    "total_r": 2.7542464270331504,
+    "mois_pos": 8,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 20,
+      "r_moyen": 0.03870636219037781
+     },
+     "jaune": {
+      "trades": 8,
+      "r_moyen": 0.3548139578261417
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -0.17167849587670792
+     }
+    },
+    "dollars": {
+     "utilisateur": 443.8278803332752,
+     "egaux": 748.6858234222018,
+     "inverse": 1053.5437665111283
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 21,
+    "pf": 0.6695047221435804,
+    "r_moyen": -0.09442722224469131,
+    "total_r": -1.9829716671385176,
+    "mois_pos": 5,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 15,
+      "r_moyen": -0.17778598935860337
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": 0.008702724669537684
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 0.32450363728119097
+     }
+    },
+    "dollars": {
+     "utilisateur": 270.822000000003,
+     "egaux": 278.91600000000614,
+     "inverse": 287.0100000000093
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 19,
+    "pf": 0.8508176796200436,
+    "r_moyen": -0.10207211394418066,
+    "total_r": -1.9393701649394326,
+    "mois_pos": 3,
+    "mois": 11,
+    "couleurs": {
+     "bleu": {
+      "trades": 13,
+      "r_moyen": 0.15384615384615385
+     },
+     "jaune": {
+      "trades": 4,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 0.030314917530283703
+     }
+    },
+    "dollars": {
+     "utilisateur": 495.9109999999957,
+     "egaux": 816.9099999999977,
+     "inverse": 1137.9089999999999
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 33,
+    "pf": 0.7500000000000007,
+    "r_moyen": -0.18181818181818118,
+    "total_r": -5.999999999999979,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 20,
+      "r_moyen": -0.24999999999999795
+     },
+     "jaune": {
+      "trades": 8,
+      "r_moyen": -1.0000000000000013
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": 1.3999999999999981
+     }
+    },
+    "dollars": {
+     "utilisateur": 289.32046245442757,
+     "egaux": -689.2556447479816,
+     "inverse": -1667.8317519503908
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 30,
+    "pf": 0.597292134476563,
+    "r_moyen": -0.18013205649420835,
+    "total_r": -5.4039616948262506,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 17,
+      "r_moyen": -0.14793838943802404
+     },
+     "jaune": {
+      "trades": 8,
+      "r_moyen": -0.3605936095324239
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": -0.0008520396240902145
+     }
+    },
+    "dollars": {
+     "utilisateur": -898.7320608331502,
+     "egaux": -1225.5622889212536,
+     "inverse": -1552.3925170093573
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 52,
+    "pf": 0.8855964303758646,
+    "r_moyen": -0.05060157887221373,
+    "total_r": -2.631282101355114,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": -0.07325854158906499
+     },
+     "jaune": {
+      "trades": 11,
+      "r_moyen": 0.10022884109275411
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": -0.13964028233667813
+     }
+    },
+    "dollars": {
+     "utilisateur": -684.4000000000087,
+     "egaux": -407.6060000000086,
+     "inverse": -130.8120000000083
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 48,
+    "pf": 0.8472094775704964,
+    "r_moyen": -0.10520161437066476,
+    "total_r": -5.049677489791908,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 29,
+      "r_moyen": -0.1724137931034483
+     },
+     "jaune": {
+      "trades": 9,
+      "r_moyen": 0.6666666666666666
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.6049677489791908
+     }
+    },
+    "dollars": {
+     "utilisateur": -937.5510000000081,
+     "egaux": -392.79000000000815,
+     "inverse": 151.97099999999193
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 49,
+    "pf": 1.1612903225806435,
+    "r_moyen": 0.1020408163265295,
+    "total_r": 4.999999999999946,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 30,
+      "r_moyen": 0.19999999999999893
+     },
+     "jaune": {
+      "trades": 9,
+      "r_moyen": 0.9999999999999987
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -1.000000000000001
+     }
+    },
+    "dollars": {
+     "utilisateur": -666.1454238810139,
+     "egaux": 583.2933900741133,
+     "inverse": 1832.7322040292404
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 39,
+    "pf": 0.7589559514363733,
+    "r_moyen": -0.1161728282676405,
+    "total_r": -4.530740302437979,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 23,
+      "r_moyen": -0.07713288313830594
+     },
+     "jaune": {
+      "trades": 8,
+      "r_moyen": 0.383994463292926
+     },
+     "vert": {
+      "trades": 8,
+      "r_moyen": -0.7285799620750439
+     }
+    },
+    "dollars": {
+     "utilisateur": -1988.1403831157309,
+     "egaux": -1392.3323499307241,
+     "inverse": -796.524316745717
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 61,
+    "pf": 1.3731130834877714,
+    "r_moyen": 0.07339929511234845,
+    "total_r": 4.477357001853256,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 40,
+      "r_moyen": 0.08090656197025188
+     },
+     "jaune": {
+      "trades": 9,
+      "r_moyen": -0.14145124242351886
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": 0.2095129754045709
+     }
+    },
+    "dollars": {
+     "utilisateur": 91.74900000000333,
+     "egaux": 278.5520000000047,
+     "inverse": 465.3550000000061
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 33,
+    "pf": 1.412114716230143,
+    "r_moyen": 0.23727816995068846,
+    "total_r": 7.830179608372719,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 20,
+      "r_moyen": -0.1
+     },
+     "jaune": {
+      "trades": 7,
+      "r_moyen": -0.14285714285714285
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": 1.8050299347287864
+     }
+    },
+    "dollars": {
+     "utilisateur": 3300.2609999999972,
+     "egaux": 2435.9640000000018,
+     "inverse": 1571.6670000000054
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 40,
+    "pf": 0.7586206896551725,
+    "r_moyen": -0.17499999999999988,
+    "total_r": -6.999999999999995,
+    "mois_pos": 4,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 25,
+      "r_moyen": -0.039999999999999945
+     },
+     "jaune": {
+      "trades": 8,
+      "r_moyen": -0.9999999999999991
+     },
+     "vert": {
+      "trades": 7,
+      "r_moyen": 0.28571428571428525
+     }
+    },
+    "dollars": {
+     "utilisateur": 188.03657427988335,
+     "egaux": -343.8572823101305,
+     "inverse": -875.7511389001448
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 11,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 30,
+    "pf": 1.240589747771736,
+    "r_moyen": 0.10039152022689027,
+    "total_r": 3.011745606806708,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 17,
+      "r_moyen": -0.10369026098137593
+     },
+     "jaune": {
+      "trades": 8,
+      "r_moyen": -0.43260026748391206
+     },
+     "vert": {
+      "trades": 5,
+      "r_moyen": 1.647056436672279
+     }
+    },
+    "dollars": {
+     "utilisateur": 2087.8004205487596,
+     "egaux": 781.0466708427383,
+     "inverse": -525.7070788632832
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 0.36482698913128897,
+    "r_moyen": -0.1598535574253041,
+    "total_r": -0.6394142297012164,
+    "mois_pos": 3,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": 0.09405307405651207
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": -0.4137601889071203
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 10.34800000000105,
+     "egaux": 50.34800000000105,
+     "inverse": 90.34800000000105
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 0.0,
+    "r_moyen": -1.001669316375197,
+    "total_r": -4.006677265500788,
+    "mois_pos": 0,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": -1.0
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": -1.0033386327503941
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -896.3359999999986,
+     "egaux": -1499.751999999999,
+     "inverse": -2103.167999999999
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 0.6666666666666679,
+    "r_moyen": -0.24999999999999867,
+    "total_r": -0.9999999999999947,
+    "mois_pos": 1,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": -0.9999999999999984
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": 0.5000000000000011
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -286.25049795490486,
+     "egaux": -619.7652885010874,
+     "inverse": -953.2800790472697
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 0.0,
+    "r_moyen": -0.7096943643675565,
+    "total_r": -2.838777457470226,
+    "mois_pos": 0,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": -0.9999999999999996
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": -0.41938872873511346
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -1015.3915810923645,
+     "egaux": -1682.4211621847296,
+     "inverse": -2349.4507432770943
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 3,
+    "pf": 99.0,
+    "r_moyen": 0.2077188503313918,
+    "total_r": 0.6231565509941754,
+    "mois_pos": 3,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 1,
+      "r_moyen": 0.1657907389293239
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": 0.22868290603242578
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 100.0,
+     "egaux": 120.0,
+     "inverse": 140.0
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 3,
+    "pf": 4.0,
+    "r_moyen": 1.0,
+    "total_r": 3.0,
+    "mois_pos": 2,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 1,
+      "r_moyen": 2.0
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": 0.5
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 1379.1559999999997,
+     "egaux": 1620.423999999999,
+     "inverse": 1861.6919999999984
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 2.0000000000000004,
+    "r_moyen": 0.4999999999999999,
+    "total_r": 1.9999999999999996,
+    "mois_pos": 2,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": 1.9999999999999991
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": -0.9999999999999993
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 219.9786132509762,
+     "egaux": 887.0081943433412,
+     "inverse": 1554.037775435706
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 1.1248901529870587,
+    "r_moyen": 0.03293580211501971,
+    "total_r": 0.13174320846007884,
+    "mois_pos": 2,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": 0.41915694054736163
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": -0.35328533631732223
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 33.91049304489134,
+     "egaux": 231.706493044892,
+     "inverse": 429.50249304489256
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 0.9413216105911564,
+    "r_moyen": -0.01466959735221092,
+    "total_r": -0.05867838940884368,
+    "mois_pos": 2,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 3,
+      "r_moyen": 0.3137738701970521
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -114.41600000000037,
+     "egaux": -54.416000000000366,
+     "inverse": 5.583999999999634
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 0.6666666666666666,
+    "r_moyen": -0.25,
+    "total_r": -1.0,
+    "mois_pos": 1,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 3,
+      "r_moyen": 0.0
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -352.3460000000007,
+     "egaux": -530.276000000001,
+     "inverse": -708.2060000000013
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 5,
+    "pf": 0.5000000000000021,
+    "r_moyen": -0.399999999999998,
+    "total_r": -1.99999999999999,
+    "mois_pos": 1,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 3,
+      "r_moyen": -0.9999999999999997
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": 0.5000000000000044
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -370.98556508474144,
+     "egaux": -805.0826760370139,
+     "inverse": -1239.1797869892864
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 5,
+    "pf": 0.0,
+    "r_moyen": -0.8335971194962826,
+    "total_r": -4.167985597481413,
+    "mois_pos": 0,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 3,
+      "r_moyen": -1.027295974536858
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": -0.5430488369354194
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -1406.1054465933878,
+     "egaux": -2294.246893186777,
+     "inverse": -3182.3883397801665
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 5,
+    "pf": 99.0,
+    "r_moyen": 0.11266309246806575,
+    "total_r": 0.5633154623403287,
+    "mois_pos": 4,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 3,
+      "r_moyen": 0.08232880597962383
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": 0.15816452220072857
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 140.0,
+     "egaux": 200.0,
+     "inverse": 260.0
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 5,
+    "pf": 3.0,
+    "r_moyen": 0.8,
+    "total_r": 4.0,
+    "mois_pos": 2,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 3,
+      "r_moyen": 1.0
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": 0.5
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 1997.429999999999,
+     "egaux": 2813.381999999998,
+     "inverse": 3629.3339999999966
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 5,
+    "pf": 3.000000000000009,
+    "r_moyen": 0.8000000000000009,
+    "total_r": 4.000000000000004,
+    "mois_pos": 3,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 3,
+      "r_moyen": 1.9999999999999991
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": -0.9999999999999967
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 417.82333345997324,
+     "egaux": 1286.0175553645183,
+     "inverse": 2154.211777269063
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 12,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 5,
+    "pf": 2.018844715814025,
+    "r_moyen": 0.2393674314336244,
+    "total_r": 1.196837157168122,
+    "mois_pos": 3,
+    "mois": 4,
+    "couleurs": {
+     "bleu": {
+      "trades": 3,
+      "r_moyen": 0.5110955359181096
+     },
+     "jaune": {
+      "trades": 2,
+      "r_moyen": -0.1682247252931035
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 383.53237712526317,
+     "egaux": 738.8463771252632,
+     "inverse": 1094.160377125263
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 3,
+    "pf": 0.2043775758853386,
+    "r_moyen": -0.26520747470488715,
+    "total_r": -0.7956224241146614,
+    "mois_pos": 2,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 1,
+      "r_moyen": 0.13384999431137468
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 0.07052758157396394
+     }
+    },
+    "dollars": {
+     "utilisateur": -474.2260000000009,
+     "egaux": -474.2260000000009,
+     "inverse": -474.2260000000009
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 3,
+    "pf": 4.0,
+    "r_moyen": 1.0,
+    "total_r": 3.0,
+    "mois_pos": 2,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 1,
+      "r_moyen": 2.0
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 2.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 1446.078000000003,
+     "egaux": 1177.7660000000033,
+     "inverse": 909.4540000000037
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 3,
+    "pf": 3.999999999999996,
+    "r_moyen": 0.9999999999999986,
+    "total_r": 2.9999999999999956,
+    "mois_pos": 2,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 1,
+      "r_moyen": 1.999999999999995
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -0.9999999999999999
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 2.0000000000000004
+     }
+    },
+    "dollars": {
+     "utilisateur": 837.8421967619885,
+     "egaux": 774.365258618287,
+     "inverse": 710.8883204745855
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "indicateur",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 3,
+    "pf": 1.1872409723553605,
+    "r_moyen": 0.07427480833504306,
+    "total_r": 0.2228244250051292,
+    "mois_pos": 1,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 1,
+      "r_moyen": 1.4128653770582704
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -0.9999999999999999
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": -0.19004095205314134
+     }
+    },
+    "dollars": {
+     "utilisateur": -543.5820422174089,
+     "egaux": -127.90304221740806,
+     "inverse": 287.7759577825927
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 3,
+    "pf": 99.0,
+    "r_moyen": 0.684039054444696,
+    "total_r": 2.052117163334088,
+    "mois_pos": 3,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 1,
+      "r_moyen": 0.11779187353864433
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": 0.6857299595419242
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 1.2485953302535193
+     }
+    },
+    "dollars": {
+     "utilisateur": 120.0,
+     "egaux": 120.0,
+     "inverse": 120.0
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 3,
+    "pf": 4.0,
+    "r_moyen": 1.0,
+    "total_r": 3.0,
+    "mois_pos": 2,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 1,
+      "r_moyen": -1.0
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": 2.0
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 2.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 42.980999999996854,
+     "egaux": -158.8460000000021,
+     "inverse": -360.673000000001
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 3,
+    "pf": 1.000000000000001,
+    "r_moyen": 7.031412489292658e-16,
+    "total_r": 2.1094237467877974e-15,
+    "mois_pos": 1,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 1,
+      "r_moyen": -0.9999999999999974
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": 1.9999999999999998
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": -1.0000000000000002
+     }
+    },
+    "dollars": {
+     "utilisateur": 120.77668328206202,
+     "egaux": 152.51515235391273,
+     "inverse": 184.25362142576347
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 3,
+    "pf": 0.06282404922162221,
+    "r_moyen": -0.6247839671855845,
+    "total_r": -1.8743519015567534,
+    "mois_pos": 1,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 1,
+      "r_moyen": -0.9999999999999974
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": 0.1256480984432443
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": -1.0000000000000002
+     }
+    },
+    "dollars": {
+     "utilisateur": -1107.2247178706923,
+     "egaux": -1043.7477797269908,
+     "inverse": -980.2708415832893
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 99.0,
+    "r_moyen": 0.2994835400003316,
+    "total_r": 1.1979341600013265,
+    "mois_pos": 2,
+    "mois": 2,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": 0.38202326530090047
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": 0.3205641929796397
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 0.11332343641988596
+     }
+    },
+    "dollars": {
+     "utilisateur": 140.0,
+     "egaux": 160.0,
+     "inverse": 180.0
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 2.0,
+    "r_moyen": 0.5,
+    "total_r": 2.0,
+    "mois_pos": 1,
+    "mois": 2,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": -1.0
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": 2.0
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 2.0
+     }
+    },
+    "dollars": {
+     "utilisateur": 1157.1010000000053,
+     "egaux": 652.7540000000067,
+     "inverse": 148.40700000000805
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 5,
+    "pf": 1.3333333333333286,
+    "r_moyen": 0.19999999999999749,
+    "total_r": 0.9999999999999875,
+    "mois_pos": 1,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 3,
+      "r_moyen": -2.960594732333751e-15
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -0.9999999999999999
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 1.9999999999999962
+     }
+    },
+    "dollars": {
+     "utilisateur": 561.8671525194978,
+     "egaux": 221.9155443713331,
+     "inverse": -118.03606377683178
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 2.9820433394694303,
+    "r_moyen": 0.4955108348673568,
+    "total_r": 1.9820433394694272,
+    "mois_pos": 2,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": 0.5744906685881515
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": 0.5036589476028395
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 0.32940305469028486
+     }
+    },
+    "dollars": {
+     "utilisateur": 912.4150951179414,
+     "egaux": 1075.3401902358892,
+     "inverse": 1238.265285353837
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "m": {
+    "trades": 5,
+    "pf": 0.1973544462656716,
+    "r_moyen": -0.32105822149373137,
+    "total_r": -1.6052911074686569,
+    "mois_pos": 1,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 3,
+      "r_moyen": -0.2559162556470524
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": 0.16245765947250043
+     }
+    },
+    "dollars": {
+     "utilisateur": -698.0740000000005,
+     "egaux": -988.3700000000013,
+     "inverse": -1278.6660000000018
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 0.6666666666666666,
+    "r_moyen": -0.25,
+    "total_r": -1.0,
+    "mois_pos": 1,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": 0.5
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -1.0
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": -1.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -895.764999999998,
+     "egaux": -811.3159999999975,
+     "inverse": -726.8669999999969
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "m": {
+    "trades": 4,
+    "pf": 0.6666666666666663,
+    "r_moyen": -0.24999999999999992,
+    "total_r": -0.9999999999999997,
+    "mois_pos": 1,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": 0.49999999999999917
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -0.9999999999999999
+     },
+     "vert": {
+      "trades": 1,
+      "r_moyen": -0.9999999999999981
+     }
+    },
+    "dollars": {
+     "utilisateur": -659.139658242307,
+     "egaux": -359.6781712828757,
+     "inverse": -60.2166843234445
+    }
+   }
+  },
+  {
+   "cfg": {
+    "sig": 13,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "m": {
+    "trades": 3,
+    "pf": 0.0,
+    "r_moyen": -0.8382835925836519,
+    "total_r": -2.5148507777509557,
+    "mois_pos": 0,
+    "mois": 3,
+    "couleurs": {
+     "bleu": {
+      "trades": 2,
+      "r_moyen": -0.9999999999999983
+     },
+     "jaune": {
+      "trades": 1,
+      "r_moyen": -0.5148507777509591
+     },
+     "vert": {
+      "trades": 0,
+      "r_moyen": 0.0
+     }
+    },
+    "dollars": {
+     "utilisateur": -865.433725038865,
+     "egaux": -1382.3534500777314,
+     "inverse": -1899.273175116598
+    }
+   }
+  }
+ ],
+ "etape2": [
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "2025": {
+    "trades": 377,
+    "pf": 1.154762140883314,
+    "r_moyen": 0.09811602014211275,
+    "total_r": 36.98973959357651,
+    "mois_pos": 9,
+    "mois": 12,
+    "temoin_r": -0.08235389313572782,
+    "ecart_t": 2.2640877431042536,
+    "couleurs": {
+     "bleu": {
+      "trades": 223,
+      "r_moyen": 0.06278026905829835
+     },
+     "jaune": {
+      "trades": 117,
+      "r_moyen": 0.15375845806475086
+     },
+     "vert": {
+      "trades": 37,
+      "r_moyen": 0.13513513513513856
+     }
+    },
+    "dollars": {
+     "utilisateur": 796.9048661204856,
+     "egaux": 611.6452822717869,
+     "inverse": 426.385698423088
+    }
+   },
+   "2026": {
+    "trades": 392,
+    "pf": 0.7684961107137698,
+    "r_moyen": -0.16752786131680278,
+    "total_r": -65.67092163618669,
+    "mois_pos": 2,
+    "mois": 13,
+    "temoin_r": -0.11129504761887643,
+    "ecart_t": -0.7579777300380819,
+    "couleurs": {
+     "bleu": {
+      "trades": 241,
+      "r_moyen": -0.15631087815845077
+     },
+     "jaune": {
+      "trades": 116,
+      "r_moyen": -0.2241379310344811
+     },
+     "vert": {
+      "trades": 35,
+      "r_moyen": -0.05714285714286403
+     }
+    },
+    "dollars": {
+     "utilisateur": -1682.9060481832175,
+     "egaux": -2475.5379248784334,
+     "inverse": -3268.169801573649
+    }
+   },
+   "stress": {
+    "trades": 393,
+    "pf": 0.5941076309825808,
+    "r_moyen": -0.3268218278911683,
+    "total_r": -128.44097836122916,
+    "mois_pos": 0,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 241,
+      "r_moyen": -0.32886483411284373
+     },
+     "jaune": {
+      "trades": 117,
+      "r_moyen": -0.3421423702917085
+     },
+     "vert": {
+      "trades": 35,
+      "r_moyen": -0.2615398861686836
+     }
+    },
+    "dollars": {
+     "utilisateur": -2855.69746706505,
+     "egaux": -3976.8039925919047,
+     "inverse": -5097.910518118759
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": false,
+    "bat le hasard en 2025 (t > 2)": true,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": false,
+    "au moins 60 % de mois positifs en 2026": false
+   },
+   "retenu": false
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "2025": {
+    "trades": 342,
+    "pf": 1.1361274210520347,
+    "r_moyen": 0.06065757234742362,
+    "total_r": 20.744889742818877,
+    "mois_pos": 9,
+    "mois": 12,
+    "temoin_r": -0.049846750455478324,
+    "ecart_t": 1.6703471790543136,
+    "couleurs": {
+     "bleu": {
+      "trades": 198,
+      "r_moyen": 0.06479543565434272
+     },
+     "jaune": {
+      "trades": 111,
+      "r_moyen": 0.09771585743306486
+     },
+     "vert": {
+      "trades": 33,
+      "r_moyen": -0.08882020278215695
+     }
+    },
+    "dollars": {
+     "utilisateur": 652.7103282644342,
+     "egaux": 1513.2362986264839,
+     "inverse": 2373.7622689885334
+    }
+   },
+   "2026": {
+    "trades": 359,
+    "pf": 0.7525875387227956,
+    "r_moyen": -0.11490067383886358,
+    "total_r": -41.249341908152026,
+    "mois_pos": 1,
+    "mois": 13,
+    "temoin_r": -0.05657133807242754,
+    "ecart_t": -1.0133848073705354,
+    "couleurs": {
+     "bleu": {
+      "trades": 222,
+      "r_moyen": -0.03917311603309963
+     },
+     "jaune": {
+      "trades": 107,
+      "r_moyen": -0.26787854569692177
+     },
+     "vert": {
+      "trades": 30,
+      "r_moyen": -0.12966352530777595
+     }
+    },
+    "dollars": {
+     "utilisateur": -2842.20245865489,
+     "egaux": -3444.4541546384426,
+     "inverse": -4046.7058506219955
+    }
+   },
+   "stress": {
+    "trades": 362,
+    "pf": 0.6289950766707688,
+    "r_moyen": -0.18764464032581935,
+    "total_r": -67.92735979794661,
+    "mois_pos": 0,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 223,
+      "r_moyen": -0.11642167153057145
+     },
+     "jaune": {
+      "trades": 109,
+      "r_moyen": -0.33674986859623046
+     },
+     "vert": {
+      "trades": 30,
+      "r_moyen": -0.1753197123213353
+     }
+    },
+    "dollars": {
+     "utilisateur": -3659.792444796487,
+     "egaux": -4602.392633941049,
+     "inverse": -5544.992823085611
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": false,
+    "bat le hasard en 2025 (t > 2)": false,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": false,
+    "au moins 60 % de mois positifs en 2026": false
+   },
+   "retenu": false
+  },
+  {
+   "cfg": {
+    "sig": 1,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "2025": {
+    "trades": 241,
+    "pf": 1.1553069182720233,
+    "r_moyen": 0.07383823276380583,
+    "total_r": 17.795014096077203,
+    "mois_pos": 9,
+    "mois": 13,
+    "temoin_r": -0.02067208723828278,
+    "ecart_t": 1.067138936200796,
+    "couleurs": {
+     "bleu": {
+      "trades": 186,
+      "r_moyen": 0.058340832489768395
+     },
+     "jaune": {
+      "trades": 45,
+      "r_moyen": 0.22125398102007682
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": -0.30128098929231745
+     }
+    },
+    "dollars": {
+     "utilisateur": 1448.999673778558,
+     "egaux": 2024.6457484730608,
+     "inverse": 2600.2918231675635
+    }
+   },
+   "2026": {
+    "trades": 246,
+    "pf": 0.9378499707921537,
+    "r_moyen": -0.030121725022305385,
+    "total_r": -7.4099443554871245,
+    "mois_pos": 5,
+    "mois": 13,
+    "temoin_r": -0.071700707266372,
+    "ecart_t": 0.44273906028920995,
+    "couleurs": {
+     "bleu": {
+      "trades": 181,
+      "r_moyen": -0.04314087739853445
+     },
+     "jaune": {
+      "trades": 47,
+      "r_moyen": 0.10077987076338728
+     },
+     "vert": {
+      "trades": 18,
+      "r_moyen": -0.24100552623508836
+     }
+    },
+    "dollars": {
+     "utilisateur": -280.84652955122067,
+     "egaux": -301.72721256566,
+     "inverse": -322.6078955800993
+    }
+   },
+   "stress": {
+    "trades": 246,
+    "pf": 0.7890343967403041,
+    "r_moyen": -0.11069932014840078,
+    "total_r": -27.23203275650659,
+    "mois_pos": 5,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 181,
+      "r_moyen": -0.11797968709683289
+     },
+     "jaune": {
+      "trades": 47,
+      "r_moyen": -0.014087071792859578
+     },
+     "vert": {
+      "trades": 18,
+      "r_moyen": -0.2897565009841909
+     }
+    },
+    "dollars": {
+     "utilisateur": -825.0629745615173,
+     "egaux": -1125.210848864974,
+     "inverse": -1425.3587231684307
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": false,
+    "bat le hasard en 2025 (t > 2)": false,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": false,
+    "au moins 60 % de mois positifs en 2026": false
+   },
+   "retenu": false
+  },
+  {
+   "cfg": {
+    "sig": 7,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "2025": {
+    "trades": 359,
+    "pf": 1.0852707699330197,
+    "r_moyen": 0.045217464419617666,
+    "total_r": 16.233069726642743,
+    "mois_pos": 7,
+    "mois": 12,
+    "temoin_r": -0.00995063405100737,
+    "ecart_t": 0.6873778420250605,
+    "couleurs": {
+     "bleu": {
+      "trades": 211,
+      "r_moyen": 0.09234010099616632
+     },
+     "jaune": {
+      "trades": 124,
+      "r_moyen": -0.05283754328989123
+     },
+     "vert": {
+      "trades": 24,
+      "r_moyen": 0.13754849101658995
+     }
+    },
+    "dollars": {
+     "utilisateur": 844.9194515418508,
+     "egaux": 725.0811861656692,
+     "inverse": 605.2429207894879
+    }
+   },
+   "2026": {
+    "trades": 382,
+    "pf": 0.9185186643659644,
+    "r_moyen": -0.04299760358394678,
+    "total_r": -16.42508456906767,
+    "mois_pos": 4,
+    "mois": 13,
+    "temoin_r": -0.08435494339553147,
+    "ecart_t": 0.5267576243967258,
+    "couleurs": {
+     "bleu": {
+      "trades": 233,
+      "r_moyen": -0.051662968748994585
+     },
+     "jaune": {
+      "trades": 118,
+      "r_moyen": -0.03811610864628277
+     },
+     "vert": {
+      "trades": 31,
+      "r_moyen": 0.0035512248293365525
+     }
+    },
+    "dollars": {
+     "utilisateur": -1182.4849606871794,
+     "egaux": -1517.0871688293848,
+     "inverse": -1851.6893769715898
+    }
+   },
+   "stress": {
+    "trades": 386,
+    "pf": 0.7815542446559377,
+    "r_moyen": -0.12581365876759004,
+    "total_r": -48.56407228428976,
+    "mois_pos": 3,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 236,
+      "r_moyen": -0.13538503097789298
+     },
+     "jaune": {
+      "trades": 119,
+      "r_moyen": -0.12570577208634492
+     },
+     "vert": {
+      "trades": 31,
+      "r_moyen": -0.05336187403974081
+     }
+    },
+    "dollars": {
+     "utilisateur": -2122.292038278785,
+     "egaux": -2853.17335360084,
+     "inverse": -3584.054668922894
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": false,
+    "bat le hasard en 2025 (t > 2)": false,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": false,
+    "au moins 60 % de mois positifs en 2026": false
+   },
+   "retenu": false
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "2025": {
+    "trades": 126,
+    "pf": 1.208661210740831,
+    "r_moyen": 0.11095184357625608,
+    "total_r": 13.979932290608266,
+    "mois_pos": 8,
+    "mois": 12,
+    "temoin_r": 0.049361080216435864,
+    "ecart_t": 0.4025973858085721,
+    "couleurs": {
+     "bleu": {
+      "trades": 88,
+      "r_moyen": 0.03472043954829259
+     },
+     "jaune": {
+      "trades": 26,
+      "r_moyen": -0.06028640098188444
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": 1.0409983363239597
+     }
+    },
+    "dollars": {
+     "utilisateur": 685.9340914886067,
+     "egaux": -320.3409087411448,
+     "inverse": -1326.6159089708963
+    }
+   },
+   "2026": {
+    "trades": 160,
+    "pf": 1.174315265497744,
+    "r_moyen": 0.09428357670371015,
+    "total_r": 15.085372272593624,
+    "mois_pos": 7,
+    "mois": 13,
+    "temoin_r": -0.00309729463077748,
+    "ecart_t": 0.6145673206854173,
+    "couleurs": {
+     "bleu": {
+      "trades": 119,
+      "r_moyen": 0.022225604541938632
+     },
+     "jaune": {
+      "trades": 29,
+      "r_moyen": 0.34548755399434056
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": 0.2017821888555876
+     }
+    },
+    "dollars": {
+     "utilisateur": 58.493261211093234,
+     "egaux": -2.1350788604469346,
+     "inverse": -62.76341893198698
+    }
+   },
+   "stress": {
+    "trades": 160,
+    "pf": 1.0442977326434986,
+    "r_moyen": 0.02539145942578882,
+    "total_r": 4.062633508126211,
+    "mois_pos": 5,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 119,
+      "r_moyen": -0.043159042097902556
+     },
+     "jaune": {
+      "trades": 29,
+      "r_moyen": 0.2579752538820441
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": 0.143106429599778
+     }
+    },
+    "dollars": {
+     "utilisateur": -285.5532666450411,
+     "egaux": -542.9456919509876,
+     "inverse": -800.3381172569337
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": true,
+    "bat le hasard en 2025 (t > 2)": false,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": true,
+    "au moins 60 % de mois positifs en 2026": false
+   },
+   "retenu": false
+  },
+  {
+   "cfg": {
+    "sig": 2,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "2025": {
+    "trades": 227,
+    "pf": 1.1072223710804525,
+    "r_moyen": 0.04921109144126056,
+    "total_r": 11.170917757166148,
+    "mois_pos": 9,
+    "mois": 12,
+    "temoin_r": 0.004131088691861233,
+    "ecart_t": 0.534368611408196,
+    "couleurs": {
+     "bleu": {
+      "trades": 152,
+      "r_moyen": 0.07031519410186335
+     },
+     "jaune": {
+      "trades": 64,
+      "r_moyen": 0.07024715854072025
+     },
+     "vert": {
+      "trades": 11,
+      "r_moyen": -0.36480089935665255
+     }
+    },
+    "dollars": {
+     "utilisateur": 737.5091429325026,
+     "egaux": 1395.7079556516023,
+     "inverse": 2053.906768370702
+    }
+   },
+   "2026": {
+    "trades": 256,
+    "pf": 1.0352150303238934,
+    "r_moyen": 0.017301424496575377,
+    "total_r": 4.429164671123297,
+    "mois_pos": 4,
+    "mois": 13,
+    "temoin_r": -0.10691176913945608,
+    "ecart_t": 1.311343119354906,
+    "couleurs": {
+     "bleu": {
+      "trades": 179,
+      "r_moyen": -0.008128154670039
+     },
+     "jaune": {
+      "trades": 59,
+      "r_moyen": 0.15411217731354016
+     },
+     "vert": {
+      "trades": 18,
+      "r_moyen": -0.17825078357992175
+     }
+    },
+    "dollars": {
+     "utilisateur": -193.81370164722242,
+     "egaux": -115.87014833353749,
+     "inverse": -37.92659501985258
+    }
+   },
+   "stress": {
+    "trades": 256,
+    "pf": 0.8703464850539664,
+    "r_moyen": -0.06848034937244045,
+    "total_r": -17.530969439344755,
+    "mois_pos": 3,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 179,
+      "r_moyen": -0.08319373481151959
+     },
+     "jaune": {
+      "trades": 59,
+      "r_moyen": 0.023992767396411215
+     },
+     "vert": {
+      "trades": 18,
+      "r_moyen": -0.22527023247061173
+     }
+    },
+    "dollars": {
+     "utilisateur": -912.3914811778776,
+     "egaux": -1110.9704404984543,
+     "inverse": -1309.5493998190307
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": true,
+    "bat le hasard en 2025 (t > 2)": false,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": false,
+    "au moins 60 % de mois positifs en 2026": false
+   },
+   "retenu": false
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "direct",
+    "sens": "contrer",
+    "sortie": "X4"
+   },
+   "2025": {
+    "trades": 63,
+    "pf": 1.3581723507175216,
+    "r_moyen": 0.15428661750184502,
+    "total_r": 9.720056902616237,
+    "mois_pos": 6,
+    "mois": 12,
+    "temoin_r": -0.031319334326505265,
+    "ecart_t": 0.9875727353562919,
+    "couleurs": {
+     "bleu": {
+      "trades": 44,
+      "r_moyen": 0.0489776775835552
+     },
+     "jaune": {
+      "trades": 13,
+      "r_moyen": 0.12123339272957954
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": 0.9981674972425458
+     }
+    },
+    "dollars": {
+     "utilisateur": 3221.466207566847,
+     "egaux": 3100.8626322659466,
+     "inverse": 2980.259056965045
+    }
+   },
+   "2026": {
+    "trades": 68,
+    "pf": 0.6846818520045084,
+    "r_moyen": -0.14186329689999108,
+    "total_r": -9.646704189199394,
+    "mois_pos": 5,
+    "mois": 12,
+    "temoin_r": -0.030650714111773742,
+    "ecart_t": -0.8881723436874751,
+    "couleurs": {
+     "bleu": {
+      "trades": 40,
+      "r_moyen": -0.10924703725590246
+     },
+     "jaune": {
+      "trades": 22,
+      "r_moyen": -0.06185996560296633
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": -0.6526505759496725
+     }
+    },
+    "dollars": {
+     "utilisateur": -1211.8129668418405,
+     "egaux": -1253.0527332417494,
+     "inverse": -1294.292499641658
+    }
+   },
+   "stress": {
+    "trades": 70,
+    "pf": 0.6086809290503478,
+    "r_moyen": -0.1851843285660974,
+    "total_r": -12.962902999626818,
+    "mois_pos": 3,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 42,
+      "r_moyen": -0.16963221507937457
+     },
+     "jaune": {
+      "trades": 22,
+      "r_moyen": -0.08369588872668478
+     },
+     "vert": {
+      "trades": 6,
+      "r_moyen": -0.666173402384337
+     }
+    },
+    "dollars": {
+     "utilisateur": -1520.1323545449006,
+     "egaux": -1781.4115086478648,
+     "inverse": -2042.6906627508288
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": false,
+    "bat le hasard en 2025 (t > 2)": false,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": false,
+    "au moins 60 % de mois positifs en 2026": false
+   },
+   "retenu": false
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X2"
+   },
+   "2025": {
+    "trades": 131,
+    "pf": 1.1078607913088672,
+    "r_moyen": 0.06637076898184921,
+    "total_r": 8.694570736622246,
+    "mois_pos": 6,
+    "mois": 12,
+    "temoin_r": -0.027788539831679875,
+    "ecart_t": 0.7365094267607348,
+    "couleurs": {
+     "bleu": {
+      "trades": 93,
+      "r_moyen": 0.15956863585519304
+     },
+     "jaune": {
+      "trades": 26,
+      "r_moyen": -0.5384615384615384
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": 0.6545573001741075
+     }
+    },
+    "dollars": {
+     "utilisateur": 571.2489999999859,
+     "egaux": -212.84000000001978,
+     "inverse": -996.9290000000254
+    }
+   },
+   "2026": {
+    "trades": 170,
+    "pf": 0.9465244101364944,
+    "r_moyen": -0.03481368622358154,
+    "total_r": -5.918326658008861,
+    "mois_pos": 6,
+    "mois": 13,
+    "temoin_r": -0.06912656436859357,
+    "ecart_t": 0.3120552759057581,
+    "couleurs": {
+     "bleu": {
+      "trades": 123,
+      "r_moyen": -0.03185631429275497
+     },
+     "jaune": {
+      "trades": 33,
+      "r_moyen": -0.09090909090909091
+     },
+     "vert": {
+      "trades": 14,
+      "r_moyen": 0.07142857142857142
+     }
+    },
+    "dollars": {
+     "utilisateur": 166.70700000001966,
+     "egaux": 540.8260000000272,
+     "inverse": 914.9450000000346
+    }
+   },
+   "stress": {
+    "trades": 172,
+    "pf": 0.8323676271112888,
+    "r_moyen": -0.11761570502885141,
+    "total_r": -20.229901264962443,
+    "mois_pos": 5,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 123,
+      "r_moyen": -0.11881923083705194
+     },
+     "jaune": {
+      "trades": 35,
+      "r_moyen": -0.18465750200146394
+     },
+     "vert": {
+      "trades": 14,
+      "r_moyen": 0.060562621289013165
+     }
+    },
+    "dollars": {
+     "utilisateur": -32.3169999999816,
+     "egaux": 191.06400000002617,
+     "inverse": 414.4450000000339
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": false,
+    "bat le hasard en 2025 (t > 2)": false,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": false,
+    "au moins 60 % de mois positifs en 2026": false
+   },
+   "retenu": false
+  },
+  {
+   "cfg": {
+    "sig": 9,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X1"
+   },
+   "2025": {
+    "trades": 78,
+    "pf": 1.6242281270409822,
+    "r_moyen": 0.10571972830288559,
+    "total_r": 8.246138807625076,
+    "mois_pos": 9,
+    "mois": 12,
+    "temoin_r": -0.03242623381574916,
+    "ecart_t": 1.690316761190153,
+    "couleurs": {
+     "bleu": {
+      "trades": 53,
+      "r_moyen": 0.10484552742561429
+     },
+     "jaune": {
+      "trades": 15,
+      "r_moyen": 0.07980156776654186
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": 0.14923023375693906
+     }
+    },
+    "dollars": {
+     "utilisateur": 777.2270000000004,
+     "egaux": 948.6279999999998,
+     "inverse": 1120.0289999999993
+    }
+   },
+   "2026": {
+    "trades": 88,
+    "pf": 1.329122618759871,
+    "r_moyen": 0.08976071420723754,
+    "total_r": 7.898942850236903,
+    "mois_pos": 8,
+    "mois": 12,
+    "temoin_r": -0.08146526100486283,
+    "ecart_t": 1.953015373488906,
+    "couleurs": {
+     "bleu": {
+      "trades": 52,
+      "r_moyen": 0.14546859983925334
+     },
+     "jaune": {
+      "trades": 26,
+      "r_moyen": -0.08856490853521598
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": 0.26372632805113444
+     }
+    },
+    "dollars": {
+     "utilisateur": 640.2429999999971,
+     "egaux": 719.2119999999965,
+     "inverse": 798.1809999999962
+    }
+   },
+   "stress": {
+    "trades": 88,
+    "pf": 1.2000968098795228,
+    "r_moyen": 0.05839974337736524,
+    "total_r": 5.139177417208141,
+    "mois_pos": 7,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 52,
+      "r_moyen": 0.14156387584405292
+     },
+     "jaune": {
+      "trades": 26,
+      "r_moyen": -0.1861640379843122
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": 0.26181208609095064
+     }
+    },
+    "dollars": {
+     "utilisateur": 543.0789999999956,
+     "egaux": 617.0479999999951,
+     "inverse": 691.0169999999948
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": true,
+    "bat le hasard en 2025 (t > 2)": false,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": true,
+    "au moins 60 % de mois positifs en 2026": true
+   },
+   "retenu": false
+  },
+  {
+   "cfg": {
+    "sig": 3,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "2025": {
+    "trades": 119,
+    "pf": 1.0909090909090948,
+    "r_moyen": 0.05882352941176708,
+    "total_r": 7.000000000000282,
+    "mois_pos": 9,
+    "mois": 12,
+    "temoin_r": -0.13612812847100303,
+    "ecart_t": 1.1921803544271665,
+    "couleurs": {
+     "bleu": {
+      "trades": 87,
+      "r_moyen": 0.06896551724138231
+     },
+     "jaune": {
+      "trades": 22,
+      "r_moyen": -0.045454545454546164
+     },
+     "vert": {
+      "trades": 10,
+      "r_moyen": 0.20000000000000365
+     }
+    },
+    "dollars": {
+     "utilisateur": 45.37122039646057,
+     "egaux": 204.10044562338157,
+     "inverse": 362.8296708503025
+    }
+   },
+   "2026": {
+    "trades": 155,
+    "pf": 1.0392156862745119,
+    "r_moyen": 0.025806451612904555,
+    "total_r": 4.000000000000206,
+    "mois_pos": 7,
+    "mois": 13,
+    "temoin_r": -0.09321064577871328,
+    "ecart_t": 0.9380762791181697,
+    "couleurs": {
+     "bleu": {
+      "trades": 112,
+      "r_moyen": 0.017857142857145913
+     },
+     "jaune": {
+      "trades": 31,
+      "r_moyen": -0.03225806451612755
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": 0.24999999999998487
+     }
+    },
+    "dollars": {
+     "utilisateur": -29.988586700840806,
+     "egaux": -133.59015848035193,
+     "inverse": -237.19173025986316
+    }
+   },
+   "stress": {
+    "trades": 154,
+    "pf": 0.7880324950736268,
+    "r_moyen": -0.15719797602646554,
+    "total_r": -24.208488308075694,
+    "mois_pos": 4,
+    "mois": 13,
+    "couleurs": {
+     "bleu": {
+      "trades": 112,
+      "r_moyen": -0.14917330139848364
+     },
+     "jaune": {
+      "trades": 30,
+      "r_moyen": -0.02861317275260067
+     },
+     "vert": {
+      "trades": 12,
+      "r_moyen": -0.5535569474056254
+     }
+    },
+    "dollars": {
+     "utilisateur": -623.6587228100012,
+     "egaux": -816.4665032054094,
+     "inverse": -1009.2742836008176
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": true,
+    "bat le hasard en 2025 (t > 2)": false,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": false,
+    "au moins 60 % de mois positifs en 2026": false
+   },
+   "retenu": false
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "indicateur",
+    "sens": "suivre",
+    "sortie": "X3"
+   },
+   "2025": {
+    "trades": 50,
+    "pf": 1.2258064516129055,
+    "r_moyen": 0.1400000000000011,
+    "total_r": 7.000000000000055,
+    "mois_pos": 6,
+    "mois": 12,
+    "temoin_r": -0.0913667763751162,
+    "ecart_t": 0.956911926181611,
+    "couleurs": {
+     "bleu": {
+      "trades": 31,
+      "r_moyen": 0.064516129032259
+     },
+     "jaune": {
+      "trades": 16,
+      "r_moyen": -0.062499999999999244
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 2.000000000000005
+     }
+    },
+    "dollars": {
+     "utilisateur": 810.3976794954592,
+     "egaux": 425.08992377862165,
+     "inverse": 39.78216806178385
+    }
+   },
+   "2026": {
+    "trades": 57,
+    "pf": 0.9230769230769237,
+    "r_moyen": -0.05263157894736793,
+    "total_r": -2.999999999999972,
+    "mois_pos": 6,
+    "mois": 12,
+    "temoin_r": -0.1450841040011188,
+    "ecart_t": 0.4834493062231129,
+    "couleurs": {
+     "bleu": {
+      "trades": 42,
+      "r_moyen": -0.21428571428571327
+     },
+     "jaune": {
+      "trades": 11,
+      "r_moyen": 0.6363636363636336
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": -0.24999999999999598
+     }
+    },
+    "dollars": {
+     "utilisateur": 28.771375829108692,
+     "egaux": -167.19370240195428,
+     "inverse": -363.1587806330171
+    }
+   },
+   "stress": {
+    "trades": 57,
+    "pf": 0.9065677661380128,
+    "r_moyen": -0.06509147370661147,
+    "total_r": -3.710214001276854,
+    "mois_pos": 6,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 42,
+      "r_moyen": -0.2279874770790451
+     },
+     "jaune": {
+      "trades": 11,
+      "r_moyen": 0.6284057078397418
+     },
+     "vert": {
+      "trades": 4,
+      "r_moyen": -0.26180068754853014
+     }
+    },
+    "dollars": {
+     "utilisateur": 3.771375829108705,
+     "egaux": -206.19370240195425,
+     "inverse": -416.1587806330171
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": false,
+    "bat le hasard en 2025 (t > 2)": false,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": false,
+    "au moins 60 % de mois positifs en 2026": false
+   },
+   "retenu": false
+  },
+  {
+   "cfg": {
+    "sig": 8,
+    "entree": "direct",
+    "sens": "suivre",
+    "sortie": "X4"
+   },
+   "2025": {
+    "trades": 57,
+    "pf": 1.2233609062353397,
+    "r_moyen": 0.10977137754105318,
+    "total_r": 6.256968519840031,
+    "mois_pos": 6,
+    "mois": 12,
+    "temoin_r": 0.023484278487937382,
+    "ecart_t": 0.42580003921712906,
+    "couleurs": {
+     "bleu": {
+      "trades": 38,
+      "r_moyen": 0.08234679605989632
+     },
+     "jaune": {
+      "trades": 16,
+      "r_moyen": 0.1451286152830548
+     },
+     "vert": {
+      "trades": 3,
+      "r_moyen": 0.2685774750116982
+     }
+    },
+    "dollars": {
+     "utilisateur": -112.96576698727871,
+     "egaux": -205.88996500360363,
+     "inverse": -298.8141630199286
+    }
+   },
+   "2026": {
+    "trades": 65,
+    "pf": 1.1355724664678175,
+    "r_moyen": 0.05856742888591645,
+    "total_r": 3.8068828775845693,
+    "mois_pos": 5,
+    "mois": 12,
+    "temoin_r": -0.06106296415069535,
+    "ecart_t": 0.7588602088871226,
+    "couleurs": {
+     "bleu": {
+      "trades": 48,
+      "r_moyen": 0.007928686922753187
+     },
+     "jaune": {
+      "trades": 15,
+      "r_moyen": 0.09671024838651027
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 0.9878260897473812
+     }
+    },
+    "dollars": {
+     "utilisateur": 870.475214020464,
+     "egaux": 1184.7275323539784,
+     "inverse": 1498.9798506874927
+    }
+   },
+   "stress": {
+    "trades": 65,
+    "pf": 1.0829676447664747,
+    "r_moyen": 0.036523091761702604,
+    "total_r": 2.374000964510669,
+    "mois_pos": 5,
+    "mois": 12,
+    "couleurs": {
+     "bleu": {
+      "trades": 48,
+      "r_moyen": -0.01179752349432329
+     },
+     "jaune": {
+      "trades": 15,
+      "r_moyen": 0.0684955985759536
+     },
+     "vert": {
+      "trades": 2,
+      "r_moyen": 0.9564240567994416
+     }
+    },
+    "dollars": {
+     "utilisateur": 755.1362140204568,
+     "egaux": 1013.6605323539683,
+     "inverse": 1272.1848506874799
+    }
+   },
+   "criteres": {
+    "PF > 1 en 2025": true,
+    "PF > 1 en 2026": true,
+    "bat le hasard en 2025 (t > 2)": false,
+    "bat le hasard en 2026 (t > 2)": false,
+    "PF > 1 en 2026 avec glissement 5 $ et spread x1,5": true,
+    "au moins 60 % de mois positifs en 2026": false
+   },
+   "retenu": false
+  }
+ ]
+}

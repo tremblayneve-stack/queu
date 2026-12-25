@@ -1,0 +1,59 @@
+EXTRAIT (13979 lignes au complet)
+
+--- 30 premieres ---
+Cloud servers switched off
+"Crib\ConfluenceEA_BTC.ex5" X64
+BTCUSD: history data begins from 2022.11.17 00:00
+BTCUSD: history data begins from 2022.11.17 00:00
+agent process started on 127.0.0.1:3000
+connecting to 127.0.0.1:3000
+connected
+authorized (agent build 6230)
+BTCUSD,M15 (PUPrime-Demo): testing of Experts\Crib\ConfluenceEA_BTC.ex5 from 2026.08.01 00:00 to 2026.12.01 00:00
+common synchronization completed
+quality of analyzed history is 100%
+MetaTester 5 started on 127.0.0.1:3000
+cloud network mode is off
+initialization finished
+login (build 6230)
+34312 bytes of account info loaded
+1478 bytes of tester parameters loaded
+52420 bytes of input parameters loaded
+6599 bytes of symbols list loaded (1301 symbols)
+expert file added: Experts\Crib\ConfluenceEA_BTC.ex5. 100411 bytes loaded
+8388 Mb available, 104 blocks set for ticks generating
+initial deposit 10000.00 USD, leverage 1:100
+successfully initialized
+108 Kb of total initialization data received
+11th Gen Intel Core i5-1135G7 @ 2.40GHz, 16103 MB
+BTCUSD: symbol to be synchronized
+BTCUSD: symbol synchronized, 3880 bytes of symbol info received
+BTCUSD: load 27 bytes of history data to synchronize in 0:00:00.000
+BTCUSD: history synchronized from 2024.01.02 to 2026.12.01
+BTCUSD,M15: history cache allocated for 62514 bars and contains 54148 bars from 2025.01.01 00:00 to 2026.07.31 23:45
+
+--- messages regroupes, 12 plus frequents ---
+    5270 x [ConfBTC][v] Biais neutre.
+    2440 x [ConfBTC][v] Refuse (filtre): plage morte (faible liquidite)
+    2260 x [ConfBTC][v] Aucun declencheur (pullback/breakout/continuation).
+     740 x [ConfBTC][v] Refuse (filtre): liquidite faible (N<N)
+     242 x [ConfBTC][v] Max positions atteint.
+     214 x [ConfBTC][v] Refuse antiNFOMO (mouvement trop etendu).
+     179 x [ConfBTC][v] Deal ferme PnL=N | streak=N
+     153 x [ConfBTC][v] Confluence N/N [ATR+aVWAP+POC+]
+     148 x deal #N buy N BTCUSD at N done (based on order #N)
+     148 x deal performed [#N buy N BTCUSD at N]
+     148 x order performed buy N at N [#N buy N BTCUSD at N]
+     145 x deal #N sell N BTCUSD at N done (based on order #N)
+
+--- 10 dernieres ---
+2026.11.30 23:00:00   [ConfBTC][v] Aucun declencheur (pullback/breakout/continuation).
+2026.11.30 23:15:00   [ConfBTC][v] Aucun declencheur (pullback/breakout/continuation).
+2026.11.30 23:30:00   [ConfBTC][v] Refuse (filtre): liquidite faible (0.51<0.60)
+2026.11.30 23:45:00   [ConfBTC][v] Refuse (filtre): liquidite faible (0.46<0.60)
+final balance 10003.58 USD
+BTCUSD,M15: 700657 ticks, 11684 bars generated. Test passed in 0:00:00.876 (including ticks preprocessing 0:00:00.031).
+93 Mb memory used including 6 Mb of history data, 64 Mb of tick data
+log file "C:\MT5_Demo3\Tester\Agent-127.0.0.1-3000\logs\20261202.log" written
+automatic testing finished
+connection closed

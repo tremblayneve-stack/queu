@@ -1,0 +1,29 @@
+JOINTURE DES DEUX FENETRES -- classement sur le PIRE des deux
+==============================================================================================================================
+  fenetre A : C:\MT5_work\resultats\batt2_calib
+  fenetre B : C:\MT5_work\resultats\batt2_conf
+  12 cellules communes
+
+  Une configuration qui brille sur une fenetre et s effondre sur l autre
+  n est pas un reglage : c est un tirage. On classe donc sur le pire.
+
+    cell   InpEcartMinAtr  InpLotMult      InpMaxParSens   InpCanalDev      entr. A  entr. B   net A $   net B $   DD A %   DD B %  PIRE net $ PIRE DD %
+    c010   2.00            1.0             4               2.0                   53       69       +61      -617     1.06     7.11        -617      7.11
+    c012   2.00            3.0             4               2.0                   53       73       +71      -888     1.98    10.90        -888     10.90
+    c011   2.00            2.0             4               2.0                   53       71      +108      -917     2.13    11.34        -917     11.34
+    c007   1.50            1.0             4               2.0                   70       81       +45     -1097     1.68    11.68       -1097     11.68
+    c001   0.75            1.0             4               2.0                  122      113       +94     -1159     0.63    12.92       -1159     12.92
+    c004   1.00            1.0             4               2.0                   98       99       +92     -1190     0.30    13.24       -1190     13.24
+    c009   1.50            3.0             4               2.0                   69       95      +167     -2034     3.06    22.16       -2034     22.16
+    c008   1.50            2.0             4               2.0                   69       92      +195     -2270     3.04    23.04       -2270     23.04
+    c003   0.75            3.0             4               2.0                  125      157       -24     -2930     3.32    30.62       -2930     30.62
+    c005   1.00            2.0             4               2.0                   98      121      +352     -3039     0.65    30.60       -3039     30.60
+    c006   1.00            3.0             4               2.0                   98      131      +431     -3344     1.49    35.26       -3344     35.26
+    c002   0.75            2.0             4               2.0                  124      147      +118     -3365     3.43    34.73       -3365     34.73
+
+  AUCUNE cellule n est positive sur les deux fenetres.
+  Le meilleur compromis perd -617 $ sur sa pire fenetre.
+  Conclusion a dire tel quel : la batterie n a pas trouve de reglage
+  qui tienne. Le parametre reduit le risque ; il ne cree pas d avantage.
+
+  tableau ecrit dans C:\MT5_work\resultats\batt2_conf\jointure.csv

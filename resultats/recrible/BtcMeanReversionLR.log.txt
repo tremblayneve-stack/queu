@@ -1,0 +1,77 @@
+EXTRAIT (journal complet 17431 lignes, 4166152 octets ; reduit pour le depot)
+
+--- 40 premieres lignes ---
+Cloud servers switched off
+"Crib\BtcMeanReversionLR.ex5" X64
+BTCUSD: history data begins from 2022.11.17 00:00
+BTCUSD: history data begins from 2022.11.17 00:00
+agent process started on 127.0.0.1:3000
+connecting to 127.0.0.1:3000
+connected
+authorized (agent build 6230)
+BTCUSD,M5 (PUPrime-Demo): testing of Experts\Crib\BtcMeanReversionLR.ex5 from 2026.08.01 00:00 to 2026.12.01 00:00
+common synchronization completed
+quality of analyzed history is 100%
+MetaTester 5 started on 127.0.0.1:3000
+cloud network mode is off
+initialization finished
+login (build 6230)
+34312 bytes of account info loaded
+1478 bytes of tester parameters loaded
+13508 bytes of input parameters loaded
+6599 bytes of symbols list loaded (1301 symbols)
+expert file added: Experts\Crib\BtcMeanReversionLR.ex5. 47729 bytes loaded
+8469 Mb available, 105 blocks set for ticks generating
+initial deposit 10000.00 USD, leverage 1:100
+successfully initialized
+57 Kb of total initialization data received
+11th Gen Intel Core i5-1135G7 @ 2.40GHz, 16103 MB
+BTCUSD: symbol to be synchronized
+BTCUSD: symbol synchronized, 3880 bytes of symbol info received
+BTCUSD: load 27 bytes of history data to synchronize in 0:00:00.000
+BTCUSD: history synchronized from 2024.01.02 to 2026.12.01
+BTCUSD,M5: history cache allocated for 187478 bars and contains 162381 bars from 2025.01.01 00:00 to 2026.07.31 23:55
+BTCUSD,M5: history begins from 2025.01.01 00:00
+BTCUSD,M5 (PUPrime-Demo): 1 minutes OHLC ticks generating
+BTCUSD,M5: testing of Experts\Crib\BtcMeanReversionLR.ex5 from 2026.08.01 00:00 to 2026.12.01 00:00 started with inputs:
+=== Indicateurs ====
+InpEMA_Period=20
+InpLR_Period=100
+InpLR_Deviation=2.0
+InpATR_Period=14
+=== Conditions d'entree ====
+InpATR_Multiplier=1.4
+
+--- messages regroupes, les 15 plus frequents ---
+    6766 x [SIGNAL] Ecarte : pente du canal N ATR/fenetre > N
+    1342 x [TRAILING] #N SL deplace a N (gain N N ATR).
+     694 x position modified [#N buy N BTCUSD N sl: N tp: N]
+     648 x position modified [#N sell N BTCUSD N sl: N tp: N]
+     639 x [ENTREE] lot=N SL=N TP=N (distance stop N N% du balance)
+     627 x deal #N buy N BTCUSD at N done (based on order #N)
+     627 x deal performed [#N buy N BTCUSD at N]
+     627 x order performed buy N at N [#N buy N BTCUSD at N]
+     627 x [ENTREE] Execute a N ticket N
+     627 x deal #N sell N BTCUSD at N done (based on order #N)
+     627 x deal performed [#N sell N BTCUSD at N]
+     627 x order performed sell N at N [#N sell N BTCUSD at N]
+     595 x [SIGNAL] Ecarte : impulsion insuffisante (corps=N% de l'amplitude, N ATR).
+     356 x [SIGNAL] Ecarte : impulsion insuffisante (sens ou forme incorrects).
+     330 x [ENTREE] ACHAT | close=N EMA=N ecart=N (N ATR requis N) | bande inf N touchee | canal mid=N dev=N RN=N pente=N ATR/fen |
+
+--- 15 dernieres lignes ---
+2026.11.30 23:20:00   [SIGNAL] Ecarte : pente du canal -8.28 ATR/fenetre > 3.00.
+2026.11.30 23:25:00   [SIGNAL] Ecarte : pente du canal -8.01 ATR/fenetre > 3.00.
+2026.11.30 23:30:00   [SIGNAL] Ecarte : pente du canal -7.73 ATR/fenetre > 3.00.
+2026.11.30 23:35:00   [SIGNAL] Ecarte : pente du canal -7.16 ATR/fenetre > 3.00.
+2026.11.30 23:40:00   [SIGNAL] Ecarte : pente du canal -7.18 ATR/fenetre > 3.00.
+2026.11.30 23:45:00   [SIGNAL] Ecarte : pente du canal -7.32 ATR/fenetre > 3.00.
+2026.11.30 23:50:00   [SIGNAL] Ecarte : pente du canal -7.33 ATR/fenetre > 3.00.
+2026.11.30 23:55:00   [SIGNAL] Ecarte : pente du canal -7.18 ATR/fenetre > 3.00.
+final balance 7967.87 USD
+2026.11.30 23:59:59   [DEINIT] Arret, raison 1.
+BTCUSD,M5: 700657 ticks, 35045 bars generated. Test passed in 0:00:00.403 (including ticks preprocessing 0:00:00.032).
+100 Mb memory used including 11 Mb of history data, 64 Mb of tick data
+log file "C:\MT5_Demo3\Tester\Agent-127.0.0.1-3000\logs\20261202.log" written
+automatic testing finished
+connection closed

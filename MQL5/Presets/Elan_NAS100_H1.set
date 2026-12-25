@@ -1,0 +1,25 @@
+; Elan - NAS100.s H1 : exces (fermeture +/- 2,5 ATR en 3 bougies), on suit, SL 1 ATR, TP 2 ATR, sortie apres 48 bougies.
+; Modele NAS "stable" n 1 : risque 0,5 % par trade. SIGNAUX SEULEMENT tant que InpTradeEnabled=false.
+InpTradeEnabled=false
+InpMagic=20261270
+InpComment=ELANNAS
+InpDeviationPts=100
+InpTF=60
+InpSignal=2
+InpGrosseAtr=3.0
+InpGrosseExtreme=0.8
+InpExcesBougies=3
+InpExcesAtr=2.5
+InpAtrLen=14
+InpSlAtr=1.0
+InpTpAtr=2.0
+InpBougiesMax=48
+InpRisquePct=0.5
+InpObjectifPct=0.0
+InpDepotRef=0.0
+InpRepartir=false
+InpAchats=true
+InpVentes=true
+InpJournalCsv=true
+InpPrefixe=ELANNAS
+InpPrefixeTest=BT_

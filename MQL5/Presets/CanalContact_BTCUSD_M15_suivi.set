@@ -1,0 +1,26 @@
+; CanalContact - BTCUSD M15_suivi : RSI de la TF (taille 3/2/1, rien au-dela du seuil 3) + stop suiveur 0,65/0,5 ATR (registre 39)
+; SIGNAUX SEULEMENT par defaut
+InpTradeEnabled=false
+InpMagic=20261240
+InpComment=CCONTACT
+InpDeviationPts=200
+InpCanalTF=15
+InpCanalPeriode=120
+InpCanalDev=2.0
+InpAtrLen=14
+InpSlAtr=1.0
+InpRsiH4Filtre=false
+InpRsiH4Haut=70.0
+InpRsiH4Bas=30.0
+InpRsiTfMode=4
+InpRsiTfSeuil1=55.0
+InpRsiTfSeuil2=65.0
+InpRsiTfSeuil3=75.0
+InpSuiviDeclAtr=0.65
+InpSuiviDistAtr=0.5
+InpRisquePct=0.25
+InpAchats=true
+InpVentes=true
+InpJournalCsv=true
+InpPrefixe=CCONTACT
+InpPrefixeTest=BT_

@@ -1,0 +1,38 @@
+================================================================================================================
+CONFIRMATION HORS ECHANTILLON -- BTC, cassure 20 inversee
+================================================================================================================
+  periode : 2023.01.02 -> 2026.07.01 (le signal a ete choisi sur juillet-decembre 2026, exclu ici)
+  356712 bougies M5 | 38684 entrees du signal | 59399 entrees au hasard
+
+  --- RAPPEL : ce que la fenetre de decouverte avait donne ---
+    brut +0,1048 R, IC [+0,053 ; +0,159], p = 0,0002, 4 865 entrees
+    2e moitie de cette fenetre : +0,1461, p = 0,0002
+
+  --- LE MEME SIGNAL, SUR 3,5 ANS QUI N ONT RIEN CHOISI ---
+    BRUT (structure)     ecart +0.0431  IC [+0.0242 ; +0.0620]  p = 0.00020  -> AVANTAGE CONFIRME
+    NET, spread retire   ecart +0.0436  IC [+0.0240 ; +0.0630]  p = 0.00020  -> AVANTAGE CONFIRME
+    niveau net ABSOLU du signal : -0.1798 R  IC [-0.1949 ; -0.1642]  -> PERD
+    (brut +0.0664, le spread prend 0.246 R soit 24.6 %)
+
+  --- PAR SEMESTRE : un avantage qui ne vient que d un semestre est un evenement ---
+    semestre            n   ecart brut                    IC 95 %          p
+    2023-S1          4119      +0.0380   [-0.0158 ; +0.0923]     0.0808
+    2023-S2          5623      -0.0052   [-0.0557 ; +0.0449]     0.5763
+    2024-S1          5307      +0.0400   [-0.0109 ; +0.0905]     0.0604
+    2024-S2          5883      +0.0454   [-0.0034 ; +0.0947]     0.0346
+    2025-S1          5990      +0.0192   [-0.0291 ; +0.0686]     0.2188
+    2025-S2          6221      +0.0762   [+0.0279 ; +0.1249]     0.0012
+    2026-S1          5541      +0.0749   [+0.0243 ; +0.1252]     0.0022
+
+    6 des 7 semestres evaluables ont un ecart positif.
+    Le hasard en donnerait environ la moitie, soit 3.
+
+  --- LE COUT A-T-IL CHANGE AVEC LE TEMPS ? ---
+    (le spread du courtier n est pas une constante de la nature)
+    2023-S1      spread = 45.6 % de 1 R en mediane, 61.2 % en moyenne
+    2023-S2      spread = 30.0 % de 1 R en mediane, 52.6 % en moyenne
+    2024-S1      spread = 11.9 % de 1 R en mediane, 13.7 % en moyenne
+    2024-S2      spread = 10.3 % de 1 R en mediane, 11.5 % en moyenne
+    2025-S1      spread = 11.0 % de 1 R en mediane, 12.2 % en moyenne
+    2025-S2      spread = 13.0 % de 1 R en mediane, 15.3 % en moyenne
+    2026-S1      spread = 15.1 % de 1 R en mediane, 17.4 % en moyenne

@@ -1,0 +1,23 @@
+; CanalCassure - BTCUSD, canal M30 p200 : TON plan (retrait avant ruine)
+; risque 5 % par trade, arret a +50 % pour retirer. SIGNAUX SEULEMENT tant que InpTradeEnabled=false.
+InpTradeEnabled=false
+InpMagic=20261250
+InpComment=CCASSURE
+InpDeviationPts=200
+InpCanalTF=30
+InpCanalPeriode=200
+InpCanalDev=2.0
+InpAtrLen=14
+InpSlAtr=1.5
+InpSuiviDeclAtr=1.0
+InpSuiviDistAtr=1.5
+InpPenteMaxAtr=0.1
+InpRisquePct=5.0
+InpObjectifPct=50.0
+InpDepotRef=0.0
+InpRepartir=false
+InpAchats=true
+InpVentes=true
+InpJournalCsv=true
+InpPrefixe=CCASSURE
+InpPrefixeTest=BT_

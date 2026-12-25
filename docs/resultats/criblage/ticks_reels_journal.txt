@@ -1,0 +1,4 @@
+﻿CANAL_FIBO_V2            XAUUSD.s   M5   ticks reels,    243 s  rapport recupere
+VModelGold               XAUUSD.s   M5   ticks reels,    113 s  rapport recupere
+CANAL_SCALP_GRID_V3      BTCUSD     M5   ticks reels,     44 s  rapport recupere
+Rapports dans C:\MT5_work\resultats\ticks_reels

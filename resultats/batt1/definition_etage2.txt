@@ -1,0 +1,11 @@
+# Etage 2, resserre d apres l analyse de l etage 1 :
+#   InpCanalDev 2,5 est nettement moins bon (net +21 contre +92) -> fige a 2,0
+#   InpMaxParSens 4 et 6 donnent des resultats IDENTIQUES (le palier 4 n est
+#     jamais depasse a ces ecarts) -> fige a 4, qui borne la queue plus bas
+#   InpEcartMinAtr resserre autour de 1,00, ou l optimum se trouve
+#   InpLotMult garde ses trois valeurs : sa reponse etait en ZIGZAG, donc non
+#     resolue a la resolution de l etage 1
+InpEcartMinAtr = 0.75 1.00 1.50 2.00
+InpLotMult     = 1.0 2.0 3.0
+InpMaxParSens  = 4
+InpCanalDev    = 2.0

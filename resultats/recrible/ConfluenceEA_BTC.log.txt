@@ -1,0 +1,77 @@
+EXTRAIT (journal complet 11969 lignes, 2553176 octets ; reduit pour le depot)
+
+--- 40 premieres lignes ---
+Cloud servers switched off
+"Crib\ConfluenceEA_BTC.ex5" X64
+BTCUSD: history data begins from 2022.11.17 00:00
+BTCUSD: history data begins from 2022.11.17 00:00
+agent process started on 127.0.0.1:3000
+connecting to 127.0.0.1:3000
+connected
+authorized (agent build 6230)
+BTCUSD,M15 (PUPrime-Demo): testing of Experts\Crib\ConfluenceEA_BTC.ex5 from 2026.08.01 00:00 to 2026.12.01 00:00
+common synchronization completed
+quality of analyzed history is 100%
+MetaTester 5 started on 127.0.0.1:3000
+cloud network mode is off
+initialization finished
+login (build 6230)
+34312 bytes of account info loaded
+1478 bytes of tester parameters loaded
+52420 bytes of input parameters loaded
+6599 bytes of symbols list loaded (1301 symbols)
+expert file added: Experts\Crib\ConfluenceEA_BTC.ex5. 100463 bytes loaded
+8489 Mb available, 105 blocks set for ticks generating
+initial deposit 10000.00 USD, leverage 1:100
+successfully initialized
+108 Kb of total initialization data received
+11th Gen Intel Core i5-1135G7 @ 2.40GHz, 16103 MB
+BTCUSD: symbol to be synchronized
+BTCUSD: symbol synchronized, 3880 bytes of symbol info received
+BTCUSD: load 27 bytes of history data to synchronize in 0:00:00.000
+BTCUSD: history synchronized from 2024.01.02 to 2026.12.01
+BTCUSD,M15: history cache allocated for 62514 bars and contains 54148 bars from 2025.01.01 00:00 to 2026.07.31 23:45
+BTCUSD,M15: history begins from 2025.01.01 00:00
+BTCUSD,M15 (PUPrime-Demo): 1 minutes OHLC ticks generating
+BTCUSD,M15: testing of Experts\Crib\ConfluenceEA_BTC.ex5 from 2026.08.01 00:00 to 2026.12.01 00:00 started with inputs:
+=== GENERAL ====
+InpMagic=770022
+InpTradeComment=ConfBTC
+InpVerboseLog=true
+InpShowDashboard=true
+InpDrawObjects=true
+InpSemiAuto=false
+
+--- messages regroupes, les 15 plus frequents ---
+    9244 x [ConfBTC][v] Refuse (filtre): liquidite faible (N<N)
+    2440 x [ConfBTC][v] Refuse (filtre): plage morte (faible liquidite)
+     121 x [ConfBTC] Nouveau jour: reset CB journalier.
+      17 x [ConfBTC] Nouvelle semaine: reset CB hebdo + streak.
+       2 x BTCUSD: history data begins from N N:N
+       2 x BTCUSD,HN: history cache allocated for N bars and contains N bars from N N:N to N N:N
+       2 x BTCUSD,HN: history begins from N N:N
+       1 x Cloud servers switched off
+       1 x "Crib\ConfluenceEA_BTC.exN" XN
+       1 x agent process started on N:N
+       1 x connecting to N:N
+       1 x connected
+       1 x authorized (agent build N)
+       1 x BTCUSD,MN (PUPrimeNDemo): testing of Experts\Crib\ConfluenceEA_BTC.exN from N N:N to N N:N
+       1 x common synchronization completed
+
+--- 15 dernieres lignes ---
+2026.11.30 22:00:00   [ConfBTC][v] Refuse (filtre): liquidite faible (0.00<0.60)
+2026.11.30 22:15:00   [ConfBTC][v] Refuse (filtre): liquidite faible (0.00<0.60)
+2026.11.30 22:30:00   [ConfBTC][v] Refuse (filtre): liquidite faible (0.00<0.60)
+2026.11.30 22:45:00   [ConfBTC][v] Refuse (filtre): liquidite faible (0.00<0.60)
+2026.11.30 23:00:00   [ConfBTC][v] Refuse (filtre): liquidite faible (0.00<0.60)
+2026.11.30 23:15:00   [ConfBTC][v] Refuse (filtre): liquidite faible (0.00<0.60)
+2026.11.30 23:30:00   [ConfBTC][v] Refuse (filtre): liquidite faible (0.00<0.60)
+2026.11.30 23:45:00   [ConfBTC][v] Refuse (filtre): liquidite faible (0.00<0.60)
+final balance 10000.00 USD
+BTCUSD,M15: 700657 ticks, 11684 bars generated. Environment synchronized in 0:00:00.018. Test passed in 0:00:00.552 (including ticks preprocessing 0:00:00.031).
+BTCUSD,M15: total time from login to stop testing 0:00:00.570 (including 0:00:00.018 for history data synchronization)
+90 Mb memory used including 6 Mb of history data, 64 Mb of tick data
+log file "C:\MT5_Demo3\Tester\Agent-127.0.0.1-3000\logs\20261202.log" written
+automatic testing finished
+connection closed
