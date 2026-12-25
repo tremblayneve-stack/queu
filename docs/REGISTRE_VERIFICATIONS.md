@@ -13468,3 +13468,170 @@ Corrige : `$jcopie = Join-Path $dest 'passe.log.txt'` ($dest est le dossier),
 sans `-EA SilentlyContinue`, plus une alerte si la copie n'existe pas apres coup.
 **Un `-EA SilentlyContinue` sur une copie de sauvegarde transforme une panne
 en silence.**
+
+---
+
+## 139. Les 579 rapports jamais lus : quatre refutations et deux batteries nulles
+
+Six batteries dormaient depuis le 2 au 19 decembre, criblees pour l'integrite
+mais jamais lues pour leur verdict. Les voici, toutes.
+
+### La correction qui a change la lecture
+
+Ma premiere passe a mesure la **couverture en barres** (barres du rapport /
+barres attendues sur la fenetre) et a conclu que trois batteries avaient tourne
+sur des fenetres quasi vides : 40 %, 17 %, 11 % de mediane.
+
+**C'etait faux.** Verification faite cellule par cellule : les 47 cellules de
+`pgeo` sous 90 % de couverture finissent TOUTES sous 500 $ de solde.
+
+```
+q1_200   f20250901   3847 barres (10,9 %)   508 trades   net -9802   solde 198 $
+q30_300  f20250101   4821 barres (13,9 %)    39 trades   net -9932   solde  68 $
+q2_120   f20250101   7585 barres (21,9 %)   719 trades   net -9968   solde  32 $
+```
+
+Le testeur **arrete la passe quand le compte est a zero**. Les barres manquantes
+ne sont pas des donnees absentes : c'est la **tenue**. Une couverture de 21 %
+veut dire que le compte est mort apres 21 % de la fenetre.
+
+Deuxieme correction : mon seuil de ruine a 500 $ etait trop serre. Des passes
+finissant a 1 300 $ sur un depot de 10 000 (-87 %) etaient comptees survivantes.
+Seuil retenu : **solde final sous 2 000 $, soit 20 % du depot**.
+
+### 1. pgeo -- 132 passes, 44 geometries x 3 fenetres -- REFUTEE
+
+Grille unite de temps du canal (1, 2, 3, 5, 10, 15, 30, 60) x periode
+(50, 80, 120, 200, 300, 500). Les 132 rapports conformes a leur cellule,
+zero ecart.
+
+```
+geometries ruinees sur au moins une fenetre : 35 / 44
+geometries qui survivent aux trois fenetres :  9
+geometries dont le net depasse 1,96 ET sur les trois : 0
+```
+
+Les neuf survivantes sont `q10_120, q15_300, q15_50, q15_80, q1_50, q2_50,
+q30_80, q5_120, q60_50`. Deux seulement depassent le bruit une fois, et
+changent de signe ailleurs :
+
+```
+q5_120   f20250101   908 trades  net +8406  PF 1,20  seuil +6155  OUI
+q5_120   f20250901  1225 trades  net -4009  PF 0,93  seuil +6512  non
+q5_120   f20260501   658 trades  net -4890  PF 0,81  seuil +3917  non
+
+q60_50   f20250101   150 trades  net  +297  PF 1,03  seuil +3863  non
+q60_50   f20250901   157 trades  net +9218  PF 3,08  seuil +2441  OUI
+q60_50   f20260501    91 trades  net  -807  PF 0,84  seuil +2197  non
+```
+
+**Un defaut de conception a signaler** : `InpStopPanierUSD` prend 38 valeurs
+differentes sur les 44 cellules -- il etait calibre par cellule, sans doute a
+la largeur du canal. La geometrie est donc **confondue avec le stop**. Meme si
+une cellule avait gagne, on n'aurait pas su a quoi l'attribuer.
+
+### 2. calib -- 108 passes -- NULLE, deux fois
+
+```
+expert  : ConfluenceEA_NAS100   (108 / 108)
+symbole : BTCUSD                (108 / 108)
+periode : M15 (2023.01.02 - 2025.01.01)   (108 / 108)
+```
+
+Un robot NAS100 lance sur BTCUSD, sur une fenetre **entierement anterieure
+au 2025.01.01**. La mission interdit explicitement toute donnee avant cette
+date. Et `ConfluenceEA_NAS100` est deja refute par ailleurs, sur NAS100
+comme sur BTC. **Aucun chiffre de ces 108 passes n'entre au registre.**
+
+### 3. csg_matrice -- 105 passes, 15 cellules x 7 fenetres -- REFUTEE
+
+Fenetres de deux semaines, du 2026.01.01 au 2026.04.09.
+
+```
+ruinees : 68 / 105  (65 %)
+cellules qui survivent aux sept fenetres : 3 / 15  (B_tienne, B_x2_4, C_ddurg)
+cellules dont le net depasse le bruit plus d'une fois : 0
+```
+
+`B_tienne` et `B_x2_4` survivent partout et perdent partout : PF de 0,67 a 0,97,
+nets de -388 a -7 243 $, sur 1 800 a 2 300 trades. Elles ne ruinent pas, elles
+saignent. `C_ddurg` ne fait que 8 a 80 trades par fenetre : rien n'y est mesurable,
+et son seul net positif (+9 013 $ sur f20260115, 80 trades) ne se reproduit sur
+aucune des six autres.
+
+### 4. csg_tfper -- 90 passes, 30 cellules x 3 fenetres -- REFUTEE
+
+```
+ruinees : 74 / 90  (82 %)
+cellules qui survivent aux trois fenetres : 1 / 30  (tf15_p050)
+```
+
+```
+tf15_p050  f20260101  589 trades  net +7898  PF 1,18  seuil +7656  OUI
+tf15_p050  f20260601  439 trades  net -4629  PF 0,89  seuil +7523  non
+tf15_p050  f20260901  506 trades  net -3221  PF 0,93  seuil +8439  non
+```
+
+Le seul net qui passe le bruit le passe de 242 $ sur un seuil de 7 656 $,
+puis le signe s'inverse deux fois.
+
+### 5. csg_confirm -- 72 passes, 6 cellules x 12 fenetres -- REFUTEE
+
+```
+ruinees : 64 / 72  (89 %)
+cellules qui survivent aux douze fenetres : 0 / 6
+```
+
+Aucune cellule ne traverse les douze fenetres de deux semaines sans que le
+compte tombe sous 20 % du depot. Pas de lecture a faire au-dela.
+
+### 6. batt1 -- 72 passes -- NULLE : 25 passes impossibles
+
+Grille `InpCanalDev` (2) x `InpEcartMinAtr` (4) x `InpLotMult` (3) x
+`InpMaxParSens` (3) = 72, sur **une seule fenetre** (2026.04.01 - 2026.08.01).
+Une fenetre unique n'autorise aucune confirmation : c'est un criblage, pas un
+verdict. Mais le probleme est plus grave.
+
+**Vingt-cinq passes sur 72 declarent 100 % de trades gagnants et AUCUN perdant.**
+
+```
+c031 : 97 trades | gagnants 97 (100,00 %) | perdants 0 | gross loss 0,00 | net +448,99
+c027 : 98 trades | gagnants 98 (100,00 %) | perdants 0 | gross loss 0,00 | net +352,41
+c019 : 97 trades | gagnants 97 (100,00 %) | perdants 0 | gross loss 0,00 | net  +73,35
+c055 : 36 trades | gagnants 36 (100,00 %) | perdants 0 | gross loss 0,00 | net  +10,38
+```
+
+Quatre-vingt-dix-sept trades consecutifs sans une seule perte, sur quatre mois,
+avec un robot qui renforce en grille : **c'est impossible**. Une passe pareille
+n'a pas boucle ses pertes -- les positions perdantes n'ont jamais ete fermees.
+C'est la signature des stops refuses deja rencontree ailleurs.
+
+Les 47 autres passes ont tourne sur le meme binaire dans la meme serie : elles
+heritent du doute. **Et il n'y a aucun `.set` dans cette batterie**, donc le
+controle rapport-contre-cellule est impossible : on ne peut meme pas verifier
+ce qu'elles testaient, seulement croire ce qu'elles declarent.
+
+### Bilan des six
+
+```
+batterie       passes  verdict
+pgeo              132  REFUTEE  (35/44 ruinent, 0 ne passe les 3 fenetres)
+calib             108  NULLE    (EA NAS sur BTC, donnees d'avant 2025)
+csg_matrice       105  REFUTEE  (65 % ruinent, les 3 survivantes saignent)
+csg_tfper          90  REFUTEE  (82 % ruinent, 1 survivante, signe inverse)
+csg_confirm        72  REFUTEE  (89 % ruinent, 0 survivante)
+batt1              72  NULLE    (25 passes a zero perdant, aucun .set, 1 fenetre)
+                  ---
+                  579
+```
+
+**Aucune de ces six batteries ne produit un candidat.** Quatre refutent ce
+qu'elles testaient ; deux ne testaient pas ce qu'elles pretendaient.
+
+Ca porte le compte a quinze idees tombees. Et ca ajoute deux controles qui
+auraient du exister depuis le debut :
+
+1. **Les barres manquantes sont la tenue, pas un defaut de donnees** -- il faut
+   lire le solde final pour trancher, jamais la couverture seule.
+2. **Une passe sans aucun trade perdant est impossible** -- c'est un controle de
+   possibilite a faire avant toute lecture, au meme titre que « zero trade ».
