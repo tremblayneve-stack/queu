@@ -1,0 +1,3250 @@
+{
+  "note": "Canal linreg dev 2.0 sur bougies fermees. Execution M1, spread PU Prime, swap BTC, commission 0. Lots arithmetiques 0.01+0.01 ou plats 0.01, max 6. Compte 500, ruine 250, cible 750. Choix sur 2025, lecture 2026 separee. Baseline demandee : M1 p120, 0.5 ATR, touch, median_80_be, sans filtre.",
+  "grid_n": 6000,
+  "survivors_2025": 87,
+  "baseline": {
+    "cfg": {
+      "tf": 1,
+      "period": 120,
+      "spacing_mode": "atr",
+      "spacing": 0.5,
+      "trigger": "touch",
+      "exit": "median_80_be",
+      "lots": "arith",
+      "regime_gate": false,
+      "basket_sl_usd": 0.0
+    },
+    "y2025": {
+      "n": 170,
+      "wins": 133,
+      "losses": 37,
+      "winrate_pct": 78.23529411764706,
+      "peak_equity_closed": 842.4543364739277,
+      "peak_closed_date": "2025-01-04 23:18",
+      "peak_equity_mtm": 843.088473542565,
+      "peak_mtm_date": "2025-01-04 23:20",
+      "min_equity": 216.96974222579718,
+      "final_equity": 216.96974222579718,
+      "pf": 0.813911423512257,
+      "net": -283.0302577742028,
+      "ruined": true,
+      "ruin_date": "2025-01-06 17:45",
+      "harvest": {
+        "cycles": 2,
+        "p_win": 0.5,
+        "p_ruin": 0.5,
+        "ev": -141.51512888710158,
+        "wins": 1,
+        "ruins": 1,
+        "open_equity": 500.0
+      }
+    },
+    "y2026": {
+      "n": 40,
+      "wins": 24,
+      "losses": 16,
+      "winrate_pct": 60.0,
+      "peak_equity_closed": 500.0,
+      "peak_closed_date": "2026-01-01 00:00",
+      "peak_equity_mtm": 500.8533952804747,
+      "peak_mtm_date": "2026-01-01 02:36",
+      "min_equity": 249.5051938778848,
+      "final_equity": 249.5051938778848,
+      "pf": 0.24948973274509365,
+      "net": -250.4948061221152,
+      "ruined": true,
+      "ruin_date": "2026-01-02 08:03",
+      "harvest": {
+        "cycles": 1,
+        "p_win": 0.0,
+        "p_ruin": 1.0,
+        "ev": -250.49480612211514,
+        "wins": 0,
+        "ruins": 1,
+        "open_equity": 500.0
+      }
+    }
+  },
+  "stage_tf_period": [
+    {
+      "cfg": {
+        "tf": 1,
+        "period": 30,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 86,
+        "wins": 61,
+        "losses": 25,
+        "winrate_pct": 70.93023255813954,
+        "peak_equity_closed": 501.83636957915587,
+        "peak_closed_date": "2025-01-01 00:48",
+        "peak_equity_mtm": 502.63317785680584,
+        "peak_mtm_date": "2025-01-01 01:03",
+        "min_equity": 243.89931677762695,
+        "final_equity": 243.89931677762695,
+        "pf": 0.36271345388760673,
+        "net": -256.10068322237305,
+        "ruined": true,
+        "ruin_date": "2025-01-01 21:49",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -256.1006832223737,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 1,
+        "period": 60,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 102,
+        "wins": 79,
+        "losses": 23,
+        "winrate_pct": 77.45098039215686,
+        "peak_equity_closed": 519.0656283756983,
+        "peak_closed_date": "2025-01-01 02:36",
+        "peak_equity_mtm": 520.8709177403468,
+        "peak_mtm_date": "2025-01-01 02:23",
+        "min_equity": 249.43426516810743,
+        "final_equity": 249.43426516810743,
+        "pf": 0.6255327051766155,
+        "net": -250.56573483189257,
+        "ruined": true,
+        "ruin_date": "2025-01-02 18:39",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -250.56573483189257,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 1,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 170,
+        "wins": 133,
+        "losses": 37,
+        "winrate_pct": 78.23529411764706,
+        "peak_equity_closed": 842.4543364739277,
+        "peak_closed_date": "2025-01-04 23:18",
+        "peak_equity_mtm": 843.088473542565,
+        "peak_mtm_date": "2025-01-04 23:20",
+        "min_equity": 216.96974222579718,
+        "final_equity": 216.96974222579718,
+        "pf": 0.813911423512257,
+        "net": -283.0302577742028,
+        "ruined": true,
+        "ruin_date": "2025-01-06 17:45",
+        "harvest": {
+          "cycles": 2,
+          "p_win": 0.5,
+          "p_ruin": 0.5,
+          "ev": -141.51512888710158,
+          "wins": 1,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 1,
+        "period": 200,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 122,
+        "wins": 95,
+        "losses": 27,
+        "winrate_pct": 77.8688524590164,
+        "peak_equity_closed": 1037.388039551857,
+        "peak_closed_date": "2025-01-04 10:37",
+        "peak_equity_mtm": 1064.1608906312977,
+        "peak_mtm_date": "2025-01-03 22:24",
+        "min_equity": 226.4987244029794,
+        "final_equity": 226.4987244029794,
+        "pf": 0.8286603252628477,
+        "net": -273.5012755970206,
+        "ruined": true,
+        "ruin_date": "2025-01-07 17:10",
+        "harvest": {
+          "cycles": 3,
+          "p_win": 0.6666666666666666,
+          "p_ruin": 0.3333333333333333,
+          "ev": -48.57707262898297,
+          "wins": 2,
+          "ruins": 1,
+          "open_equity": 372.22994228992775
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 5,
+        "period": 30,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 182,
+        "wins": 158,
+        "losses": 24,
+        "winrate_pct": 86.81318681318682,
+        "peak_equity_closed": 867.0182990312879,
+        "peak_closed_date": "2025-01-04 10:36",
+        "peak_equity_mtm": 867.395629783977,
+        "peak_mtm_date": "2025-01-04 10:35",
+        "min_equity": 225.99485999190443,
+        "final_equity": 225.99485999190443,
+        "pf": 0.7449473260387468,
+        "net": -274.00514000809557,
+        "ruined": true,
+        "ruin_date": "2025-01-07 17:39",
+        "harvest": {
+          "cycles": 3,
+          "p_win": 0.3333333333333333,
+          "p_ruin": 0.6666666666666666,
+          "ev": -91.33504666936538,
+          "wins": 1,
+          "ruins": 2,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 5,
+        "period": 60,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 87,
+        "wins": 71,
+        "losses": 16,
+        "winrate_pct": 81.60919540229885,
+        "peak_equity_closed": 812.1634213139334,
+        "peak_closed_date": "2025-01-03 17:23",
+        "peak_equity_mtm": 840.4398016052265,
+        "peak_mtm_date": "2025-01-03 12:12",
+        "min_equity": 231.07165165745909,
+        "final_equity": 231.07165165745909,
+        "pf": 0.7413354757275986,
+        "net": -268.9283483425409,
+        "ruined": true,
+        "ruin_date": "2025-01-07 17:34",
+        "harvest": {
+          "cycles": 2,
+          "p_win": 0.5,
+          "p_ruin": 0.5,
+          "ev": -19.580788700613937,
+          "wins": 1,
+          "ruins": 1,
+          "open_equity": 270.2332290586874
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 5,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 46,
+        "wins": 36,
+        "losses": 10,
+        "winrate_pct": 78.26086956521739,
+        "peak_equity_closed": 883.8318630632959,
+        "peak_closed_date": "2025-01-06 16:15",
+        "peak_equity_mtm": 894.9042046921801,
+        "peak_mtm_date": "2025-01-03 18:11",
+        "min_equity": 184.19174624604358,
+        "final_equity": 184.19174624604358,
+        "pf": 0.7188417623644305,
+        "net": -315.8082537539564,
+        "ruined": true,
+        "ruin_date": "2025-01-07 17:45",
+        "harvest": {
+          "cycles": 2,
+          "p_win": 0.5,
+          "p_ruin": 0.5,
+          "ev": -157.90412687697824,
+          "wins": 1,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 5,
+        "period": 200,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 29,
+        "wins": 21,
+        "losses": 8,
+        "winrate_pct": 72.41379310344827,
+        "peak_equity_closed": 735.4592083586638,
+        "peak_closed_date": "2025-01-03 04:16",
+        "peak_equity_mtm": 808.2925187507653,
+        "peak_mtm_date": "2025-01-03 15:20",
+        "min_equity": 235.77195170696356,
+        "final_equity": 235.77195170696356,
+        "pf": 0.6895352533967635,
+        "net": -264.2280482930364,
+        "ruined": true,
+        "ruin_date": "2025-01-07 16:34",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -264.22804829303607,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 30,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 60,
+        "wins": 51,
+        "losses": 9,
+        "winrate_pct": 85.0,
+        "peak_equity_closed": 773.1603360186735,
+        "peak_closed_date": "2025-01-03 17:19",
+        "peak_equity_mtm": 777.9503213283282,
+        "peak_mtm_date": "2025-01-03 17:51",
+        "min_equity": 237.71545370552218,
+        "final_equity": 237.71545370552218,
+        "pf": 0.6482483290795578,
+        "net": -262.2845462944778,
+        "ruined": true,
+        "ruin_date": "2025-01-07 19:38",
+        "harvest": {
+          "cycles": 3,
+          "p_win": 0.3333333333333333,
+          "p_ruin": 0.6666666666666666,
+          "ev": -87.42818209815927,
+          "wins": 1,
+          "ruins": 2,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 60,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 34,
+        "wins": 27,
+        "losses": 7,
+        "winrate_pct": 79.41176470588235,
+        "peak_equity_closed": 817.3545791464494,
+        "peak_closed_date": "2025-01-03 15:17",
+        "peak_equity_mtm": 869.0968104195808,
+        "peak_mtm_date": "2025-01-03 17:22",
+        "min_equity": 247.46436653780256,
+        "final_equity": 247.46436653780256,
+        "pf": 0.6898574297521958,
+        "net": -252.53563346219744,
+        "ruined": true,
+        "ruin_date": "2025-01-07 17:09",
+        "harvest": {
+          "cycles": 2,
+          "p_win": 0.5,
+          "p_ruin": 0.5,
+          "ev": -126.26781673109855,
+          "wins": 1,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 17,
+        "wins": 13,
+        "losses": 4,
+        "winrate_pct": 76.47058823529412,
+        "peak_equity_closed": 668.9682697196093,
+        "peak_closed_date": "2025-01-06 23:56",
+        "peak_equity_mtm": 728.6491244441255,
+        "peak_mtm_date": "2025-01-06 19:42",
+        "min_equity": 248.91970208381167,
+        "final_equity": 248.91970208381167,
+        "pf": 0.4712820625278186,
+        "net": -251.08029791618833,
+        "ruined": true,
+        "ruin_date": "2025-01-07 17:35",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -251.08029791618833,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 200,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 8,
+        "wins": 6,
+        "losses": 2,
+        "winrate_pct": 75.0,
+        "peak_equity_closed": 887.0133641754727,
+        "peak_closed_date": "2025-01-07 04:54",
+        "peak_equity_mtm": 944.4606738321936,
+        "peak_mtm_date": "2025-01-06 19:42",
+        "min_equity": 205.49319221588087,
+        "final_equity": 205.49319221588087,
+        "pf": 0.5529265429601689,
+        "net": -294.50680778411913,
+        "ruined": true,
+        "ruin_date": "2025-01-07 17:39",
+        "harvest": {
+          "cycles": 2,
+          "p_win": 0.5,
+          "p_ruin": 0.5,
+          "ev": -147.25340389205957,
+          "wins": 1,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 30,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 34,
+        "wins": 28,
+        "losses": 6,
+        "winrate_pct": 82.3529411764706,
+        "peak_equity_closed": 670.4803868442502,
+        "peak_closed_date": "2025-01-03 15:17",
+        "peak_equity_mtm": 687.1449402986295,
+        "peak_mtm_date": "2025-01-03 17:22",
+        "min_equity": 136.24775383368933,
+        "final_equity": 136.24775383368933,
+        "pf": 0.4703087136977889,
+        "net": -363.75224616631067,
+        "ruined": true,
+        "ruin_date": "2025-01-07 17:01",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -363.7522461663107,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 60,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 18,
+        "wins": 14,
+        "losses": 4,
+        "winrate_pct": 77.77777777777777,
+        "peak_equity_closed": 693.3873515318882,
+        "peak_closed_date": "2025-01-06 23:56",
+        "peak_equity_mtm": 707.6447417312314,
+        "peak_mtm_date": "2025-01-06 19:42",
+        "min_equity": 199.3922305450571,
+        "final_equity": 199.3922305450571,
+        "pf": 0.4894948764304134,
+        "net": -300.6077694549429,
+        "ruined": true,
+        "ruin_date": "2025-01-07 17:39",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -300.6077694549428,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 6,
+        "wins": 5,
+        "losses": 1,
+        "winrate_pct": 83.33333333333333,
+        "peak_equity_closed": 788.1237841260198,
+        "peak_closed_date": "2025-01-07 08:05",
+        "peak_equity_mtm": 769.440726056255,
+        "peak_mtm_date": "2025-01-07 05:51",
+        "min_equity": 244.6723171663583,
+        "final_equity": 244.6723171663583,
+        "pf": 0.4946079733145773,
+        "net": -255.3276828336417,
+        "ruined": true,
+        "ruin_date": "2025-01-07 19:38",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -255.3276828336417,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 200,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 3,
+        "wins": 2,
+        "losses": 1,
+        "winrate_pct": 66.66666666666667,
+        "peak_equity_closed": 910.6581748247414,
+        "peak_closed_date": "2025-01-07 13:30",
+        "peak_equity_mtm": 909.5308860187826,
+        "peak_mtm_date": "2025-01-07 13:28",
+        "min_equity": 201.93372090739808,
+        "final_equity": 201.93372090739808,
+        "pf": 0.5766635890217374,
+        "net": -298.0662790926019,
+        "ruined": true,
+        "ruin_date": "2025-01-08 19:03",
+        "harvest": {
+          "cycles": 2,
+          "p_win": 0.5,
+          "p_ruin": 0.5,
+          "ev": -149.03313954630096,
+          "wins": 1,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 30,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 18,
+        "wins": 15,
+        "losses": 3,
+        "winrate_pct": 83.33333333333333,
+        "peak_equity_closed": 662.2430657476249,
+        "peak_closed_date": "2025-01-07 00:00",
+        "peak_equity_mtm": 665.8443917721237,
+        "peak_mtm_date": "2025-01-07 16:45",
+        "min_equity": 191.00133047629026,
+        "final_equity": 191.00133047629026,
+        "pf": 0.41709743641156843,
+        "net": -308.99866952370974,
+        "ruined": true,
+        "ruin_date": "2025-01-07 19:38",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -308.9986695237095,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 60,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 6,
+        "wins": 4,
+        "losses": 2,
+        "winrate_pct": 66.66666666666667,
+        "peak_equity_closed": 672.8552360954158,
+        "peak_closed_date": "2025-01-07 09:34",
+        "peak_equity_mtm": 664.5021066092994,
+        "peak_mtm_date": "2025-01-07 05:51",
+        "min_equity": 249.71160151366604,
+        "final_equity": 249.71160151366604,
+        "pf": 0.3653848844570648,
+        "net": -250.28839848633396,
+        "ruined": true,
+        "ruin_date": "2025-01-07 21:39",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -250.28839848633385,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winrate_pct": 50.0,
+        "peak_equity_closed": 588.9904456198358,
+        "peak_closed_date": "2025-01-07 13:37",
+        "peak_equity_mtm": 605.4382637688639,
+        "peak_mtm_date": "2025-01-08 02:59",
+        "min_equity": 207.1938857688652,
+        "final_equity": 207.1938857688652,
+        "pf": 0.22374623687002795,
+        "net": -292.8061142311348,
+        "ruined": true,
+        "ruin_date": "2025-01-08 08:50",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -292.8061142311348,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 200,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "winrate_pct": 50.0,
+        "peak_equity_closed": 796.0769202007878,
+        "peak_closed_date": "2025-01-10 20:15",
+        "peak_equity_mtm": 866.9834599483427,
+        "peak_mtm_date": "2025-01-14 18:46",
+        "min_equity": 247.6965785679464,
+        "final_equity": 247.6965785679464,
+        "pf": 0.5399116228696269,
+        "net": -252.3034214320536,
+        "ruined": true,
+        "ruin_date": "2025-01-15 22:17",
+        "harvest": {
+          "cycles": 2,
+          "p_win": 0.5,
+          "p_ruin": 0.5,
+          "ev": -126.1517107160268,
+          "wins": 1,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    }
+  ],
+  "top_atr_2025": [
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 1429,
+        "wins": 1428,
+        "losses": 1,
+        "winrate_pct": 99.93002099370189,
+        "peak_equity_closed": 3198.249893497801,
+        "peak_closed_date": "2025-12-30 18:16",
+        "peak_equity_mtm": 3198.423293497801,
+        "peak_mtm_date": "2025-12-30 18:16",
+        "min_equity": 310.5718480193964,
+        "final_equity": 3198.249893497801,
+        "pf": 9149.966830430198,
+        "net": 2698.249893497801,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 10,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 253.74125314547058,
+          "wins": 10,
+          "ruins": 0,
+          "open_equity": 660.8373620430966
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "direct",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 1456,
+        "wins": 1455,
+        "losses": 1,
+        "winrate_pct": 99.93131868131869,
+        "peak_equity_closed": 3196.7245040123266,
+        "peak_closed_date": "2025-12-30 18:16",
+        "peak_equity_mtm": 3196.8979040123263,
+        "peak_mtm_date": "2025-12-30 18:16",
+        "min_equity": 393.29665767664665,
+        "final_equity": 3196.7245040123266,
+        "pf": 9144.794686157435,
+        "net": 2696.7245040123266,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 10,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 253.58871419692304,
+          "wins": 10,
+          "ruins": 0,
+          "open_equity": 660.8373620430975
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "cible_2",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 603,
+        "wins": 600,
+        "losses": 3,
+        "winrate_pct": 99.50248756218906,
+        "peak_equity_closed": 1901.9012976516583,
+        "peak_closed_date": "2025-12-30 18:35",
+        "peak_equity_mtm": 1902.5708742523739,
+        "peak_mtm_date": "2025-12-30 18:35",
+        "min_equity": 338.3063965627568,
+        "final_equity": 1901.9012976516583,
+        "pf": 121.68250309790749,
+        "net": 1401.9012976516583,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 5,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 253.00911201125592,
+          "wins": 5,
+          "ruins": 0,
+          "open_equity": 636.8557375953804
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 60,
+        "spacing_mode": "atr",
+        "spacing": 1.5,
+        "trigger": "close",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 1549,
+        "wins": 1543,
+        "losses": 6,
+        "winrate_pct": 99.61265332472563,
+        "peak_equity_closed": 2806.6651596844076,
+        "peak_closed_date": "2025-12-31 23:06",
+        "peak_equity_mtm": 2806.7051596844076,
+        "peak_mtm_date": "2025-12-31 23:06",
+        "min_equity": 387.4747252689415,
+        "final_equity": 2806.6651596844076,
+        "pf": 65.8462027833755,
+        "net": 2306.6651596844076,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 9,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 250.77470184643522,
+          "wins": 9,
+          "ruins": 0,
+          "open_equity": 549.6928430664883
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 1,
+        "period": 60,
+        "spacing_mode": "atr",
+        "spacing": 3.0,
+        "trigger": "direct",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 3305,
+        "wins": 3294,
+        "losses": 11,
+        "winrate_pct": 99.66717095310136,
+        "peak_equity_closed": 10275.561852194312,
+        "peak_closed_date": "2025-12-12 17:04",
+        "peak_equity_mtm": 10284.412473622975,
+        "peak_mtm_date": "2025-12-12 20:42",
+        "min_equity": 289.98971081990385,
+        "final_equity": 9498.559923622975,
+        "pf": 12.128303664186335,
+        "net": 8998.559923622975,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 39,
+          "p_win": 0.9743589743589743,
+          "p_ruin": 0.02564102564102564,
+          "ev": 230.73230573392246,
+          "wins": 38,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 30,
+        "spacing_mode": "atr",
+        "spacing": 3.0,
+        "trigger": "direct",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 2510,
+        "wins": 2495,
+        "losses": 15,
+        "winrate_pct": 99.40239043824701,
+        "peak_equity_closed": 3540.500232771994,
+        "peak_closed_date": "2025-12-31 16:25",
+        "peak_equity_mtm": 3541.172796586185,
+        "peak_mtm_date": "2025-12-31 16:36",
+        "min_equity": 352.7069726664056,
+        "final_equity": 3527.6512527859963,
+        "pf": 6.870927461320026,
+        "net": 3027.6512527859963,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 14,
+          "p_win": 0.9285714285714286,
+          "p_ruin": 0.07142857142857142,
+          "ev": 212.9187873458442,
+          "wins": 13,
+          "ruins": 1,
+          "open_equity": 546.7882299441751
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 30,
+        "spacing_mode": "atr",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 2502,
+        "wins": 2488,
+        "losses": 14,
+        "winrate_pct": 99.4404476418865,
+        "peak_equity_closed": 3483.949385089212,
+        "peak_closed_date": "2025-12-31 16:25",
+        "peak_equity_mtm": 3484.621948903403,
+        "peak_mtm_date": "2025-12-31 16:36",
+        "min_equity": 446.79875967178,
+        "final_equity": 3471.5753489034028,
+        "pf": 6.895999397902854,
+        "net": 2971.5753489034028,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 14,
+          "p_win": 0.9285714285714286,
+          "p_ruin": 0.07142857142857142,
+          "ev": 208.10851009872835,
+          "wins": 13,
+          "ruins": 1,
+          "open_equity": 558.0562075212009
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 200,
+        "spacing_mode": "atr",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "median_80_be",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 452,
+        "wins": 358,
+        "losses": 94,
+        "winrate_pct": 79.20353982300885,
+        "peak_equity_closed": 1039.4453557842137,
+        "peak_closed_date": "2025-09-18 15:11",
+        "peak_equity_mtm": 1042.8008359931584,
+        "peak_mtm_date": "2025-09-19 17:26",
+        "min_equity": 274.0849103436145,
+        "final_equity": 793.6291037545053,
+        "pf": 1.092858245680631,
+        "net": 293.6291037545053,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 5,
+          "p_win": 0.6,
+          "p_ruin": 0.4,
+          "ev": 24.261367697073343,
+          "wins": 3,
+          "ruins": 2,
+          "open_equity": 672.3222652691377
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 200,
+        "spacing_mode": "atr",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "median_100",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 452,
+        "wins": 357,
+        "losses": 95,
+        "winrate_pct": 78.98230088495575,
+        "peak_equity_closed": 1037.2507525526025,
+        "peak_closed_date": "2025-09-18 15:11",
+        "peak_equity_mtm": 1040.6062327615473,
+        "peak_mtm_date": "2025-09-19 17:26",
+        "min_equity": 272.0712023883904,
+        "final_equity": 789.8745923587151,
+        "pf": 1.0915016339109755,
+        "net": 289.87459235871506,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 5,
+          "p_win": 0.6,
+          "p_ruin": 0.4,
+          "ev": 23.825933614930385,
+          "wins": 3,
+          "ruins": 2,
+          "open_equity": 670.7449242840631
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 5,
+        "period": 60,
+        "spacing_mode": "atr",
+        "spacing": 1.0,
+        "trigger": "close",
+        "exit": "median_80_be",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 1611,
+        "wins": 1293,
+        "losses": 318,
+        "winrate_pct": 80.26070763500931,
+        "peak_equity_closed": 1141.7199783439546,
+        "peak_closed_date": "2025-02-17 17:10",
+        "peak_equity_mtm": 1144.3172161131758,
+        "peak_mtm_date": "2025-02-17 00:56",
+        "min_equity": 246.4445879956481,
+        "final_equity": 246.4445879956481,
+        "pf": 0.9529476538585507,
+        "net": -253.5554120043519,
+        "ruined": true,
+        "ruin_date": "2025-05-08 18:24",
+        "harvest": {
+          "cycles": 6,
+          "p_win": 0.5,
+          "p_ruin": 0.5,
+          "ev": -1.6022877688436665,
+          "wins": 3,
+          "ruins": 3,
+          "open_equity": 256.0583146087115
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 200,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "direct",
+        "exit": "median_80_be",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 79,
+        "wins": 58,
+        "losses": 21,
+        "winrate_pct": 73.41772151898734,
+        "peak_equity_closed": 1660.6979330374904,
+        "peak_closed_date": "2025-02-22 14:09",
+        "peak_equity_mtm": 1674.7297084795998,
+        "peak_mtm_date": "2025-02-24 19:20",
+        "min_equity": 236.85050605171494,
+        "final_equity": 236.85050605171494,
+        "pf": 0.934380889797165,
+        "net": -263.14949394828506,
+        "ruined": true,
+        "ruin_date": "2025-10-10 18:30",
+        "harvest": {
+          "cycles": 12,
+          "p_win": 0.5833333333333334,
+          "p_ruin": 0.4166666666666667,
+          "ev": -1.8201866610394006,
+          "wins": 7,
+          "ruins": 5,
+          "open_equity": 258.69274598418673
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 200,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "median_80_be",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 79,
+        "wins": 58,
+        "losses": 21,
+        "winrate_pct": 73.41772151898734,
+        "peak_equity_closed": 1678.7150534443547,
+        "peak_closed_date": "2025-02-22 14:09",
+        "peak_equity_mtm": 1691.9693393796952,
+        "peak_mtm_date": "2025-02-24 19:20",
+        "min_equity": 228.39770520713267,
+        "final_equity": 228.39770520713267,
+        "pf": 0.9332976813264665,
+        "net": -271.6022947928673,
+        "ruined": true,
+        "ruin_date": "2025-10-10 18:30",
+        "harvest": {
+          "cycles": 12,
+          "p_win": 0.5833333333333334,
+          "p_ruin": 0.4166666666666667,
+          "ev": -2.046553197600199,
+          "wins": 7,
+          "ruins": 5,
+          "open_equity": 252.95634357833552
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 5,
+        "period": 60,
+        "spacing_mode": "atr",
+        "spacing": 1.0,
+        "trigger": "close",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 3120,
+        "wins": 2704,
+        "losses": 416,
+        "winrate_pct": 86.66666666666667,
+        "peak_equity_closed": 3018.2715988510604,
+        "peak_closed_date": "2025-02-24 23:17",
+        "peak_equity_mtm": 3039.189262040743,
+        "peak_mtm_date": "2025-03-02 17:50",
+        "min_equity": 248.3893756270175,
+        "final_equity": 248.3893756270175,
+        "pf": 0.9883992442418778,
+        "net": -251.6106243729825,
+        "ruined": true,
+        "ruin_date": "2025-09-09 18:37",
+        "harvest": {
+          "cycles": 53,
+          "p_win": 0.5849056603773585,
+          "p_ruin": 0.41509433962264153,
+          "ev": -2.865164085641696,
+          "wins": 31,
+          "ruins": 22,
+          "open_equity": 400.243072166035
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 200,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "close",
+        "exit": "median_100",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 79,
+        "wins": 58,
+        "losses": 21,
+        "winrate_pct": 73.41772151898734,
+        "peak_equity_closed": 1609.265139453857,
+        "peak_closed_date": "2025-02-22 14:09",
+        "peak_equity_mtm": 1662.3238734741374,
+        "peak_mtm_date": "2025-04-10 19:02",
+        "min_equity": 238.00564312829073,
+        "final_equity": 238.00564312829073,
+        "pf": 0.9320015663101167,
+        "net": -261.9943568717093,
+        "ruined": true,
+        "ruin_date": "2025-10-10 18:25",
+        "harvest": {
+          "cycles": 12,
+          "p_win": 0.5833333333333334,
+          "p_ruin": 0.4166666666666667,
+          "ev": -3.6517500375037835,
+          "wins": 7,
+          "ruins": 5,
+          "open_equity": 281.8266435783356
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 5,
+        "period": 30,
+        "spacing_mode": "atr",
+        "spacing": 1.0,
+        "trigger": "close",
+        "exit": "opposite",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 962,
+        "wins": 724,
+        "losses": 238,
+        "winrate_pct": 75.25987525987526,
+        "peak_equity_closed": 880.6901302838651,
+        "peak_closed_date": "2025-03-02 16:15",
+        "peak_equity_mtm": 886.6151007693439,
+        "peak_mtm_date": "2025-03-02 16:33",
+        "min_equity": 234.57893457007646,
+        "final_equity": 234.57893457007646,
+        "pf": 0.9379866736438452,
+        "net": -265.42106542992354,
+        "ruined": true,
+        "ruin_date": "2025-03-04 03:45",
+        "harvest": {
+          "cycles": 4,
+          "p_win": 0.5,
+          "p_ruin": 0.5,
+          "ev": -3.9904948958787188,
+          "wins": 2,
+          "ruins": 2,
+          "open_equity": 250.54091415359068
+        }
+      }
+    }
+  ],
+  "top_pct_2025": [
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 60,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "opposite",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 252,
+        "wins": 179,
+        "losses": 73,
+        "winrate_pct": 71.03174603174604,
+        "peak_equity_closed": 1576.9768765280267,
+        "peak_closed_date": "2025-12-31 23:59",
+        "peak_equity_mtm": 1577.7863765280267,
+        "peak_mtm_date": "2025-12-31 23:39",
+        "min_equity": 340.1134251630427,
+        "final_equity": 1576.9768765280267,
+        "pf": 1.4905000149196392,
+        "net": 1076.9768765280267,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 3,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 279.9867748206317,
+          "wins": 3,
+          "ruins": 0,
+          "open_equity": 737.0165520661321
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "opposite",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 239,
+        "wins": 167,
+        "losses": 72,
+        "winrate_pct": 69.8744769874477,
+        "peak_equity_closed": 1416.8976562536384,
+        "peak_closed_date": "2025-12-31 23:59",
+        "peak_equity_mtm": 1417.7071562536385,
+        "peak_mtm_date": "2025-12-31 23:39",
+        "min_equity": 339.8425963638847,
+        "final_equity": 1416.8976562536384,
+        "pf": 1.4350214028503379,
+        "net": 916.8976562536384,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 3,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 278.90075800107104,
+          "wins": 3,
+          "ruins": 0,
+          "open_equity": 580.1953822504263
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 200,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 452,
+        "wins": 314,
+        "losses": 138,
+        "winrate_pct": 69.46902654867256,
+        "peak_equity_closed": 1779.4822054048893,
+        "peak_closed_date": "2025-11-21 16:30",
+        "peak_equity_mtm": 1785.7505183542296,
+        "peak_mtm_date": "2025-10-11 02:41",
+        "min_equity": 353.1540720279115,
+        "final_equity": 1543.9906317169334,
+        "pf": 1.5675167182397116,
+        "net": 1043.9906317169334,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 4,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 276.8410799843923,
+          "wins": 4,
+          "ruins": 0,
+          "open_equity": 436.6263117793646
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 200,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "median_100",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 452,
+        "wins": 314,
+        "losses": 138,
+        "winrate_pct": 69.46902654867256,
+        "peak_equity_closed": 1749.0863960612178,
+        "peak_closed_date": "2025-11-26 00:40",
+        "peak_equity_mtm": 1773.826203816911,
+        "peak_mtm_date": "2025-10-11 02:41",
+        "min_equity": 353.1540720279115,
+        "final_equity": 1539.293010119915,
+        "pf": 1.5614152910431187,
+        "net": 1039.293010119915,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 4,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 274.1553142940927,
+          "wins": 4,
+          "ruins": 0,
+          "open_equity": 442.67175294354547
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 60,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "direct",
+        "exit": "opposite",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 252,
+        "wins": 179,
+        "losses": 73,
+        "winrate_pct": 71.03174603174604,
+        "peak_equity_closed": 1550.0263604659024,
+        "peak_closed_date": "2025-12-31 23:59",
+        "peak_equity_mtm": 1550.8358604659024,
+        "peak_mtm_date": "2025-12-31 23:39",
+        "min_equity": 339.15736190895285,
+        "final_equity": 1550.0263604659024,
+        "pf": 1.457139069773989,
+        "net": 1050.0263604659024,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 3,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 272.3145663605248,
+          "wins": 3,
+          "ruins": 0,
+          "open_equity": 733.0826613843294
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 2.0,
+        "trigger": "direct",
+        "exit": "median_80_be",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 377,
+        "wins": 269,
+        "losses": 108,
+        "winrate_pct": 71.35278514588859,
+        "peak_equity_closed": 1010.6890545031316,
+        "peak_closed_date": "2025-06-23 19:27",
+        "peak_equity_mtm": 1013.9753367088535,
+        "peak_mtm_date": "2025-06-23 20:52",
+        "min_equity": 306.70060947048637,
+        "final_equity": 872.3221251202111,
+        "pf": 1.1801453823361867,
+        "net": 372.3221251202111,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 270.28053704139404,
+          "wins": 1,
+          "ruins": 0,
+          "open_equity": 602.0415880788166
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "touch",
+        "exit": "opposite",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 239,
+        "wins": 174,
+        "losses": 65,
+        "winrate_pct": 72.80334728033473,
+        "peak_equity_closed": 3219.1353638780615,
+        "peak_closed_date": "2025-12-31 23:59",
+        "peak_equity_mtm": 3219.9448638780614,
+        "peak_mtm_date": "2025-12-31 23:39",
+        "min_equity": 321.15471193679787,
+        "final_equity": 3219.1353638780615,
+        "pf": 2.105088731192108,
+        "net": 2719.1353638780615,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 10,
+          "p_win": 0.9,
+          "p_ruin": 0.1,
+          "ev": 269.9060941178057,
+          "wins": 9,
+          "ruins": 1,
+          "open_equity": 520.0744227000047
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 2.0,
+        "trigger": "direct",
+        "exit": "median_100",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 377,
+        "wins": 269,
+        "losses": 108,
+        "winrate_pct": 71.35278514588859,
+        "peak_equity_closed": 1009.1781274232429,
+        "peak_closed_date": "2025-06-23 19:27",
+        "peak_equity_mtm": 1012.4644096289649,
+        "peak_mtm_date": "2025-06-23 20:52",
+        "min_equity": 306.70060947048637,
+        "final_equity": 868.3747067042339,
+        "pf": 1.1781360643579237,
+        "net": 368.37470670423386,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 269.4369618761059,
+          "wins": 1,
+          "ruins": 0,
+          "open_equity": 598.9377448281278
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "direct",
+        "exit": "median_80_be",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 182,
+        "wins": 125,
+        "losses": 57,
+        "winrate_pct": 68.68131868131869,
+        "peak_equity_closed": 917.1633088742709,
+        "peak_closed_date": "2025-04-20 23:19",
+        "peak_equity_mtm": 920.3587991977905,
+        "peak_mtm_date": "2025-04-21 03:26",
+        "min_equity": 336.0520245780205,
+        "final_equity": 878.885521020463,
+        "pf": 1.2588361423182124,
+        "net": 378.885521020463,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 264.1797686297199,
+          "wins": 1,
+          "ruins": 0,
+          "open_equity": 614.7057523907431
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "direct",
+        "exit": "median_100",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 182,
+        "wins": 125,
+        "losses": 57,
+        "winrate_pct": 68.68131868131869,
+        "peak_equity_closed": 916.7430193150427,
+        "peak_closed_date": "2025-04-20 23:19",
+        "peak_equity_mtm": 919.9385096385623,
+        "peak_mtm_date": "2025-04-21 03:26",
+        "min_equity": 336.0520245780205,
+        "final_equity": 874.4540489405771,
+        "pf": 1.2550044637036106,
+        "net": 374.4540489405771,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 263.45397164624853,
+          "wins": 1,
+          "ruins": 0,
+          "open_equity": 611.0000772943287
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 60,
+        "spacing_mode": "pct",
+        "spacing": 2.0,
+        "trigger": "direct",
+        "exit": "opposite",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 252,
+        "wins": 184,
+        "losses": 68,
+        "winrate_pct": 73.01587301587301,
+        "peak_equity_closed": 1516.631505700421,
+        "peak_closed_date": "2025-12-31 23:59",
+        "peak_equity_mtm": 1517.441005700421,
+        "peak_mtm_date": "2025-12-31 23:39",
+        "min_equity": 261.3910594909229,
+        "final_equity": 1516.631505700421,
+        "pf": 1.3419906961436003,
+        "net": 1016.631505700421,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 3,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 262.6242179611796,
+          "wins": 3,
+          "ruins": 0,
+          "open_equity": 728.7588518168822
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 60,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "opposite",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 505,
+        "wins": 331,
+        "losses": 174,
+        "winrate_pct": 65.54455445544555,
+        "peak_equity_closed": 1718.8888344952113,
+        "peak_closed_date": "2025-11-20 17:15",
+        "peak_equity_mtm": 1750.8533241502603,
+        "peak_mtm_date": "2025-10-11 02:41",
+        "min_equity": 307.7038124998681,
+        "final_equity": 1538.37306182749,
+        "pf": 1.3223574290211453,
+        "net": 1038.37306182749,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 4,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 262.45956843140397,
+          "wins": 4,
+          "ruins": 0,
+          "open_equity": 488.5347881018744
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 200,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "median_80_be",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 452,
+        "wins": 297,
+        "losses": 155,
+        "winrate_pct": 65.70796460176992,
+        "peak_equity_closed": 871.3992980842911,
+        "peak_closed_date": "2025-06-27 22:46",
+        "peak_equity_mtm": 873.4448051386082,
+        "peak_mtm_date": "2025-06-28 23:16",
+        "min_equity": 401.8961720279116,
+        "final_equity": 653.4729667467866,
+        "pf": 1.075207844820444,
+        "net": 153.4729667467866,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 258.96954172755613,
+          "wins": 1,
+          "ruins": 0,
+          "open_equity": 394.50342501922967
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "median_100",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 377,
+        "wins": 256,
+        "losses": 121,
+        "winrate_pct": 67.90450928381964,
+        "peak_equity_closed": 921.748645870913,
+        "peak_closed_date": "2025-06-23 19:27",
+        "peak_equity_mtm": 925.034928076635,
+        "peak_mtm_date": "2025-06-23 20:52",
+        "min_equity": 357.8261357499757,
+        "final_equity": 858.2043129480755,
+        "pf": 1.211070091104804,
+        "net": 358.20431294807554,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 258.64718758501874,
+          "wins": 1,
+          "ruins": 0,
+          "open_equity": 599.5571253630575
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "median_80_be",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 377,
+        "wins": 256,
+        "losses": 121,
+        "winrate_pct": 67.90450928381964,
+        "peak_equity_closed": 920.3677199893704,
+        "peak_closed_date": "2025-06-23 19:27",
+        "peak_equity_mtm": 923.6540021950923,
+        "peak_mtm_date": "2025-06-23 20:52",
+        "min_equity": 357.8261357499757,
+        "final_equity": 857.7250079067538,
+        "pf": 1.2108325563888143,
+        "net": 357.72500790675383,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 258.2909154500321,
+          "wins": 1,
+          "ruins": 0,
+          "open_equity": 599.4340924567222
+        }
+      }
+    }
+  ],
+  "chosen": [
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 1429,
+        "wins": 1428,
+        "losses": 1,
+        "winrate_pct": 99.93002099370189,
+        "peak_equity_closed": 3198.249893497801,
+        "peak_closed_date": "2025-12-30 18:16",
+        "peak_equity_mtm": 3198.423293497801,
+        "peak_mtm_date": "2025-12-30 18:16",
+        "min_equity": 310.5718480193964,
+        "final_equity": 3198.249893497801,
+        "pf": 9149.966830430198,
+        "net": 2698.249893497801,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 10,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 253.74125314547058,
+          "wins": 10,
+          "ruins": 0,
+          "open_equity": 660.8373620430966
+        }
+      },
+      "y2026": {
+        "n": 44,
+        "wins": 43,
+        "losses": 1,
+        "winrate_pct": 97.72727272727273,
+        "peak_equity_closed": 594.2015551165601,
+        "peak_closed_date": "2026-01-13 19:10",
+        "peak_equity_mtm": 608.3445551165606,
+        "peak_mtm_date": "2026-01-14 08:35",
+        "min_equity": 246.86945511655892,
+        "final_equity": 246.86945511655892,
+        "pf": 0.271214653401053,
+        "net": -253.13054488344108,
+        "ruined": true,
+        "ruin_date": "2026-01-14 16:49",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -253.13054488344108,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "direct",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 1456,
+        "wins": 1455,
+        "losses": 1,
+        "winrate_pct": 99.93131868131869,
+        "peak_equity_closed": 3196.7245040123266,
+        "peak_closed_date": "2025-12-30 18:16",
+        "peak_equity_mtm": 3196.8979040123263,
+        "peak_mtm_date": "2025-12-30 18:16",
+        "min_equity": 393.29665767664665,
+        "final_equity": 3196.7245040123266,
+        "pf": 9144.794686157435,
+        "net": 2696.7245040123266,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 10,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 253.58871419692304,
+          "wins": 10,
+          "ruins": 0,
+          "open_equity": 660.8373620430975
+        }
+      },
+      "y2026": {
+        "n": 46,
+        "wins": 45,
+        "losses": 1,
+        "winrate_pct": 97.82608695652173,
+        "peak_equity_closed": 595.2015551165629,
+        "peak_closed_date": "2026-01-13 19:10",
+        "peak_equity_mtm": 609.856883687992,
+        "peak_mtm_date": "2026-01-14 08:35",
+        "min_equity": 249.08931225941842,
+        "final_equity": 249.08931225941842,
+        "pf": 0.27505977347312915,
+        "net": -250.91068774058158,
+        "ruined": true,
+        "ruin_date": "2026-01-14 16:51",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -250.91068774058158,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "cible_2",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 603,
+        "wins": 600,
+        "losses": 3,
+        "winrate_pct": 99.50248756218906,
+        "peak_equity_closed": 1901.9012976516583,
+        "peak_closed_date": "2025-12-30 18:35",
+        "peak_equity_mtm": 1902.5708742523739,
+        "peak_mtm_date": "2025-12-30 18:35",
+        "min_equity": 338.3063965627568,
+        "final_equity": 1901.9012976516583,
+        "pf": 121.68250309790749,
+        "net": 1401.9012976516583,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 5,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 253.00911201125592,
+          "wins": 5,
+          "ruins": 0,
+          "open_equity": 636.8557375953804
+        }
+      },
+      "y2026": {
+        "n": 38,
+        "wins": 37,
+        "losses": 1,
+        "winrate_pct": 97.36842105263158,
+        "peak_equity_closed": 597.2178424965485,
+        "peak_closed_date": "2026-01-28 20:01",
+        "peak_equity_mtm": 602.0624726439834,
+        "peak_mtm_date": "2026-01-30 21:53",
+        "min_equity": 229.75413264398338,
+        "final_equity": 229.75413264398338,
+        "pf": 0.2645644723272252,
+        "net": -270.2458673560166,
+        "ruined": true,
+        "ruin_date": "2026-02-02 01:06",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -270.2458673560166,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 60,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "opposite",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 252,
+        "wins": 179,
+        "losses": 73,
+        "winrate_pct": 71.03174603174604,
+        "peak_equity_closed": 1576.9768765280267,
+        "peak_closed_date": "2025-12-31 23:59",
+        "peak_equity_mtm": 1577.7863765280267,
+        "peak_mtm_date": "2025-12-31 23:39",
+        "min_equity": 340.1134251630427,
+        "final_equity": 1576.9768765280267,
+        "pf": 1.4905000149196392,
+        "net": 1076.9768765280267,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 3,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 279.9867748206317,
+          "wins": 3,
+          "ruins": 0,
+          "open_equity": 737.0165520661321
+        }
+      },
+      "y2026": {
+        "n": 15,
+        "wins": 8,
+        "losses": 7,
+        "winrate_pct": 53.333333333333336,
+        "peak_equity_closed": 514.8569771681505,
+        "peak_closed_date": "2026-01-04 02:05",
+        "peak_equity_mtm": 519.4353723363009,
+        "peak_mtm_date": "2026-01-04 21:08",
+        "min_equity": 247.36842571113098,
+        "final_equity": 247.36842571113098,
+        "pf": 0.2211795898153335,
+        "net": -252.63157428886902,
+        "ruined": true,
+        "ruin_date": "2026-01-30 03:42",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -252.63157428886902,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "opposite",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 239,
+        "wins": 167,
+        "losses": 72,
+        "winrate_pct": 69.8744769874477,
+        "peak_equity_closed": 1416.8976562536384,
+        "peak_closed_date": "2025-12-31 23:59",
+        "peak_equity_mtm": 1417.7071562536385,
+        "peak_mtm_date": "2025-12-31 23:39",
+        "min_equity": 339.8425963638847,
+        "final_equity": 1416.8976562536384,
+        "pf": 1.4350214028503379,
+        "net": 916.8976562536384,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 3,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 278.90075800107104,
+          "wins": 3,
+          "ruins": 0,
+          "open_equity": 580.1953822504263
+        }
+      },
+      "y2026": {
+        "n": 22,
+        "wins": 14,
+        "losses": 8,
+        "winrate_pct": 63.63636363636363,
+        "peak_equity_closed": 515.1426151460955,
+        "peak_closed_date": "2026-01-04 02:05",
+        "peak_equity_mtm": 520.006648292191,
+        "peak_mtm_date": "2026-01-04 21:08",
+        "min_equity": 227.82103482303728,
+        "final_equity": 227.82103482303728,
+        "pf": 0.4398132404511366,
+        "net": -272.1789651769627,
+        "ruined": true,
+        "ruin_date": "2026-02-05 17:23",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -272.1789651769627,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 200,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 452,
+        "wins": 314,
+        "losses": 138,
+        "winrate_pct": 69.46902654867256,
+        "peak_equity_closed": 1779.4822054048893,
+        "peak_closed_date": "2025-11-21 16:30",
+        "peak_equity_mtm": 1785.7505183542296,
+        "peak_mtm_date": "2025-10-11 02:41",
+        "min_equity": 353.1540720279115,
+        "final_equity": 1543.9906317169334,
+        "pf": 1.5675167182397116,
+        "net": 1043.9906317169334,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 4,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 276.8410799843923,
+          "wins": 4,
+          "ruins": 0,
+          "open_equity": 436.6263117793646
+        }
+      },
+      "y2026": {
+        "n": 45,
+        "wins": 32,
+        "losses": 13,
+        "winrate_pct": 71.11111111111111,
+        "peak_equity_closed": 587.2707250689216,
+        "peak_closed_date": "2026-01-28 20:01",
+        "peak_equity_mtm": 592.5048109763179,
+        "peak_mtm_date": "2026-01-28 23:43",
+        "min_equity": 234.98063103259108,
+        "final_equity": 234.98063103259108,
+        "pf": 0.4627693262106237,
+        "net": -265.0193689674089,
+        "ruined": true,
+        "ruin_date": "2026-02-06 02:08",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -265.0193689674087,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    }
+  ],
+  "alive_2025_best": [
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 60,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "opposite",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 252,
+        "wins": 179,
+        "losses": 73,
+        "winrate_pct": 71.03174603174604,
+        "peak_equity_closed": 1576.9768765280267,
+        "peak_closed_date": "2025-12-31 23:59",
+        "peak_equity_mtm": 1577.7863765280267,
+        "peak_mtm_date": "2025-12-31 23:39",
+        "min_equity": 340.1134251630427,
+        "final_equity": 1576.9768765280267,
+        "pf": 1.4905000149196392,
+        "net": 1076.9768765280267,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 3,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 279.9867748206317,
+          "wins": 3,
+          "ruins": 0,
+          "open_equity": 737.0165520661321
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "opposite",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 239,
+        "wins": 167,
+        "losses": 72,
+        "winrate_pct": 69.8744769874477,
+        "peak_equity_closed": 1416.8976562536384,
+        "peak_closed_date": "2025-12-31 23:59",
+        "peak_equity_mtm": 1417.7071562536385,
+        "peak_mtm_date": "2025-12-31 23:39",
+        "min_equity": 339.8425963638847,
+        "final_equity": 1416.8976562536384,
+        "pf": 1.4350214028503379,
+        "net": 916.8976562536384,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 3,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 278.90075800107104,
+          "wins": 3,
+          "ruins": 0,
+          "open_equity": 580.1953822504263
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 200,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "median_80_be",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 452,
+        "wins": 314,
+        "losses": 138,
+        "winrate_pct": 69.46902654867256,
+        "peak_equity_closed": 1779.4822054048893,
+        "peak_closed_date": "2025-11-21 16:30",
+        "peak_equity_mtm": 1785.7505183542296,
+        "peak_mtm_date": "2025-10-11 02:41",
+        "min_equity": 353.1540720279115,
+        "final_equity": 1543.9906317169334,
+        "pf": 1.5675167182397116,
+        "net": 1043.9906317169334,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 4,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 276.8410799843923,
+          "wins": 4,
+          "ruins": 0,
+          "open_equity": 436.6263117793646
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 15,
+        "period": 200,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "close",
+        "exit": "median_100",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 452,
+        "wins": 314,
+        "losses": 138,
+        "winrate_pct": 69.46902654867256,
+        "peak_equity_closed": 1749.0863960612178,
+        "peak_closed_date": "2025-11-26 00:40",
+        "peak_equity_mtm": 1773.826203816911,
+        "peak_mtm_date": "2025-10-11 02:41",
+        "min_equity": 353.1540720279115,
+        "final_equity": 1539.293010119915,
+        "pf": 1.5614152910431187,
+        "net": 1039.293010119915,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 4,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 274.1553142940927,
+          "wins": 4,
+          "ruins": 0,
+          "open_equity": 442.67175294354547
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 60,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "direct",
+        "exit": "opposite",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 252,
+        "wins": 179,
+        "losses": 73,
+        "winrate_pct": 71.03174603174604,
+        "peak_equity_closed": 1550.0263604659024,
+        "peak_closed_date": "2025-12-31 23:59",
+        "peak_equity_mtm": 1550.8358604659024,
+        "peak_mtm_date": "2025-12-31 23:39",
+        "min_equity": 339.15736190895285,
+        "final_equity": 1550.0263604659024,
+        "pf": 1.457139069773989,
+        "net": 1050.0263604659024,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 3,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 272.3145663605248,
+          "wins": 3,
+          "ruins": 0,
+          "open_equity": 733.0826613843294
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 2.0,
+        "trigger": "direct",
+        "exit": "median_80_be",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 377,
+        "wins": 269,
+        "losses": 108,
+        "winrate_pct": 71.35278514588859,
+        "peak_equity_closed": 1010.6890545031316,
+        "peak_closed_date": "2025-06-23 19:27",
+        "peak_equity_mtm": 1013.9753367088535,
+        "peak_mtm_date": "2025-06-23 20:52",
+        "min_equity": 306.70060947048637,
+        "final_equity": 872.3221251202111,
+        "pf": 1.1801453823361867,
+        "net": 372.3221251202111,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 270.28053704139404,
+          "wins": 1,
+          "ruins": 0,
+          "open_equity": 602.0415880788166
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "touch",
+        "exit": "opposite",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 239,
+        "wins": 174,
+        "losses": 65,
+        "winrate_pct": 72.80334728033473,
+        "peak_equity_closed": 3219.1353638780615,
+        "peak_closed_date": "2025-12-31 23:59",
+        "peak_equity_mtm": 3219.9448638780614,
+        "peak_mtm_date": "2025-12-31 23:39",
+        "min_equity": 321.15471193679787,
+        "final_equity": 3219.1353638780615,
+        "pf": 2.105088731192108,
+        "net": 2719.1353638780615,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 10,
+          "p_win": 0.9,
+          "p_ruin": 0.1,
+          "ev": 269.9060941178057,
+          "wins": 9,
+          "ruins": 1,
+          "open_equity": 520.0744227000047
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 30,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 2.0,
+        "trigger": "direct",
+        "exit": "median_100",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 377,
+        "wins": 269,
+        "losses": 108,
+        "winrate_pct": 71.35278514588859,
+        "peak_equity_closed": 1009.1781274232429,
+        "peak_closed_date": "2025-06-23 19:27",
+        "peak_equity_mtm": 1012.4644096289649,
+        "peak_mtm_date": "2025-06-23 20:52",
+        "min_equity": 306.70060947048637,
+        "final_equity": 868.3747067042339,
+        "pf": 1.1781360643579237,
+        "net": 368.37470670423386,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 269.4369618761059,
+          "wins": 1,
+          "ruins": 0,
+          "open_equity": 598.9377448281278
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "direct",
+        "exit": "median_80_be",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 182,
+        "wins": 125,
+        "losses": 57,
+        "winrate_pct": 68.68131868131869,
+        "peak_equity_closed": 917.1633088742709,
+        "peak_closed_date": "2025-04-20 23:19",
+        "peak_equity_mtm": 920.3587991977905,
+        "peak_mtm_date": "2025-04-21 03:26",
+        "min_equity": 336.0520245780205,
+        "final_equity": 878.885521020463,
+        "pf": 1.2588361423182124,
+        "net": 378.885521020463,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 264.1797686297199,
+          "wins": 1,
+          "ruins": 0,
+          "open_equity": 614.7057523907431
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "pct",
+        "spacing": 3.0,
+        "trigger": "direct",
+        "exit": "median_100",
+        "lots": "flat",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 182,
+        "wins": 125,
+        "losses": 57,
+        "winrate_pct": 68.68131868131869,
+        "peak_equity_closed": 916.7430193150427,
+        "peak_closed_date": "2025-04-20 23:19",
+        "peak_equity_mtm": 919.9385096385623,
+        "peak_mtm_date": "2025-04-21 03:26",
+        "min_equity": 336.0520245780205,
+        "final_equity": 874.4540489405771,
+        "pf": 1.2550044637036106,
+        "net": 374.4540489405771,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 1,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 263.45397164624853,
+          "wins": 1,
+          "ruins": 0,
+          "open_equity": 611.0000772943287
+        }
+      }
+    }
+  ],
+  "filters": [
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 1429,
+        "wins": 1428,
+        "losses": 1,
+        "winrate_pct": 99.93002099370189,
+        "peak_equity_closed": 3198.249893497801,
+        "peak_closed_date": "2025-12-30 18:16",
+        "peak_equity_mtm": 3198.423293497801,
+        "peak_mtm_date": "2025-12-30 18:16",
+        "min_equity": 310.5718480193964,
+        "final_equity": 3198.249893497801,
+        "pf": 9149.966830430198,
+        "net": 2698.249893497801,
+        "ruined": false,
+        "ruin_date": null,
+        "harvest": {
+          "cycles": 10,
+          "p_win": 1.0,
+          "p_ruin": 0.0,
+          "ev": 253.74125314547058,
+          "wins": 10,
+          "ruins": 0,
+          "open_equity": 660.8373620430966
+        }
+      },
+      "y2026": {
+        "n": 44,
+        "wins": 43,
+        "losses": 1,
+        "winrate_pct": 97.72727272727273,
+        "peak_equity_closed": 594.2015551165601,
+        "peak_closed_date": "2026-01-13 19:10",
+        "peak_equity_mtm": 608.3445551165606,
+        "peak_mtm_date": "2026-01-14 08:35",
+        "min_equity": 246.86945511655892,
+        "final_equity": 246.86945511655892,
+        "pf": 0.271214653401053,
+        "net": -253.13054488344108,
+        "ruined": true,
+        "ruin_date": "2026-01-14 16:49",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -253.13054488344108,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 20.0
+      },
+      "y2025": {
+        "n": 858,
+        "wins": 801,
+        "losses": 57,
+        "winrate_pct": 93.35664335664336,
+        "peak_equity_closed": 663.2730290293455,
+        "peak_closed_date": "2025-03-19 23:46",
+        "peak_equity_mtm": 663.3194290293454,
+        "peak_mtm_date": "2025-03-20 00:00",
+        "min_equity": 248.36743276623446,
+        "final_equity": 248.36743276623446,
+        "pf": 0.8082976565057955,
+        "net": -251.63256723376554,
+        "ruined": true,
+        "ruin_date": "2025-06-16 10:30",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -251.63256723376554,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      },
+      "y2026": {
+        "n": 156,
+        "wins": 140,
+        "losses": 16,
+        "winrate_pct": 89.74358974358974,
+        "peak_equity_closed": 501.0,
+        "peak_closed_date": "2026-01-06 01:11",
+        "peak_equity_mtm": 501.28723076882363,
+        "peak_mtm_date": "2026-01-06 18:20",
+        "min_equity": 249.8799435440584,
+        "final_equity": 249.8799435440584,
+        "pf": 0.42786414402977907,
+        "net": -250.1200564559416,
+        "ruined": true,
+        "ruin_date": "2026-01-30 04:29",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -250.1200564559416,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": false,
+        "basket_sl_usd": 100.0
+      },
+      "y2025": {
+        "n": 443,
+        "wins": 434,
+        "losses": 9,
+        "winrate_pct": 97.96839729119638,
+        "peak_equity_closed": 752.2907151816789,
+        "peak_closed_date": "2025-02-19 23:01",
+        "peak_equity_mtm": 753.3573480193968,
+        "peak_mtm_date": "2025-02-20 03:46",
+        "min_equity": 248.7736392467193,
+        "final_equity": 248.7736392467193,
+        "pf": 0.7218522279703106,
+        "net": -251.2263607532807,
+        "ruined": true,
+        "ruin_date": "2025-04-01 12:01",
+        "harvest": {
+          "cycles": 2,
+          "p_win": 0.5,
+          "p_ruin": 0.5,
+          "ev": -5.2900001945308475,
+          "wins": 1,
+          "ruins": 1,
+          "open_equity": 259.3536396357807
+        }
+      },
+      "y2026": {
+        "n": 132,
+        "wins": 129,
+        "losses": 3,
+        "winrate_pct": 97.72727272727273,
+        "peak_equity_closed": 594.2015551165601,
+        "peak_closed_date": "2026-01-13 19:10",
+        "peak_equity_mtm": 594.6205551165601,
+        "peak_mtm_date": "2026-01-13 21:07",
+        "min_equity": 246.12142294452696,
+        "final_equity": 246.12142294452696,
+        "pf": 0.4653265349977166,
+        "net": -253.87857705547304,
+        "ruined": true,
+        "ruin_date": "2026-01-29 20:26",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -253.87857705547304,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": true,
+        "basket_sl_usd": 0.0
+      },
+      "y2025": {
+        "n": 672,
+        "wins": 670,
+        "losses": 2,
+        "winrate_pct": 99.70238095238095,
+        "peak_equity_closed": 1731.3018693124434,
+        "peak_closed_date": "2025-07-10 12:56",
+        "peak_equity_mtm": 1732.9521693124427,
+        "peak_mtm_date": "2025-07-10 12:56",
+        "min_equity": 147.5129580043199,
+        "final_equity": 147.5129580043199,
+        "pf": 0.7774820788275277,
+        "net": -352.4870419956801,
+        "ruined": true,
+        "ruin_date": "2025-07-14 08:24",
+        "harvest": {
+          "cycles": 5,
+          "p_win": 0.8,
+          "p_ruin": 0.2,
+          "ev": -70.4974083991361,
+          "wins": 4,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      },
+      "y2026": {
+        "n": 30,
+        "wins": 29,
+        "losses": 1,
+        "winrate_pct": 96.66666666666667,
+        "peak_equity_closed": 564.9516022769435,
+        "peak_closed_date": "2026-01-13 19:10",
+        "peak_equity_mtm": 579.094602276944,
+        "peak_mtm_date": "2026-01-14 08:35",
+        "min_equity": 220.83460227694485,
+        "final_equity": 220.83460227694485,
+        "pf": 0.18874860084489822,
+        "net": -279.16539772305515,
+        "ruined": true,
+        "ruin_date": "2026-01-14 16:48",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -279.16539772305515,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": true,
+        "basket_sl_usd": 20.0
+      },
+      "y2025": {
+        "n": 862,
+        "wins": 805,
+        "losses": 57,
+        "winrate_pct": 93.38747099767981,
+        "peak_equity_closed": 659.9558527762878,
+        "peak_closed_date": "2025-03-19 23:46",
+        "peak_equity_mtm": 660.0022527762877,
+        "peak_mtm_date": "2025-03-20 00:00",
+        "min_equity": 244.3925756204393,
+        "final_equity": 244.3925756204393,
+        "pf": 0.8068677367873296,
+        "net": -255.6074243795607,
+        "ruined": true,
+        "ruin_date": "2025-08-11 05:00",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -255.6074243795607,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      },
+      "y2026": {
+        "n": 264,
+        "wins": 241,
+        "losses": 23,
+        "winrate_pct": 91.28787878787878,
+        "peak_equity_closed": 501.0,
+        "peak_closed_date": "2026-01-06 01:11",
+        "peak_equity_mtm": 501.54430886169865,
+        "peak_mtm_date": "2026-01-07 02:49",
+        "min_equity": 248.9264014301164,
+        "final_equity": 248.9264014301164,
+        "pf": 0.5704478708013453,
+        "net": -251.0735985698836,
+        "ruined": true,
+        "ruin_date": "2026-03-10 12:21",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -251.0735985698836,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    },
+    {
+      "cfg": {
+        "tf": 60,
+        "period": 120,
+        "spacing_mode": "atr",
+        "spacing": 0.5,
+        "trigger": "touch",
+        "exit": "cible_1",
+        "lots": "arith",
+        "regime_gate": true,
+        "basket_sl_usd": 100.0
+      },
+      "y2025": {
+        "n": 418,
+        "wins": 409,
+        "losses": 9,
+        "winrate_pct": 97.8468899521531,
+        "peak_equity_closed": 721.4495389286218,
+        "peak_closed_date": "2025-02-19 23:01",
+        "peak_equity_mtm": 722.5161717663397,
+        "peak_mtm_date": "2025-02-20 03:46",
+        "min_equity": 249.76927792034692,
+        "final_equity": 249.76927792034692,
+        "pf": 0.7083611848649457,
+        "net": -250.23072207965308,
+        "ruined": true,
+        "ruin_date": "2025-03-31 22:12",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -250.23072207965308,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      },
+      "y2026": {
+        "n": 118,
+        "wins": 115,
+        "losses": 3,
+        "winrate_pct": 97.45762711864407,
+        "peak_equity_closed": 564.9516022769435,
+        "peak_closed_date": "2026-01-13 19:10",
+        "peak_equity_mtm": 565.3706022769435,
+        "peak_mtm_date": "2026-01-13 21:07",
+        "min_equity": 243.7194701049099,
+        "final_equity": 243.7194701049099,
+        "pf": 0.42792124703109524,
+        "net": -256.2805298950901,
+        "ruined": true,
+        "ruin_date": "2026-01-29 20:21",
+        "harvest": {
+          "cycles": 1,
+          "p_win": 0.0,
+          "p_ruin": 1.0,
+          "ev": -256.2805298950901,
+          "wins": 0,
+          "ruins": 1,
+          "open_equity": 500.0
+        }
+      }
+    }
+  ],
+  "survivors_2025_oos_2026": {
+    "n_survivors_2025": 87,
+    "n_alive_2026": 2,
+    "n_harvest_oos_ok": 0,
+    "alive_2026": [
+      {
+        "cfg": {
+          "tf": 15,
+          "period": 200,
+          "spacing_mode": "pct",
+          "spacing": 3.0,
+          "trigger": "close",
+          "exit": "median_80_be",
+          "lots": "flat",
+          "regime_gate": false,
+          "basket_sl_usd": 0.0
+        },
+        "y2025": {
+          "n": 452,
+          "wins": 297,
+          "losses": 155,
+          "winrate_pct": 65.70796460176992,
+          "peak_equity_closed": 871.3992980842911,
+          "peak_closed_date": "2025-06-27 22:46",
+          "peak_equity_mtm": 873.4448051386082,
+          "peak_mtm_date": "2025-06-28 23:16",
+          "min_equity": 401.8961720279116,
+          "final_equity": 653.4729667467866,
+          "pf": 1.075207844820444,
+          "net": 153.4729667467866,
+          "ruined": false,
+          "ruin_date": null,
+          "harvest": {
+            "cycles": 1,
+            "p_win": 1.0,
+            "p_ruin": 0.0,
+            "ev": 258.96954172755613,
+            "wins": 1,
+            "ruins": 0,
+            "open_equity": 394.50342501922967
+          }
+        },
+        "y2026": {
+          "n": 477,
+          "wins": 332,
+          "losses": 145,
+          "winrate_pct": 69.60167714884696,
+          "peak_equity_closed": 755.8376090885008,
+          "peak_closed_date": "2026-07-13 04:16",
+          "peak_equity_mtm": 757.2338840288188,
+          "peak_mtm_date": "2026-07-02 03:43",
+          "min_equity": 272.8230285737834,
+          "final_equity": 400.0488945590374,
+          "pf": 0.9461579573847317,
+          "net": -99.95110544096258,
+          "ruined": false,
+          "ruin_date": null,
+          "harvest": {
+            "cycles": 2,
+            "p_win": 0.5,
+            "p_ruin": 0.5,
+            "ev": -2.7308329085308287,
+            "wins": 1,
+            "ruins": 1,
+            "open_equity": 405.51056037609874
+          }
+        }
+      },
+      {
+        "cfg": {
+          "tf": 15,
+          "period": 200,
+          "spacing_mode": "pct",
+          "spacing": 3.0,
+          "trigger": "close",
+          "exit": "median_100",
+          "lots": "flat",
+          "regime_gate": false,
+          "basket_sl_usd": 0.0
+        },
+        "y2025": {
+          "n": 452,
+          "wins": 297,
+          "losses": 155,
+          "winrate_pct": 65.70796460176992,
+          "peak_equity_closed": 865.3696495022016,
+          "peak_closed_date": "2025-06-27 22:46",
+          "peak_equity_mtm": 867.4151565565187,
+          "peak_mtm_date": "2025-06-28 23:16",
+          "min_equity": 401.8961720279116,
+          "final_equity": 649.0030137467869,
+          "pf": 1.0729117037934253,
+          "net": 149.0030137467869,
+          "ruined": false,
+          "ruin_date": null,
+          "harvest": {
+            "cycles": 1,
+            "p_win": 1.0,
+            "p_ruin": 0.0,
+            "ev": 252.63498323501926,
+            "wins": 1,
+            "ruins": 0,
+            "open_equity": 396.3680305117675
+          }
+        },
+        "y2026": {
+          "n": 477,
+          "wins": 332,
+          "losses": 145,
+          "winrate_pct": 69.60167714884696,
+          "peak_equity_closed": 754.1695432974559,
+          "peak_closed_date": "2026-07-13 04:16",
+          "peak_equity_mtm": 755.5658182377739,
+          "peak_mtm_date": "2026-07-02 03:43",
+          "min_equity": 273.11956829020085,
+          "final_equity": 396.4174364545592,
+          "pf": 0.944308484954451,
+          "net": -103.58256354544079,
+          "ruined": false,
+          "ruin_date": null,
+          "harvest": {
+            "cycles": 2,
+            "p_win": 0.5,
+            "p_ruin": 0.5,
+            "ev": -3.714933520471277,
+            "wins": 1,
+            "ruins": 1,
+            "open_equity": 403.84730349550154
+          }
+        }
+      }
+    ],
+    "note": "Les 87 configs non ruinees en 2025 ont ete relues en 2026. Aucune n a P(recolte)>=50% et EV>0."
+  }
+}

@@ -1,0 +1,18 @@
+; NON RETENU pour la recolte. En 2026 ce reglage touche la ruine -50 % avant +50 %.
+; Si un rejeu demo est fait : arret a +50 % ou -50 %.
+InpTradeEnabled=false
+InpMagic=20261331
+InpCanalTF=60
+InpCanalPeriode=50
+InpCanalType=0
+InpEntree=1
+InpSortie=1
+InpLotBase=0.01
+InpLotMult=1.0
+InpMaxLayers=1
+InpSpacingAtr=1.0
+InpMaxSpreadPts=2200
+InpDepotRef=500.0
+InpObjectifPct=50.0
+InpRuinePct=50.0
+InpRegimeGate=false
