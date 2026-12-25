@@ -89,9 +89,17 @@ $ajout = [ordered]@{
   'InpStopResserre'      = '0.75'
   'InpStopPlancher'      = '0.30'
 }
-$lignes = Get-Content $chr -Encoding Unicode
+# chart01.chr : UTF-16LE AVEC BOM, CRLF pur, et SANS saut de ligne final.
+# Verifie le 24 decembre sur une copie : WriteAllLines ajoute 4 octets a la fin.
+# On reecrit donc a l octet pres, a la main.
+$brut = [System.IO.File]::ReadAllBytes($chr)
+if ($brut[0] -ne 0xFF -or $brut[1] -ne 0xFE) { Dire 'ABANDON : chart01 n a pas le BOM UTF-16LE attendu'; exit 4 }
+$texte = [System.Text.Encoding]::Unicode.GetString($brut, 2, $brut.Length - 2)
+$lignes = $texte -split "`r`n"
 $deja = @{}
 foreach ($l in $lignes) { if ($l -match '^(Inp\w+)=') { $deja[$Matches[1]] = $true } }
+$ancres = @($lignes | Where-Object { $_ -match '^InpStopPanierUSD=' })
+if ($ancres.Count -ne 1) { Dire ("ABANDON : l ancre InpStopPanierUSD apparait " + $ancres.Count + " fois"); exit 4 }
 $sortie = New-Object System.Collections.Generic.List[string]
 $pose = 0
 foreach ($l in $lignes) {
@@ -102,10 +110,14 @@ foreach ($l in $lignes) {
     }
   }
 }
-if ($pose -eq 0) { Dire 'aucune cle a inscrire (toutes deja presentes, ou point d insertion introuvable)' }
+if ($pose -eq 0) { Dire 'aucune cle a inscrire (toutes deja presentes)' }
 else {
-  [System.IO.File]::WriteAllLines($chr, $sortie, [System.Text.Encoding]::Unicode)
-  Dire ("{0} cle(s) inscrite(s) dans chart01" -f $pose)
+  $neufTexte = [string]::Join("`r`n", $sortie)
+  $octets = New-Object System.Collections.Generic.List[byte]
+  $octets.Add(0xFF); $octets.Add(0xFE)
+  $octets.AddRange([System.Text.Encoding]::Unicode.GetBytes($neufTexte))
+  [System.IO.File]::WriteAllBytes($chr, $octets.ToArray())
+  Dire ("{0} cle(s) inscrite(s) -- {1} octets avant, {2} apres" -f $pose, $brut.Length, (Get-Item $chr).Length)
 }
 
 # --- verification : on relit
