@@ -13927,3 +13927,41 @@ une position de 194 000 $ ne tient pas sur un compte de quelques milliers. Les
 deux auraient du m arreter a la premiere lecture, pas a la troisieme.
 Et quand un etat existe dans la sortie du programme lui-meme, le lire la plutot
 que de le reconstituer.
+
+### Addendum du 25 decembre : un poseur dangereux tournait depuis trois jours
+
+En cherchant ce qui ralentissait la machine, j ai trouve `pose_csg_399.ps1`
+(PID 19916) **arme depuis le 22 decembre 19:46**, en attente sur le compte en
+service. Il cumulait trois defauts :
+
+1. sa condition de depart etait `PanierNet`, **le compteur casse** decrit ci-dessus ;
+2. il compile avec `/compile:` et `/inc:` mais **sans `/portable`** -- exactement
+   ce qui a fait atterrir huit jours de travail nulle part (section 141) ;
+3. il agissait **sans personne devant l ecran**, sur l installation du 399.
+
+Arrete. `chart01.chr` verifie intact apres coup : 1 760 878 octets, 16 decembre
+18:16. Il n avait rien touche, parce que MT5 n a jamais ete ferme pendant ces
+trois jours.
+
+**La lecon : un script arme en attente vieillit mal.** Celui-la a ete ecrit avant
+que je decouvre le piege du `/portable` et celui du compteur de panier. Il serait
+parti avec les deux. Tout differe de `maj_csg_399.ps1`, qui attend une commande
+explicite et porte les deux correctifs.
+
+### Addendum : ce qui ralentit vraiment la machine
+
+Mesure du 25 decembre a 12:30, **aucun banc en service** :
+
+```
+Dofus                 2 465 Mo
+Memory Compression    2 141 Mo   (symptome de la pression memoire, pas une cause)
+claude (4 processus)  1 078 Mo
+RAM libre              4,5 Go sur 15,7   (71 % utilisee)
+```
+
+J ai ferme cinq onglets de terminal inactifs : 9 processus powershell -> 3.
+Gain reel sur la RAM libre : **4,5 -> 4,6 Go**. Rien. Ils etaient inactifs et
+deja sortis de la memoire vive.
+
+**Il n y avait aucun test a ralentir.** Zero rapport ecrit depuis minuit, aucun
+`metatester64`, aucun lanceur. Le seul MT5 en vie est celui du 399, a 72 Mo.
