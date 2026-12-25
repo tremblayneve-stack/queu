@@ -13751,3 +13751,100 @@ seulement non prouvee.
 Il aurait fallu pre-enregistrer les deux lectures. Le pre-enregistrement ne
 prevoyait l ampleur que « si le signe est concluant » -- or c est justement quand
 le signe ne conclut pas que l intervalle est le plus utile.
+
+---
+
+## 141. Le robot en service date du 16 decembre : huit jours de travail ne tournent pas
+
+En allant inscrire les entrees manquantes dans `chart01`, j ai trouve bien pire
+que ce que j avais annonce.
+
+### Ce que j avais dit, et ce qui est vrai
+
+J avais dit « trois cles absentes » : `InpSensUnique`, `InpTolEcart`,
+`InpBiaisCanal2`. **Deux erreurs.**
+
+`InpBiaisCanal2` n existe pas dans la V2 : c est une entree de la V2G seulement
+(0 occurrence dans `CANAL_SCALP_GRID_V2.mq5`, 4 dans la V2G). Elle ne peut pas
+manquer d un fichier qui ne la connait pas.
+
+Et il n en manque pas trois mais **onze** :
+
+```
+InpTolEcart            InpSafetyNbMin         InpStopCourse
+InpSensUnique          InpSafetyPlancherUSD   InpStopResserre
+InpFigeAuRetourne      InpStopMode            InpStopPlancher
+InpFigePenteMin
+InpFigeSiHors
+```
+
+### La cause : le binaire n a pas bouge depuis le 16 decembre
+
+```
+MQL5/Experts/CANAL_SCALP_GRID_V2.ex5     94 Ko   2026-12-16 18:16   <- celui qui tourne
+MQL5/Experts/CANAL_SCALP_GRID_V2.mq5     87 Ko   2026-12-16 17:57
+chart01.chr                            1720 Ko   2026-12-16 18:16
+source du depot                          95 Ko   2026-12-22 19:45
+```
+
+`chart01` dit textuellement `path=Experts\CANAL_SCALP_GRID_V2.ex5`, et c est le
+**seul** `.ex5` de la V2 dans toute l installation. Recherche de tout `.ex5` de
+la V2 posterieur au 17 decembre dans `C:\MT5_Demo2` : **aucun**. La sauvegarde
+la plus recente du binaire est `avant_20261216_181622`.
+
+**Aucune compilation posterieure au 16 decembre n a atterri dans l installation
+en service.** C est exactement le piege deja paye et deja consigne : je compilais
+dans `Crib\` alors que le graphique charge `Experts\`.
+
+### Ce qui n est donc PAS sur son compte
+
+Tout ce qui a ete construit depuis le 16 decembre a sa demande :
+
+- le sens unique (`InpSensUnique`) -- « en aucun cas des long et short ne doivent
+  etre ouvert en meme temps sur le btc »
+- la securite du panier a 4 positions et son plancher a -50 $
+  (`InpSafetyNbMin`, `InpSafetyPlancherUSD`)
+- le gel du canal au retournement (`InpFigeAuRetourne`, `InpFigePenteMin`,
+  `InpFigeSiHors`)
+- le mode de stop qui se resserre (`InpStopMode` et ses trois reglages)
+- l absorption de l ecart (`InpTolEcart`)
+
+Le robot qui tourne est celui du 16 decembre, avec ses 84 entrees.
+
+### Pourquoi je n ai rien corrige ce soir
+
+Deux conditions manquent, et la deuxieme est bloquante :
+
+```
+MT5 du 399 : OUVERT (PID 13572, demarre a 20:15:55)
+panier BTC : achats 0,71 | ventes -0,89 | NET 1,60 BTC  ->  POSITIONS OUVERTES
+```
+
+Je ne peux pas fermer MT5 moi-meme, et je ne touche pas au CSG tant que le
+panier n est pas a plat.
+
+### L outil est pret, et il refuse de mal faire
+
+`tools/maj_csg_399.ps1`. Il **abandonne** si MT5 est ouvert (exit 1) ou si le
+panier n est pas a plat (exit 2). Il sauvegarde l `.ex5`, le `.mq5` et
+`chart01.chr` avec horodatage. Il copie la source dans `Experts\` -- le dossier
+que le graphique charge, pas `Crib\`. Il compile avec `/portable` et **restaure
+la sauvegarde** si le binaire n a pas ete reecrit. Puis il inscrit les onze
+entrees **a leur defaut compile**, donc sans changer le comportement, et relit
+le fichier pour verifier.
+
+Sans le drapeau `-Compiler` il n inscrit que les cles -- ce qui ne sert a rien
+tant que le binaire du 16 decembre ne les connait pas. C est dit dans sa sortie.
+
+**Il n arme rien** : `InpSafetyNbMin` reste a 0 comme le proprietaire l a demande.
+
+### La lecon
+
+La note `mt5-chemin-ex5-du-chart` existait depuis le 14 decembre et dit
+exactement ce qu il fallait faire : lire le `.chr` pour savoir quel `.ex5`
+tourne. Je l ai ecrite, et j ai recommence pendant huit jours.
+
+**Une verification ne protege que si elle est dans le lanceur, pas dans une
+note.** La garde qui manquait : apres toute compilation visant l installation en
+service, relire `chart01.chr`, en extraire le `path=`, et verifier que c est bien
+ce fichier-la qui vient d etre reecrit.
