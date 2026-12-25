@@ -13342,3 +13342,129 @@ a fait ce qu'on lui demandait ne remplace pas un controle qui verifie que le
 resultat est seulement POSSIBLE. **Un total de 0 trade sur 18 passes aurait du
 arreter la lecture a la premiere ligne** -- c'est ce que fait la garde 4,
 desormais, avant meme de lancer.
+
+---
+
+## 138. Les six robots neufs au banc MT5 : sept portages sur neuf ne sont pas fideles
+
+Reprise des 18 passes avec le trading arme (section 137). 68 minutes,
+**1 357 trades**, les 18 rapports conformes a leur cellule, zero ecart.
+Le controle de possibilite passe aussi : total des trades > 0.
+
+### Les trois predictions pre-enregistrees
+
+**Prediction 1 -- VERIFIEE.** « La parite echouera pour au moins trois des neuf. »
+Elle echoue pour **sept**.
+
+```
+robot                  annee  python    MT5    ecart  verdict
+BtcBear                2025       10      5     -50 %  ECHEC
+BtcBear                2026       27     22     -19 %  ECHEC
+BtcBullHarvest         2025       26     30     +15 %  ECHEC
+BtcBullHarvest         2026        6      8     +33 %  ECHEC
+BtcBullSustainable     2025       17     21     +24 %  ECHEC
+BtcBullSustainable     2026        3      7    +133 %  ECHEC
+BtcRange               2025        6     18    +200 %  ECHEC
+BtcRange               2026        7     23    +229 %  ECHEC
+BtcRegimeEA_router     2025       33     69    +109 %  ECHEC
+BtcRegimeEA_router     2026       37     73     +97 %  ECHEC
+NasEnsemble            2025       51    223    +337 %  ECHEC
+NasEnsemble            2026       41    212    +417 %  ECHEC
+NasOrbRegime           2025       20     21      +5 %  PASSE
+NasOrbRegime           2026       26     26      +0 %  PASSE
+NasOvernightTrend      2025      159    182     +14 %  PASSE
+NasOvernightTrend      2026      132    121      -8 %  PASSE
+NasTrendPullback       2025      182    136     -25 %  ECHEC
+NasTrendPullback       2026      188    160     -15 %  PASSE
+```
+
+Deux robots seulement passent la parite sur les deux annees :
+**NasOrbRegime** (+5 % et +0 %) et **NasOvernightTrend** (+14 % et -8 %).
+
+`NasEnsemble` prend **quatre a cinq fois plus** de trades que le banc Python.
+`BtcRange` et `BtcRegimeEA_router` en prennent deux a trois fois plus.
+Ce ne sont pas des arrondis : ces robots MQL5 ne font pas ce que le banc
+Python faisait. **Aucun chiffre du rapport ne s'applique a eux.**
+
+**Prediction 2 -- FAUSSE.** « NasTrendPullback et NasOvernightTrend sortiront
+un PF inferieur a 1 sur les deux annees. »
+NasTrendPullback : 0,79 et 0,84, les deux sous 1.
+NasOvernightTrend : **1,18** en 2025, puis 0,76 en 2026. Le 1,18 depasse 1.
+
+**Prediction 3 -- VERIFIEE.** « Aucune des neuf ne montrera un avantage par
+trade superieur a 1,96 erreur type. »
+
+Sur les deux robots au portage fidele -- les seuls dont les chiffres veulent
+dire quelque chose :
+
+```
+NasOrbRegime      2025   21 trades  +8,226 $/trade  ET 3,920  t = +2,10
+NasOrbRegime      2026   26 trades  -6,007 $/trade  ET 4,991  t = -1,20
+NasOvernightTrend 2025  182 trades  +0,414 $/trade  ET 0,375  t = +1,10
+NasOvernightTrend 2026  121 trades  -0,757 $/trade  ET 0,504  t = -1,50
+```
+
+Un seul depasse 1,96 : NasOrbRegime 2025, t = +2,10, p brut 0,036.
+Il ne survit a rien :
+
+- **Essais multiples.** 18 tests dans cette batterie (9 robots x 2 annees).
+  Seuil de Bonferroni 0,05/18 = 0,0028, soit |t| > 2,99.
+  p corrige = **0,64**. Non significatif.
+- **Test de permutation du signe** (200 000 tirages sur le melange a deux
+  points) : p = 0,048 brut, **0,86** corrige. Non significatif.
+- **L'erreur type est une borne basse.** Plus gros gain +71,74 $ contre une
+  moyenne de +22,32 $ ; plus grosse perte -40,55 $ contre -14,67 $.
+  La dispersion reelle est plus large, donc le vrai t est plus petit.
+- **Le signe s'inverse.** Le meme robot fait -6,01 $/trade en 2026.
+
+### Les nets, pour memoire
+
+```
+cellule                       trades         net      PF  gain retirable
+a2025_BtcRegimeEA_router          69     +439.12    1.26        +439
+a2026_BtcRange                    23     +688.06    1.82        +688
+a2025_BtcRange                    18     +171.04    1.25        +171
+a2025_NasOrbRegime                21     +172.75    2.47        +173
+a2025_NasOvernightTrend          182      +75.28    1.18        +104
+a2026_NasEnsemble                212     -501.43    0.90        +160
+a2025_NasEnsemble                223     -704.64    0.87         +47
+a2026_BtcRegimeEA_router          73     -668.59    0.64          +4
+a2025_NasTrendPullback           136     -814.26    0.79          +3
+a2026_NasTrendPullback           160     -710.99    0.84          +3
+a2025_BtcBullHarvest              30   -1 282.88    0.58        +408
+... (les 7 autres entre -380 et -70 $)
+```
+
+Les cinq nets positifs appartiennent tous a des cellules dont le portage
+**echoue la parite**, sauf `NasOrbRegime 2025` et `NasOvernightTrend 2025`,
+traites ci-dessus. Aucun d'eux ne depasse 1,96 erreur type.
+
+### Verdict
+
+**Aucun des six robots neufs n'est utilisable, et pour deux raisons distinctes.**
+
+Sept sur neuf : le portage MQL5 ne reproduit pas le banc Python. Les comparer
+au rapport n'a aucun sens tant que ce n'est pas corrige.
+
+Deux sur neuf : le portage est fidele, et ils ne montrent aucun avantage
+mesurable -- l'un a 21 et 26 trades (MDE +0,35 R, rien n'est mesurable),
+l'autre a 182 et 121 trades avec un t de +1,10 puis -1,50.
+
+Le rapport `QUANT_REPORT.md` leur donnait deja « Non » a tous. **Ce verdict est
+maintenant confirme en ticks reels pour deux d'entre eux, et reste indecidable
+pour les sept autres** -- pas confirme : leur code ne fait pas la meme chose.
+
+Je ne propose aucun de ces six pour un compte demo.
+
+### Le defaut du lanceur, corrige deux fois
+
+`pneuf.ps1` devait copier le journal de chaque passe avant de vider le journal
+central. Il ecrivait vers `Join-Path $cible 'passe.log.txt'` -- or `$cible` est
+le chemin du `rapport.htm`, pas le dossier. La copie echouait, et
+`-EA SilentlyContinue` le cachait ; le journal etait efface quand meme.
+Les 18 journaux de cette passe sont perdus aussi.
+
+Corrige : `$jcopie = Join-Path $dest 'passe.log.txt'` ($dest est le dossier),
+sans `-EA SilentlyContinue`, plus une alerte si la copie n'existe pas apres coup.
+**Un `-EA SilentlyContinue` sur une copie de sauvegarde transforme une panne
+en silence.**

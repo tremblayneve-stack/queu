@@ -147,12 +147,13 @@ ShutdownTerminal=1
     if (Test-Path $jlog) {
       $plafond = 67108864L
       $taille  = (Get-Item $jlog).Length
-      $dest    = Join-Path $cible 'passe.log.txt'
+      $jcopie  = Join-Path $dest 'passe.log.txt'
       if ($taille -le $plafond) {
-        Copy-Item $jlog $dest -Force -EA SilentlyContinue
+        Copy-Item $jlog $jcopie -Force
       } else {
-        Get-Content $jlog -TotalCount 40000 | Set-Content $dest -Encoding utf8 -EA SilentlyContinue
-        Add-Content $dest ("... TRONQUE : journal de {0:N0} octets, 40000 premieres lignes gardees" -f $taille) -EA SilentlyContinue
+        Get-Content $jlog -TotalCount 40000 | Set-Content $jcopie -Encoding utf8
+        Add-Content $jcopie ("... TRONQUE : journal de {0:N0} octets, 40000 premieres lignes gardees" -f $taille)
+        if (-not (Test-Path $jcopie)) { Dire ("ALERTE : journal NON copie vers " + $jcopie) }
       }
       Remove-Item $jlog -Force -EA SilentlyContinue
     }
