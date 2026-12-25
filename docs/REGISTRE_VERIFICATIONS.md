@@ -13848,3 +13848,82 @@ tourne. Je l ai ecrite, et j ai recommence pendant huit jours.
 note.** La garde qui manquait : apres toute compilation visant l installation en
 service, relire `chart01.chr`, en extraire le `path=`, et verifier que c est bien
 ce fichier-la qui vient d etre reecrit.
+
+---
+
+## 142. Ma garde du panier mesurait n importe quoi
+
+Le 25 decembre, en repondant a « donc », j ai relu l etat du panier BTC et
+obtenu des **volumes negatifs**. Un volume ouvert negatif n existe pas : la
+lecture etait fausse, pas le marche.
+
+### La cause
+
+Mon compteur lisait les lignes du journal du terminal :
+
+```
+market sell 0.01 BTCUSD, close #502010492 buy 0.05 BTCUSD 49403.84
+```
+
+Sur une fermeture **partielle**, le `close #N buy 0.05` nomme le volume
+**d origine** de la position, pas ce qui se ferme (0,01). Je retranchais donc
+0,05 la ou 0,01 partait. Cumul depuis le 21 decembre : **long -0,25 BTC, short
+-2,53 BTC**. Impossible.
+
+Seconde tentative, par les deals (`deal #N buy|sell V`), qui sont le flux reel :
++0,49 BTC depuis le 21 decembre. Plausible. Mais sur **toute** l histoire des
+88 journaux : **-3,92 BTC**, soit environ 194 000 $ de notionnel a decouvert sur
+un compte de quelques milliers. Impossible aussi. Deux lectures, deux resultats
+incoherents : **le journal du terminal ne permet pas de connaitre la position.**
+
+### La source qui marche : le robot lui-meme
+
+Le CSG imprime son propre compte a chaque mesure, en fin de ligne `TOUCHE` :
+
+```
+TOUCHE bas=non haut=non | bid=49463.92 ask=49480.88 ecart=16.96
+  | canal bas=49403.79 med=49490.89 haut=49577.98 | tol=6.60 (0.15 x ATR 44.02)
+  | bid-bas=+60.13 marge achat=-70.49 | nA=1 nV=0
+```
+
+`nA` et `nV` viennent de son propre comptage de positions. C est la seule lecture
+qui ne depende pas de ma reconstitution. Dernier etat du 25 decembre a 12:25:59 :
+**nA=1 nV=0**, une position longue ouverte.
+
+La garde de `tools/maj_csg_399.ps1` est reecrite sur cette base : elle lit le
+dernier `nA=/nV=` de `MQL5\Logs\<jour>.log` et abandonne (exit 2) si l un des
+deux n est pas nul. Testee contre le journal vivant : elle dit bien
+« ABANDON : des positions BTC sont ouvertes ».
+
+### Ce que ca invalide
+
+**Tous mes verdicts « panier a plat » de cette session** reposaient sur le
+compteur casse. Ils n etaient ni justes ni faux : ils ne mesuraient rien de
+fiable. Aucun degat -- je n ai jamais touche au CSG sur la foi d un « a plat »,
+parce que MT5 etait ouvert a chaque fois, et la condition 1 passe avant.
+
+### Un cadeau en passant
+
+En cherchant les melanges long/short dans les journaux du robot :
+
+```
+20261221 :    0 melanges sur  1319 mesures
+20261222 :    0 melanges sur   803 mesures
+20261223 :    0 melanges sur  1006 mesures
+20261224 :    0 melanges sur   849 mesures
+20261225 :    0 melanges sur   746 mesures
+```
+
+**Zero sur 4 723 mesures en cinq jours.** Le binaire du 16 decembre n a pourtant
+pas `InpSensUnique`. Donc soit ce build se comporte deja ainsi, soit la situation
+ne s est simplement pas presentee. C est une observation, pas la preuve qu un
+garde existe -- mais la chose a laquelle il tient le plus semble deja tenir.
+
+### La lecon
+
+**Un controle de possibilite s applique aussi a mes propres mesures, pas
+seulement aux resultats du banc.** Un volume ouvert ne peut pas etre negatif ;
+une position de 194 000 $ ne tient pas sur un compte de quelques milliers. Les
+deux auraient du m arreter a la premiere lecture, pas a la troisieme.
+Et quand un etat existe dans la sortie du programme lui-meme, le lire la plutot
+que de le reconstituer.

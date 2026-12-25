@@ -31,26 +31,25 @@ $p = Get-Process terminal64 -EA SilentlyContinue | Where-Object { $_.Path -like 
 if ($p) { Dire ("ABANDON : MT5 du 399 est OUVERT (PID " + $p.Id + "). Ferme-le d abord."); exit 1 }
 Dire 'MT5 du 399 est ferme'
 
-# --- condition 2 : le panier est a plat
-$jour = Get-Date -Format 'yyyyMMdd'
-$jf = Join-Path $Install ("logs\" + $jour + ".log")
-if (Test-Path $jf) {
-  $t = Get-Content $jf -Raw -Encoding Unicode
-  $achat = 0.0; $vente = 0.0
-  foreach ($l in ($t -split "`n")) {
-    if ($l -notmatch 'BTCUSD') { continue }
-    if ($l -match 'close #\d+ (buy|sell) ([0-9.]+)') {
-      if ($Matches[1] -eq 'buy') { $achat -= [double]$Matches[2] } else { $vente -= [double]$Matches[2] }
-    } elseif ($l -match 'market (buy|sell) ([0-9.]+)') {
-      if ($Matches[1] -eq 'buy') { $achat += [double]$Matches[2] } else { $vente += [double]$Matches[2] }
-    }
-  }
-  $net = $achat - $vente
-  Dire ("panier BTC : achats {0:N2}, ventes {1:N2}, net {2:N2} BTC" -f $achat, $vente, $net)
-  if ([math]::Abs($net) -ge 0.005) { Dire 'ABANDON : des positions BTC sont ouvertes'; exit 2 }
-  Dire 'panier BTC a plat'
-} else { Dire 'ABANDON : journal du jour introuvable, impossible de verifier le panier'; exit 2 }
-
+# --- condition 2 : le panier est a plat, VU PAR LE ROBOT LUI-MEME
+# Le 25 decembre : mon ancien compteur lisait les lignes « market sell X,
+# close #N buy Y » du journal du terminal. Sur une fermeture PARTIELLE, Y est
+# le volume D ORIGINE de la position, pas ce qui se ferme. Resultat : des
+# volumes negatifs (-0,25 et -2,53 BTC), donc impossibles. Le cumul des deals
+# sur toute l histoire donnait -3,92 BTC, impossible aussi.
+# La seule source fiable est le robot : il imprime « nA=<achats> nV=<ventes> »
+# a chaque mesure, compte par lui sur ses propres positions.
+$jl = Join-Path $Install ('MQL5\Logs\' + (Get-Date -Format 'yyyyMMdd') + '.log')
+if (-not (Test-Path $jl)) { Dire 'ABANDON : journal du robot introuvable, etat du panier inconnu'; exit 2 }
+$etat = $null; $quand = $null
+foreach ($l in (Get-Content $jl -Encoding Unicode)) {
+  if ($l -match 'nA=(\d+) nV=(\d+)') { $etat = @([int]$Matches[1], [int]$Matches[2]); $quand = ($l -split "`t")[2] }
+}
+if ($null -eq $etat) { Dire 'ABANDON : le robot n a imprime aucun nA=/nV= aujourd hui'; exit 2 }
+Dire ("dernier etat imprime par le robot a {0} : nA={1} nV={2}" -f $quand, $etat[0], $etat[1])
+if ($etat[0] -ne 0 -or $etat[1] -ne 0) { Dire 'ABANDON : des positions BTC sont ouvertes'; exit 2 }
+# Le journal s arrete a la fermeture de MT5 : sa derniere ligne EST l etat final.
+Dire 'panier BTC a plat'
 # --- sauvegardes
 foreach ($f in $ex, $mq, $chr) {
   if (Test-Path $f) { Copy-Item $f ($f + '.avant_' + $h) -Force; Dire ('sauvegarde : ' + (Split-Path $f -Leaf) + '.avant_' + $h) }
