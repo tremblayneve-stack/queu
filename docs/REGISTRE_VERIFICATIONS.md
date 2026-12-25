@@ -13635,3 +13635,119 @@ auraient du exister depuis le debut :
    lire le solde final pour trancher, jamais la couverture seule.
 2. **Une passe sans aucun trade perdant est impossible** -- c'est un controle de
    possibilite a faire avant toute lecture, au meme titre que « zero trade ».
+
+---
+
+## 140. L ecart absorbe : non concluant en signe, mais BORNE par l intervalle
+
+Test apparie pre-enregistre (`docs/PREENREGISTREMENT_ECART_ABSORBE.md`), deux
+bras ne differant que par `InpTolEcart`, six fenetres de quatre mois, 12 passes.
+Les 12 rapports conformes a leur cellule, 19 948 trades, aucune passe a zero
+trade perdant.
+
+### D abord : la premiere serie testait un AUTRE robot
+
+J avais annonce « la geometrie en service sur le BTC du 399 ». C etait vrai de
+la geometrie et faux de tout le reste : j ai bati les cellules sur les **defauts
+compiles** de la V2G en n y greffant que les sept cles que j avais lues.
+
+Le signal : mes passes faisaient **198 a 445 trades** la ou le temoin de `pbiais`,
+sur la meme geometrie, en fait 2 918 a 5 911. Comparaison faite, `chart01`
+reglait bel et bien ces cles :
+
+```
+InpCooldownH       chart01 0.0    ma cellule 24.0   <- 24 h de pause entre entrees
+InpLotBase         chart01 0.05   ma cellule 0.01
+InpLotIncrement    chart01 0.1    ma cellule 0.01
+InpSortieSimple    chart01 true   ma cellule false
+InpNetGlobal       chart01 true   ma cellule false
+InpSLavantPause    chart01 100    ma cellule 1
+InpVerrouDeclUSD   chart01 800.0  ma cellule 300.0
+InpFenetreSLh      chart01 0.0    ma cellule 4.0
+```
+
+Une pause de 24 h explique le facteur dix sur le nombre de trades ; des lots
+cinq a dix fois plus petits expliquent qu aucune passe ne ruinait. **Le piege du
+defaut compile, inflige cette fois en ecrivant le fichier moi-meme.**
+
+Correctif : les cellules sont rebaties depuis `chart01` (77 cles communes, les 7
+restantes etant cosmetiques), et une **garde 6** refuse de demarrer si une seule
+cle commune s ecarte du robot en service.
+
+### Les resultats, sur le vrai robot
+
+```
+fenetre     n base   n bid   net base    net bid difference   $/trade  PF base  PF bid
+20250101      1965    2066      -2215      -2807       -591    -0,293     0,92    0,91
+20250501      1908    2251      -5662      -7772      -2110    -1,015     0,79    0,76
+20250901      2856    2524      -7392     -10000      -2608    -0,970     0,84    0,76
+20260101      1151    1134      -9988      -9919        +69    +0,060     0,53    0,52
+20260501      1248    1462       -542       -891       -348    -0,257     0,96    0,94
+20260901       649     734      -1140       -987       +153    +0,221     0,84    0,87
+```
+
+**Prediction 1 -- FAUSSE.** « Le bras `bid` prendra plus de trades sur les six
+fenetres. » Il en prend plus sur quatre, et **332 de MOINS** sur f20250901.
+L effet n est pas a sens unique : absorber l ecart fait aussi **fermer plus tot**
+a la mediane, ce qui empeche les renforts suivants. Je n avais vu que le cote
+entree.
+
+**Prediction 2 -- VERIFIEE.** Signes : 2 positifs, 4 negatifs. Test du signe
+4/6, **p = 0,688**. Le critere pre-enregistre demandait 6/6. **NON CONCLUANT.**
+
+**Prediction 3 -- VERIFIEE.** Aucune des 12 passes n atteint l equilibre
+(0 / 12 a net >= 0). Trois ruines : f20250901 `bid`, et f20260101 des deux cotes.
+
+### Mais l intervalle, lui, tranche quelque chose
+
+Test t apparie sur les six differences par trade :
+
+```
+moyenne -0,3756 $/trade | t = -1,79 (5 ddl) | IC 95 %  [-0,917 ; +0,165]
+MDE atteinte : 0,541 $ / trade
+```
+
+Non significatif -- mais **la borne haute de l intervalle est +0,165 $ par trade**.
+Comparons :
+
+```
+cout de l ecart aux lots en service (0,05 a 0,55 BTC, ecart median 17 $/BTC)
+    lot 0,05 ->  0,85 $ / trade
+    lot 0,30 ->  5,10 $ / trade   (moyenne de l echelle)
+    lot 0,55 ->  9,35 $ / trade
+
+trou a combler pour atteindre l equilibre
+    -0,43 $ / trade (la meilleure fenetre)  a  -8,68 $ (la pire), mediane -1,76
+```
+
+**L absorption de l ecart ne peut pas valoir plus de +0,17 $ par trade** -- soit
+5 a 55 fois moins que le cout de l ecart lui-meme, et 2,5 a 50 fois moins que le
+trou a combler. Meme dans la fenetre la plus favorable, elle ne couvre pas 40 %
+du trou.
+
+### Ce que ca repond a la question du proprietaire
+
+Sa question du 21 decembre : « le prix frole la ligne centrale mais a cause du
+spread sa ne close pas... je vais encaisser moi-meme l ecart ».
+
+**Les touches manquees ne sont pas ou est l argent.** Le phenomene existe -- le
+nombre de trades change sur les six fenetres -- mais sa valeur est bornee a
++0,17 $ par trade, et l estimation ponctuelle est **negative** (-0,38), parce que
+fermer plus tot a la mediane coupe aussi les renforts gagnants.
+
+Encaisser l ecart soi-meme ne changerait donc pas le verdict du robot : le trou
+median de 1,76 $ par trade n est pas un trou de cout de touche. Le cout de l ecart
+lui-meme (5,10 $ par trade au lot moyen) reste, lui, enorme -- mais il se paie a
+l execution, et `InpTolEcart` n y touche pas.
+
+### La lecon de methode
+
+**Un test non concluant en signe peut quand meme borner un effet.** Le test du
+signe a echoue (p = 0,688), mais l intervalle de confiance du t apparie exclut
+tout effet favorable superieur a +0,17 $ par trade. C est une refutation utile :
+l hypothese « recuperer les touches manquees vaudrait l ecart » est fausse, pas
+seulement non prouvee.
+
+Il aurait fallu pre-enregistrer les deux lectures. Le pre-enregistrement ne
+prevoyait l ampleur que « si le signe est concluant » -- or c est justement quand
+le signe ne conclut pas que l intervalle est le plus utile.

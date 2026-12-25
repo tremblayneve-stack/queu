@@ -81,6 +81,33 @@ $d = Compare-Object $a $b | Where-Object { $_.InputObject -notmatch 'InpTolEcart
 if ($d) { Dire ("ABANDON : les deux cellules different ailleurs : " + (($d.InputObject) -join ' | ')); exit 6 }
 Dire "appariement verifie : seul InpTolEcart differe"
 
+# --- garde 6 (24 decembre) : LA CELLULE EST-ELLE BIEN LE ROBOT EN SERVICE ?
+#     Premier essai : j ai bati les cellules sur les defauts COMPILES de la V2G
+#     en ne reprenant du chart01 que la geometrie. Resultat : InpCooldownH a 24 h
+#     au lieu de 0, lots 0,01/0,01 au lieu de 0,05/0,1, sortie simple eteinte.
+#     350 trades par fenetre au lieu de 4 000, et un robot qui n est pas le sien.
+$chr = 'C:\MT5_Demo2\MQL5\Profiles\Charts\Default\chart01.chr'
+if (Test-Path $chr) {
+  $vivant = @{}
+  foreach ($l in (Get-Content $chr -Encoding Unicode)) {
+    if ($l -match '^(Inp\w+)=(.*)$') { $vivant[$Matches[1]] = $Matches[2].Trim() }
+  }
+  $ecarts = @()
+  foreach ($l in (Get-Content (Join-Path $sortie 'base.set'))) {
+    if ($l -match '^(Inp\w+)=(.*)$') {
+      $k = $Matches[1]; $v = $Matches[2].Trim()
+      if ($vivant.ContainsKey($k) -and $vivant[$k] -ne $v -and $k -ne 'InpMagic' -and $k -ne 'InpTolEcart') {
+        $ecarts += ("{0} : chart01 {1}, cellule {2}" -f $k, $vivant[$k], $v)
+      }
+    }
+  }
+  if ($ecarts.Count) {
+    Dire ("ABANDON : la cellule n est pas le robot en service -- " + ($ecarts -join ' ; '))
+    exit 9
+  }
+  Dire ("cellule conforme au robot en service : {0} cles comparees a chart01" -f $vivant.Count)
+} else { Dire 'AVERTISSEMENT : chart01 introuvable, comparaison au robot en service impossible' }
+
 New-Item -ItemType Directory -Force $sortie | Out-Null
 $setFile = "$Install\MQL5\Profiles\Tester\CRIB_$ea.set"
 New-Item -ItemType Directory -Force (Split-Path $setFile) | Out-Null
