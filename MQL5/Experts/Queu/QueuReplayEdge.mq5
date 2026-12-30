@@ -1,54 +1,62 @@
 //+------------------------------------------------------------------+
 //| QueuReplayEdge.mq5                                               |
-//| Regles figees des familles mesurees le 30 decembre 2026.         |
+//| Regles alignees sur tools/serie_strategies.py et                 |
+//| tools/opening_candle_breakout.py.                                |
 //| InpTradeEnabled=false par defaut. Arret si equite <= InpEquityStopUSD. |
-//| Aucune performance n'est garantie. Demo d'abord.                 |
 //+------------------------------------------------------------------+
 #property copyright "Queu"
-#property version   "1.00"
+#property version   "1.10"
 #property strict
 
 #include <Trade/Trade.mqh>
 
 enum ENUM_QRE_MODE
   {
-   QRE_LONDON   = 0,  // Range asiatique 00:00-07:00, cassure apres 08:00
-   QRE_DAILY    = 1,  // Donchian quotidien, detention d'une seance
+   QRE_LONDON   = 0,  // Range 00:00-07:00 Londres, cassure des 08:00
+   QRE_DAILY    = 1,  // Donchian, detention d'une bougie quotidienne
    QRE_SQUEEZE  = 2,  // Bollinger dans Keltner, detention d'une barre
-   QRE_OPENBRK  = 3,  // Cassure de la bougie d'ouverture, reintegration
-   QRE_OPENCOL  = 4   // Couleur de la premiere bougie de seance
+   QRE_OPENBRK  = 3,  // Cassure de la bougie d'ouverture apres reintegration
+   QRE_OPENCOL  = 4   // Couleur de la premiere bougie, entree a l'open suivant
   };
 
 input group "=== General ==="
-input bool         InpTradeEnabled   = false;     // Trading reel (false = signaux seulement)
-input ulong        InpMagic          = 20261301;  // Magic unique
-input double       InpLots           = 0.01;      // Lot fixe
-input double       InpEquityStopUSD  = 400.0;     // Ferme et arrete si equite <= ce seuil (0 = off)
-input ENUM_QRE_MODE InpMode          = QRE_LONDON; // Famille
-input int          InpSlippagePoints = 30;        // Deviation
+input bool          InpTradeEnabled   = false;    // Trading reel (false = aucun ordre)
+input ulong         InpMagic          = 20261301; // Magic unique
+input double        InpLots           = 0.01;     // Lot fixe
+input double        InpEquityStopUSD  = 400.0;    // Ferme et arrete si equite <= seuil (0 = off)
+input ENUM_QRE_MODE InpMode           = QRE_LONDON; // Famille
+input int           InpSlippagePoints = 30;       // Deviation
+input bool          InpUtcBars        = false;    // true = bougies D1/H4 en UTC, comme Dukascopy
+input bool          InpSkipHolidays   = true;     // Sauter week-end et feries de l'etude
 
-input group "=== Horloge serveur ==="
-input int          InpRangeStartHour = 2;         // Debut du range, heure serveur
-input int          InpRangeEndHour   = 9;         // Fin du range, heure serveur
-input int          InpTradeStartHour = 10;        // Debut des cassures, heure serveur
-input int          InpFlatHour       = 18;        // Sortie, heure serveur
-input int          InpOpenHour       = 16;        // Ouverture de seance, heure serveur
-input int          InpOpenMinute     = 30;        // Ouverture de seance, minute
-input int          InpOpenTfMin      = 1;         // Duree de la bougie d'ouverture, minutes
-input bool         InpUseWicks       = false;     // true = meches, false = corps seulement
+input group "=== Ouverture ==="
+input int           InpOpenTfMin      = 1;        // Duree de la bougie d'ouverture, minutes
+input bool          InpUseWicks       = false;    // true = meches, false = corps
+input bool          InpReintEither    = true;     // true = reint_either, false = reint_same
+input int           InpEntryWindowMin = 120;      // Fenetre apres la derniere barre d'ouverture
 
 input group "=== Sortie ==="
-input int          InpExitMode       = 2;         // London: 0 oppose/temps, 1 = 1R, 2 = 2R, 3 = 16:00 NY approx
-input int          InpDonchian       = 20;        // Periode Donchian quotidienne
-input int          InpSqueezeTfMin   = 240;       // TF squeeze en minutes
-input double       InpTargetR        = 1.0;       // Cible en R pour open breakout (0 = sortie a InpFlatHour)
-input int          InpStopMode       = 0;         // 0 oppose, 1 milieu, 2 une largeur
+input int           InpExitMode       = 2;        // Londres : 0 temps 16:00, 1 = 1R, 2 = 2R, 3 = 16:00 NY
+input int           InpDonchian       = 20;       // Periode Donchian
+input int           InpSqueezeTfMin   = 240;      // TF squeeze, minutes
+input double        InpTargetR        = 0.0;      // Cible en R (0 = sortie de seance)
+input int           InpStopMode       = 0;        // 0 oppose, 1 milieu, 2 une largeur
 
-CTrade trade;
-bool   g_stopped = false;
+CTrade   trade;
+bool     g_stopped = false;
 datetime g_dayDone = 0;
-datetime g_entryBar = 0;
-int    g_side = 0;
+datetime g_holdEnd = 0;
+int      g_holdSide = 0;
+
+string Holidays[] =
+  {
+   "2024-01-01","2024-01-15","2024-02-19","2024-03-29","2024-05-27","2024-06-19",
+   "2024-07-04","2024-09-02","2024-11-28","2024-12-25",
+   "2025-01-01","2025-01-09","2025-01-20","2025-02-17","2025-04-18","2025-05-26",
+   "2025-06-19","2025-07-04","2025-09-01","2025-11-27","2025-12-25",
+   "2026-01-01","2026-01-19","2026-02-16","2026-04-03","2026-05-25","2026-06-19",
+   "2026-07-03","2026-09-07","2026-11-26","2026-12-25"
+  };
 
 double LotsNorm(double lots)
   {
@@ -62,45 +70,9 @@ double LotsNorm(double lots)
    return lots;
   }
 
-bool Ours()
+int ServerShift()
   {
-   for(int i = PositionsTotal() - 1; i >= 0; i--)
-     {
-      ulong ticket = PositionGetTicket(i);
-      if(ticket == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) == _Symbol && (ulong)PositionGetInteger(POSITION_MAGIC) == InpMagic)
-         return true;
-     }
-   return false;
-  }
-
-void CloseOurs()
-  {
-   for(int i = PositionsTotal() - 1; i >= 0; i--)
-     {
-      ulong ticket = PositionGetTicket(i);
-      if(ticket == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) == _Symbol && (ulong)PositionGetInteger(POSITION_MAGIC) == InpMagic)
-         trade.PositionClose(ticket);
-     }
-  }
-
-bool EquityStop()
-  {
-   if(InpEquityStopUSD <= 0.0) return false;
-   if(AccountInfoDouble(ACCOUNT_EQUITY) > InpEquityStopUSD) return false;
-   if(InpTradeEnabled) CloseOurs();
-   if(!g_stopped)
-      PrintFormat("QueuReplayEdge : arret equite %.2f <= %.2f", AccountInfoDouble(ACCOUNT_EQUITY), InpEquityStopUSD);
-   g_stopped = true;
-   return true;
-  }
-
-int ServerHour()
-  {
-   MqlDateTime st;
-   TimeToStruct(TimeCurrent(), st);
-   return st.hour;
+   return (int)(TimeCurrent() - TimeGMT());
   }
 
 datetime SundayOnOrAfter(int year, int month, int day)
@@ -131,219 +103,373 @@ datetime LastSunday(int year, int month)
 
 bool UkDst(datetime gmt)
   {
-   MqlDateTime st; TimeToStruct(gmt, st);
+   MqlDateTime st;
+   TimeToStruct(gmt, st);
    datetime start = LastSunday(st.year, 3) + 3600;
    datetime end = LastSunday(st.year, 10) + 3600;
-   return gmt >= start && gmt < end;
+   return (gmt >= start && gmt < end);
   }
 
 bool UsDst(datetime gmt)
   {
-   MqlDateTime st; TimeToStruct(gmt, st);
-   // 2e dimanche de mars 07:00 UTC, 1er dimanche de novembre 06:00 UTC
-   datetime mar = LastSunday(st.year, 3);
-   // LastSunday donne le dernier ; reculer de 7 jours donne l'avant-dernier si le dernier n'est pas le seul
-   MqlDateTime u; TimeToStruct(mar, u);
-   datetime second = mar;
-   // trouver le 2e dimanche : partir du 8 mars
-   MqlDateTime a; a.year = st.year; a.mon = 3; a.day = 8; a.hour = 0; a.min = 0; a.sec = 0;
-   datetime t = StructToTime(a);
-   TimeToStruct(t, u);
-   while(u.day_of_week != 0) { t += 86400; TimeToStruct(t, u); }
-   second = t;
-   MqlDateTime b; b.year = st.year; b.mon = 11; b.day = 1; b.hour = 0; b.min = 0; b.sec = 0;
-   datetime n = StructToTime(b);
-   TimeToStruct(n, u);
-   while(u.day_of_week != 0) { n += 86400; TimeToStruct(n, u); }
-   return gmt >= second + 7 * 3600 && gmt < n + 6 * 3600;
-  }
-
-int LondonHour()
-  {
-   datetime gmt = TimeGMT();
-   datetime loc = gmt + (UkDst(gmt) ? 3600 : 0);
-   MqlDateTime st; TimeToStruct(loc, st);
-   return st.hour;
-  }
-
-int NyHour()
-  {
-   datetime gmt = TimeGMT();
-   datetime loc = gmt - (UsDst(gmt) ? 4 : 5) * 3600;
-   MqlDateTime st; TimeToStruct(loc, st);
-   return st.hour;
-  }
-
-int NyMinute()
-  {
-   datetime gmt = TimeGMT();
-   datetime loc = gmt - (UsDst(gmt) ? 4 : 5) * 3600;
-   MqlDateTime st; TimeToStruct(loc, st);
-   return st.min;
-  }
-
-datetime DayStamp()
-  {
    MqlDateTime st;
-   TimeToStruct(TimeCurrent(), st);
-   st.hour = 0; st.min = 0; st.sec = 0;
-   return StructToTime(st);
+   TimeToStruct(gmt, st);
+   datetime second = SundayOnOrAfter(st.year, 3, 8);
+   datetime firstNov = SundayOnOrAfter(st.year, 11, 1);
+   return (gmt >= second + 7 * 3600 && gmt < firstNov + 6 * 3600);
   }
 
-bool SendSide(int side, double sl, double tp)
+int LondonOffset(datetime gmt)
+  {
+   return UkDst(gmt) ? 3600 : 0;
+  }
+
+int NyOffset(datetime gmt)
+  {
+   return UsDst(gmt) ? 4 * 3600 : 5 * 3600;
+  }
+
+datetime LocalMidnightGmt(datetime gmt, int offset)
+  {
+   datetime loc = gmt + offset;
+   MqlDateTime st;
+   TimeToStruct(loc, st);
+   st.hour = 0; st.min = 0; st.sec = 0;
+   return StructToTime(st) - offset;
+  }
+
+string DayKey(datetime gmt, int offset)
+  {
+   datetime loc = gmt + offset;
+   MqlDateTime st;
+   TimeToStruct(loc, st);
+   return StringFormat("%04d-%02d-%02d", st.year, st.mon, st.day);
+  }
+
+bool HolidayOrWeekend(datetime gmt, int offset)
+  {
+   if(!InpSkipHolidays) return false;
+   datetime loc = gmt + offset;
+   MqlDateTime st;
+   TimeToStruct(loc, st);
+   if(st.day_of_week == 0 || st.day_of_week == 6) return true;
+   string key = DayKey(gmt, offset);
+   for(int i = 0; i < ArraySize(Holidays); i++)
+      if(Holidays[i] == key) return true;
+   return false;
+  }
+
+bool Ours()
+  {
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) == _Symbol && (ulong)PositionGetInteger(POSITION_MAGIC) == InpMagic)
+         return true;
+     }
+   return false;
+  }
+
+void DeletePendings()
+  {
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+     {
+      ulong ticket = OrderGetTicket(i);
+      if(ticket == 0) continue;
+      if(OrderGetString(ORDER_SYMBOL) == _Symbol && (ulong)OrderGetInteger(ORDER_MAGIC) == InpMagic)
+         trade.OrderDelete(ticket);
+     }
+  }
+
+void CloseOurs()
+  {
+   DeletePendings();
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) == _Symbol && (ulong)PositionGetInteger(POSITION_MAGIC) == InpMagic)
+         trade.PositionClose(ticket);
+     }
+  }
+
+bool EquityStop()
+  {
+   if(InpEquityStopUSD <= 0.0) return false;
+   if(AccountInfoDouble(ACCOUNT_EQUITY) > InpEquityStopUSD) return false;
+   if(InpTradeEnabled) CloseOurs();
+   if(!g_stopped)
+      PrintFormat("QueuReplayEdge : arret equite %.2f <= %.2f", AccountInfoDouble(ACCOUNT_EQUITY), InpEquityStopUSD);
+   g_stopped = true;
+   return true;
+  }
+
+double NormPrice(double px)
+  {
+   return NormalizeDouble(px, (int)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS));
+  }
+
+bool SendMarket(int side, double sl, double tp)
   {
    if(!InpTradeEnabled || g_stopped || Ours()) return false;
    double lots = LotsNorm(InpLots);
    trade.SetExpertMagicNumber(InpMagic);
    trade.SetDeviationInPoints(InpSlippagePoints);
    bool ok = false;
-   if(side > 0) ok = trade.Buy(lots, _Symbol, 0.0, sl, tp, "QRE");
-   else ok = trade.Sell(lots, _Symbol, 0.0, sl, tp, "QRE");
+   if(side > 0) ok = trade.Buy(lots, _Symbol, 0.0, NormPrice(sl), tp > 0.0 ? NormPrice(tp) : 0.0, "QRE");
+   else ok = trade.Sell(lots, _Symbol, 0.0, NormPrice(sl), tp > 0.0 ? NormPrice(tp) : 0.0, "QRE");
    if(!ok) Print("QueuReplayEdge ordre refuse ", trade.ResultRetcode(), " ", trade.ResultComment());
    return ok;
   }
 
-void ManageFlatHour()
+bool SendStop(int side, double level, double sl, double tp)
   {
-   if(!Ours()) return;
-   bool flat = false;
-   if(InpMode == QRE_LONDON && InpExitMode == 3) flat = NyHour() >= 16;
-   else if(InpMode == QRE_LONDON) flat = LondonHour() >= 16;
-   else flat = NyHour() >= 16;
-   if(flat && InpTradeEnabled) CloseOurs();
+   if(!InpTradeEnabled || g_stopped || Ours()) return false;
+   double lots = LotsNorm(InpLots);
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   trade.SetExpertMagicNumber(InpMagic);
+   trade.SetDeviationInPoints(InpSlippagePoints);
+   // Deja au-dela du niveau : le backtest remplit quand meme au niveau.
+   // En live, un stop ne peut plus etre pose : entree au marche.
+   if(side > 0 && ask >= level)
+      return SendMarket(side, sl, tp);
+   if(side < 0 && bid <= level)
+      return SendMarket(side, sl, tp);
+   bool ok = false;
+   if(side > 0)
+      ok = trade.BuyStop(lots, NormPrice(level), _Symbol, NormPrice(sl), tp > 0.0 ? NormPrice(tp) : 0.0, ORDER_TIME_GTC, 0, "QRE");
+   else
+      ok = trade.SellStop(lots, NormPrice(level), _Symbol, NormPrice(sl), tp > 0.0 ? NormPrice(tp) : 0.0, ORDER_TIME_GTC, 0, "QRE");
+   if(!ok) Print("QueuReplayEdge stop refuse ", trade.ResultRetcode(), " ", trade.ResultComment());
+   return ok;
   }
 
-// Range asiatique puis premiere cassure.
+bool HasPending()
+  {
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+     {
+      ulong ticket = OrderGetTicket(i);
+      if(ticket == 0) continue;
+      if(OrderGetString(ORDER_SYMBOL) == _Symbol && (ulong)OrderGetInteger(ORDER_MAGIC) == InpMagic)
+         return true;
+     }
+   return false;
+  }
+
+bool RangeHL(datetime gmtFrom, datetime gmtTo, double &hi, double &lo)
+  {
+   int shift = ServerShift();
+   datetime fromSrv = gmtFrom + shift;
+   datetime toSrv = gmtTo + shift;
+   MqlRates rates[];
+   int n = CopyRates(_Symbol, PERIOD_M1, fromSrv, toSrv - 60, rates);
+   if(n <= 0) return false;
+   hi = rates[0].high;
+   lo = rates[0].low;
+   for(int i = 1; i < n; i++)
+     {
+      if(rates[i].high > hi) hi = rates[i].high;
+      if(rates[i].low < lo) lo = rates[i].low;
+     }
+   return hi > lo;
+  }
+
+void FlattenIfDue(datetime gmtEnd)
+  {
+   if(TimeGMT() < gmtEnd) return;
+   if(InpTradeEnabled && (Ours() || HasPending())) CloseOurs();
+  }
+
+//+------------------------------------------------------------------+
+//| Londres : range [00:00, 07:00), premiere cassure des 08:00.       |
+//| Meme barre des deux cotes : le haut est teste en premier.         |
+//| Entree stop au niveau. Sortie 16:00 Londres, ou 16:00 NY si mode 3.|
+//+------------------------------------------------------------------+
 void RunLondon()
   {
-   ManageFlatHour();
-   if(g_dayDone == DayStamp() || Ours() || g_stopped) return;
-   int h = LondonHour();
-   if(h < 8 || h >= 16) return;
-
    datetime gmt = TimeGMT();
-   int shift = UkDst(gmt) ? 3600 : 0;
-   datetime londonNow = gmt + shift;
-   MqlDateTime ld; TimeToStruct(londonNow, ld);
-   ld.hour = 0; ld.min = 0; ld.sec = 0;
-   datetime londonMidnightGmt = StructToTime(ld) - shift;
-   datetime t0 = londonMidnightGmt;            // 00:00 Londres, en GMT
-   datetime t1 = londonMidnightGmt + 7 * 3600; // 07:00 Londres
-   // iBarShift attend l'heure serveur
-   int serverOff = (int)(TimeCurrent() - TimeGMT());
-   t0 += serverOff;
-   t1 += serverOff;
-   int i0 = iBarShift(_Symbol, PERIOD_M1, t0, false);
-   int i1 = iBarShift(_Symbol, PERIOD_M1, t1, false);
-   if(i0 < 0 || i1 < 0 || i0 <= i1) return;
-   double hi = -1.0e100, lo = 1.0e100;
-   for(int i = i1 + 1; i <= i0; i++)
-     {
-      hi = MathMax(hi, iHigh(_Symbol, PERIOD_M1, i));
-      lo = MathMin(lo, iLow(_Symbol, PERIOD_M1, i));
-     }
-   if(hi <= lo) return;
-   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
-   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
-   int side = 0;
-   if(ask > hi) side = 1;
-   else if(bid < lo) side = -1;
-   if(side == 0) return;
+   int lonOff = LondonOffset(gmt);
+   datetime lonMid = LocalMidnightGmt(gmt, lonOff);
+   datetime tEnd = (InpExitMode == 3)
+                   ? LocalMidnightGmt(gmt, NyOffset(gmt)) + 16 * 3600
+                   : lonMid + 16 * 3600;
+   FlattenIfDue(tEnd);
+   if(g_stopped || Ours() || HasPending()) return;
+   if(HolidayOrWeekend(gmt, lonOff)) return;
+   string day = DayKey(gmt, lonOff);
+   if(g_dayDone != 0 && DayKey(g_dayDone, lonOff) == day) return;
+   if(gmt < lonMid + 8 * 3600 || gmt >= tEnd) return;
 
-   double entry = (side > 0) ? ask : bid;
+   double hi, lo;
+   if(!RangeHL(lonMid, lonMid + 7 * 3600, hi, lo)) return;
+
+   // Premiere cassure depuis 08:00 Londres, barre par barre, haut avant bas.
+   int shift = ServerShift();
+   datetime t8 = lonMid + 8 * 3600;
+   MqlRates bars[];
+   int nb = CopyRates(_Symbol, PERIOD_M1, t8 + shift, TimeCurrent(), bars);
+   if(nb <= 0) return;
+   int side = 0;
+   for(int i = 0; i < nb; i++)
+     {
+      if(bars[i].high > hi) { side = 1; break; }
+      if(bars[i].low < lo) { side = -1; break; }
+     }
+   if(side == 0) return;
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+
+   double level = (side > 0) ? hi : lo;
    double sl = (side > 0) ? lo : hi;
+   double spread = ask - bid;
+   double entry = (side > 0) ? level + spread : level;
    double risk = MathAbs(entry - sl);
    double tp = 0.0;
    if(InpExitMode == 1) tp = entry + side * risk;
    if(InpExitMode == 2) tp = entry + side * 2.0 * risk;
-   if(SendSide(side, sl, tp)) g_dayDone = day;
-   else if(!InpTradeEnabled) g_dayDone = day;
+   if(SendStop(side, level, sl, tp) || !InpTradeEnabled)
+      g_dayDone = gmt;
+  }
+
+bool BuildBucket(int minutes, int back, double &o, double &h, double &l, double &c, datetime &tOpen)
+  {
+   // back=1 : derniere bougie close. Horloge UTC si InpUtcBars, sinon serveur.
+   datetime now = InpUtcBars ? TimeGMT() : TimeCurrent();
+   int step = minutes * 60;
+   datetime cur = (now / step) * step;
+   tOpen = cur - back * step;
+   datetime tClose = tOpen + step;
+   int shift = InpUtcBars ? ServerShift() : 0;
+   MqlRates rates[];
+   int n = CopyRates(_Symbol, PERIOD_M1, tOpen + shift, tClose + shift - 60, rates);
+   if(n <= 0) return false;
+   o = rates[0].open;
+   h = rates[0].high;
+   l = rates[0].low;
+   c = rates[n - 1].close;
+   for(int i = 1; i < n; i++)
+     {
+      if(rates[i].high > h) h = rates[i].high;
+      if(rates[i].low < l) l = rates[i].low;
+     }
+   return true;
+  }
+
+void ManageHold()
+  {
+   if(g_holdEnd == 0) return;
+   datetime now = InpUtcBars ? TimeGMT() : TimeCurrent();
+   if(now < g_holdEnd) return;
+   if(InpTradeEnabled && Ours()) CloseOurs();
+   g_holdEnd = 0;
+   g_holdSide = 0;
   }
 
 void RunDaily()
   {
-   if(g_stopped) return;
-   datetime bar = iTime(_Symbol, PERIOD_D1, 0);
-   if(bar == 0 || bar == g_entryBar) return;
-   // nouvelle journee : fermer la detention de la veille, puis lire la cloture d'hier
-   if(Ours() && InpTradeEnabled) CloseOurs();
-   g_entryBar = bar;
-   double c = iClose(_Symbol, PERIOD_D1, 1);
+   ManageHold();
+   if(g_stopped || Ours()) return;
+   datetime now = InpUtcBars ? TimeGMT() : TimeCurrent();
+   datetime dayOpen = (now / 86400) * 86400;
+   if(g_dayDone == dayOpen) return;
+   // Signal sur la bougie quotidienne close, entree a l'open de la suivante.
+   double o, h, l, c;
+   datetime tSig;
+   if(!BuildBucket(1440, 1, o, h, l, c, tSig)) return;
    double hh = -1.0e100, ll = 1.0e100;
-   for(int i = 2; i <= InpDonchian + 1; i++)
+   for(int back = 2; back <= InpDonchian + 1; back++)
      {
-      hh = MathMax(hh, iHigh(_Symbol, PERIOD_D1, i));
-      ll = MathMin(ll, iLow(_Symbol, PERIOD_D1, i));
+      double o2, h2, l2, c2;
+      datetime t2;
+      if(!BuildBucket(1440, back, o2, h2, l2, c2, t2)) return;
+      if(h2 > hh) hh = h2;
+      if(l2 < ll) ll = l2;
      }
    int side = 0;
    if(c > hh) side = 1;
    else if(c < ll) side = -1;
+   g_dayDone = dayOpen;
    if(side == 0) return;
-   SendSide(side, 0.0, 0.0);
-  }
-
-ENUM_TIMEFRAMES TfFromMin(int m)
-  {
-   if(m == 60) return PERIOD_H1;
-   if(m == 240) return PERIOD_H4;
-   if(m == 15) return PERIOD_M15;
-   if(m == 30) return PERIOD_M30;
-   if(m == 5) return PERIOD_M5;
-   return PERIOD_H4;
+   if(SendMarket(side, 0.0, 0.0) || !InpTradeEnabled)
+     {
+      g_holdSide = side;
+      g_holdEnd = dayOpen + 86400 - 60;
+     }
   }
 
 void RunSqueeze()
   {
-   if(g_stopped) return;
-   ENUM_TIMEFRAMES tf = TfFromMin(InpSqueezeTfMin);
-   datetime bar = iTime(_Symbol, tf, 0);
-   if(bar == 0 || bar == g_entryBar) return;
-   if(Ours() && InpTradeEnabled) CloseOurs();
-   g_entryBar = bar;
+   ManageHold();
+   if(g_stopped || Ours()) return;
+   int minutes = InpSqueezeTfMin;
+   if(minutes <= 0) minutes = 240;
+   datetime now = InpUtcBars ? TimeGMT() : TimeCurrent();
+   int step = minutes * 60;
+   datetime barOpen = (now / step) * step;
+   if(g_dayDone == barOpen) return;
+
    int n = 20;
-   double sum = 0.0, sum2 = 0.0, atr = 0.0;
-   for(int i = 2; i <= n + 1; i++)
+   double closes[];
+   ArrayResize(closes, n);
+   double atr = 0.0;
+   // Fenetre des 20 bougies AVANT la bougie signal, comme c[i-n:i].
+   for(int k = 0; k < n; k++)
      {
-      double c = iClose(_Symbol, tf, i);
-      sum += c; sum2 += c * c;
-      atr += iHigh(_Symbol, tf, i) - iLow(_Symbol, tf, i);
+      double o, h, l, c;
+      datetime t;
+      if(!BuildBucket(minutes, k + 2, o, h, l, c, t)) return;
+      closes[k] = c;
+      atr += h - l;
+     }
+   double sum = 0.0, sum2 = 0.0;
+   for(int k = 0; k < n; k++)
+     {
+      sum += closes[k];
+      sum2 += closes[k] * closes[k];
      }
    double mid = sum / n;
    double var = sum2 / n - mid * mid;
    double sd = (var > 0.0) ? MathSqrt(var) : 0.0;
    atr /= n;
+   g_dayDone = barOpen;
    if(sd <= 0.0 || atr <= 0.0) return;
    if(!(2.0 * sd < 1.5 * atr)) return;
-   double c1 = iClose(_Symbol, tf, 1);
+   double o1, h1, l1, c1;
+   datetime t1;
+   if(!BuildBucket(minutes, 1, o1, h1, l1, c1, t1)) return;
    int side = 0;
    if(c1 > mid + 2.0 * sd) side = 1;
    else if(c1 < mid - 2.0 * sd) side = -1;
    if(side == 0) return;
-   SendSide(side, 0.0, 0.0);
+   if(SendMarket(side, 0.0, 0.0) || !InpTradeEnabled)
+     {
+      g_holdSide = side;
+      g_holdEnd = barOpen + step - 60;
+     }
   }
 
-bool OpeningRange(double &hi, double &lo, double &op, double &cl, datetime &tEnd)
+bool OpeningRange(datetime &t0gmt, datetime &tEndCandle, double &hi, double &lo, double &op, double &cl)
   {
    datetime gmt = TimeGMT();
-   int nyOff = UsDst(gmt) ? 4 : 5;
-   datetime nyNow = gmt - nyOff * 3600;
-   MqlDateTime nd; TimeToStruct(nyNow, nd);
-   nd.hour = 9; nd.min = 30; nd.sec = 0;
-   datetime t0gmt = StructToTime(nd) + nyOff * 3600;
-   int serverOff = (int)(TimeCurrent() - TimeGMT());
-   datetime t0 = t0gmt + serverOff;
-   tEnd = t0 + InpOpenTfMin * 60;
-   if(TimeCurrent() < tEnd) return false;
-   int first = iBarShift(_Symbol, PERIOD_M1, t0, false);
-   int last = iBarShift(_Symbol, PERIOD_M1, tEnd - 60, false);
-   if(first < 0 || last < 0 || first < last) return false;
-   hi = -1.0e100; lo = 1.0e100;
-   op = iOpen(_Symbol, PERIOD_M1, first);
-   cl = iClose(_Symbol, PERIOD_M1, last);
-   for(int i = last; i <= first; i++)
+   int nyOff = NyOffset(gmt);
+   datetime nyMid = LocalMidnightGmt(gmt, nyOff);
+   t0gmt = nyMid + 9 * 3600 + 30 * 60;
+   tEndCandle = t0gmt + InpOpenTfMin * 60;
+   if(gmt < tEndCandle) return false;
+   int shift = ServerShift();
+   MqlRates rates[];
+   int n = CopyRates(_Symbol, PERIOD_M1, t0gmt + shift, tEndCandle + shift - 60, rates);
+   if(n <= 0) return false;
+   op = rates[0].open;
+   cl = rates[n - 1].close;
+   hi = rates[0].high;
+   lo = rates[0].low;
+   for(int i = 1; i < n; i++)
      {
-      hi = MathMax(hi, iHigh(_Symbol, PERIOD_M1, i));
-      lo = MathMin(lo, iLow(_Symbol, PERIOD_M1, i));
+      if(rates[i].high > hi) hi = rates[i].high;
+      if(rates[i].low < lo) lo = rates[i].low;
      }
    if(!InpUseWicks)
      {
@@ -363,67 +489,123 @@ void StopsFromRange(int side, double hi, double lo, double entry, double &sl, do
    if(InpTargetR > 0.0) tp = entry + side * InpTargetR * MathAbs(entry - sl);
   }
 
+// Reintegration : le backtest marque le retour si le haut de la barre
+// est dans [lo, hi], ou si la cloture est strictement dans le range.
+bool Reintegrated(double h, double l, double c, double hi, double lo, int broke)
+  {
+   if(h >= lo && h <= hi) return true;
+   if(broke > 0 && c < hi && c > lo) return true;
+   if(broke < 0 && c > lo && c < hi) return true;
+   return false;
+  }
+
 void RunOpenBreak()
   {
-   ManageFlatHour();
-   if(g_dayDone == DayStamp() || Ours() || g_stopped) return;
-   double hi, lo, op, cl;
-   datetime tEnd;
-   if(!OpeningRange(hi, lo, op, cl, tEnd)) return;
-   if(NyHour() > 16 || (NyHour() == 16 && NyMinute() >= 0)) return;
+   datetime gmt = TimeGMT();
+   int nyOff = NyOffset(gmt);
+   datetime sessionEnd = LocalMidnightGmt(gmt, nyOff) + 16 * 3600;
+   FlattenIfDue(sessionEnd);
+   if(g_stopped || Ours() || HasPending()) return;
+   if(HolidayOrWeekend(gmt, nyOff)) return;
+   string day = DayKey(gmt, nyOff);
+   if(g_dayDone != 0 && DayKey(g_dayDone, nyOff) == day) return;
 
-   // etat du jour reconstruit sur M1 depuis la fin de la bougie d'ouverture
-   int broke = 0;
-   bool reint = false;
-   int first = iBarShift(_Symbol, PERIOD_M1, tEnd, false);
-   if(first < 1) return;
-   for(int i = first; i >= 1; i--)
+   datetime t0, tCandleEnd;
+   double hi, lo, op, cl;
+   if(!OpeningRange(t0, tCandleEnd, hi, lo, op, cl)) return;
+
+   // Fenetre : de la fin de la bougie jusqu'a derniere barre d'ouverture + 120 min,
+   // et avant 16:00 NY. Pour 1 minute, derniere barre = 09:30, fin = 11:30.
+   datetime lastOpenBar = tCandleEnd - 60;
+   datetime deadline = lastOpenBar + InpEntryWindowMin * 60;
+   if(gmt > deadline || gmt >= sessionEnd)
      {
-      double h = iHigh(_Symbol, PERIOD_M1, i);
-      double l = iLow(_Symbol, PERIOD_M1, i);
-      double c = iClose(_Symbol, PERIOD_M1, i);
+      g_dayDone = gmt;
+      return;
+     }
+
+   int shift = ServerShift();
+   MqlRates rates[];
+   int n = CopyRates(_Symbol, PERIOD_M1, tCandleEnd + shift, TimeCurrent(), rates);
+   if(n <= 0) return;
+
+   int broke = 0;
+   int firstSide = 0;
+   bool reint = false;
+   int side = 0;
+   for(int i = 0; i < n; i++)
+     {
+      datetime barGmt = rates[i].time - shift;
+      if(barGmt > deadline || barGmt >= sessionEnd) break;
+      double h = rates[i].high;
+      double l = rates[i].low;
+      double c = rates[i].close;
       bool up = h > hi;
       bool dn = l < lo;
       if(broke == 0)
         {
-         if(up && !dn) broke = 1;
-         else if(dn && !up) broke = -1;
+         if(up && !dn) { broke = 1; firstSide = 1; }
+         else if(dn && !up) { broke = -1; firstSide = -1; }
          continue;
         }
       if(!reint)
         {
-         if(h <= hi && l >= lo) reint = true;
-         else if(broke > 0 && c < hi && c > lo) reint = true;
-         else if(broke < 0 && c > lo && c < hi) reint = true;
+         if(Reintegrated(h, l, c, hi, lo, broke)) reint = true;
          continue;
         }
-      if((broke > 0 && h > hi) || (broke < 0 && l < lo))
+      if(up && dn) continue;
+      if(InpReintEither)
         {
-         int side = (h > hi) ? 1 : -1;
-         double entry = (side > 0) ? SymbolInfoDouble(_Symbol, SYMBOL_ASK) : SymbolInfoDouble(_Symbol, SYMBOL_BID);
-         double sl, tp;
-         StopsFromRange(side, hi, lo, entry, sl, tp);
-         if(SendSide(side, sl, tp) || !InpTradeEnabled) g_dayDone = DayStamp();
-         return;
+         if(up) side = 1;
+         else if(dn) side = -1;
         }
+      else
+        {
+         if(firstSide > 0 && up) side = 1;
+         if(firstSide < 0 && dn) side = -1;
+        }
+      if(side != 0) break;
      }
+   if(side == 0) return;
+
+   double level = (side > 0) ? hi : lo;
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double spread = ask - bid;
+   double entry = (side > 0) ? level + spread : level;
+   double sl, tp;
+   StopsFromRange(side, hi, lo, entry, sl, tp);
+   if(side > 0 && sl >= entry) return;
+   if(side < 0 && sl <= entry) return;
+   if(SendStop(side, level, sl, tp) || !InpTradeEnabled)
+      g_dayDone = gmt;
   }
 
 void RunOpenColor()
   {
-   ManageFlatHour();
-   if(g_dayDone == DayStamp() || Ours() || g_stopped) return;
+   datetime gmt = TimeGMT();
+   int nyOff = NyOffset(gmt);
+   datetime sessionEnd = LocalMidnightGmt(gmt, nyOff) + 16 * 3600;
+   FlattenIfDue(sessionEnd);
+   if(g_stopped || Ours()) return;
+   if(HolidayOrWeekend(gmt, nyOff)) return;
+   string day = DayKey(gmt, nyOff);
+   if(g_dayDone != 0 && DayKey(g_dayDone, nyOff) == day) return;
+   datetime t0, tCandleEnd;
    double hi, lo, op, cl;
-   datetime tEnd;
-   if(!OpeningRange(hi, lo, op, cl, tEnd)) return;
-   if(NyHour() >= 16) return;
-   if(cl == op) { g_dayDone = DayStamp(); return; }
+   if(!OpeningRange(t0, tCandleEnd, hi, lo, op, cl)) return;
+   if(gmt >= sessionEnd) return;
+   // Doji : pas de trade. Entree a l'open suivant, donc des la fin de la bougie.
+   if(cl == op) { g_dayDone = gmt; return; }
    int side = (cl > op) ? 1 : -1;
-   double entry = (side > 0) ? SymbolInfoDouble(_Symbol, SYMBOL_ASK) : SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double entry = (side > 0) ? ask : bid;
    double sl = (side > 0) ? lo : hi;
    double tp = 0.0;
    if(InpTargetR > 0.0) tp = entry + side * InpTargetR * MathAbs(entry - sl);
-   if(SendSide(side, sl, tp) || !InpTradeEnabled) g_dayDone = DayStamp();
+   if(SendMarket(side, sl, tp) || !InpTradeEnabled)
+      g_dayDone = gmt;
   }
 
 int OnInit()
@@ -431,7 +613,7 @@ int OnInit()
    trade.SetExpertMagicNumber(InpMagic);
    trade.SetTypeFillingBySymbol(_Symbol);
    PrintFormat("QueuReplayEdge mode %d magic %d lots %.2f trading %s stop equite %.2f",
-               InpMode, InpMagic, InpLots, InpTradeEnabled ? "oui" : "non", InpEquityStopUSD);
+               InpMode, (int)InpMagic, InpLots, InpTradeEnabled ? "oui" : "non", InpEquityStopUSD);
    return INIT_SUCCEEDED;
   }
 

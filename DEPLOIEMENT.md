@@ -34,6 +34,37 @@ Graphique BTCUSD M5, un EA par compte. Le preset rapproche la grille testee : lo
 
 Juste derriere, le replay de deux semaines place le momentum quotidien or et BTC. L'or mom2 passe sous 400 $ en 2026 au lot 0,01 (equite min 362 $). Le BTC mom1 a une equite min Monte Carlo de 352 $. Ni l'un ni l'autre n'est taille.
 
+## Verification QueuReplayEdge, logique de l'EA
+
+`tools/verif_qre_presets.py` rejoue chaque preset avec les regles de `QueuReplayEdge.mq5` : stop au niveau, et si la barre ouvre deja au-dela du niveau, fill a l'open. Compte de reference 1 000 $. Le pire DD est l'ecart pic-creux en dollars, au lot du preset.
+
+| Preset | Lot | Annee | Trades | Wins | Losses | PF | Net | Pire DD |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| Or Londres, 16:00 NY | 0,01 | 2024 | 248 | 114 | 134 | 1,32 | +416 $ | 142 $ |
+| Or Londres, 16:00 NY | 0,01 | 2025 | 241 | 116 | 125 | 1,23 | +525 $ | 387 $ |
+| Or Londres, 16:00 NY | 0,01 | 2026 | 239 | 125 | 114 | 1,39 | +1 437 $ | 311 $ |
+| Or Londres, 2R | 0,01 | 2024 | 246 | 117 | 129 | 1,28 | +316 $ | 178 $ |
+| Or Londres, 2R | 0,01 | 2025 | 233 | 119 | 114 | 1,21 | +369 $ | 250 $ |
+| Or Londres, 2R | 0,01 | 2026 | 228 | 127 | 101 | 1,39 | +1 210 $ | 346 $ |
+| GER40 Londres, 16:00 NY | 0,37 | 2024 | 252 | 114 | 138 | 1,26 | +847 $ | 245 $ |
+| GER40 Londres, 16:00 NY | 0,37 | 2025 | 247 | 102 | 145 | 1,32 | +1 750 $ | 557 $ |
+| GER40 Londres, 16:00 NY | 0,37 | 2026 | 248 | 104 | 144 | 1,18 | +1 080 $ | 635 $ |
+| BTCUSD Londres, 16:00 NY | 0,03 | 2025 | 243 | 107 | 136 | 0,98 | -119 $ | 722 $ |
+| BTCUSD Londres, 16:00 NY | 0,03 | 2026 | 237 | 99 | 138 | 1,22 | +716 $ | 461 $ |
+| Or Donchian 20 | 0,01 | 2024 | 43 | 23 | 20 | 1,26 | +59 $ | 99 $ |
+| Or Donchian 20 | 0,01 | 2025 | 53 | 31 | 22 | 1,51 | +299 $ | 201 $ |
+| Or Donchian 20 | 0,01 | 2026 | 35 | 19 | 16 | 2,19 | +787 $ | 314 $ |
+| Or squeeze H4 | 0,03 | 2024 | 89 | 46 | 43 | 1,70 | +553 $ | 193 $ |
+| Or squeeze H4 | 0,03 | 2025 | 67 | 40 | 27 | 1,41 | +416 $ | 217 $ |
+| Or squeeze H4 | 0,03 | 2026 | 72 | 35 | 37 | 1,63 | +1 142 $ | 363 $ |
+| Or open US, reint_either | 0,05 | 2024 | 207 | 17 | 190 | 0,92 | -109 $ | 525 $ |
+| Or open US, reint_either | 0,05 | 2025 | 204 | 20 | 184 | 1,34 | +739 $ | 428 $ |
+| Or open US, reint_either | 0,05 | 2026 | 203 | 29 | 174 | 1,93 | +3 308 $ | 709 $ |
+
+Ces chiffres remplacent ceux du tableau de taille ci-dessous quand les deux different. Le fill au gap, l'horloge BTC corrigee (serveur = New York + 7 h, puis Londres) et le Donchian 2024 sans le warmup de 130 barres de l'ancien script expliquent l'ecart. BTC 2025 perd. L'open or 2024 perd. Le Donchian 2025 et 2026, et le squeeze, retrouvent les nets de l'etude, le squeeze etant multiplie par le lot 0,03.
+
+Aucun compilateur MQL5 n'etait disponible ici. Le fichier a ete relu pour les identifiants. `InpTradeEnabled=false` et `InpEquityStopUSD=400` restent sur chaque preset.
+
 ## Configs robustes de ce tour, taille sous le plancher
 
 Taille = plus grand multiple de 0,01 tel que le pire chemin 2024, 2025, 2026 et deux semaines, et le 5e percentile d'equite minimale du Monte Carlo, restent au-dessus de 400 $. Le Monte Carlo retire 1 000 fois les trades avec remise. La probabilite porte sur un mois, avec le nombre moyen de trades mensuels de 2026.

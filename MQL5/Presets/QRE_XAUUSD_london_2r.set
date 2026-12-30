@@ -11,3 +11,7 @@ InpTargetR=0
 InpStopMode=0
 InpUseWicks=false
 InpOpenTfMin=1
+InpUtcBars=false
+InpSkipHolidays=true
+InpReintEither=true
+InpEntryWindowMin=120
