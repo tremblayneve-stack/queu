@@ -364,20 +364,118 @@ bool SendMarket(int side, double sl, double tp)
    return ok;
   }
 
-double BucketAtr(int minutes, int backFrom, int n)
+datetime BarClock(datetime serverTime)
   {
-   double sum = 0.0;
-   int got = 0;
-   for(int back = backFrom; back < backFrom + n; back++)
+   if(!InpUtcBars) return serverTime;
+   if(InpAlignServerNy || MQLInfoInteger(MQL_TESTER))
+      return ServerToGmt(serverTime);
+   return serverTime - ServerShift();
+  }
+
+bool ExpectedClosure(datetime bucketOpen, int minutes)
+  {
+   // Or Dukascopy : pas de barre le samedi UTC. Le dimanche soir rouvre.
+   // Un seau vide un samedi, ou un dimanche avant la reprise, est une fermeture normale.
+   MqlDateTime st;
+   TimeToStruct(bucketOpen, st);
+   if(st.day_of_week == 6) return true;
+   if(st.day_of_week == 0 && (minutes >= 1440 || st.hour < 21)) return true;
+   return false;
+  }
+
+bool LoadClosedBuckets(int minutes, int need, datetime &opens[], double &highs[], double &lows[], double &closes[])
+  {
+   // Meme regle que resample() : les intervalles sans barre sont omis.
+   // 21 jours de bougies disponibles demandent environ 30 jours civils, soit ~45 000 M1.
+   int want = 60000;
+   MqlRates rates[];
+   int n = CopyRates(_Symbol, PERIOD_M1, 0, want, rates);
+   if(n <= 0)
      {
-      double o, h, l, c;
-      datetime t;
-      if(!BuildBucket(minutes, back, o, h, l, c, t)) continue;
-      sum += h - l;
-      got++;
+      Print("QueuReplayEdge : historique M1 absent");
+      return false;
      }
-   if(got <= 0) return 0.0;
-   return sum / got;
+   int step = minutes * 60;
+   datetime nowClock = InpUtcBars ? GmtNow() : TimeCurrent();
+   datetime forming = (nowClock / step) * step;
+   ArrayResize(opens, 0);
+   ArrayResize(highs, 0);
+   ArrayResize(lows, 0);
+   ArrayResize(closes, 0);
+   datetime cur = 0;
+   double h = 0, l = 0, c = 0;
+   bool have = false;
+   for(int i = 0; i < n; i++)
+     {
+      datetime clk = BarClock(rates[i].time);
+      datetime bucket = (clk / step) * step;
+      if(bucket >= forming) break;
+      if(!have || bucket != cur)
+        {
+         if(have)
+           {
+            int z = ArraySize(opens);
+            ArrayResize(opens, z + 1);
+            ArrayResize(highs, z + 1);
+            ArrayResize(lows, z + 1);
+            ArrayResize(closes, z + 1);
+            opens[z] = cur; highs[z] = h; lows[z] = l; closes[z] = c;
+           }
+         cur = bucket;
+         h = rates[i].high;
+         l = rates[i].low;
+         c = rates[i].close;
+         have = true;
+        }
+      else
+        {
+         if(rates[i].high > h) h = rates[i].high;
+         if(rates[i].low < l) l = rates[i].low;
+         c = rates[i].close;
+        }
+     }
+   if(have)
+     {
+      int z = ArraySize(opens);
+      ArrayResize(opens, z + 1);
+      ArrayResize(highs, z + 1);
+      ArrayResize(lows, z + 1);
+      ArrayResize(closes, z + 1);
+      opens[z] = cur; highs[z] = h; lows[z] = l; closes[z] = c;
+     }
+   int m = ArraySize(opens);
+   if(m < need)
+     {
+      PrintFormat("QueuReplayEdge : historique insuffisant, %d bougies disponibles, %d requises, %d barres M1 lues", m, need, n);
+      return false;
+     }
+   // Un trou en semaine, hors fermeture normale, est un historique manquant.
+   int from = m - need;
+   for(int i = from + 1; i < m; i++)
+     {
+      datetime expect = opens[i - 1] + step;
+      while(expect < opens[i])
+        {
+         if(!ExpectedClosure(expect, minutes))
+           {
+            PrintFormat("QueuReplayEdge : trou d'historique au seau %s", TimeToString(expect));
+            return false;
+           }
+         expect += step;
+        }
+     }
+   return true;
+  }
+
+double BucketAtr(int minutes, int n)
+  {
+   datetime opens[];
+   double highs[], lows[], closes[];
+   if(!LoadClosedBuckets(minutes, n, opens, highs, lows, closes)) return 0.0;
+   int m = ArraySize(opens);
+   double sum = 0.0;
+   for(int i = m - n; i < m; i++) sum += highs[i] - lows[i];
+   return sum / n;
   }
 
 void RememberHold(datetime holdEnd, int side)
@@ -424,7 +522,7 @@ void RestoreHold()
      }
    datetime opened = OurOpenTime();
    if(opened <= 0) return;
-   datetime clock = InpUtcBars ? (opened - ServerShift()) : opened;
+   datetime clock = BarClock(opened);
    if(InpMode == QRE_DAILY)
      {
       datetime dayOpen = (clock / 86400) * 86400;
@@ -492,10 +590,46 @@ bool RangeHL(datetime gmtFrom, datetime gmtTo, double &hi, double &lo)
    return hi > lo;
   }
 
+void RememberExit(datetime gmtEnd)
+  {
+   GlobalVariableSet(Gv("exit"), (double)gmtEnd);
+  }
+
+datetime SessionEndForOpen(datetime openedServer)
+  {
+   datetime gmt = (InpAlignServerNy || MQLInfoInteger(MQL_TESTER)) ? ServerToGmt(openedServer) : openedServer - (TimeCurrent() - TimeGMT());
+   if(InpMode == QRE_LONDON)
+     {
+      if(InpExitMode == 3)
+         return LocalMidnightGmt(gmt, NyOffset(gmt)) + 16 * 3600;
+      return LocalMidnightGmt(gmt, LondonOffset(gmt)) + 16 * 3600;
+     }
+   return LocalMidnightGmt(gmt, NyOffset(gmt)) + 16 * 3600;
+  }
+
 void FlattenIfDue(datetime gmtEnd)
   {
-   if(GmtNow() < gmtEnd) return;
-   if(InpTradeEnabled && (Ours() || HasPending())) CloseOurs();
+   // Si le terminal etait eteint a l'heure de sortie, la position d'hier
+   // doit etre fermee des le redemarrage, meme avant la sortie du jour.
+   datetime due = gmtEnd;
+   if(GlobalVariableCheck(Gv("exit")))
+     {
+      datetime saved = (datetime)GlobalVariableGet(Gv("exit"));
+      if(saved > 0 && saved < due) due = saved;
+     }
+   else if(Ours())
+     {
+      datetime opened = OurOpenTime();
+      if(opened > 0)
+        {
+         datetime reconstructed = SessionEndForOpen(opened);
+         if(reconstructed < due) due = reconstructed;
+        }
+     }
+   if(GmtNow() < due) return;
+   if(!InpTradeEnabled) return;
+   if(Ours() || HasPending()) CloseOurs();
+   if(!Ours() && !HasPending()) GlobalVariableDel(Gv("exit"));
   }
 
 //+------------------------------------------------------------------+
@@ -554,6 +688,7 @@ void RunLondon()
      {
       g_dayDone = gmt;
       GlobalVariableSet(Gv("day"), (double)gmt);
+      RememberExit(tEnd);
      }
   }
 
@@ -606,36 +741,40 @@ void RunDaily()
    datetime dayOpen = (now / 86400) * 86400;
    if(g_dayDone == dayOpen) return;
    if(GlobalVariableCheck(Gv("day")) && (datetime)GlobalVariableGet(Gv("day")) == dayOpen) return;
-   // Signal sur la bougie quotidienne close, entree a l'open de la suivante.
-   double o, h, l, c;
-   datetime tSig;
-   if(!BuildBucket(1440, 1, o, h, l, c, tSig)) return;
+   // Signal sur la derniere bougie quotidienne disponible, pas sur le jour civil precedent.
+   // Le samedi n'a pas de barre : resample() l'omet, l'EA aussi.
+   int need = InpDonchian + 1;
+   if(need < 15) need = 15;
+   datetime opens[];
+   double highs[], lows[], closes[];
+   if(!LoadClosedBuckets(1440, need, opens, highs, lows, closes)) return;
+   int m = ArraySize(opens);
+   datetime signalOpen = opens[m - 1];
+   if(GlobalVariableCheck(Gv("sig")) && (datetime)GlobalVariableGet(Gv("sig")) == signalOpen) return;
+   // Entrer seulement dans le premier seau disponible apres le signal.
+   // Si ce seau est deja termine, le signal est perime.
+   if(dayOpen <= signalOpen) return;
    double hh = -1.0e100, ll = 1.0e100;
-   for(int back = 2; back <= InpDonchian + 1; back++)
+   for(int i = m - 1 - InpDonchian; i < m - 1; i++)
      {
-      double o2, h2, l2, c2;
-      datetime t2;
-      if(!BuildBucket(1440, back, o2, h2, l2, c2, t2)) return;
-      if(h2 > hh) hh = h2;
-      if(l2 < ll) ll = l2;
+      if(highs[i] > hh) hh = highs[i];
+      if(lows[i] < ll) ll = lows[i];
      }
    int side = 0;
-   if(c > hh) side = 1;
-   else if(c < ll) side = -1;
+   if(closes[m - 1] > hh) side = 1;
+   else if(closes[m - 1] < ll) side = -1;
    if(side == 0)
      {
-      g_dayDone = dayOpen;
-      GlobalVariableSet(Gv("day"), (double)dayOpen);
+      GlobalVariableSet(Gv("sig"), (double)signalOpen);
       return;
      }
-   double atr = BucketAtr(1440, 1, 14);
+   double atr = BucketAtr(1440, 14);
    if(atr <= 0.0 || InpProtectAtrMult <= 0.0) return;
    double px = (side > 0) ? SymbolInfoDouble(_Symbol, SYMBOL_ASK) : SymbolInfoDouble(_Symbol, SYMBOL_BID);
    double sl = px - side * InpProtectAtrMult * atr;
    if(SendMarket(side, sl, 0.0) || !InpTradeEnabled)
      {
-      g_dayDone = dayOpen;
-      GlobalVariableSet(Gv("day"), (double)dayOpen);
+      GlobalVariableSet(Gv("sig"), (double)signalOpen);
       RememberHold(dayOpen + 86400 - 60, side);
      }
   }
@@ -653,60 +792,46 @@ void RunSqueeze()
    if(GlobalVariableCheck(Gv("day")) && (datetime)GlobalVariableGet(Gv("day")) == barOpen) return;
 
    int n = 20;
-   double closes[];
-   ArrayResize(closes, n);
+   datetime opens[];
+   double highs[], lows[], closesAll[];
+   if(!LoadClosedBuckets(minutes, n + 1, opens, highs, lows, closesAll)) return;
+   int m = ArraySize(opens);
+   datetime signalOpen = opens[m - 1];
+   if(GlobalVariableCheck(Gv("sig")) && (datetime)GlobalVariableGet(Gv("sig")) == signalOpen) return;
+   if(barOpen <= signalOpen) return;
    double atr = 0.0;
-   // Fenetre des 20 bougies AVANT la bougie signal, comme c[i-n:i].
-   for(int k = 0; k < n; k++)
-     {
-      double o, h, l, c;
-      datetime t;
-      if(!BuildBucket(minutes, k + 2, o, h, l, c, t)) return;
-      closes[k] = c;
-      atr += h - l;
-     }
    double sum = 0.0, sum2 = 0.0;
-   for(int k = 0; k < n; k++)
+   // 20 bougies disponibles AVANT la bougie signal, comme c[i-n:i].
+   for(int i = m - 1 - n; i < m - 1; i++)
      {
-      sum += closes[k];
-      sum2 += closes[k] * closes[k];
+      sum += closesAll[i];
+      sum2 += closesAll[i] * closesAll[i];
+      atr += highs[i] - lows[i];
      }
    double mid = sum / n;
    double var = sum2 / n - mid * mid;
    double sd = (var > 0.0) ? MathSqrt(var) : 0.0;
    atr /= n;
-   if(sd <= 0.0 || atr <= 0.0)
+   if(sd <= 0.0 || atr <= 0.0 || !(2.0 * sd < 1.5 * atr))
      {
-      g_dayDone = barOpen;
-      GlobalVariableSet(Gv("day"), (double)barOpen);
+      GlobalVariableSet(Gv("sig"), (double)signalOpen);
       return;
      }
-   if(!(2.0 * sd < 1.5 * atr))
-     {
-      g_dayDone = barOpen;
-      GlobalVariableSet(Gv("day"), (double)barOpen);
-      return;
-     }
-   double o1, h1, l1, c1;
-   datetime t1;
-   if(!BuildBucket(minutes, 1, o1, h1, l1, c1, t1)) return;
    int side = 0;
-   if(c1 > mid + 2.0 * sd) side = 1;
-   else if(c1 < mid - 2.0 * sd) side = -1;
+   if(closesAll[m - 1] > mid + 2.0 * sd) side = 1;
+   else if(closesAll[m - 1] < mid - 2.0 * sd) side = -1;
    if(side == 0)
      {
-      g_dayDone = barOpen;
-      GlobalVariableSet(Gv("day"), (double)barOpen);
+      GlobalVariableSet(Gv("sig"), (double)signalOpen);
       return;
      }
-   double prot = BucketAtr(minutes, 1, 14);
+   double prot = BucketAtr(minutes, 14);
    if(prot <= 0.0 || InpProtectAtrMult <= 0.0) return;
    double px = (side > 0) ? SymbolInfoDouble(_Symbol, SYMBOL_ASK) : SymbolInfoDouble(_Symbol, SYMBOL_BID);
    double sl = px - side * InpProtectAtrMult * prot;
    if(SendMarket(side, sl, 0.0) || !InpTradeEnabled)
      {
-      g_dayDone = barOpen;
-      GlobalVariableSet(Gv("day"), (double)barOpen);
+      GlobalVariableSet(Gv("sig"), (double)signalOpen);
       RememberHold(barOpen + step - 60, side);
      }
   }
@@ -848,6 +973,7 @@ void RunOpenBreak()
      {
       g_dayDone = gmt;
       GlobalVariableSet(Gv("day"), (double)gmt);
+      RememberExit(sessionEnd);
      }
   }
 
@@ -883,6 +1009,7 @@ void RunOpenColor()
      {
       g_dayDone = gmt;
       GlobalVariableSet(Gv("day"), (double)gmt);
+      RememberExit(sessionEnd);
      }
   }
 

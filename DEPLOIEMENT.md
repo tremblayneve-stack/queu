@@ -69,6 +69,10 @@ Horloge : `NyOffset` vaut -4 h l'ete US et -5 h l'hiver. En live comme dans le t
 
 Les feries sont calcules pour chaque annee, y compris 2027, avec la fermeture exceptionnelle du 9 janvier 2025.
 
+Donchian et squeeze utilisent les bougies disponibles, comme `resample()`. L'or n'a pas de barre le samedi, et le dimanche soir rouvre. Un seau civil vide le samedi est une fermeture normale. Un trou en semaine est un historique manquant, et l'EA ne trade pas. Le signal est verrouille sur la bougie signal, pour ne pas le rejouer. Les nets 2024, 2025 et 2026 du tableau ci-dessus ne changent pas : le backtest Python comptait deja seulement les bougies disponibles.
+
+Si le terminal etait eteint a l'heure de sortie, la position ou l'ordre en attente de la seance precedente est ferme ou annule des le redemarrage, meme avant l'heure de sortie du jour. Une cloture refusee est retentee.
+
 Aucun compilateur MQL5 n'etait disponible ici. Le fichier a ete relu pour les identifiants. `InpTradeEnabled=false` et `InpEquityStopUSD=400` restent sur chaque preset.
 
 ## Configs robustes de ce tour, taille sous le plancher
