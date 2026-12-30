@@ -233,6 +233,32 @@ Aucun preset. Les champions choisis sur 2025 echouent en 2026. Les cellules qui 
 
 **Verdict lots ×3 sur 2 000 $ : NON RETENU pour un preset.** La baseline ruine a -50 % en janvier des deux annees. Les tops 2025 ruinent en janvier ou fevrier 2026.
 
+## Batterie multi-instruments — 30 decembre 2026
+
+Scripts : `python3 tools/batterie_multi.py` puis `python3 tools/batterie_iteration.py`. Chiffres : `docs/resultats/batterie_multi_instruments_20261230.json`. Donnees externes : `docs/donnees/externes/README.md`.
+
+Compte 1 000 $, lot fixe 0,01, commission 0. Choix sur 2025, lecture 2026, stress spread ×1,5. Les historiques PU Prime du depot commencent en 2025 : BTCUSD M1/M5 et NAS100.s M5. Il n'y a pas de CSV PU Prime pour l'or, le US30, le GER40, l'ETH ou le forex. Ces marches ont ete telecharges chez Dukascopy ou Binance, en M5, 2024-2026. Leurs resultats sont marques **donnees externes, indicatif**. Le spread applique est un spread PU Prime suppose, pas le spread du fichier source.
+
+La batterie a relu les EA du depot. Les scripts de diagnostic (`DIAG_SWAP`, `MESURE_CANAL`, `VERSE_M1`) ne tradent pas. `FundingExtremeBTC` n'a pas ete teste : le CSV de funding n'est pas dans le depot. Les EA sans simulateur de parite MT5 sont indicatifs. Un proxy FVG ou Donchian ne vaut pas l'EA V Model ou Confluence.
+
+Regle stricte de cette passe : plateau de parametres choisi sur 2025, PF > 1 en 2026, PF > 1 sous stress, pas de ruine, DD dans la limite, et PF > 1 en 2024 quand 2024 existe. Un PF a peine au-dessus de 1 avec un net de quelques dollars n'est pas interessant.
+
+### Passes numeriques, non retenues
+
+| Combo | Donnees | 2026 n | Gagnants | Perdants | PF 2026 | Net 2026 | DD 2026 | Pic 2026 | Pourquoi ce n'est pas retenu |
+|---|---|---|---|---|---|---|---|---|---|
+| Elan BTCUSD M15 | PU Prime | 320 | 141 | 179 | 1,06 | +46 $ | 13,3 % | 1 094 $ | 2024 Binance PF 0,98, net -16 $ |
+| Elan NAS100 H1 | PU Prime | 303 | 124 | 179 | 1,08 | +15 $ | 3,1 % | 1 019 $ | net 2026 trop mince ; 2024 seulement sur proxy USTEC |
+| ReplisNAS | PU Prime | 108 | 56 | 52 | 1,05 | +4 $ | 1,7 % | 1 022 $ | 2024 proxy USTEC PF 0,94 |
+| ORB GER40 30 min | externe | 249 | 120 | 129 | 1,03 | +3 $ | 1,5 % | 1 005 $ | 2024 PF 1,003, stress PF 1,002 |
+| ORB or 30 min | externe | 248 | 85 | 163 | 1,13 | +316 $ | 19,6 % | 1 387 $ | 2024 PF 0,92, net -65 $ |
+
+Les autres EA testes sur PU Prime echouent en 2026 ou ruinent : RsiSuiviH4 BTC, BtcRetourMoyenne, moyennes mobiles BTC, Donchian, CanalContact, CanalCassure, VmcCassure, FVG, V Model, NAS ORB, overnight, pullback, ensemble, regime BTC, et les grilles canal. La moyenne mobile FX sur 7 paires a un PF 2025 entre 0,31 et 0,61.
+
+Portefeuille 2026 des trois passes PU Prime, un compte de 1 000 $, lot 0,01 : final 1 065 $, net +65 $, DD 14,2 %. Le DD tient sous 20 %. Le net ne justifie pas de les lancer ensemble : Elan BTC echoue en 2024, ReplisNAS aussi sur le proxy 2024, et Elan NAS gagne 15 $ en 2026.
+
+**Verdict batterie : aucun combo interessant. Aucun preset.** Ne pas deployer ces EA sur le petit compte a partir de cette passe. Demo seulement, et seulement pour observer, pas parce que le hors echantillon a tenu.
+
 ---
 
 Date : 24 decembre 2026.
