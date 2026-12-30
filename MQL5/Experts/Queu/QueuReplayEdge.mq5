@@ -30,6 +30,7 @@ input bool          InpUtcBars        = false;    // true = bougies D1/H4 en UTC
 input bool          InpSkipHolidays   = true;     // Sauter week-end et feries US
 input bool          InpAlignServerNy  = true;     // PU Prime : serveur = New York + 7 h, live et testeur
 input double        InpProtectAtrMult = 2.0;      // Stop de protection Donchian/squeeze, en ATR
+input bool          InpCloseAllOnStop = true;     // A 400, fermer toutes les positions du compte, pas seulement ce magic
 
 input group "=== Ouverture ==="
 input int           InpOpenTfMin      = 1;        // Duree de la bougie d'ouverture, minutes
@@ -336,7 +337,23 @@ bool EquityStop()
   {
    if(InpEquityStopUSD <= 0.0) return false;
    if(AccountInfoDouble(ACCOUNT_EQUITY) > InpEquityStopUSD && !g_stopped) return false;
-   if(InpTradeEnabled && (Ours() || HasPending())) CloseOurs();
+   if(InpTradeEnabled)
+     {
+      if(InpCloseAllOnStop)
+        {
+         for(int i = OrdersTotal() - 1; i >= 0; i--)
+           {
+            ulong ticket = OrderGetTicket(i);
+            if(ticket != 0) trade.OrderDelete(ticket);
+           }
+         for(int i = PositionsTotal() - 1; i >= 0; i--)
+           {
+            ulong ticket = PositionGetTicket(i);
+            if(ticket != 0) trade.PositionClose(ticket);
+           }
+        }
+      else if(Ours() || HasPending()) CloseOurs();
+     }
    if(!g_stopped)
       PrintFormat("QueuReplayEdge : arret equite %.2f <= %.2f", AccountInfoDouble(ACCOUNT_EQUITY), InpEquityStopUSD);
    g_stopped = true;
@@ -374,12 +391,31 @@ datetime BarClock(datetime serverTime)
 
 bool ExpectedClosure(datetime bucketOpen, int minutes)
   {
-   // Or Dukascopy : pas de barre le samedi UTC. Le dimanche soir rouvre.
-   // Un seau vide un samedi, ou un dimanche avant la reprise, est une fermeture normale.
+   // Fermetures normales de l'or. MT5 ne cree pas de bougie sans tick.
+   // Samedi, dimanche avant 22:00 UTC, 1er janvier, 25 decembre, Vendredi saint,
+   // et les fins de seance avancees a partir de 20:00 UTC.
    MqlDateTime st;
    TimeToStruct(bucketOpen, st);
    if(st.day_of_week == 6) return true;
-   if(st.day_of_week == 0 && (minutes >= 1440 || st.hour < 21)) return true;
+   if(st.day_of_week == 0 && st.hour < 22) return true;
+   if(st.mon == 1 && st.day == 1) return true;
+   if(st.mon == 12 && st.day == 25) return true;
+   datetime gf = GoodFriday(st.year);
+   MqlDateTime g;
+   TimeToStruct(gf, g);
+   if(st.mon == g.mon && st.day == g.day) return true;
+   if(st.hour >= 20)
+     {
+      if(st.mon == 12 && (st.day == 24 || st.day == 31)) return true;
+      if(st.mon == 6 && st.day == 19) return true;
+      if(st.mon == 7 && (st.day == 3 || st.day == 4)) return true;
+      // Vendredi apres Thanksgiving : 4e jeudi de novembre + 1.
+      if(st.mon == 11 && st.day_of_week == 5)
+        {
+         datetime thu = NthWeekday(st.year, 11, 4, 4);
+         if(bucketOpen >= thu + 86400 && bucketOpen < thu + 2 * 86400) return true;
+        }
+     }
    return false;
   }
 

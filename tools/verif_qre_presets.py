@@ -249,6 +249,39 @@ def open_trades(mkt, year, lot):
     return trades
 
 
+def drop_gold_fillers(mkt):
+    """Retire les bougies plates Dukascopy des heures ou l'or est ferme.
+
+    Le fichier brut n'est pas modifie. MT5 ne cree pas de bougie sans tick.
+    Une minute plate pendant la seance ouverte est conservee : sans volume,
+    elle peut etre un vrai tick au meme prix.
+    """
+    b = mkt.b
+    t, o, h, l, c = b["t"], b["o"], b["h"], b["l"], b["c"]
+    flat = (o == h) & (h == l) & (l == c)
+    keep = np.ones(len(t), dtype=bool)
+    for i in range(len(t)):
+        if not flat[i]:
+            continue
+        dt = datetime.fromtimestamp(int(t[i]), timezone.utc)
+        closed = False
+        if dt.weekday() == 5:
+            closed = True
+        elif dt.weekday() == 6 and dt.hour < 22:
+            closed = True
+        elif dt.weekday() <= 3 and dt.hour == 21:
+            closed = True
+        elif (dt.month, dt.day) in ((1, 1), (12, 25)):
+            closed = True
+        if closed:
+            keep[i] = False
+    n_drop = int((~keep).sum())
+    mkt.b = {k: v[keep] for k, v in b.items()}
+    mkt.idx = {int(ts): i for i, ts in enumerate(mkt.b["t"])}
+    print("gold fillers dropped", n_drop, "kept", int(keep.sum()), flush=True)
+    return n_drop
+
+
 def btc_as_utc(mkt):
     """Les timestamps PU Prime sont l'heure serveur. Serveur = New York + 7 h."""
     conv = mkt.b.copy()
@@ -265,6 +298,8 @@ def btc_as_utc(mkt):
 
 def main():
     mk = load_markets()
+    if "XAUUSD" in mk:
+        drop_gold_fillers(mk["XAUUSD"])
     if "BTCUSD" in mk:
         btc_as_utc(mk["BTCUSD"])
     presets = [

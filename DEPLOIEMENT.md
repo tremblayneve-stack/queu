@@ -40,8 +40,8 @@ Juste derriere, le replay de deux semaines place le momentum quotidien or et BTC
 
 | Preset | Lot | Annee | Trades | Wins | Losses | PF | Net | Pire DD |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| Or Londres, 16:00 NY | 0,01 | 2024 | 248 | 114 | 134 | 1,32 | +416 $ | 142 $ |
-| Or Londres, 16:00 NY | 0,01 | 2025 | 241 | 116 | 125 | 1,23 | +525 $ | 387 $ |
+| Or Londres, 16:00 NY | 0,01 | 2024 | 248 | 114 | 134 | 1,32 | +413 $ | 142 $ |
+| Or Londres, 16:00 NY | 0,01 | 2025 | 241 | 116 | 125 | 1,23 | +522 $ | 390 $ |
 | Or Londres, 16:00 NY | 0,01 | 2026 | 239 | 125 | 114 | 1,39 | +1 437 $ | 311 $ |
 | Or Londres, 2R | 0,01 | 2024 | 246 | 117 | 129 | 1,28 | +316 $ | 178 $ |
 | Or Londres, 2R | 0,01 | 2025 | 233 | 119 | 114 | 1,21 | +369 $ | 250 $ |
@@ -51,12 +51,12 @@ Juste derriere, le replay de deux semaines place le momentum quotidien or et BTC
 | GER40 Londres, 16:00 NY | 0,37 | 2026 | 248 | 104 | 144 | 1,18 | +1 080 $ | 635 $ |
 | BTCUSD Londres, 16:00 NY | 0,03 | 2025 | 243 | 107 | 136 | 0,98 | -119 $ | 722 $ |
 | BTCUSD Londres, 16:00 NY | 0,03 | 2026 | 237 | 99 | 138 | 1,22 | +716 $ | 461 $ |
-| Or Donchian 20, stop 2 ATR | 0,01 | 2024 | 43 | 23 | 20 | 1,19 | +45 $ | 104 $ |
-| Or Donchian 20, stop 2 ATR | 0,01 | 2025 | 53 | 31 | 22 | 1,37 | +237 $ | 201 $ |
-| Or Donchian 20, stop 2 ATR | 0,01 | 2026 | 35 | 19 | 16 | 1,75 | +621 $ | 315 $ |
-| Or squeeze H4, stop 2 ATR | 0,03 | 2024 | 89 | 44 | 45 | 1,70 | +548 $ | 196 $ |
-| Or squeeze H4, stop 2 ATR | 0,03 | 2025 | 67 | 40 | 27 | 1,35 | +368 $ | 229 $ |
-| Or squeeze H4, stop 2 ATR | 0,03 | 2026 | 72 | 35 | 37 | 1,61 | +1 111 $ | 365 $ |
+| Or Donchian 20, stop 2 ATR | 0,01 | 2024 | 43 | 22 | 21 | 1,21 | +51 $ | 102 $ |
+| Or Donchian 20, stop 2 ATR | 0,01 | 2025 | 53 | 29 | 24 | 1,32 | +212 $ | 209 $ |
+| Or Donchian 20, stop 2 ATR | 0,01 | 2026 | 35 | 19 | 16 | 1,74 | +611 $ | 306 $ |
+| Or squeeze H4, stop 2 ATR | 0,03 | 2024 | 78 | 41 | 37 | 1,44 | +293 $ | 207 $ |
+| Or squeeze H4, stop 2 ATR | 0,03 | 2025 | 85 | 48 | 37 | 1,49 | +650 $ | 276 $ |
+| Or squeeze H4, stop 2 ATR | 0,03 | 2026 | 74 | 35 | 39 | 1,11 | +267 $ | 385 $ |
 | Or open US, reint_either | 0,05 | 2024 | 207 | 17 | 190 | 0,92 | -109 $ | 525 $ |
 | Or open US, reint_either | 0,05 | 2025 | 204 | 20 | 184 | 1,34 | +739 $ | 428 $ |
 | Or open US, reint_either | 0,05 | 2026 | 203 | 29 | 174 | 1,93 | +3 308 $ | 709 $ |
@@ -74,6 +74,27 @@ Donchian et squeeze utilisent les bougies disponibles, comme `resample()`. L'or 
 Si le terminal etait eteint a l'heure de sortie, la position ou l'ordre en attente de la seance precedente est ferme ou annule des le redemarrage, meme avant l'heure de sortie du jour. Une cloture refusee est retentee.
 
 Aucun compilateur MQL5 n'etait disponible ici. Le fichier a ete relu pour les identifiants. `InpTradeEnabled=false` et `InpEquityStopUSD=400` restent sur chaque preset.
+
+## Feries, bougies plates, compte partage, devise
+
+Le fichier Dukascopy brut n'est pas modifie. Les backtests or retirent seulement les minutes plates des heures fermees : samedi, dimanche avant 22:00 UTC, pause de 21:00 UTC du lundi au jeudi, 1er janvier et 25 decembre. 237 701 minutes plates ont ete retirees, 1 080 156 conservees. Une minute plate pendant la seance ouverte est gardee, faute de volume. MT5 ne cree pas de bougie sans tick, donc ces minutes fermees n'existeront pas sur le compte.
+
+Apres ce filtre, les trous restants sont des fermetures attendues : samedi, dimanche avant la reprise, Vendredi saint, Noel, 1er janvier, et fins de seance avancees. `LoadClosedBuckets()` accepte ces trous. Un trou de semaine hors de cette liste reste un historique manquant. `tools/verif_qre_holidays.py` controle 2024, 2025 et 2026. Les fenetres qui finissent le 29 decembre 2026 ne sont plus bloquees par le 25 decembre.
+
+Les autres fichiers M1 Dukascopy ont aussi beaucoup de minutes plates, surtout le dimanche : EURUSD 17 %, GER40 24 %, US30 22 %. Le preset GER40 ne trade pas le dimanche. BTCUSD PU Prime n'est pas ce fichier Dukascopy.
+
+Compte partage, trades clotures seulement, depart 1 000 $ chaque annee. Le plus bas ferme reste au-dessus de 400 $, mais le flottant barre par barre n'a pas ete reconstruit. Ce n'est donc pas une preuve que le plancher tient pendant un trade ouvert.
+
+| Ensemble | 2024 net | 2024 min | 2024 DD | 2025 net | 2025 min | 2025 DD | 2026 net | 2026 min | 2026 DD |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Les 7 presets | +1 812 $ | 659 $ | 752 $ | +4 124 $ | 948 $ | 998 $ | +8 629 $ | 880 $ | 1 077 $ |
+| Sans BTC, GER40 0,37 et open or | +1 073 $ | 690 $ | 419 $ | +1 754 $ | 760 $ | 701 $ | +3 525 $ | 732 $ | 757 $ |
+
+Ne pas lancer les 7 ensemble. BTC 2025 perd, l'open or 2024 perd, et GER40 a 0,37 a un DD de 635 $ en 2026. Le sous-ensemble or Londres, Donchian et squeeze a un minimum ferme au-dessus de 400 $, avec un DD ferme qui depasse 600 $. Tant que le flottant n'est pas mesure, la demo doit rester un EA a la fois.
+
+L'ancien arret a 400 $ ne fermait que le magic de cet EA. `InpCloseAllOnStop=true` ferme maintenant toutes les positions et tous les ordres du compte quand l'equite atteint 400, des qu'un EA recoit un tick.
+
+Les resultats sont en dollars US. L'or utilise 100 $ par unite de prix et par lot 1,00. Un releve PU Prime en CAD ne change pas le signal, mais le P&L en CAD vaut le P&L en USD multiplie par USDCAD. `InpEquityStopUSD=400` est en devise du compte. Sur un compte CAD, 400 veut dire 400 CAD, pas 400 USD. Ouvrir la demo en USD pour que 1 000 et 400 correspondent a cette etude. Si le compte est en CAD, refaire la taille et le plancher dans cette devise.
 
 ## Configs robustes de ce tour, taille sous le plancher
 
