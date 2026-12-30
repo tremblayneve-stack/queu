@@ -331,6 +331,7 @@ def pack(trades, equity, peak, max_dd):
         "final_equity": equity,
         "avg_r": float(np.mean(rs)) if rs else 0.0,
         "median_r": float(np.median(rs)) if rs else 0.0,
+        "trades": trades,
     }
 
 

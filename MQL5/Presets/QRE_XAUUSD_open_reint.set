@@ -1,0 +1,13 @@
+InpTradeEnabled=false
+InpMagic=20261327
+InpLots=0.05
+InpEquityStopUSD=400
+InpMode=3
+InpSlippagePoints=30
+InpExitMode=0
+InpDonchian=20
+InpSqueezeTfMin=240
+InpTargetR=0
+InpStopMode=0
+InpUseWicks=false
+InpOpenTfMin=1

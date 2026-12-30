@@ -6,6 +6,16 @@ Ces fichiers ne sont pas des exports PU Prime. Les resultats de batterie qui les
 
 | Fichier | Source | Instrument source | Periode |
 |---|---|---|---|
+| `XAUUSD_M1_DUKASCOPY.csv.gz` | Dukascopy M1 BID | XAUUSD | 2024-01-01 a 2026-12-29 UTC |
+| `USTEC_M1_DUKASCOPY.csv.gz` | Dukascopy M1 BID | US Tech 100 | idem |
+| `US500_M1_DUKASCOPY.csv.gz` | Dukascopy M1 BID | US 500 | idem |
+| `US30_M1_DUKASCOPY.csv.gz` | Dukascopy M1 BID | US 30 | idem |
+| `GER40_M1_DUKASCOPY.csv.gz` | Dukascopy M1 BID | Germany 40 | idem |
+| `XAGUSD_M1_DUKASCOPY.csv.gz` | Dukascopy M1 BID | XAGUSD | idem |
+| `ETHUSD_M1_DUKASCOPY.csv.gz` | Dukascopy M1 BID | ETHUSD | idem |
+| `EURUSD_M1_DUKASCOPY.csv.gz` | Dukascopy M1 BID | EURUSD | idem |
+| `GBPUSD_M1_DUKASCOPY.csv.gz` | Dukascopy M1 BID | GBPUSD | idem |
+| `USDJPY_M1_DUKASCOPY.csv.gz` | Dukascopy M1 BID | USDJPY | idem |
 | `XAUUSD_M5_DUKASCOPY.csv.gz` | Dukascopy, `dukascopy-node`, bougies M5 BID | XAUUSD | 2024-01-01 a 2026-12-29 UTC |
 | `EURUSD_M5_DUKASCOPY.csv.gz` | Dukascopy M5 BID | EURUSD | idem |
 | `GBPUSD_M5_DUKASCOPY.csv.gz` | Dukascopy M5 BID | GBPUSD | idem |

@@ -623,3 +623,45 @@ regles. Les robots a ne pas oublier restent Elan, ReplisNAS et VmcCassure,
 deja mesures en ticks reels dans la section 127 du registre, a risque faible.
 CanalCassure ne tient pas cette confirmation. Les nouveaux EA de cette refonte
 restent eteints.
+
+---
+
+## 9. Familles simples, cassure de bougie d'ouverture, replay de deux semaines
+
+Mesure du 30 decembre 2026. Lot 0,01. Choix sur 2025, lecture 2026, stress de spread x1,5, 2024 quand le fichier existe. PU Prime n'a pas de 2024. Or, GER40, indices US hors NAS100.s : Dukascopy, **donnees externes, indicatif**.
+
+### Neuf familles
+
+`tools/serie_strategies.py` a mesure 256 cellules. 46 passent le filtre plateau. Le passage le plus net est le breakout du range asiatique sur l'or : en 2026, sortie 16:00 NY, PF 1,50, +1 786 $ a 0,01 lot, et le stress reste au-dessus de 1. 2024 et 2025 sont aussi positifs. Le Donchian 20 quotidien sur l'or, detention d'une seance, et le squeeze H4 sur l'or passent aussi. Le momentum quotidien or mom2 gagne en 2026 mais le drawdown 2026 depasse 80 % a 0,01 lot.
+
+### Cassure du haut et du bas de la bougie d'ouverture
+
+`tools/opening_candle_breakout.py` : 1 540 cellules, timeframes 1 a 30 minutes, meches ou corps, 7 methodes d'entree, stop oppose, cible 1R. 586 cellules sont sur un plateau 2025. 93 passent 2026, le stress, et 2024 quand il existe. La meilleure lecture 2026 est l'or, open US, bougie 1 minute, corps, reintegration puis nouvelle cassure, PF 1,85, +188 $ a 1R.
+
+L'echelle de cibles n'a ete jouee que sur la meilleure cellule 2025 de chaque instrument, stops oppose / milieu / une largeur, cibles 0,25R a 5R et sortie de seance. Sur l'or US, la sortie de seance avec stop oppose donne PF 2,68 et +899 $ en 2026, et 2024 reste positif. La methode "cloture" lit la cloture de la barre native, pas seulement la cloture de la timeframe demandee, sauf en 1 minute.
+
+### Replay des deux dernieres semaines
+
+`docs/resultats/replay_2_semaines_20261230.json`, 3 778 lignes. Fenetre PU Prime jusqu'au 15-16 decembre 2026. Fenetre externe jusqu'au 29 decembre 2026. Les grilles gardent leur progression de lots. Le classement n'est pas une preuve hors echantillon.
+
+| Rang | Net | Trades | Instrument | Config |
+|---|---|---|---|---|
+| 1 | +299 $ | 187 | BTCUSD | CSG x3 chosen 1, capital simulateur 2 000 $ |
+| 2 | +299 $ | 187 | BTCUSD | CSG x3 chosen 2 |
+| 3 | +284 $ | 187 | BTCUSD | CSG x3 chosen 0 |
+| 4 | +154 $ | 11 | XAUUSD | momentum quotidien mom2 |
+| 5 | +154 $ | 11 | XAUUSD | momentum quotidien mom3 |
+| 6 | +153 $ | 15 | BTCUSD | momentum quotidien mom1 |
+| 7 | +153 $ | 15 | BTCUSD | momentum quotidien mom2 |
+| 8 | +153 $ | 15 | BTCUSD | momentum quotidien mom3 |
+| 9 | +142 $ | 4 | BTCUSD | RsiSuiviH4 65/35, proxy batterie |
+| 10 | +115 $ | 8 | BTCUSDT 2024 | premiere bougie US, fenetre decembre 2024 |
+| 11 | +109 $ | 3 | BTCUSD | RsiSuiviH4 70/30 |
+| 12 | +97 $ | 11 | BTCUSD | range Londres, sortie 16:00 NY |
+| 13 | +86 $ | 6 | BTCUSD | APEX Donchian H4 55, proxy |
+| 14 | +84 $ | 8 | BTCUSDT 2024 | premiere bougie US 5R |
+| 15 | +83 $ | 11 | XAGUSD | momentum quotidien mom2 |
+
+### Plancher 400 $
+
+`docs/resultats/risque_plancher_400_20261230.json`. Les trois grilles x3 ne tiennent pas le plancher sur 1 000 $, meme a 0,01. Les tailles des configs robustes sont dans `DEPLOIEMENT.md`.

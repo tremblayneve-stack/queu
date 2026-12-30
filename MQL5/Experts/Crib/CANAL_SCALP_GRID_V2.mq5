@@ -17,6 +17,9 @@
 input group "General"
 input long   InpMagic          = 970600;
 input int    InpSlippage       = 100;
+input bool   InpTradeEnabled   = false;   // false = aucun ordre reel
+input double InpEquityStopUSD  = 0.0;     // ferme tout et arrete si equite <= seuil (0 = off)
+bool         g_equityStopped   = false;
 
 input group "Canal de regression"
 input int    InpCanalTF        = 1;      // TF du canal, en MINUTES
@@ -1397,6 +1400,18 @@ void Panneau(double ask, double bid, int nA, int nV, double volA, double volV,
 
 void OnTick()
   {
+   if(InpEquityStopUSD > 0.0 && AccountInfoDouble(ACCOUNT_EQUITY) <= InpEquityStopUSD)
+     {
+      if(!g_equityStopped)
+        {
+         ToutFermer("equity stop");
+         g_equityStopped = true;
+         PrintFormat("CANAL : arret equite %.2f <= %.2f", AccountInfoDouble(ACCOUNT_EQUITY), InpEquityStopUSD);
+        }
+      return;
+     }
+   if(g_equityStopped) return;
+   if(!InpTradeEnabled) return;
    if(!MajCanal()) return;
 
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
