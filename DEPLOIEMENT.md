@@ -51,17 +51,23 @@ Juste derriere, le replay de deux semaines place le momentum quotidien or et BTC
 | GER40 Londres, 16:00 NY | 0,37 | 2026 | 248 | 104 | 144 | 1,18 | +1 080 $ | 635 $ |
 | BTCUSD Londres, 16:00 NY | 0,03 | 2025 | 243 | 107 | 136 | 0,98 | -119 $ | 722 $ |
 | BTCUSD Londres, 16:00 NY | 0,03 | 2026 | 237 | 99 | 138 | 1,22 | +716 $ | 461 $ |
-| Or Donchian 20 | 0,01 | 2024 | 43 | 23 | 20 | 1,26 | +59 $ | 99 $ |
-| Or Donchian 20 | 0,01 | 2025 | 53 | 31 | 22 | 1,51 | +299 $ | 201 $ |
-| Or Donchian 20 | 0,01 | 2026 | 35 | 19 | 16 | 2,19 | +787 $ | 314 $ |
-| Or squeeze H4 | 0,03 | 2024 | 89 | 46 | 43 | 1,70 | +553 $ | 193 $ |
-| Or squeeze H4 | 0,03 | 2025 | 67 | 40 | 27 | 1,41 | +416 $ | 217 $ |
-| Or squeeze H4 | 0,03 | 2026 | 72 | 35 | 37 | 1,63 | +1 142 $ | 363 $ |
+| Or Donchian 20, stop 2 ATR | 0,01 | 2024 | 43 | 23 | 20 | 1,19 | +45 $ | 104 $ |
+| Or Donchian 20, stop 2 ATR | 0,01 | 2025 | 53 | 31 | 22 | 1,37 | +237 $ | 201 $ |
+| Or Donchian 20, stop 2 ATR | 0,01 | 2026 | 35 | 19 | 16 | 1,75 | +621 $ | 315 $ |
+| Or squeeze H4, stop 2 ATR | 0,03 | 2024 | 89 | 44 | 45 | 1,70 | +548 $ | 196 $ |
+| Or squeeze H4, stop 2 ATR | 0,03 | 2025 | 67 | 40 | 27 | 1,35 | +368 $ | 229 $ |
+| Or squeeze H4, stop 2 ATR | 0,03 | 2026 | 72 | 35 | 37 | 1,61 | +1 111 $ | 365 $ |
 | Or open US, reint_either | 0,05 | 2024 | 207 | 17 | 190 | 0,92 | -109 $ | 525 $ |
 | Or open US, reint_either | 0,05 | 2025 | 204 | 20 | 184 | 1,34 | +739 $ | 428 $ |
 | Or open US, reint_either | 0,05 | 2026 | 203 | 29 | 174 | 1,93 | +3 308 $ | 709 $ |
 
-Ces chiffres remplacent ceux du tableau de taille ci-dessous quand les deux different. Le fill au gap, l'horloge BTC corrigee (serveur = New York + 7 h, puis Londres) et le Donchian 2024 sans le warmup de 130 barres de l'ancien script expliquent l'ecart. BTC 2025 perd. L'open or 2024 perd. Le Donchian 2025 et 2026, et le squeeze, retrouvent les nets de l'etude, le squeeze etant multiplie par le lot 0,03.
+Ces chiffres remplacent ceux du tableau de taille ci-dessous quand les deux different. Le fill au gap, l'horloge BTC corrigee (serveur = New York + 7 h, puis Londres) et le Donchian 2024 sans le warmup de 130 barres de l'ancien script expliquent l'ecart. BTC 2025 perd. L'open or 2024 perd.
+
+Donchian et squeeze portent maintenant un stop de protection a 2 ATR, pose chez le broker. L'ATR est la moyenne des 14 bougies closes du meme decoupage. Ce stop change les nets par rapport a la detention sans stop. L'heure de sortie est reconstruite au redemarrage depuis la variable globale, ou depuis `POSITION_TIME` si la variable manque. Une cloture refusee est retentee au tick suivant.
+
+Horloge : `NyOffset` vaut -4 h l'ete US et -5 h l'hiver. En live comme dans le testeur, l'heure GMT est deduite du serveur PU Prime, serveur = New York + 7 h, parce que `TimeGMT()` du testeur n'est pas fiable. Les autres EA livres sur cette page n'ajoutent pas un offset New York positif : Elan, ReplisNAS et CANAL_SCALP_GRID_V2 ne convertissent pas New York. Les EA V Model soustraient deja 4 h ou 5 h.
+
+Les feries sont calcules pour chaque annee, y compris 2027, avec la fermeture exceptionnelle du 9 janvier 2025.
 
 Aucun compilateur MQL5 n'etait disponible ici. Le fichier a ete relu pour les identifiants. `InpTradeEnabled=false` et `InpEquityStopUSD=400` restent sur chaque preset.
 

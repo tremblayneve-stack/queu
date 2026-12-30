@@ -27,7 +27,9 @@ input double        InpEquityStopUSD  = 400.0;    // Ferme et arrete si equite <
 input ENUM_QRE_MODE InpMode           = QRE_LONDON; // Famille
 input int           InpSlippagePoints = 30;       // Deviation
 input bool          InpUtcBars        = false;    // true = bougies D1/H4 en UTC, comme Dukascopy
-input bool          InpSkipHolidays   = true;     // Sauter week-end et feries de l'etude
+input bool          InpSkipHolidays   = true;     // Sauter week-end et feries US
+input bool          InpAlignServerNy  = true;     // PU Prime : serveur = New York + 7 h, live et testeur
+input double        InpProtectAtrMult = 2.0;      // Stop de protection Donchian/squeeze, en ATR
 
 input group "=== Ouverture ==="
 input int           InpOpenTfMin      = 1;        // Duree de la bougie d'ouverture, minutes
@@ -48,15 +50,111 @@ datetime g_dayDone = 0;
 datetime g_holdEnd = 0;
 int      g_holdSide = 0;
 
-string Holidays[] =
+string Gv(string key)
   {
-   "2024-01-01","2024-01-15","2024-02-19","2024-03-29","2024-05-27","2024-06-19",
-   "2024-07-04","2024-09-02","2024-11-28","2024-12-25",
-   "2025-01-01","2025-01-09","2025-01-20","2025-02-17","2025-04-18","2025-05-26",
-   "2025-06-19","2025-07-04","2025-09-01","2025-11-27","2025-12-25",
-   "2026-01-01","2026-01-19","2026-02-16","2026-04-03","2026-05-25","2026-06-19",
-   "2026-07-03","2026-09-07","2026-11-26","2026-12-25"
-  };
+   return "QRE_" + IntegerToString((long)InpMagic) + "_" + key;
+  }
+
+datetime NthSunday(int year, int month, int n)
+  {
+   MqlDateTime st;
+   st.year = year; st.mon = month; st.day = 1; st.hour = 0; st.min = 0; st.sec = 0;
+   datetime t = StructToTime(st);
+   MqlDateTime u;
+   TimeToStruct(t, u);
+   int first = 1 + (7 - u.day_of_week) % 7;
+   return t + (datetime)((first - 1 + 7 * (n - 1)) * 86400);
+  }
+
+datetime NthWeekday(int year, int month, int weekday, int n)
+  {
+   MqlDateTime st;
+   st.year = year; st.mon = month; st.day = 1; st.hour = 0; st.min = 0; st.sec = 0;
+   datetime t = StructToTime(st);
+   MqlDateTime u;
+   TimeToStruct(t, u);
+   int first = 1 + (weekday - u.day_of_week + 7) % 7;
+   return t + (datetime)((first - 1 + 7 * (n - 1)) * 86400);
+  }
+
+datetime LastMonday(int year, int month)
+  {
+   int last = 31;
+   if(month == 4 || month == 6 || month == 9 || month == 11) last = 30;
+   MqlDateTime st;
+   st.year = year; st.mon = month; st.day = last; st.hour = 0; st.min = 0; st.sec = 0;
+   datetime t = StructToTime(st);
+   MqlDateTime u;
+   TimeToStruct(t, u);
+   while(u.day_of_week != 1)
+     {
+      t -= 86400;
+      TimeToStruct(t, u);
+     }
+   return t;
+  }
+
+datetime ObservedFixed(int year, int month, int day)
+  {
+   MqlDateTime st;
+   st.year = year; st.mon = month; st.day = day; st.hour = 0; st.min = 0; st.sec = 0;
+   datetime t = StructToTime(st);
+   MqlDateTime u;
+   TimeToStruct(t, u);
+   if(u.day_of_week == 6) t -= 86400;
+   if(u.day_of_week == 0) t += 86400;
+   return t;
+  }
+
+datetime GoodFriday(int year)
+  {
+   int a = year % 19;
+   int b = year / 100;
+   int c = year % 100;
+   int d = b / 4;
+   int e = b % 4;
+   int f = (b + 8) / 25;
+   int g = (b - f + 1) / 3;
+   int h = (19 * a + b - d - g + 15) % 30;
+   int i = c / 4;
+   int k = c % 4;
+   int l = (32 + 2 * e + 2 * i - h - k) % 7;
+   int m = (a + 11 * h + 22 * l) / 451;
+   int month = (h + l - 7 * m + 114) / 31;
+   int day = (h + l - 7 * m + 114) % 31 + 1;
+   MqlDateTime st;
+   st.year = year; st.mon = month; st.day = day; st.hour = 0; st.min = 0; st.sec = 0;
+   return StructToTime(st) - 2 * 86400;
+  }
+
+bool SameDay(datetime a, datetime b)
+  {
+   MqlDateTime x, y;
+   TimeToStruct(a, x);
+   TimeToStruct(b, y);
+   return x.year == y.year && x.mon == y.mon && x.day == y.day;
+  }
+
+bool IsUsHoliday(datetime locMidnight)
+  {
+   MqlDateTime st;
+   TimeToStruct(locMidnight, st);
+   int y = st.year;
+   if(SameDay(locMidnight, ObservedFixed(y, 1, 1))) return true;
+   if(SameDay(locMidnight, NthWeekday(y, 1, 1, 3))) return true; // MLK, 3e lundi
+   if(SameDay(locMidnight, NthWeekday(y, 2, 1, 3))) return true;
+   if(SameDay(locMidnight, GoodFriday(y))) return true;
+   if(SameDay(locMidnight, LastMonday(y, 5))) return true;
+   if(SameDay(locMidnight, ObservedFixed(y, 6, 19))) return true;
+   if(SameDay(locMidnight, ObservedFixed(y, 7, 4))) return true;
+   if(SameDay(locMidnight, NthWeekday(y, 9, 1, 1))) return true;
+   if(SameDay(locMidnight, NthWeekday(y, 11, 4, 4))) return true; // Thanksgiving, 4e jeudi
+   if(y == 2025 && SameDay(locMidnight, ObservedFixed(2025, 1, 9))) return true; // fermeture exceptionnelle
+   if(SameDay(locMidnight, ObservedFixed(y, 12, 25))) return true;
+   // Jour de l'an observe le 31 decembre si le 1er janvier suivant est un samedi.
+   if(SameDay(locMidnight, ObservedFixed(y + 1, 1, 1))) return true;
+   return false;
+  }
 
 double LotsNorm(double lots)
   {
@@ -70,9 +168,50 @@ double LotsNorm(double lots)
    return lots;
   }
 
+bool UsDstNyWall(datetime ny)
+  {
+   MqlDateTime st;
+   TimeToStruct(ny, st);
+   datetime start = SundayOnOrAfter(st.year, 3, 8) + 2 * 3600;
+   datetime end = SundayOnOrAfter(st.year, 11, 1) + 2 * 3600;
+   return (ny >= start && ny < end);
+  }
+
+datetime ServerToGmt(datetime server)
+  {
+   // PU Prime : minuit serveur = 17:00 New York, donc serveur = NY + 7 h.
+   datetime ny = server - 7 * 3600;
+   datetime gmtDst = ny + 4 * 3600;
+   datetime gmtStd = ny + 5 * 3600;
+   // L'heure murale est ambigue seulement au retour a l'heure d'hiver.
+   // On tranche avec la regle GMT, qui n'a pas d'heure repetee.
+   if(UsDst(gmtDst) && !UsDst(gmtStd))
+     {
+      // 01:00-02:00 le dimanche de bascule : les deux lectures sont possibles.
+      // Apres 06:00 GMT, l'heure standard est la bonne.
+      MqlDateTime st;
+      TimeToStruct(ny, st);
+      if(st.mon == 11 && st.hour < 2) return gmtStd;
+      return gmtDst;
+     }
+   if(UsDst(gmtDst)) return gmtDst;
+   return gmtStd;
+  }
+
+datetime GmtNow()
+  {
+   // En testeur, TimeGMT() suit souvent l'heure du PC, pas le serveur.
+   // L'alignement serveur = NY+7 est celui verifie sur PU Prime, live et testeur.
+   if(InpAlignServerNy || MQLInfoInteger(MQL_TESTER))
+      return ServerToGmt(TimeCurrent());
+   datetime gmt = TimeGMT();
+   if(gmt <= 0) return ServerToGmt(TimeCurrent());
+   return gmt;
+  }
+
 int ServerShift()
   {
-   return (int)(TimeCurrent() - TimeGMT());
+   return (int)(TimeCurrent() - GmtNow());
   }
 
 datetime SundayOnOrAfter(int year, int month, int day)
@@ -126,7 +265,8 @@ int LondonOffset(datetime gmt)
 
 int NyOffset(datetime gmt)
   {
-   return UsDst(gmt) ? 4 * 3600 : 5 * 3600;
+   // New York est en retard sur GMT : UTC-4 l'ete, UTC-5 l'hiver.
+   return UsDst(gmt) ? -4 * 3600 : -5 * 3600;
   }
 
 datetime LocalMidnightGmt(datetime gmt, int offset)
@@ -153,10 +293,8 @@ bool HolidayOrWeekend(datetime gmt, int offset)
    MqlDateTime st;
    TimeToStruct(loc, st);
    if(st.day_of_week == 0 || st.day_of_week == 6) return true;
-   string key = DayKey(gmt, offset);
-   for(int i = 0; i < ArraySize(Holidays); i++)
-      if(Holidays[i] == key) return true;
-   return false;
+   st.hour = 0; st.min = 0; st.sec = 0;
+   return IsUsHoliday(StructToTime(st));
   }
 
 bool Ours()
@@ -197,11 +335,12 @@ void CloseOurs()
 bool EquityStop()
   {
    if(InpEquityStopUSD <= 0.0) return false;
-   if(AccountInfoDouble(ACCOUNT_EQUITY) > InpEquityStopUSD) return false;
-   if(InpTradeEnabled) CloseOurs();
+   if(AccountInfoDouble(ACCOUNT_EQUITY) > InpEquityStopUSD && !g_stopped) return false;
+   if(InpTradeEnabled && (Ours() || HasPending())) CloseOurs();
    if(!g_stopped)
       PrintFormat("QueuReplayEdge : arret equite %.2f <= %.2f", AccountInfoDouble(ACCOUNT_EQUITY), InpEquityStopUSD);
    g_stopped = true;
+   GlobalVariableSet(Gv("stop"), 1.0);
    return true;
   }
 
@@ -216,11 +355,88 @@ bool SendMarket(int side, double sl, double tp)
    double lots = LotsNorm(InpLots);
    trade.SetExpertMagicNumber(InpMagic);
    trade.SetDeviationInPoints(InpSlippagePoints);
+   double sln = (sl > 0.0) ? NormPrice(sl) : 0.0;
+   double tpn = (tp > 0.0) ? NormPrice(tp) : 0.0;
    bool ok = false;
-   if(side > 0) ok = trade.Buy(lots, _Symbol, 0.0, NormPrice(sl), tp > 0.0 ? NormPrice(tp) : 0.0, "QRE");
-   else ok = trade.Sell(lots, _Symbol, 0.0, NormPrice(sl), tp > 0.0 ? NormPrice(tp) : 0.0, "QRE");
+   if(side > 0) ok = trade.Buy(lots, _Symbol, 0.0, sln, tpn, "QRE");
+   else ok = trade.Sell(lots, _Symbol, 0.0, sln, tpn, "QRE");
    if(!ok) Print("QueuReplayEdge ordre refuse ", trade.ResultRetcode(), " ", trade.ResultComment());
    return ok;
+  }
+
+double BucketAtr(int minutes, int backFrom, int n)
+  {
+   double sum = 0.0;
+   int got = 0;
+   for(int back = backFrom; back < backFrom + n; back++)
+     {
+      double o, h, l, c;
+      datetime t;
+      if(!BuildBucket(minutes, back, o, h, l, c, t)) continue;
+      sum += h - l;
+      got++;
+     }
+   if(got <= 0) return 0.0;
+   return sum / got;
+  }
+
+void RememberHold(datetime holdEnd, int side)
+  {
+   g_holdEnd = holdEnd;
+   g_holdSide = side;
+   GlobalVariableSet(Gv("hold"), (double)holdEnd);
+   GlobalVariableSet(Gv("side"), (double)side);
+  }
+
+void ClearHold()
+  {
+   g_holdEnd = 0;
+   g_holdSide = 0;
+   GlobalVariableDel(Gv("hold"));
+   GlobalVariableDel(Gv("side"));
+  }
+
+datetime OurOpenTime()
+  {
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) == _Symbol && (ulong)PositionGetInteger(POSITION_MAGIC) == InpMagic)
+         return (datetime)PositionGetInteger(POSITION_TIME);
+     }
+   return 0;
+  }
+
+void RestoreHold()
+  {
+   if(!Ours())
+     {
+      if(g_holdEnd != 0) ClearHold();
+      return;
+     }
+   if(g_holdEnd != 0) return;
+   if(GlobalVariableCheck(Gv("hold")))
+     {
+      g_holdEnd = (datetime)GlobalVariableGet(Gv("hold"));
+      g_holdSide = (int)GlobalVariableGet(Gv("side"));
+      return;
+     }
+   datetime opened = OurOpenTime();
+   if(opened <= 0) return;
+   datetime clock = InpUtcBars ? (opened - ServerShift()) : opened;
+   if(InpMode == QRE_DAILY)
+     {
+      datetime dayOpen = (clock / 86400) * 86400;
+      RememberHold(dayOpen + 86400 - 60, 0);
+     }
+   else if(InpMode == QRE_SQUEEZE)
+     {
+      int minutes = InpSqueezeTfMin > 0 ? InpSqueezeTfMin : 240;
+      int step = minutes * 60;
+      datetime barOpen = (clock / step) * step;
+      RememberHold(barOpen + step - 60, 0);
+     }
   }
 
 bool SendStop(int side, double level, double sl, double tp)
@@ -278,7 +494,7 @@ bool RangeHL(datetime gmtFrom, datetime gmtTo, double &hi, double &lo)
 
 void FlattenIfDue(datetime gmtEnd)
   {
-   if(TimeGMT() < gmtEnd) return;
+   if(GmtNow() < gmtEnd) return;
    if(InpTradeEnabled && (Ours() || HasPending())) CloseOurs();
   }
 
@@ -289,7 +505,7 @@ void FlattenIfDue(datetime gmtEnd)
 //+------------------------------------------------------------------+
 void RunLondon()
   {
-   datetime gmt = TimeGMT();
+   datetime gmt = GmtNow();
    int lonOff = LondonOffset(gmt);
    datetime lonMid = LocalMidnightGmt(gmt, lonOff);
    datetime tEnd = (InpExitMode == 3)
@@ -300,6 +516,11 @@ void RunLondon()
    if(HolidayOrWeekend(gmt, lonOff)) return;
    string day = DayKey(gmt, lonOff);
    if(g_dayDone != 0 && DayKey(g_dayDone, lonOff) == day) return;
+   if(GlobalVariableCheck(Gv("day")))
+     {
+      datetime saved = (datetime)GlobalVariableGet(Gv("day"));
+      if(saved > 0 && DayKey(saved, lonOff) == day) return;
+     }
    if(gmt < lonMid + 8 * 3600 || gmt >= tEnd) return;
 
    double hi, lo;
@@ -330,13 +551,16 @@ void RunLondon()
    if(InpExitMode == 1) tp = entry + side * risk;
    if(InpExitMode == 2) tp = entry + side * 2.0 * risk;
    if(SendStop(side, level, sl, tp) || !InpTradeEnabled)
+     {
       g_dayDone = gmt;
+      GlobalVariableSet(Gv("day"), (double)gmt);
+     }
   }
 
 bool BuildBucket(int minutes, int back, double &o, double &h, double &l, double &c, datetime &tOpen)
   {
    // back=1 : derniere bougie close. Horloge UTC si InpUtcBars, sinon serveur.
-   datetime now = InpUtcBars ? TimeGMT() : TimeCurrent();
+   datetime now = InpUtcBars ? GmtNow() : TimeCurrent();
    int step = minutes * 60;
    datetime cur = (now / step) * step;
    tOpen = cur - back * step;
@@ -359,21 +583,29 @@ bool BuildBucket(int minutes, int back, double &o, double &h, double &l, double 
 
 void ManageHold()
   {
+   RestoreHold();
+   if(!Ours())
+     {
+      if(g_holdEnd != 0) ClearHold();
+      return;
+     }
    if(g_holdEnd == 0) return;
-   datetime now = InpUtcBars ? TimeGMT() : TimeCurrent();
+   datetime now = InpUtcBars ? GmtNow() : TimeCurrent();
    if(now < g_holdEnd) return;
-   if(InpTradeEnabled && Ours()) CloseOurs();
-   g_holdEnd = 0;
-   g_holdSide = 0;
+   if(!InpTradeEnabled) return;
+   CloseOurs();
+   // Ne pas oublier l'heure de sortie tant que la position est encore la.
+   if(!Ours()) ClearHold();
   }
 
 void RunDaily()
   {
    ManageHold();
    if(g_stopped || Ours()) return;
-   datetime now = InpUtcBars ? TimeGMT() : TimeCurrent();
+   datetime now = InpUtcBars ? GmtNow() : TimeCurrent();
    datetime dayOpen = (now / 86400) * 86400;
    if(g_dayDone == dayOpen) return;
+   if(GlobalVariableCheck(Gv("day")) && (datetime)GlobalVariableGet(Gv("day")) == dayOpen) return;
    // Signal sur la bougie quotidienne close, entree a l'open de la suivante.
    double o, h, l, c;
    datetime tSig;
@@ -390,12 +622,21 @@ void RunDaily()
    int side = 0;
    if(c > hh) side = 1;
    else if(c < ll) side = -1;
-   g_dayDone = dayOpen;
-   if(side == 0) return;
-   if(SendMarket(side, 0.0, 0.0) || !InpTradeEnabled)
+   if(side == 0)
      {
-      g_holdSide = side;
-      g_holdEnd = dayOpen + 86400 - 60;
+      g_dayDone = dayOpen;
+      GlobalVariableSet(Gv("day"), (double)dayOpen);
+      return;
+     }
+   double atr = BucketAtr(1440, 1, 14);
+   if(atr <= 0.0 || InpProtectAtrMult <= 0.0) return;
+   double px = (side > 0) ? SymbolInfoDouble(_Symbol, SYMBOL_ASK) : SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double sl = px - side * InpProtectAtrMult * atr;
+   if(SendMarket(side, sl, 0.0) || !InpTradeEnabled)
+     {
+      g_dayDone = dayOpen;
+      GlobalVariableSet(Gv("day"), (double)dayOpen);
+      RememberHold(dayOpen + 86400 - 60, side);
      }
   }
 
@@ -405,10 +646,11 @@ void RunSqueeze()
    if(g_stopped || Ours()) return;
    int minutes = InpSqueezeTfMin;
    if(minutes <= 0) minutes = 240;
-   datetime now = InpUtcBars ? TimeGMT() : TimeCurrent();
+   datetime now = InpUtcBars ? GmtNow() : TimeCurrent();
    int step = minutes * 60;
    datetime barOpen = (now / step) * step;
    if(g_dayDone == barOpen) return;
+   if(GlobalVariableCheck(Gv("day")) && (datetime)GlobalVariableGet(Gv("day")) == barOpen) return;
 
    int n = 20;
    double closes[];
@@ -433,26 +675,45 @@ void RunSqueeze()
    double var = sum2 / n - mid * mid;
    double sd = (var > 0.0) ? MathSqrt(var) : 0.0;
    atr /= n;
-   g_dayDone = barOpen;
-   if(sd <= 0.0 || atr <= 0.0) return;
-   if(!(2.0 * sd < 1.5 * atr)) return;
+   if(sd <= 0.0 || atr <= 0.0)
+     {
+      g_dayDone = barOpen;
+      GlobalVariableSet(Gv("day"), (double)barOpen);
+      return;
+     }
+   if(!(2.0 * sd < 1.5 * atr))
+     {
+      g_dayDone = barOpen;
+      GlobalVariableSet(Gv("day"), (double)barOpen);
+      return;
+     }
    double o1, h1, l1, c1;
    datetime t1;
    if(!BuildBucket(minutes, 1, o1, h1, l1, c1, t1)) return;
    int side = 0;
    if(c1 > mid + 2.0 * sd) side = 1;
    else if(c1 < mid - 2.0 * sd) side = -1;
-   if(side == 0) return;
-   if(SendMarket(side, 0.0, 0.0) || !InpTradeEnabled)
+   if(side == 0)
      {
-      g_holdSide = side;
-      g_holdEnd = barOpen + step - 60;
+      g_dayDone = barOpen;
+      GlobalVariableSet(Gv("day"), (double)barOpen);
+      return;
+     }
+   double prot = BucketAtr(minutes, 1, 14);
+   if(prot <= 0.0 || InpProtectAtrMult <= 0.0) return;
+   double px = (side > 0) ? SymbolInfoDouble(_Symbol, SYMBOL_ASK) : SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double sl = px - side * InpProtectAtrMult * prot;
+   if(SendMarket(side, sl, 0.0) || !InpTradeEnabled)
+     {
+      g_dayDone = barOpen;
+      GlobalVariableSet(Gv("day"), (double)barOpen);
+      RememberHold(barOpen + step - 60, side);
      }
   }
 
 bool OpeningRange(datetime &t0gmt, datetime &tEndCandle, double &hi, double &lo, double &op, double &cl)
   {
-   datetime gmt = TimeGMT();
+   datetime gmt = GmtNow();
    int nyOff = NyOffset(gmt);
    datetime nyMid = LocalMidnightGmt(gmt, nyOff);
    t0gmt = nyMid + 9 * 3600 + 30 * 60;
@@ -501,7 +762,7 @@ bool Reintegrated(double h, double l, double c, double hi, double lo, int broke)
 
 void RunOpenBreak()
   {
-   datetime gmt = TimeGMT();
+   datetime gmt = GmtNow();
    int nyOff = NyOffset(gmt);
    datetime sessionEnd = LocalMidnightGmt(gmt, nyOff) + 16 * 3600;
    FlattenIfDue(sessionEnd);
@@ -509,6 +770,11 @@ void RunOpenBreak()
    if(HolidayOrWeekend(gmt, nyOff)) return;
    string day = DayKey(gmt, nyOff);
    if(g_dayDone != 0 && DayKey(g_dayDone, nyOff) == day) return;
+   if(GlobalVariableCheck(Gv("day")))
+     {
+      datetime saved = (datetime)GlobalVariableGet(Gv("day"));
+      if(saved > 0 && DayKey(saved, nyOff) == day) return;
+     }
 
    datetime t0, tCandleEnd;
    double hi, lo, op, cl;
@@ -521,6 +787,7 @@ void RunOpenBreak()
    if(gmt > deadline || gmt >= sessionEnd)
      {
       g_dayDone = gmt;
+      GlobalVariableSet(Gv("day"), (double)gmt);
       return;
      }
 
@@ -578,12 +845,15 @@ void RunOpenBreak()
    if(side > 0 && sl >= entry) return;
    if(side < 0 && sl <= entry) return;
    if(SendStop(side, level, sl, tp) || !InpTradeEnabled)
+     {
       g_dayDone = gmt;
+      GlobalVariableSet(Gv("day"), (double)gmt);
+     }
   }
 
 void RunOpenColor()
   {
-   datetime gmt = TimeGMT();
+   datetime gmt = GmtNow();
    int nyOff = NyOffset(gmt);
    datetime sessionEnd = LocalMidnightGmt(gmt, nyOff) + 16 * 3600;
    FlattenIfDue(sessionEnd);
@@ -591,12 +861,17 @@ void RunOpenColor()
    if(HolidayOrWeekend(gmt, nyOff)) return;
    string day = DayKey(gmt, nyOff);
    if(g_dayDone != 0 && DayKey(g_dayDone, nyOff) == day) return;
+   if(GlobalVariableCheck(Gv("day")))
+     {
+      datetime saved = (datetime)GlobalVariableGet(Gv("day"));
+      if(saved > 0 && DayKey(saved, nyOff) == day) return;
+     }
    datetime t0, tCandleEnd;
    double hi, lo, op, cl;
    if(!OpeningRange(t0, tCandleEnd, hi, lo, op, cl)) return;
    if(gmt >= sessionEnd) return;
    // Doji : pas de trade. Entree a l'open suivant, donc des la fin de la bougie.
-   if(cl == op) { g_dayDone = gmt; return; }
+   if(cl == op) { g_dayDone = gmt; GlobalVariableSet(Gv("day"), (double)gmt); return; }
    int side = (cl > op) ? 1 : -1;
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
@@ -605,13 +880,19 @@ void RunOpenColor()
    double tp = 0.0;
    if(InpTargetR > 0.0) tp = entry + side * InpTargetR * MathAbs(entry - sl);
    if(SendMarket(side, sl, tp) || !InpTradeEnabled)
+     {
       g_dayDone = gmt;
+      GlobalVariableSet(Gv("day"), (double)gmt);
+     }
   }
 
 int OnInit()
   {
    trade.SetExpertMagicNumber(InpMagic);
    trade.SetTypeFillingBySymbol(_Symbol);
+   if(GlobalVariableCheck(Gv("stop"))) g_stopped = true;
+   if(GlobalVariableCheck(Gv("day"))) g_dayDone = (datetime)GlobalVariableGet(Gv("day"));
+   RestoreHold();
    PrintFormat("QueuReplayEdge mode %d magic %d lots %.2f trading %s stop equite %.2f",
                InpMode, (int)InpMagic, InpLots, InpTradeEnabled ? "oui" : "non", InpEquityStopUSD);
    return INIT_SUCCEEDED;

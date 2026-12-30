@@ -15,3 +15,5 @@ InpUtcBars=true
 InpSkipHolidays=true
 InpReintEither=true
 InpEntryWindowMin=120
+InpAlignServerNy=true
+InpProtectAtrMult=2.0

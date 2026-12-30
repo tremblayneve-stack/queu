@@ -134,10 +134,33 @@ def london_trades(mkt, year, exit_mode, lot):
     return trades
 
 
+PROTECT_ATR = 2.0
+
+
+def hold_exit(mkt, t_open, t_close, side, entry, sl):
+    b = mkt.b
+    last = None
+    for i in range(len(b["t"])):
+        ts = int(b["t"][i])
+        if ts < t_open:
+            continue
+        if ts >= t_close:
+            break
+        last = i
+        hi, lo = float(b["h"][i]), float(b["l"][i])
+        sp = float(b["s"][i])
+        hit = lo <= sl if side > 0 else hi + sp >= sl
+        if hit:
+            return sl, "sl"
+    if last is None:
+        return entry, "none"
+    return float(b["c"][last]) if side > 0 else float(b["c"][last]) + float(b["s"][last]), "time"
+
+
 def daily_trades(mkt, year, n, lot):
     d = resample(mkt.b, 1440)
     trades = []
-    for i in range(n + 2, len(d["c"]) - 1):
+    for i in range(max(n + 2, 15), len(d["c"]) - 1):
         day = datetime.fromtimestamp(int(d["t"][i]), timezone.utc).strftime("%Y-%m-%d")
         if not day.startswith(str(year)):
             continue
@@ -148,10 +171,15 @@ def daily_trades(mkt, year, n, lot):
             side = -1
         if side == 0:
             continue
+        atr = float(np.mean(d["h"][i - 13:i + 1] - d["l"][i - 13:i + 1]))
+        if atr <= 0:
+            continue
         sp = float(d["s"][i + 1])
         entry = float(d["o"][i + 1]) + (sp if side > 0 else 0.0)
-        px = float(d["c"][i + 1])
-        trades.append({"pnl": pnl_of(mkt, side, entry, px, lot), "day": day, "why": "don"})
+        sl = entry - side * PROTECT_ATR * atr
+        t_open = int(d["t"][i + 1])
+        px, why = hold_exit(mkt, t_open, t_open + 86400, side, entry, sl)
+        trades.append({"pnl": pnl_of(mkt, side, entry, px, lot), "day": day, "why": why})
     return trades
 
 
@@ -159,6 +187,7 @@ def squeeze_trades(mkt, year, tf, lot):
     b = resample(mkt.b, tf)
     trades = []
     n = 20
+    step = tf * 60
     for i in range(n + 2, len(b["c"]) - 1):
         day = datetime.fromtimestamp(int(b["t"][i]), timezone.utc).strftime("%Y-%m-%d")
         if not day.startswith(str(year)):
@@ -176,10 +205,15 @@ def squeeze_trades(mkt, year, tf, lot):
             side = -1
         if side == 0:
             continue
+        prot = float(np.mean(b["h"][i - 13:i + 1] - b["l"][i - 13:i + 1]))
+        if prot <= 0:
+            continue
         sp = float(b["s"][i + 1])
         entry = float(b["o"][i + 1]) + (sp if side > 0 else 0.0)
-        px = float(b["c"][i + 1])
-        trades.append({"pnl": pnl_of(mkt, side, entry, px, lot), "day": day, "why": "sq"})
+        sl = entry - side * PROTECT_ATR * prot
+        t_open = int(b["t"][i + 1])
+        px, why = hold_exit(mkt, t_open, t_open + step, side, entry, sl)
+        trades.append({"pnl": pnl_of(mkt, side, entry, px, lot), "day": day, "why": why})
     return trades
 
 
