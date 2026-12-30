@@ -259,6 +259,32 @@ Portefeuille 2026 des trois passes PU Prime, un compte de 1 000 $, lot 0,01 : fi
 
 **Verdict batterie : aucun combo interessant. Aucun preset.** Ne pas deployer ces EA sur le petit compte a partir de cette passe. Demo seulement, et seulement pour observer, pas parce que le hors echantillon a tenu.
 
+## Premiere bougie de l'open US — 30 decembre 2026
+
+Script : `python3 tools/us_open_first_candle.py`. Chiffres : `docs/resultats/us_open_premiere_bougie_20261230.json`.
+
+Regle : a 09:30 New York, premiere bougie de X minutes. Verte : achat a l'ouverture suivante. Rouge : vente. Doji : pas de trade. Compte 1 000 $, lot 0,01. Le fade est le controle inverse.
+
+Horloge PU Prime : dans NAS100.s M5, le volume median de 16:30 serveur reste environ deux fois celui de 15:30, y compris du 10 au 28 mars 2025, du 27 au 31 octobre 2025, et du 9 au 27 mars 2026. L'open cash reste donc a **16:30 serveur toute l'annee** dans ces fichiers. Les jours feries US et les seances ecourcees sont exclus. Dukascopy et Binance sont en UTC, convertis avec `America/New_York`. GER40 utilise 09:00 `Europe/Berlin`.
+
+Sanity NAS100.s, bougie M5 de 16:30 : 2025-01-15 close 21119,9 ; 2025-03-10 close 19807,9 ; 2025-10-27 close 25704,3 ; 2026-03-09 close 24467,6.
+
+NAS100.s PU Prime, stop a l'autre bout de la premiere bougie, cible 1R : 2026 PF 0,82 / 0,87 / 0,95 pour X = 5 / 10 / 15. Aucune cellule NAS PU Prime ne passe 2026.
+
+| Cellule | 2024 | 2025 | 2026 | Stress 2026 | Lecture |
+|---|---|---|---|---|---|
+| USTEC X=3, stop oppose, trailing | 234 trades, PF 1,15, +5 $ | PF 1,18, +8 $ | 234 trades, 79 gagnants, 155 perdants, PF 1,29, +18 $, DD 0,9 %, pic 1 019 $ | PF 1,22 | PF stable, net de quelques dollars a 0,01 lot. Donnee externe. |
+| BTCUSD X=15, stop oppose, sortie 120 min | Binance 2024 PF 1,32, +157 $ | PF 1,04, +32 $ | 232 trades, 82 gagnants, 150 perdants, PF 1,18, +102 $, DD 7,9 %, pic 1 114 $ | PF 1,14 | 2025 a peine au-dessus de 1. Le voisin X=10 ne tient pas le stress 2026. |
+| NAS100.s X=5, trailing | pas de 2024 PU Prime | PF 1,24, +13 $ | PF 1,03, +3 $ | — | X=15 trailing perd en 2025 et 2026. Pas un plateau. |
+
+Echelle des cibles, USTEC X=3, stop oppose, 2026 : 0,25R PF 0,96 ; 0,5R PF 0,85 ; 0,75R PF 0,76 ; 1R PF 0,83 ; 1,5R PF 0,92 ; 2R PF 0,98 ; 3R PF 1,00 ; 4R PF 0,94 ; 5R PF 1,02, net +2 $. Les cibles proches perdent. Les cibles lointaines ne creent pas d'avantage net.
+
+Or : la cible 1R X=1 gagne en 2026 (PF 1,12, +66 $) mais perd en 2024 (PF 0,50) et en 2025 (PF 0,99). Controle 03:00 New York, or X=5 : PF 2026 0,88. BTC controle 03:00 X=5 : PF 2026 0,51. Le fade perd aussi. L'heure de 09:30 n'est pas un tirage au hasard, mais cela ne suffit pas a faire un systeme stable sur le NAS PU Prime.
+
+Filtres testes seuls sur les deux meilleures cellules : lundi-jeudi et gap dans le sens de la bougie. USTEC reste positif, avec un net 2026 de +24 $ au mieux. BTC gap 2026 : PF 1,46, +112 $. Ces filtres ont ete lus apres le choix 2025, donc ils ne servent pas a retenir la cellule.
+
+**Verdict : NON RETENU.** Pas d'EA `UsOpenFirstCandle.mq5`, pas de preset. Le NAS PU Prime ne confirme pas 2026. L'or echoue en 2024. Le BTC a un resultat 2026 positif sur une sortie, sans plateau de voisinage.
+
 ---
 
 Date : 24 decembre 2026.

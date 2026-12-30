@@ -50,6 +50,8 @@ Les bougies Dukascopy sont le **BID**. Le ask n'est pas telecharge. La colonne `
 
 Le stress multiplie ce spread par 1,5. Commission posee a 0. Les swaps des instruments externes sont des hypotheses prudentes notees dans `tools/batterie_multi.py`, pas des swaps lus sur un compte PU Prime.
 
+Fichiers M1 ajoutes pour le test de la premiere bougie : `USTEC_M1_DUKASCOPY.csv.gz`, `US500_M1_DUKASCOPY.csv.gz`, `US30_M1_DUKASCOPY.csv.gz`, `GER40_M1_DUKASCOPY.csv.gz`, `XAUUSD_M1_DUKASCOPY.csv.gz`, `BTCUSDT_M1_2024_BINANCE.csv.gz`. Spreads supposes : USTEC 2,3 points, US500 0,6, US30 2,5, GER40 1,8, or 0,30 $, BTC 17 $.
+
 ## Ce qui reste PU Prime
 
 `docs/donnees/BTCUSD_M1.csv.gz`, `BTCUSD_M5.csv.gz` et `NAS100_s_M5.csv.gz` restent les seuls historiques PU Prime du depot. BTCUSDT Binance 2024 sert de controle de regime, hors courtier.
