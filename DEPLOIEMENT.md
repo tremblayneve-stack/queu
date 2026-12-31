@@ -141,6 +141,20 @@ L'arret etait enregistre par magic, sans numero de compte. Un autre EA pouvait r
 
 Demo conseillee : compte PU Prime en USD, 1 000 $, presets avec `InpTradeEnabled=false` jusqu'a verification des symboles, puis les 7 sauf Londres 2R, GER40 a 0,10, `InpEquityStopUSD=400`, `InpCloseAllOnStop=true`. Or et GER40 restent des donnees externes. Le spread PU Prime peut differer.
 
+## Serie 3, ajouts possibles
+
+Trois variantes passent 2025, 2026, le stress, 2024 et le shuffle a p <= 0,01. Lot 0,01. `InpTradeEnabled=false`, `InpEquityStopUSD=400`, `InpCloseAllOnStop=true`.
+
+| Preset | Magic | Mode | 2024 | 2025 | 2026 | Stress 2026 |
+|---|---|---|---|---|---|---|
+| `QRE_XAUUSD_week_break.set` | 20261328 | 5, cassure des 5 jours precedents, sortie fin de jour UTC | 132 trades, PF 1,27, +242 $ | 156, PF 1,79, +1 034 $ | 142, PF 1,61, +1 482 $, DD 481 $ | PF 1,60, +1 460 $ |
+| `QRE_XAUUSD_nr7_h4.set` | 20261329 | 6, NR7 H4, sortie fin de barre | 154, PF 1,22, +61 $ | 175, PF 1,42, +280 $ | 191, PF 1,59, +878 $, DD 310 $ | PF 1,56, +850 $ |
+| `QRE_BTCUSD_nr4_d1.set` | 20261330 | 6, NR4 quotidien, sortie fin de jour UTC | 61, PF 1,79, +180 $, Binance | 64, PF 1,90, +276 $ | 74, PF 2,07, +232 $, DD 64 $ | PF 2,03, +225 $ |
+
+Sur le set de 6, ajouter les trois garde le minimum flottant continu a 769 $ et 666 $ au spread x1,5, au-dessus de 400 $. Le net continu passe de +9 986 $ a +14 469 $, et de +8 003 $ a +12 332 $ au stress. Le NR4 GER40 n'est pas retenu. Marge en plus a 1:100 : or 0,01 environ 35 $ par preset, BTC 0,01 environ 5 $ au prix recent des fichiers. Le BTC 2024 est Binance, pas PU Prime. L'or reste Dukascopy.
+
+Ces modes n'ont pas de stop broker, comme le backtest. Si le terminal est eteint a l'heure de sortie, la position est fermee au redemarrage. Ne pas activer le trading avant un test Strategy Tester sur le compte demo.
+
 ## Ancien verdict, inchange pour Elan et ReplisNAS
 
 Elan BTC M15, Elan NAS H1 et ReplisNAS NAS H1 restent les seuls passages PU Prime deja discutes. Ils ne passent pas la regle stricte 2024-2025-2026. Leurs presets restent en `InpTradeEnabled=false`.

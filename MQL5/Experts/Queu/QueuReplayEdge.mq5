@@ -16,7 +16,9 @@ enum ENUM_QRE_MODE
    QRE_DAILY    = 1,  // Donchian, detention d'une bougie quotidienne
    QRE_SQUEEZE  = 2,  // Bollinger dans Keltner, detention d'une barre
    QRE_OPENBRK  = 3,  // Cassure de la bougie d'ouverture apres reintegration
-   QRE_OPENCOL  = 4   // Couleur de la premiere bougie, entree a l'open suivant
+   QRE_OPENCOL  = 4,  // Couleur de la premiere bougie, entree a l'open suivant
+   QRE_WEEKBRK  = 5,  // Cassure du plus haut / plus bas des 5 jours precedents
+   QRE_NRBRK    = 6   // Cassure NR4/NR7, detention d'une barre
   };
 
 input group "=== General ==="
@@ -31,6 +33,8 @@ input bool          InpSkipHolidays   = true;     // Sauter week-end et feries U
 input bool          InpAlignServerNy  = true;     // PU Prime : serveur = New York + 7 h, live et testeur
 input double        InpProtectAtrMult = 2.0;      // Stop de protection Donchian/squeeze, en ATR
 input bool          InpCloseAllOnStop = true;     // A 400, fermer toutes les positions du compte, pas seulement ce magic
+input int           InpNrTfMin        = 240;      // NR : duree de barre, minutes
+input int           InpNrLen          = 7;        // NR : 4 ou 7
 
 input group "=== Ouverture ==="
 input int           InpOpenTfMin      = 1;        // Duree de la bougie d'ouverture, minutes
@@ -572,14 +576,15 @@ void RestoreHold()
    datetime opened = OurOpenTime();
    if(opened <= 0) return;
    datetime clock = BarClock(opened);
-   if(InpMode == QRE_DAILY)
+   if(InpMode == QRE_DAILY || InpMode == QRE_WEEKBRK)
      {
       datetime dayOpen = (clock / 86400) * 86400;
       RememberHold(dayOpen + 86400 - 60, 0);
      }
-   else if(InpMode == QRE_SQUEEZE)
+   else if(InpMode == QRE_SQUEEZE || InpMode == QRE_NRBRK)
      {
-      int minutes = InpSqueezeTfMin > 0 ? InpSqueezeTfMin : 240;
+      int minutes = (InpMode == QRE_NRBRK) ? InpNrTfMin : InpSqueezeTfMin;
+      if(minutes <= 0) minutes = 240;
       int step = minutes * 60;
       datetime barOpen = (clock / step) * step;
       RememberHold(barOpen + step - 60, 0);
@@ -652,6 +657,18 @@ datetime SessionEndForOpen(datetime openedServer)
       if(InpExitMode == 3)
          return LocalMidnightGmt(gmt, NyOffset(gmt)) + 16 * 3600;
       return LocalMidnightGmt(gmt, LondonOffset(gmt)) + 16 * 3600;
+     }
+   if(InpMode == QRE_WEEKBRK)
+     {
+      datetime clock = InpUtcBars ? gmt : openedServer;
+      return (clock / 86400) * 86400 + 86400 - 60;
+     }
+   if(InpMode == QRE_NRBRK)
+     {
+      int minutes = InpNrTfMin > 0 ? InpNrTfMin : 240;
+      int step = minutes * 60;
+      datetime clock = InpUtcBars ? gmt : openedServer;
+      return (clock / step) * step + step - 60;
      }
    return LocalMidnightGmt(gmt, NyOffset(gmt)) + 16 * 3600;
   }
@@ -1062,6 +1079,147 @@ void RunOpenColor()
      }
   }
 
+bool PlaceBreakStop(int side, double level)
+  {
+   if(!InpTradeEnabled || g_stopped || Ours()) return false;
+   double lots = LotsNorm(InpLots);
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   trade.SetExpertMagicNumber(InpMagic);
+   trade.SetDeviationInPoints(InpSlippagePoints);
+   if(side > 0 && ask >= level) return SendMarket(side, 0.0, 0.0);
+   if(side < 0 && bid <= level) return SendMarket(side, 0.0, 0.0);
+   bool ok = false;
+   if(side > 0)
+      ok = trade.BuyStop(lots, NormPrice(level), _Symbol, 0.0, 0.0, ORDER_TIME_GTC, 0, "QRE");
+   else
+      ok = trade.SellStop(lots, NormPrice(level), _Symbol, 0.0, 0.0, ORDER_TIME_GTC, 0, "QRE");
+   if(!ok) Print("QueuReplayEdge stop refuse ", trade.ResultRetcode(), " ", trade.ResultComment());
+   return ok;
+  }
+
+void ArmDayDone(datetime key)
+  {
+   g_dayDone = key;
+   GlobalVariableSet(Gv("day"), (double)key);
+  }
+
+bool DayAlreadyDone(datetime key)
+  {
+   if(g_dayDone == key) return true;
+   if(GlobalVariableCheck(Gv("day")) && (datetime)GlobalVariableGet(Gv("day")) == key) return true;
+   return false;
+  }
+
+//+------------------------------------------------------------------+
+//| Cassure du range des 5 jours disponibles precedents.             |
+//| Stops des deux cotes. La premiere execution annule l'autre.      |
+//| Sortie a la fin du jour. Pas de stop ajoute : le backtest n'en a pas.|
+//+------------------------------------------------------------------+
+void RunWeekBreak()
+  {
+   ManageHold();
+   datetime now = InpUtcBars ? GmtNow() : TimeCurrent();
+   datetime dayOpen = (now / 86400) * 86400;
+   datetime dayEnd = dayOpen + 86400 - 60;
+   if(HasPending() && GlobalVariableCheck(Gv("exit")))
+     {
+      datetime due = (datetime)GlobalVariableGet(Gv("exit"));
+      if(due > 0 && now >= due && InpTradeEnabled) CloseOurs();
+     }
+   if(Ours())
+     {
+      DeletePendings();
+      if(g_holdEnd == 0) RememberHold(dayEnd, 0);
+      return;
+     }
+   if(now >= dayEnd)
+     {
+      if(HasPending() && InpTradeEnabled) CloseOurs();
+      return;
+     }
+   if(g_stopped || HasPending() || DayAlreadyDone(dayOpen)) return;
+   datetime opens[];
+   double highs[], lows[], closes[];
+   if(!LoadClosedBuckets(1440, 5, opens, highs, lows, closes)) return;
+   int m = ArraySize(opens);
+   // Le dernier seau clos doit etre avant le jour en cours. Sinon le signal est perime.
+   if(opens[m - 1] >= dayOpen) return;
+   double hi = highs[m - 5], lo = lows[m - 5];
+   for(int i = m - 4; i < m; i++)
+     {
+      if(highs[i] > hi) hi = highs[i];
+      if(lows[i] < lo) lo = lows[i];
+     }
+   if(hi <= lo) return;
+   bool buy = PlaceBreakStop(1, hi);
+   bool sell = false;
+   if(!Ours()) sell = PlaceBreakStop(-1, lo);
+   if(buy || sell || !InpTradeEnabled)
+     {
+      ArmDayDone(dayOpen);
+      RememberHold(dayEnd, 0);
+      RememberExit(dayEnd);
+     }
+  }
+
+//+------------------------------------------------------------------+
+//| NR : la barre close est la plus etroite des N precedentes.       |
+//| Cassure pendant la barre suivante, sortie a la fin de cette barre.|
+//+------------------------------------------------------------------+
+void RunNrBreak()
+  {
+   ManageHold();
+   int minutes = InpNrTfMin > 0 ? InpNrTfMin : 240;
+   int nlen = InpNrLen >= 7 ? 7 : 4;
+   datetime now = InpUtcBars ? GmtNow() : TimeCurrent();
+   int step = minutes * 60;
+   datetime barOpen = (now / step) * step;
+   datetime barEnd = barOpen + step - 60;
+   if(HasPending() && GlobalVariableCheck(Gv("exit")))
+     {
+      datetime due = (datetime)GlobalVariableGet(Gv("exit"));
+      if(due > 0 && now >= due && InpTradeEnabled) CloseOurs();
+     }
+   if(Ours())
+     {
+      DeletePendings();
+      if(g_holdEnd == 0) RememberHold(barEnd, 0);
+      return;
+     }
+   if(now >= barEnd)
+     {
+      if(HasPending() && InpTradeEnabled) CloseOurs();
+      return;
+     }
+   if(g_stopped || HasPending() || DayAlreadyDone(barOpen)) return;
+   datetime opens[];
+   double highs[], lows[], closes[];
+   if(!LoadClosedBuckets(minutes, nlen + 1, opens, highs, lows, closes)) return;
+   int m = ArraySize(opens);
+   if(opens[m - 1] >= barOpen) return;
+   double sig = highs[m - 1] - lows[m - 1];
+   bool narrow = true;
+   for(int i = m - 1 - nlen; i < m - 1; i++)
+     {
+      if(highs[i] - lows[i] < sig) narrow = false;
+     }
+   if(!narrow)
+     {
+      ArmDayDone(barOpen);
+      return;
+     }
+   bool buy = PlaceBreakStop(1, highs[m - 1]);
+   bool sell = false;
+   if(!Ours()) sell = PlaceBreakStop(-1, lows[m - 1]);
+   if(buy || sell || !InpTradeEnabled)
+     {
+      ArmDayDone(barOpen);
+      RememberHold(barEnd, 0);
+      RememberExit(barEnd);
+     }
+  }
+
 int OnInit()
   {
    trade.SetExpertMagicNumber(InpMagic);
@@ -1082,4 +1240,6 @@ void OnTick()
    else if(InpMode == QRE_SQUEEZE) RunSqueeze();
    else if(InpMode == QRE_OPENBRK) RunOpenBreak();
    else if(InpMode == QRE_OPENCOL) RunOpenColor();
+   else if(InpMode == QRE_WEEKBRK) RunWeekBreak();
+   else if(InpMode == QRE_NRBRK) RunNrBreak();
   }

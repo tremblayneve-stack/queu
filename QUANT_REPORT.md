@@ -665,3 +665,44 @@ L'echelle de cibles n'a ete jouee que sur la meilleure cellule 2025 de chaque in
 ### Plancher 400 $
 
 `docs/resultats/risque_plancher_400_20261230.json`. Les trois grilles x3 ne tiennent pas le plancher sur 1 000 $, meme a 0,01. Les tailles des configs robustes sont dans `DEPLOIEMENT.md`.
+
+## 10. Troisieme serie : dix familles nouvelles
+
+Mesure du 31 decembre 2026. `tools/serie3_strategies.py`, 294 cellules. Lot 0,01, compte 1 000 $. Choix sur 2025 avec un voisin de grille encore au-dessus de PF 1. Lecture 2026, spread x1,5, et 2024. Or, indices hors NAS100.s, et BTC 2024 Binance : **donnees externes, indicatif**. Minutes plates des heures fermees retirees, fichiers bruts inchanges. Horloge PU Prime convertie en UTC avant les fenetres de seance. Avec 294 cellules, le passage exige aussi un shuffle des signes 2026 a p <= 0,01.
+
+Calendriers : CPI et emploi BLS, FOMC federalreserve.gov. CPI d'octobre 2025 non publie. Emploi de septembre 2025 publie le 20 novembre 2025. Emploi de janvier 2026 publie le 11 fevrier 2026.
+
+| Famille | Meilleure variante 2025 | 2024 PF / net | 2025 PF / net | 2026 n / PF / net / DD | Stress 2026 PF | Verdict |
+|---|---|---|---|---|---|---|
+| 2. Semaine precedente | Or, cassure semaine | 1,27 / +242 $ | 1,79 / +1 034 $ | 142 / 1,61 / +1 482 $ / 481 $ | 1,60 | retenu, p=0,01 |
+| 3. NR / inside | Or, NR7 H4 | 1,22 / +61 $ | 1,42 / +280 $ | 191 / 1,59 / +878 $ / 310 $ | 1,56 | retenu, p=0,00 |
+| 3. NR / inside | BTC, NR4 quotidien | 1,79 / +180 $ Binance | 1,90 / +276 $ | 74 / 2,07 / +232 $ / 64 $ | 2,03 | retenu, p=0,005 |
+| 9. Londres 03-04 NY | Or, cassure | 1,18 / +290 $ | 1,22 / +565 $ | 256 / 1,44 / +1 870 $ / 273 $ | 1,43 | non retenu, p=0,02, proche du Londres deja livre |
+| 4. Fenetre horaire | Or, 03-04 NY momentum | 0,82 / -357 $ | 1,26 / +657 $ | 249 / 1,45 / +1 960 $ / 609 $ | 1,44 | 2024 negatif |
+| 9. Derniere heure | Or, momentum | 0,63 / -142 $ | 1,10 / +55 $ | 249 / 1,29 / +326 $ / 114 $ | 1,25 | 2024 negatif |
+| 7. Jour de semaine | USTEC, mercredi long | 1,09 / +5 $ | 2,29 / +44 $ | 51 / 1,15 / +10 $ / 28 $ | 1,14 | shuffle p=0,37 |
+| 1. RSI(2) | NAS, H4 5/95 | pas de 2024 | 2,19 / +18 $ | 40 / 0,85 / -7 $ / 23 $ | 0,84 | 2026 negatif |
+| 8. Macro | Or, FOMC cassure | 1,09 / +6 $ | 1,31 / +18 $ | 8 / 1,36 / +39 $ / 66 $ | 1,35 | 8 trades, pas de shuffle |
+| 10. Heure BTC | 23:00 UTC short | 0,90 / -40 $ | 1,29 / +112 $ | 347 / 0,95 / -18 $ / 86 $ | 0,87 | 2026 negatif |
+| 7. Gap de semaine | GER40, fade | 1,02 / +0 $ | 1,69 / +4 $ | 52 / 0,47 / -8 $ / 10 $ | 0,45 | 2026 negatif |
+| 6. Paires | US500/USTEC z1,5 | 1,74 / +17 $ | 0,74 / -11 $ | 18 / 0,51 / -37 $ / 51 $ | 0,51 | 2025 negatif |
+| 5. Or session Asie | fade 8 $ | 1,05 / +13 $ | 0,81 / -287 $ | 731 / 0,76 / -1 113 $ / 1 305 $ | 0,74 | 2025 negatif |
+
+Les NR quotidiens NAS, USTEC, US30 et GER40 passent 2025, 2026, le stress et le shuffle. Le net 2024 a 0,01 lot reste sous 15 $. NAS100.s n'a pas de 2024 PU Prime. Ils ne sont pas ajoutes au set demo. Le NR4 GER40, ajoute seul au set de 6, laisse le minimum flottant a 809 $ et 711 $ au stress : le plancher tient, le gain ajoute est d'environ 82 $ sur le passage continu.
+
+Filtre macro sur le Londres or, sortie 16:00 NY : sauter CPI, NFP et FOMC retire 31, 29 et 31 trades. En 2024 le net des jours sautes est +119 $, donc le filtre aurait reduit le gain. En 2025 et 2026 ces jours sont negatifs (-222 $ et -192 $). Le filtre n'est pas stable sur les trois annees. Il n'est pas ajoute aux presets.
+
+Ajout au set demo de 6 presets, GER40 a 0,10, flottant M1 adverse :
+
+| Ajout | Continu net | Min flottant | Stress min | Stress net |
+|---|---:|---:|---:|---:|
+| Set de 6 | +9 986 $ | 809 $ | 710 $ | +8 003 $ |
+| + or semaine | +12 743 $ | 781 $ | 681 $ | +10 695 $ |
+| + or NR7 H4 | +11 205 $ | 797 $ | 694 $ | +9 144 $ |
+| + BTC NR4 | +10 494 $ | 809 $ | 710 $ | +8 499 $ |
+| + les trois retenus | +14 469 $ | 769 $ | 666 $ | +12 332 $ |
+| + les trois et NR4 GER40 | +14 551 $ | 771 $ | 667 $ | +12 413 $ |
+
+Les trois ajouts retenus gardent le minimum flottant au-dessus de 400 $, y compris le stress. Le net continu monte. Le minimum flottant baisse de 809 $ a 769 $, et de 710 $ a 666 $ au stress.
+
+Presets, trading coupe : `QRE_XAUUSD_week_break.set` magic 20261328, `QRE_XAUUSD_nr7_h4.set` magic 20261329, `QRE_BTCUSD_nr4_d1.set` magic 20261330. Modes 5 et 6 de `QueuReplayEdge.mq5`. Pas de compilateur MQL5 dans cet environnement : controle statique seulement. Les stops n'ont pas de SL broker, comme le backtest. La sortie est persistee et les ordres en attente d'un jour ou d'une barre perimes sont annules au redemarrage.
