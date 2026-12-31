@@ -383,6 +383,27 @@ double NormPrice(double px)
    return NormalizeDouble(px, (int)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS));
   }
 
+datetime g_runStartBar = 0;   // bougie M1 du demarrage de cette instance
+
+// Demarrage tardif : une cassure faite sur une bougie M1 close avant le demarrage
+// de cette instance, alors qu'aucun ordre de ce magic n'etait en place, n'est pas
+// rejouee. En marche continue, les stops sont poses avant la cassure, ou la
+// cassure arrive sur la bougie en cours : rien ne change.
+bool LateClosedBar(datetime barServer)
+  {
+   datetime cur = TimeCurrent() - (datetime)(TimeCurrent() % 60);
+   return barServer < cur && barServer < g_runStartBar;
+  }
+
+bool ClosedBreakSince(datetime fromServer, double hi, double lo)
+  {
+   MqlRates td[];
+   int nt = CopyRates(_Symbol, PERIOD_M1, fromServer, TimeCurrent(), td);
+   for(int i = 0; i < nt; i++)
+      if(LateClosedBar(td[i].time) && (td[i].high > hi || td[i].low < lo)) return true;
+   return false;
+  }
+
 bool SendMarket(int side, double sl, double tp)
   {
    if(!InpTradeEnabled || g_stopped || Ours()) return false;
@@ -733,12 +754,20 @@ void RunLondon()
    int nb = CopyRates(_Symbol, PERIOD_M1, t8 + shift, TimeCurrent(), bars);
    if(nb <= 0) return;
    int side = 0;
+   datetime breakBar = 0;
    for(int i = 0; i < nb; i++)
      {
-      if(bars[i].high > hi) { side = 1; break; }
-      if(bars[i].low < lo) { side = -1; break; }
+      if(bars[i].high > hi) { side = 1; breakBar = bars[i].time; break; }
+      if(bars[i].low < lo) { side = -1; breakBar = bars[i].time; break; }
      }
    if(side == 0) return;
+   if(LateClosedBar(breakBar))
+     {
+      PrintFormat("QueuReplayEdge : cassure Londres deja passee a %s avant le demarrage, pas d'entree tardive", TimeToString(breakBar));
+      g_dayDone = gmt;
+      GlobalVariableSet(Gv("day"), (double)gmt);
+      return;
+     }
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
 
@@ -831,6 +860,14 @@ void RunDaily()
    else if(closes[m - 1] < ll) side = -1;
    if(side == 0)
      {
+      GlobalVariableSet(Gv("sig"), (double)signalOpen);
+      return;
+     }
+   // Le backtest entre a l'ouverture du jour. Un demarrage plus de 15 min apres
+   // l'ouverture du jour n'entre pas en retard.
+   if(now > dayOpen + 15 * 60)
+     {
+      PrintFormat("QueuReplayEdge : Donchian, demarrage tardif (%s apres l'ouverture du jour), pas d'entree", TimeToString(now - dayOpen, TIME_MINUTES));
       GlobalVariableSet(Gv("sig"), (double)signalOpen);
       return;
      }
@@ -991,6 +1028,7 @@ void RunOpenBreak()
    int firstSide = 0;
    bool reint = false;
    int side = 0;
+   datetime sigBar = 0;
    for(int i = 0; i < n; i++)
      {
       datetime barGmt = rates[i].time - shift;
@@ -1022,9 +1060,16 @@ void RunOpenBreak()
          if(firstSide > 0 && up) side = 1;
          if(firstSide < 0 && dn) side = -1;
         }
-      if(side != 0) break;
+      if(side != 0) { sigBar = rates[i].time; break; }
      }
    if(side == 0) return;
+   if(LateClosedBar(sigBar))
+     {
+      PrintFormat("QueuReplayEdge : signal d'ouverture deja passe a %s avant le demarrage, pas d'entree tardive", TimeToString(sigBar));
+      g_dayDone = gmt;
+      GlobalVariableSet(Gv("day"), (double)gmt);
+      return;
+     }
 
    double level = (side > 0) ? hi : lo;
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
@@ -1152,6 +1197,12 @@ void RunWeekBreak()
       if(lows[i] < lo) lo = lows[i];
      }
    if(hi <= lo) return;
+   if(ClosedBreakSince(dayOpen + (InpUtcBars ? ServerShift() : 0), hi, lo))
+     {
+      Print("QueuReplayEdge : niveau de la semaine deja touche avant le demarrage, pas d'ordre tardif");
+      ArmDayDone(dayOpen);
+      return;
+     }
    bool buy = PlaceBreakStop(1, hi);
    bool sell = false;
    if(!Ours()) sell = PlaceBreakStop(-1, lo);
@@ -1209,6 +1260,12 @@ void RunNrBreak()
       ArmDayDone(barOpen);
       return;
      }
+   if(ClosedBreakSince(barOpen + (InpUtcBars ? ServerShift() : 0), highs[m - 1], lows[m - 1]))
+     {
+      Print("QueuReplayEdge : NR deja casse avant le demarrage, pas d'ordre tardif");
+      ArmDayDone(barOpen);
+      return;
+     }
    bool buy = PlaceBreakStop(1, highs[m - 1]);
    bool sell = false;
    if(!Ours()) sell = PlaceBreakStop(-1, lows[m - 1]);
@@ -1227,6 +1284,7 @@ int OnInit()
    if(GlobalVariableCheck(Gv("stop")) || AccountStopped()) g_stopped = true;
    if(GlobalVariableCheck(Gv("day"))) g_dayDone = (datetime)GlobalVariableGet(Gv("day"));
    RestoreHold();
+   g_runStartBar = TimeCurrent() - (datetime)(TimeCurrent() % 60);
    PrintFormat("QueuReplayEdge mode %d magic %d lots %.2f trading %s stop equite %.2f",
                InpMode, (int)InpMagic, InpLots, InpTradeEnabled ? "oui" : "non", InpEquityStopUSD);
    return INIT_SUCCEEDED;

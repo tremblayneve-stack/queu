@@ -145,6 +145,8 @@ Les 5 dernieres bougies quotidiennes disponibles, hors le jour en cours. Achat s
 
 `OnInit` relit `QRE_<magic>_stop`, l'arret du compte, et `QRE_<magic>_day`. `RestoreHold` relit l'heure de sortie, ou la reconstruit depuis `POSITION_TIME` si la variable manque. Donchian et semaine : fin du jour d'ouverture. Squeeze et NR : fin de la barre d'ouverture. `ManageHold` retente la cloture tant que la position existe. Modes Londres et ouverture : `FlattenIfDue` ferme une position ou annule un ordre dont l'heure de sortie est deja passee, meme si le terminal etait eteint. Modes 5 et 6 : un ordre en attente dont `QRE_<magic>_exit` est depasse est annule au tick suivant. Le verrou de jour ou de barre empeche de rejouer le meme signal.
 
+Demarrage tardif. `OnInit` enregistre `g_runStartBar`, la bougie M1 du demarrage. Modes 0, 3, 5 et 6 : une cassure sur une bougie M1 close avant ce demarrage n'est pas rejouee, et le jour ou la barre est verrouille. Mode 1 : pas d'entree Donchian plus de 15 minutes apres l'ouverture du jour. En marche continue, le comportement ne change pas.
+
 #### Arret d'equite
 
 Si `InpEquityStopUSD > 0` et que l'equite du compte est <= ce seuil, l'EA s'arrete. `InpCloseAllOnStop=true` ferme toutes les positions et tous les ordres du compte, pas seulement ce magic. `false` ne ferme que ce magic. L'arret est ecrit dans `QRE_<magic>_stop` et dans `QRE_ACCT_<login>_stop`. Le numero de compte separe demo et live sur le meme terminal. Un autre EA QueuReplayEdge du meme compte voit l'arret de compte et ne reprend pas. `InpEquityStopUSD=0` desactive l'arret. Le seuil est dans la devise du compte. Sur un compte CAD, 400 veut dire 400 CAD.
@@ -249,13 +251,13 @@ A regarder chaque jour :
 - Pas de lookahead : le signal se lit sur une bougie close, l'entree vient apres.
 - Choisir sur 2025, confirmer sur 2026, stress spread x1,5, et 2024 quand le fichier existe.
 - Toute modification de l'EA se reporte dans le backtest Python correspondant. `tools/verif_qre_presets.py` rejoue les presets d'origine. `tools/verif_qre_float.py` mesure le flottant. `tools/verif_qre_buckets.py` et `tools/verif_qre_holidays.py` couvrent week-end et feries. Les modes 5 et 6 sont rejoues par `tools/serie3_strategies.py` et `tools/serie3_ajout_float.py`.
-- Bugs deja corriges, a ne pas reintroduire : `NyOffset` positif ; seaux civils qui bloquent le samedi ; feries et fins de seance traitees comme un historique manquant ; minutes plates Dukascopy des heures fermees laissees dans le backtest ; sortie seulement en memoire, perdue au redemarrage ; sortie de seance comparee seulement a l'heure du jour, donc une position de la veille restait ouverte ; arret enregistre sans numero de compte.
+- Bugs deja corriges, a ne pas reintroduire : `NyOffset` positif ; seaux civils qui bloquent le samedi ; feries et fins de seance traitees comme un historique manquant ; minutes plates Dukascopy des heures fermees laissees dans le backtest ; sortie seulement en memoire, perdue au redemarrage ; sortie de seance comparee seulement a l'heure du jour, donc une position de la veille restait ouverte ; arret enregistre sans numero de compte ; demarrage tardif qui rejouait les barres M1 depuis le debut de seance et entrait apres une cassure deja faite. Le 31 decembre 2026, le Londres BTC a vendu a 14:53 ET a 49309,17, alors que le backtest vendait a 49940,55 a 10:52. Les stops Londres or et semaine or etaient reposes. Correctif : modes 0, 3, 5 et 6 ignorent une cassure close avant le demarrage et verrouillent le jour ; le Donchian n'entre pas plus de 15 minutes apres l'ouverture du jour. Les outils `tools/verif_qre_*.py` rejouent une marche continue depuis le debut de seance : ils n'ont pas a changer.
 
 L'instruction plus haut interdit d'activer le trading reel hors testeur. `DEPLOIEMENT.md` autorise la demo seulement apres verification des symboles. Ne pas activer un compte live.
 
 ### 7. Limites
 
-- Aucun compilateur MQL5 n'etait disponible. Le fichier a ete relu, pas compile ici.
+- Aucun compilateur MQL5 n'etait disponible dans l'environnement qui a ecrit ce depot. Jeremy a compile le correctif de demarrage tardif : 0 erreur, 0 avertissement, et l'EA tourne sur sa demo PU Prime.
 - Or et GER40 sont des donnees Dukascopy, indicatives. Ce n'est pas le spread du compte.
 - BTC 2024 du preset NR4 est Binance, pas PU Prime.
 - Marge, levier et spread PU Prime doivent etre lus sur le compte avant d'activer le trading. Les marges de `DEPLOIEMENT.md` sont des estimations au dernier prix des fichiers, levier 1:100.
