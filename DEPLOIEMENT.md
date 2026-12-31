@@ -141,6 +141,8 @@ L'arret etait enregistre par magic, sans numero de compte. Un autre EA pouvait r
 
 Demo conseillee : compte PU Prime en USD, 1 000 $, presets avec `InpTradeEnabled=false` jusqu'a verification des symboles, puis les 7 sauf Londres 2R, GER40 a 0,10, `InpEquityStopUSD=400`, `InpCloseAllOnStop=true`. Or et GER40 restent des donnees externes. Le spread PU Prime peut differer.
 
+`QRE_GER40_london_ny.set` est maintenant a `InpLots=0.10`, pour que le chargement du preset corresponde a cette demo. Le tableau annuel plus haut reste la mesure a 0,37. Le passage flottant du set de 6 et du set de 9 utilise 0,10.
+
 ## Serie 3, ajouts possibles
 
 Trois variantes passent 2025, 2026, le stress, 2024 et le shuffle a p <= 0,01. Lot 0,01. `InpTradeEnabled=false`, `InpEquityStopUSD=400`, `InpCloseAllOnStop=true`.

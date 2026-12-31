@@ -1,6 +1,6 @@
 InpTradeEnabled=false
 InpMagic=20261323
-InpLots=0.37
+InpLots=0.10
 InpEquityStopUSD=400
 InpMode=0
 InpSlippagePoints=30
