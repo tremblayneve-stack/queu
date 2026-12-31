@@ -1,0 +1,18 @@
+; QueuReplayEdge v1.20 — BTCUSD H4 NR4 + Trailing ATR (risque 6% compose; 5% en combo 3 EA)
+; Backtest PU Prime 2024-2026: +3607 USD, min 934 USD (yr min 678 USD), recolte 500->750: 75.2%
+InpTradeEnabled=false
+InpMagic=20261333
+InpLots=0.05
+InpEquityStopUSD=400.0
+InpMode=9
+InpSlippagePoints=30
+InpUtcBars=false
+InpSkipHolidays=false
+InpAlignServerNy=true
+InpCloseAllOnStop=true
+InpNrTfMin=240
+InpNrLen=4
+InpRiskPct=6.0
+InpMaxLots=1.50
+InpSlAtrMult=1.5
+InpTrailAtrMult=3.0

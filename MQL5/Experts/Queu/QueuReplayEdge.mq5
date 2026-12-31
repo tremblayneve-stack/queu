@@ -5,7 +5,7 @@
 //| InpTradeEnabled=false par defaut. Arret si equite <= InpEquityStopUSD. |
 //+------------------------------------------------------------------+
 #property copyright "Queu"
-#property version   "1.10"
+#property version   "1.20"
 #property strict
 
 #include <Trade/Trade.mqh>
@@ -18,7 +18,10 @@ enum ENUM_QRE_MODE
    QRE_OPENBRK  = 3,  // Cassure de la bougie d'ouverture apres reintegration
    QRE_OPENCOL  = 4,  // Couleur de la premiere bougie, entree a l'open suivant
    QRE_WEEKBRK  = 5,  // Cassure du plus haut / plus bas des 5 jours precedents
-   QRE_NRBRK    = 6   // Cassure NR4/NR7, detention d'une barre
+   QRE_NRBRK      = 6,  // Cassure NR4/NR7, detention d'une barre
+   QRE_ASIA_BRK   = 7,  // BTC : cassure range asiatique (00:00-06:00 serveur), sortie 22:00
+   QRE_SUPERTREND = 8,  // BTC : Supertrend D1 avec stop suiveur ATR
+   QRE_NR_TRAIL   = 9   // BTC : cassure NR4 H4 avec stop initial et suiveur ATR
   };
 
 input group "=== General ==="
@@ -48,6 +51,18 @@ input int           InpDonchian       = 20;       // Periode Donchian
 input int           InpSqueezeTfMin   = 240;      // TF squeeze, minutes
 input double        InpTargetR        = 0.0;      // Cible en R (0 = sortie de seance)
 input int           InpStopMode       = 0;        // 0 oppose, 1 milieu, 2 une largeur
+
+input group "=== Agressif BTC ==="
+input double        InpRiskPct        = 0.0;      // Risque % equite par trade (0 = lot fixe InpLots)
+input double        InpMaxLots        = 1.50;     // Plafond de lot en mode risque %
+input int           InpAsiaStartH     = 0;        // Asia : heure serveur debut du range
+input int           InpAsiaEndH       = 6;        // Asia : heure serveur fin du range
+input int           InpAsiaEntryEndH  = 15;       // Asia : heure serveur fin fenetre entree
+input int           InpAsiaExitH      = 22;       // Asia : heure serveur fermeture a plat
+input int           InpStAtrPeriod    = 10;       // Supertrend : periode ATR D1
+input double        InpStMult         = 3.0;      // Supertrend : multiplicateur
+input double        InpSlAtrMult      = 2.0;      // Stop initial en multiples d'ATR (modes 8 et 9)
+input double        InpTrailAtrMult   = 3.0;      // Stop suiveur en multiples d'ATR (modes 8 et 9)
 
 CTrade   trade;
 bool     g_stopped = false;
@@ -1277,6 +1292,391 @@ void RunNrBreak()
      }
   }
 
+
+//+------------------------------------------------------------------+
+//| Calcul du lot : fixe (InpRiskPct<=0) ou risque % de l'equite.    |
+//+------------------------------------------------------------------+
+double CalcOrderLots(double slDist)
+  {
+   if(InpRiskPct <= 0.0 || slDist <= 0.0) return LotsNorm(InpLots);
+   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+   if(eq <= 0.0) return LotsNorm(InpLots);
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double sp = MathMax(ask - bid, 0.0);
+   double tickSize = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);
+   double tickVal  = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
+   double usdPerUnit = (tickSize > 0.0 && tickVal > 0.0) ? (tickVal / tickSize) : 1.0;
+   double denom = (slDist + sp) * usdPerUnit;
+   if(denom <= 0.0) return LotsNorm(InpLots);
+   double raw = (eq * (InpRiskPct / 100.0)) / denom;
+   double vmax = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);
+   double cap = (InpMaxLots > 0.0) ? MathMin(InpMaxLots, vmax) : vmax;
+   double step = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
+   double vmin = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+   if(step <= 0.0) step = 0.01;
+   if(raw > cap) raw = cap;
+   if(raw < vmin) raw = vmin;
+   double n = MathFloor((raw + 1e-9) / step) * step;
+   if(n < vmin) n = vmin;
+   return NormalizeDouble(n, 2);
+  }
+
+bool SendMarketSized(int side, double lots, double sl, double tp)
+  {
+   if(!InpTradeEnabled)
+     {
+      PrintFormat("QueuReplayEdge [simulation] market side=%d lots=%.2f sl=%.2f tp=%.2f", side, lots, sl, tp);
+      return true;
+     }
+   trade.SetDeviationInPoints(InpSlippagePoints);
+   bool ok = (side > 0)
+             ? trade.Buy(lots, _Symbol, 0.0, sl > 0.0 ? NormPrice(sl) : 0.0, tp > 0.0 ? NormPrice(tp) : 0.0, "QRE")
+             : trade.Sell(lots, _Symbol, 0.0, sl > 0.0 ? NormPrice(sl) : 0.0, tp > 0.0 ? NormPrice(tp) : 0.0, "QRE");
+   if(!ok) Print("QueuReplayEdge ordre market refuse ", trade.ResultRetcode(), " ", trade.ResultComment());
+   return ok;
+  }
+
+bool SendStopSized(int side, double lots, double level, double sl, double tp)
+  {
+   if(!InpTradeEnabled)
+     {
+      PrintFormat("QueuReplayEdge [simulation] stop side=%d lots=%.2f lvl=%.2f sl=%.2f", side, lots, level, sl);
+      return true;
+     }
+   trade.SetDeviationInPoints(InpSlippagePoints);
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double lvl = NormPrice(level);
+   double nsl = sl > 0.0 ? NormPrice(sl) : 0.0;
+   double ntp = tp > 0.0 ? NormPrice(tp) : 0.0;
+   bool ok = false;
+   if(side > 0)
+     {
+      if(ask >= lvl) ok = trade.Buy(lots, _Symbol, 0.0, nsl, ntp, "QRE");
+      else ok = trade.BuyStop(lots, lvl, _Symbol, nsl, ntp, ORDER_TIME_GTC, 0, "QRE");
+     }
+   else
+     {
+      if(bid <= lvl) ok = trade.Sell(lots, _Symbol, 0.0, nsl, ntp, "QRE");
+      else ok = trade.SellStop(lots, lvl, _Symbol, nsl, ntp, ORDER_TIME_GTC, 0, "QRE");
+     }
+   if(!ok) Print("QueuReplayEdge stop refuse ", trade.ResultRetcode(), " ", trade.ResultComment());
+   return ok;
+  }
+
+void RememberTrail(double trailDist)
+  {
+   GlobalVariableSet(Gv("trail"), trailDist);
+  }
+
+double LoadTrail()
+  {
+   if(GlobalVariableCheck(Gv("trail"))) return GlobalVariableGet(Gv("trail"));
+   return 0.0;
+  }
+
+//+------------------------------------------------------------------+
+//| Mise a jour du stop suiveur ATR a la cloture de chaque barre tf. |
+//+------------------------------------------------------------------+
+void UpdateAtrTrail(ENUM_TIMEFRAMES tf)
+  {
+   if(!InpTradeEnabled || !Ours()) return;
+   double trailDist = LoadTrail();
+   if(trailDist <= 0.0) return;
+   datetime barT = iTime(_Symbol, tf, 1);
+   if(barT <= 0) return;
+   if(GlobalVariableCheck(Gv("trailbar")) && (datetime)GlobalVariableGet(Gv("trailbar")) == barT) return;
+   double h1 = iHigh(_Symbol, tf, 1);
+   double l1 = iLow(_Symbol, tf, 1);
+   if(h1 <= 0.0 || l1 <= 0.0) return;
+   double pt = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if((ulong)PositionGetInteger(POSITION_MAGIC) != InpMagic) continue;
+      long ptype = PositionGetInteger(POSITION_TYPE);
+      double curSl = PositionGetDouble(POSITION_SL);
+      double curTp = PositionGetDouble(POSITION_TP);
+      if(ptype == POSITION_TYPE_BUY)
+        {
+         double nsl = NormPrice(h1 - trailDist);
+         if(nsl < bid - pt && (curSl <= 0.0 || nsl > curSl + pt))
+            trade.PositionModify(ticket, nsl, curTp);
+        }
+      else if(ptype == POSITION_TYPE_SELL)
+        {
+         double nsl = NormPrice(l1 + trailDist);
+         if(nsl > ask + pt && (curSl <= 0.0 || nsl < curSl - pt))
+            trade.PositionModify(ticket, nsl, curTp);
+        }
+     }
+   GlobalVariableSet(Gv("trailbar"), (double)barT);
+  }
+
+//+------------------------------------------------------------------+
+//| Mode 7 : Cassure du range asiatique BTC (heures serveur PU Prime)|
+//| Range InpAsiaStartH..InpAsiaEndH, entree jusqu'a InpAsiaEntryEndH|
+//| SL = cote oppose du range, sortie a plat a InpAsiaExitH.         |
+//+------------------------------------------------------------------+
+void RunAsiaBreak()
+  {
+   datetime now = TimeCurrent();
+   datetime dayOpen = (now / 86400) * 86400;
+   MqlDateTime st;
+   TimeToStruct(now, st);
+
+   // Sortie a plat des InpAsiaExitH (evite tout swap nocturne)
+   if(st.hour >= InpAsiaExitH)
+     {
+      if((Ours() || HasPending()) && InpTradeEnabled) CloseOurs();
+      return;
+     }
+
+   if(Ours())
+     {
+      DeletePendings();
+      return;
+     }
+
+   // Annuler les ordres en attente apres la fenetre d'entree
+   if(st.hour >= InpAsiaEntryEndH)
+     {
+      if(HasPending() && InpTradeEnabled) DeletePendings();
+      return;
+     }
+
+   // Jours de semaine seulement (lundi=1 .. vendredi=5)
+   if(st.day_of_week == 0 || st.day_of_week == 6) return;
+   if(st.hour < InpAsiaEndH) return;
+   if(g_stopped || HasPending() || DayAlreadyDone(dayOpen)) return;
+
+   datetime fromSrv = dayOpen + InpAsiaStartH * 3600;
+   datetime toSrv   = dayOpen + InpAsiaEndH * 3600 - 1;
+   MqlRates rates[];
+   int n = CopyRates(_Symbol, PERIOD_M15, fromSrv, toSrv, rates);
+   if(n <= 0) return;
+   double rHi = rates[0].high, rLo = rates[0].low;
+   for(int i = 1; i < n; i++)
+     {
+      if(rates[i].high > rHi) rHi = rates[i].high;
+      if(rates[i].low  < rLo) rLo = rates[i].low;
+     }
+   double width = rHi - rLo;
+   if(width <= 50.0) return;
+
+   // Protection demarrage tardif : si deja casse sur une bougie close, sauter la journee
+   if(ClosedBreakSince(dayOpen + InpAsiaEndH * 3600, rHi, rLo))
+     {
+      Print("QueuReplayEdge [Asia] : range deja casse avant le demarrage, pas d'ordre tardif");
+      ArmDayDone(dayOpen);
+      return;
+     }
+
+   double lots = CalcOrderLots(width);
+   bool buy  = SendStopSized(1,  lots, rHi, rLo, 0.0);
+   bool sell = false;
+   if(!Ours()) sell = SendStopSized(-1, lots, rLo, rHi, 0.0);
+   if(buy || sell || !InpTradeEnabled)
+      ArmDayDone(dayOpen);
+  }
+
+//+------------------------------------------------------------------+
+//| Mode 8 : Supertrend D1 BTC avec stop initial et suiveur ATR.     |
+//+------------------------------------------------------------------+
+void RunSupertrendD1()
+  {
+   UpdateAtrTrail(PERIOD_D1);
+
+   datetime now = TimeCurrent();
+   datetime dayOpen = (now / 86400) * 86400;
+   if(g_stopped || DayAlreadyDone(dayOpen)) return;
+
+   // Protection demarrage tardif : entree seulement dans les 15 min suivant l'ouverture D1
+   if(now - dayOpen > 900)
+     {
+      ArmDayDone(dayOpen);
+      return;
+     }
+
+   int atrN = MathMax(InpStAtrPeriod, 2);
+   int need = atrN + 60;
+   MqlRates rates[];
+   ArraySetAsSeries(rates, false);
+   int copied = CopyRates(_Symbol, PERIOD_D1, 1, need, rates); // barres closes uniquement (shift >= 1)
+   if(copied < atrN + 5) return;
+
+   double tr[], atr[], fUb[], fLb[];
+   int stDir[];
+   ArrayResize(tr, copied);
+   ArrayResize(atr, copied);
+   ArrayResize(fUb, copied);
+   ArrayResize(fLb, copied);
+   ArrayResize(stDir, copied);
+
+   for(int i = 0; i < copied; i++)
+     {
+      double prevC = (i > 0) ? rates[i - 1].close : rates[i].close;
+      double r1 = rates[i].high - rates[i].low;
+      double r2 = MathAbs(rates[i].high - prevC);
+      double r3 = MathAbs(rates[i].low  - prevC);
+      tr[i] = MathMax(r1, MathMax(r2, r3));
+      atr[i] = 0.0;
+      fUb[i] = 0.0;
+      fLb[i] = 0.0;
+      stDir[i] = 0;
+     }
+
+   for(int i = atrN - 1; i < copied; i++)
+     {
+      double sum = 0.0;
+      for(int k = i - atrN + 1; k <= i; k++) sum += tr[k];
+      atr[i] = sum / (double)atrN;
+     }
+
+   for(int i = atrN; i < copied; i++)
+     {
+      double hl2 = 0.5 * (rates[i].high + rates[i].low);
+      double ub = hl2 + InpStMult * atr[i];
+      double lb = hl2 - InpStMult * atr[i];
+      if(i == atrN)
+        {
+         fUb[i] = ub;
+         fLb[i] = lb;
+         stDir[i] = (rates[i].close > ub) ? 1 : -1;
+        }
+      else
+        {
+         fUb[i] = (ub < fUb[i - 1] || rates[i - 1].close > fUb[i - 1]) ? ub : fUb[i - 1];
+         fLb[i] = (lb > fLb[i - 1] || rates[i - 1].close < fLb[i - 1]) ? lb : fLb[i - 1];
+         if(stDir[i - 1] <= 0) stDir[i] = (rates[i].close > fUb[i]) ? 1 : -1;
+         else                  stDir[i] = (rates[i].close < fLb[i]) ? -1 : 1;
+        }
+     }
+
+   int curDir  = stDir[copied - 1];
+   int prevDir = stDir[copied - 2];
+   double curAtr = atr[copied - 1];
+
+   ArmDayDone(dayOpen);
+
+   if(curDir != prevDir && curDir != 0 && curAtr > 0.0)
+     {
+      if(Ours() && InpTradeEnabled) CloseOurs();
+      double slDist = InpSlAtrMult * curAtr;
+      double trailDist = InpTrailAtrMult * curAtr;
+      double lots = CalcOrderLots(slDist);
+      double refPx = (curDir > 0) ? SymbolInfoDouble(_Symbol, SYMBOL_ASK) : SymbolInfoDouble(_Symbol, SYMBOL_BID);
+      double sl = (curDir > 0) ? (refPx - slDist) : (refPx + slDist);
+      if(SendMarketSized(curDir, lots, sl, 0.0))
+         RememberTrail(trailDist);
+     }
+  }
+
+//+------------------------------------------------------------------+
+//| Mode 9 : Cassure NR4/NR7 H4 avec stop initial et suiveur ATR.    |
+//+------------------------------------------------------------------+
+void RunNrTrail()
+  {
+   UpdateAtrTrail(PERIOD_M15);
+
+   int minutes = (InpNrTfMin > 0) ? InpNrTfMin : 240;
+   int nlen = (InpNrLen >= 2) ? InpNrLen : 4;
+   datetime now = TimeCurrent();
+   int step = minutes * 60;
+   datetime barOpen = (now / step) * step;
+   datetime barEnd  = barOpen + step - 60;
+
+   // Si en position, annuler l'ordre oppose et laisser le stop suiveur gerer
+   if(Ours())
+     {
+      DeletePendings();
+      return;
+     }
+
+   // En fin de barre H4, nettoyer les ordres en attente non declenches
+   if(now >= barEnd)
+     {
+      if(HasPending() && InpTradeEnabled) DeletePendings();
+      return;
+     }
+
+   if(g_stopped || HasPending() || DayAlreadyDone(barOpen)) return;
+
+   ENUM_TIMEFRAMES tf = (minutes == 240) ? PERIOD_H4 : (minutes == 1440 ? PERIOD_D1 : PERIOD_H1);
+   int atrN = 14;
+   int need = MathMax(nlen, atrN) + 2;
+   MqlRates rates[];
+   ArraySetAsSeries(rates, false);
+   int copied = CopyRates(_Symbol, tf, 1, need, rates); // barres closes uniquement
+   if(copied < atrN + 1) return;
+
+   // Verifier que la derniere barre close precede bien la barre courante
+   if(rates[copied - 1].time >= barOpen) return;
+
+   double sigRng = rates[copied - 1].high - rates[copied - 1].low;
+   if(sigRng <= 0.0)
+     {
+      ArmDayDone(barOpen);
+      return;
+     }
+
+   bool narrow = true;
+   for(int i = copied - nlen; i < copied - 1; i++)
+     {
+      if(rates[i].high - rates[i].low < sigRng) narrow = false;
+     }
+   if(!narrow)
+     {
+      ArmDayDone(barOpen);
+      return;
+     }
+
+   // ATR(14) simple des 14 dernieres barres closes
+   double trSum = 0.0;
+   for(int i = copied - atrN; i < copied; i++)
+     {
+      double prevC = rates[i - 1].close;
+      double r1 = rates[i].high - rates[i].low;
+      double r2 = MathAbs(rates[i].high - prevC);
+      double r3 = MathAbs(rates[i].low  - prevC);
+      trSum += MathMax(r1, MathMax(r2, r3));
+     }
+   double curAtr = trSum / (double)atrN;
+   if(curAtr <= 0.0)
+     {
+      ArmDayDone(barOpen);
+      return;
+     }
+
+   double hi = rates[copied - 1].high;
+   double lo = rates[copied - 1].low;
+
+   if(ClosedBreakSince(barOpen, hi, lo))
+     {
+      Print("QueuReplayEdge [NR Trail] : niveau deja casse avant le demarrage, pas d'ordre tardif");
+      ArmDayDone(barOpen);
+      return;
+     }
+
+   double slDist = InpSlAtrMult * curAtr;
+   double trailDist = InpTrailAtrMult * curAtr;
+   double lots = CalcOrderLots(slDist);
+
+   bool buy  = SendStopSized(1,  lots, hi, hi - slDist, 0.0);
+   bool sell = false;
+   if(!Ours()) sell = SendStopSized(-1, lots, lo, lo + slDist, 0.0);
+   if(buy || sell || !InpTradeEnabled)
+     {
+      ArmDayDone(barOpen);
+      RememberTrail(trailDist);
+     }
+  }
+
 int OnInit()
   {
    trade.SetExpertMagicNumber(InpMagic);
@@ -1300,4 +1700,7 @@ void OnTick()
    else if(InpMode == QRE_OPENCOL) RunOpenColor();
    else if(InpMode == QRE_WEEKBRK) RunWeekBreak();
    else if(InpMode == QRE_NRBRK) RunNrBreak();
+   else if(InpMode == QRE_ASIA_BRK) RunAsiaBreak();
+   else if(InpMode == QRE_SUPERTREND) RunSupertrendD1();
+   else if(InpMode == QRE_NR_TRAIL) RunNrTrail();
   }

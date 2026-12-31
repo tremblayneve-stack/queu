@@ -1,0 +1,18 @@
+; QueuReplayEdge v1.20 — BTCUSD Asia Range Breakout (M15, risque 6% compose)
+; Backtest PU Prime 2024-2026: +9707 USD, min 825 USD (yr min 725 USD), recolte 500->750: 90.2%
+InpTradeEnabled=false
+InpMagic=20261331
+InpLots=0.05
+InpEquityStopUSD=400.0
+InpMode=7
+InpSlippagePoints=30
+InpUtcBars=false
+InpSkipHolidays=false
+InpAlignServerNy=true
+InpCloseAllOnStop=true
+InpRiskPct=6.0
+InpMaxLots=1.50
+InpAsiaStartH=0
+InpAsiaEndH=6
+InpAsiaEntryEndH=15
+InpAsiaExitH=22

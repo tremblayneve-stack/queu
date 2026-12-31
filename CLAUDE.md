@@ -141,6 +141,16 @@ Les 5 dernieres bougies quotidiennes disponibles, hors le jour en cours. Achat s
 
 `InpNrLen >= 7` veut dire 7, sinon 4. La derniere bougie close de `InpNrTfMin` minutes doit avoir un range inferieur ou egal a celui de chacune des N bougies precedentes. Achat stop au haut de cette bougie, vente stop au bas. Premiere execution : l'autre ordre est annule. Sortie a la fin de la barre suivante. Pas de stop broker. Preset or : H4, NR7, `InpUtcBars=true`. Preset BTC : quotidien, NR4, `InpUtcBars=true`.
 
+#### Modes 7, 8 et 9 — BTC agressif, v1.20
+
+Ces trois modes lisent l'heure serveur `TimeCurrent()`, pas l'horloge New York. `InpRiskPct > 0` calcule le lot a partir de l'equite, de la distance du stop et du spread, puis le plafonne a `InpMaxLots`. `InpRiskPct = 0` garde `InpLots`. Les presets livrent `InpTradeEnabled=false`. Jeremy a compile cette version sur son PC : 0 erreur, 0 avertissement, fichier local `QueuDev/QueuReplayEdge_v120.mq5`, non deploye.
+
+Mode 7, `RunAsiaBreak`. Range M15 de `InpAsiaStartH` a `InpAsiaEndH`, heures serveur. Preset : 00:00 a 06:00. Pas de trade le samedi et le dimanche serveur. Range de largeur <= 50 : pas d'ordre. Entree stop au haut et au bas, stop a l'autre bout, jusqu'a `InpAsiaEntryEndH` (15). A plat a partir de `InpAsiaExitH` (22). Si le range a deja ete casse sur une bougie M1 close avant le demarrage, la journee est sautee.
+
+Mode 8, `RunSupertrendD1`. Supertrend sur les barres D1 closes, ATR `InpStAtrPeriod` (10), multiplicateur `InpStMult` (3,0). Entree au marche seulement dans les 15 minutes apres l'ouverture du jour serveur, et seulement si la direction change. Stop initial `InpSlAtrMult` fois l'ATR. Stop suiveur `InpTrailAtrMult` fois l'ATR, mis a jour a la cloture de chaque barre D1. Le preset utilise un stop initial de 2,0 ATR et un suiveur de 3,0 ATR.
+
+Mode 9, `RunNrTrail`. Meme idee NR que le mode 6, mais `InpNrLen >= 2` est pris tel quel. Le preset est H4, NR4. Stops des deux cotes pendant la barre suivante. Stop initial `InpSlAtrMult` fois l'ATR 14. Le preset met 1,5. Stop suiveur `InpTrailAtrMult` (3,0), mis a jour sur M15. En fin de barre, les ordres non declenches sont annules. Si le niveau a deja ete casse avant le demarrage, la barre est sautee.
+
 #### Redemarrage
 
 `OnInit` relit `QRE_<magic>_stop`, l'arret du compte, et `QRE_<magic>_day`. `RestoreHold` relit l'heure de sortie, ou la reconstruit depuis `POSITION_TIME` si la variable manque. Donchian et semaine : fin du jour d'ouverture. Squeeze et NR : fin de la barre d'ouverture. `ManageHold` retente la cloture tant que la position existe. Modes Londres et ouverture : `FlattenIfDue` ferme une position ou annule un ordre dont l'heure de sortie est deja passee, meme si le terminal etait eteint. Modes 5 et 6 : un ordre en attente dont `QRE_<magic>_exit` est depasse est annule au tick suivant. Le verrou de jour ou de barre empeche de rejouer le meme signal.
@@ -177,6 +187,16 @@ Si `InpEquityStopUSD > 0` et que l'equite du compte est <= ce seuil, l'EA s'arre
 | `InpSqueezeTfMin` | 240 | Timeframe squeeze | 240 dans le preset |
 | `InpTargetR` | 0 | Cible en R, modes 3 et 4 | 0 = sortie de seance |
 | `InpStopMode` | 0 | Stop du mode 3 | 0 oppose, 1 milieu, 2 une largeur |
+| `InpRiskPct` | 0.0 | Risque en % de l'equite, modes 7 a 9 | 0 = lot fixe `InpLots`. Presets : 6, 10 et 6 |
+| `InpMaxLots` | 1.50 | Plafond de lot si `InpRiskPct > 0` | 1,50 modes 7 et 9, 2,00 mode 8 |
+| `InpAsiaStartH` | 0 | Debut du range Asie, heure serveur | 0 dans le preset |
+| `InpAsiaEndH` | 6 | Fin du range Asie, heure serveur | 6 dans le preset |
+| `InpAsiaEntryEndH` | 15 | Fin de la fenetre d'entree Asie | 15 dans le preset |
+| `InpAsiaExitH` | 22 | Mise a plat Asie, heure serveur | 22 dans le preset |
+| `InpStAtrPeriod` | 10 | Periode ATR du Supertrend D1 | 10 dans le preset |
+| `InpStMult` | 3.0 | Multiplicateur Supertrend | 3,0 dans le preset |
+| `InpSlAtrMult` | 2.0 | Stop initial, modes 8 et 9 | 2,0 mode 8, 1,5 mode 9 |
+| `InpTrailAtrMult` | 3.0 | Stop suiveur, modes 8 et 9 | 3,0 dans les presets |
 
 ### 4. Set demo recommande
 
@@ -247,13 +267,27 @@ A regarder chaque jour :
 
 - Garder `InpTradeEnabled=false` par defaut et dans chaque `.set`.
 - Garder `InpEquityStopUSD=400` et `InpCloseAllOnStop=true`.
-- Un magic unique par preset. Ne pas reutiliser 20261321 a 20261330.
+- Un magic unique par preset. Ne pas reutiliser 20261321 a 20261333.
 - Pas de lookahead : le signal se lit sur une bougie close, l'entree vient apres.
 - Choisir sur 2025, confirmer sur 2026, stress spread x1,5, et 2024 quand le fichier existe.
 - Toute modification de l'EA se reporte dans le backtest Python correspondant. `tools/verif_qre_presets.py` rejoue les presets d'origine. `tools/verif_qre_float.py` mesure le flottant. `tools/verif_qre_buckets.py` et `tools/verif_qre_holidays.py` couvrent week-end et feries. Les modes 5 et 6 sont rejoues par `tools/serie3_strategies.py` et `tools/serie3_ajout_float.py`.
 - Bugs deja corriges, a ne pas reintroduire : `NyOffset` positif ; seaux civils qui bloquent le samedi ; feries et fins de seance traitees comme un historique manquant ; minutes plates Dukascopy des heures fermees laissees dans le backtest ; sortie seulement en memoire, perdue au redemarrage ; sortie de seance comparee seulement a l'heure du jour, donc une position de la veille restait ouverte ; arret enregistre sans numero de compte ; demarrage tardif qui rejouait les barres M1 depuis le debut de seance et entrait apres une cassure deja faite. Le 31 decembre 2026, le Londres BTC a vendu a 14:53 ET a 49309,17, alors que le backtest vendait a 49940,55 a 10:52. Les stops Londres or et semaine or etaient reposes. Correctif : modes 0, 3, 5 et 6 ignorent une cassure close avant le demarrage et verrouillent le jour ; le Donchian n'entre pas plus de 15 minutes apres l'ouverture du jour. Les outils `tools/verif_qre_*.py` rejouent une marche continue depuis le debut de seance : ils n'ont pas a changer.
 
 L'instruction plus haut interdit d'activer le trading reel hors testeur. `DEPLOIEMENT.md` autorise la demo seulement apres verification des symboles. Ne pas activer un compte live.
+
+### Modes BTC agressifs, hors du set demo de 9
+
+Recherche sur l'export PU Prime BTCUSD de Jeremy : spread 17,03 USD, swap -20 %/an sur les achats. Compte de reference 1 000 USD. Ces chiffres ne remplacent pas le set demo de 9 presets.
+
+| Mode | Preset | Magic | Reglage | Trades | 2024 | 2025 | 2026 | Min flottant | Stress x1,5 | Recolte 500 vers 750 |
+|---|---|---:|---|---|---|---|---|---|---|---|
+| 7 | `QRE_BTCUSD_asia_brk.set` | 20261331 | M15, risque 6 %, plafond 1,50 | 648, 45,8 % gagnants | +1 372 $ | +3 391 $ | +4 944 $ | 825 $, pire annee 725 $ | +6 405 $, min 804 $ | 90,2 % |
+| 8 | `QRE_BTCUSD_supertrend_d1.set` | 20261332 | ATR 10 x 3,0, risque 10 %, plafond 2,00 | 27, 44,4 % | +1 096 $ | +138 $ | +2 089 $ | 913 $, pire annee 777 $ | +3 315 $, min 913 $ | 75,8 % |
+| 9 | `QRE_BTCUSD_nr4_trail_h4.set` | 20261333 | H4 NR4, risque 6 %, plafond 1,50 | 266, 33,8 % | +1 355 $ | +1 732 $ | +520 $ | 934 $, pire annee 678 $ | +3 480 $ | 75,2 % |
+
+Le mode 8 fait aussi +2 788 $ sur 2020-2023. Les trois ensemble, un compte de 1 000 USD : +16 392 $ sur 2024-2026, plus bas flottant 768 $. Variante prudente 4 % / 8 % / 4 % : +10 024 $, minimum 840 $. Les grilles a stop de panier ont toutes casse le plancher de 400 $.
+
+Le risque en % atteint le plafond de lot si le solde demo est grand. Tester sur une demo de 1 000 USD, ou baisser `InpMaxLots`. `InpTradeEnabled=false` par defaut.
 
 ### 7. Limites
 

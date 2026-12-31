@@ -1,0 +1,18 @@
+; QueuReplayEdge v1.20 — BTCUSD Supertrend D1 (ATR10 x 3.0, risque 10% compose)
+; Backtest PU Prime 2024-2026: +3323 USD (2020-2023: +2788 USD), min 913 USD (yr min 777 USD), recolte 500->750: 75.8%
+InpTradeEnabled=false
+InpMagic=20261332
+InpLots=0.05
+InpEquityStopUSD=400.0
+InpMode=8
+InpSlippagePoints=30
+InpUtcBars=false
+InpSkipHolidays=false
+InpAlignServerNy=true
+InpCloseAllOnStop=true
+InpRiskPct=10.0
+InpMaxLots=2.00
+InpStAtrPeriod=10
+InpStMult=3.0
+InpSlAtrMult=2.0
+InpTrailAtrMult=3.0
