@@ -90,7 +90,7 @@ Compte partage, trades clotures seulement, depart 1 000 $ chaque annee. Le plus 
 | Les 7 presets | +1 812 $ | 659 $ | 752 $ | +4 124 $ | 948 $ | 998 $ | +8 629 $ | 880 $ | 1 077 $ |
 | Sans BTC, GER40 0,37 et open or | +1 073 $ | 690 $ | 419 $ | +1 754 $ | 760 $ | 701 $ | +3 525 $ | 732 $ | 757 $ |
 
-Ne pas lancer les 7 ensemble. BTC 2025 perd, l'open or 2024 perd, et GER40 a 0,37 a un DD de 635 $ en 2026. Le sous-ensemble or Londres, Donchian et squeeze a un minimum ferme au-dessus de 400 $, avec un DD ferme qui depasse 600 $. Tant que le flottant n'est pas mesure, la demo doit rester un EA a la fois.
+Le tableau ci-dessus ne compte que les trades clotures. La mesure flottante est dans la section suivante. La regle de Jeremy est le plancher a 400 $, pas un drawdown maximal de 600 $.
 
 L'ancien arret a 400 $ ne fermait que le magic de cet EA. `InpCloseAllOnStop=true` ferme maintenant toutes les positions et tous les ordres du compte quand l'equite atteint 400, des qu'un EA recoit un tick.
 
@@ -115,6 +115,31 @@ EA : `MQL5/Experts/Queu/QueuReplayEdge.mq5`. Un preset par graphique. L'EA lit L
 Le DD Monte Carlo 95 % est un ecart pic-creux sur une suite de trades melanges. Il peut depasser 600 $ si le chemin est d'abord monte. Le critere de taille est l'equite minimale, pas cet ecart.
 
 Ces configs robustes ne sont pas le choix agressif des deux semaines. Sur la fenetre de deux semaines, l'or Londres est legerement negatif. Le lot 0,37 sur GER40 vient d'un historique externe a faible perte par trade : un spread PU Prime plus large peut invalider cette taille. Rester a 0,01 tant qu'un export PU Prime n'a pas ete mesure.
+
+## Equite flottante du compte partage
+
+`tools/verif_qre_float.py` rejoue les presets ensemble. Chaque barre M1 marque le prix adverse : le plus bas pour un achat, le plus haut plus le spread pour une vente. Or Dukascopy filtre. Depart 1 000 $ pour 2024, 2025, 2026, et un passage continu 2024-2026. Le stress multiplie le spread par 1,5.
+
+| Combinaison | Periode | Trades | Wins | Losses | Net | Min flottant | Plus haut | DD | DD % du pic |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Les 7, GER40 0,37 | continu | 3644 | 1504 | 2140 | +14 565 $ | 666 $ | 16 127 $ | 2 203 $ | 13,7 % |
+| Les 7, GER40 0,37, spread x1,5 | continu | 3644 | 1481 | 2163 | +9 810 $ | 619 $ | 11 264 $ | 2 145 $ | 19,0 % |
+| Les 7 sauf Londres 2R, GER40 0,10 | continu | 2937 | 1141 | 1796 | +9 986 $ | 809 $ | 11 359 $ | 1 953 $ | 17,2 % |
+| Les 7 sauf Londres 2R, GER40 0,10, spread x1,5 | continu | 2937 | 1123 | 1814 | +8 003 $ | 710 $ | 9 382 $ | 1 967 $ | 21,0 % |
+| Trio or : Londres NY, Donchian, squeeze | continu | 1096 | 549 | 547 | +4 456 $ | 766 $ | 5 861 $ | 761 $ | 13,0 % |
+| Trio or, spread x1,5 | continu | 1096 | 541 | 555 | +4 228 $ | 753 $ | 5 638 $ | 766 $ | 13,6 % |
+| Trio or + GER40 0,10 | continu | 1843 | 869 | 974 | +5 450 $ | 774 $ | 6 880 $ | 794 $ | 11,5 % |
+| Trio or + BTC | continu | 1576 | 755 | 821 | +5 054 $ | 766 $ | 6 380 $ | 853 $ | 13,4 % |
+
+Toutes ces combinaisons gardent le minimum flottant au-dessus de 400 $, y compris le stress. Le plus bas des 7 presets est 619 $ au spread x1,5. Le drawdown pic-creux depasse 600 $ parce que le compte est d'abord monte. Ce n'est pas une rupture du plancher.
+
+La plus grande combinaison utile est les 7 presets. Pour la demo, retirer le doublon Londres 2R et baisser GER40 a 0,10 : le minimum flottant stress monte a 710 $. Le trio or reste le sous-ensemble le plus simple, minimum stress 753 $.
+
+Marge estimee au dernier prix des fichiers, levier 1:100 : or 0,01 lot environ 35 $, or 0,05 environ 177 $, GER40 0,37 environ 98 $, GER40 0,10 environ 26 $, BTC 0,03 environ 14 $. Si toutes les positions or des presets sont ouvertes ensemble, environ 0,11 lot, la marge or a 1:100 est environ 390 $. PU Prime : le levier du compte s'applique a l'or, pas aux indices. Les indices ont une marge fixe. Le levier dynamique plafonne l'or a 1:100 et les indices a 1:100 autour du week-end, des feries or, et des news. L'appel de marge est a 50 % et le stop-out a 20 %. Avec ces marges, le stop-out broker arrive vers une equite bien inferieure a 400 $. Le plancher de l'EA est donc touche avant la liquidation, si la marge reelle du compte correspond a cette estimation. Verifier la specification MT5 du compte demo avant d'activer le trading.
+
+L'arret etait enregistre par magic, sans numero de compte. Un autre EA pouvait reprendre si l'equite repassait au-dessus de 400 $, et le drapeau pouvait passer du compte demo au compte live sur le meme terminal. L'arret est maintenant aussi enregistre sous le numero de compte.
+
+Demo conseillee : compte PU Prime en USD, 1 000 $, presets avec `InpTradeEnabled=false` jusqu'a verification des symboles, puis les 7 sauf Londres 2R, GER40 a 0,10, `InpEquityStopUSD=400`, `InpCloseAllOnStop=true`. Or et GER40 restent des donnees externes. Le spread PU Prime peut differer.
 
 ## Ancien verdict, inchange pour Elan et ReplisNAS
 

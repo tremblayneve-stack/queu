@@ -56,6 +56,17 @@ string Gv(string key)
    return "QRE_" + IntegerToString((long)InpMagic) + "_" + key;
   }
 
+string AccountStopKey()
+  {
+   // Terminal-wide, donc le numero de compte separe demo et live.
+   return "QRE_ACCT_" + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "_stop";
+  }
+
+bool AccountStopped()
+  {
+   return GlobalVariableCheck(AccountStopKey());
+  }
+
 datetime NthSunday(int year, int month, int n)
   {
    MqlDateTime st;
@@ -336,6 +347,7 @@ void CloseOurs()
 bool EquityStop()
   {
    if(InpEquityStopUSD <= 0.0) return false;
+   if(AccountStopped()) g_stopped = true;
    if(AccountInfoDouble(ACCOUNT_EQUITY) > InpEquityStopUSD && !g_stopped) return false;
    if(InpTradeEnabled)
      {
@@ -358,6 +370,7 @@ bool EquityStop()
       PrintFormat("QueuReplayEdge : arret equite %.2f <= %.2f", AccountInfoDouble(ACCOUNT_EQUITY), InpEquityStopUSD);
    g_stopped = true;
    GlobalVariableSet(Gv("stop"), 1.0);
+   GlobalVariableSet(AccountStopKey(), 1.0);
    return true;
   }
 
@@ -1053,7 +1066,7 @@ int OnInit()
   {
    trade.SetExpertMagicNumber(InpMagic);
    trade.SetTypeFillingBySymbol(_Symbol);
-   if(GlobalVariableCheck(Gv("stop"))) g_stopped = true;
+   if(GlobalVariableCheck(Gv("stop")) || AccountStopped()) g_stopped = true;
    if(GlobalVariableCheck(Gv("day"))) g_dayDone = (datetime)GlobalVariableGet(Gv("day"));
    RestoreHold();
    PrintFormat("QueuReplayEdge mode %d magic %d lots %.2f trading %s stop equite %.2f",
