@@ -1,0 +1,17 @@
+; Version prudente pour les 3 modeles BTC sur un meme compte
+InpTradeEnabled=false
+InpMagic=20261332
+InpLots=0.05
+InpEquityStopUSD=400.0
+InpMode=8
+InpSlippagePoints=30
+InpUtcBars=false
+InpSkipHolidays=false
+InpAlignServerNy=true
+InpCloseAllOnStop=true
+InpRiskPct=8.0
+InpMaxLots=2.00
+InpStAtrPeriod=10
+InpStMult=3.0
+InpSlAtrMult=2.0
+InpTrailAtrMult=3.0

@@ -159,7 +159,7 @@ Ces modes n'ont pas de stop broker, comme le backtest. Si le terminal est eteint
 
 ## Modes BTC agressifs, v1.20
 
-Trois modes ajoutes a `QueuReplayEdge.mq5`, non deployes. Recherche sur l'export PU Prime BTCUSD de Jeremy : spread 17,03 USD, swap -20 %/an sur les achats. Compilation sur le PC de Jeremy : 0 erreur, 0 avertissement. Presets en `InpTradeEnabled=false`, arret a 400, `InpCloseAllOnStop=true`.
+Trois modes ajoutes a `QueuReplayEdge.mq5`. Depuis le 31 decembre 2026, les modes 7, 8 et 9 tournent sur BTCUSD avec les presets prudents, dans `Experts\QueuDev\QueuReplayEdge_v120.ex5`, sur le compte demo PU Prime 700140399 (profil QRE). Ils ont remplace `CANAL_SCALP_GRID_V2`. Jeremy a choisi de garder le calcul sur l'equite reelle : sur ce demo d'environ 110 000 USD, ils prennent leurs lots maximums (1,5, 2 et 1,5), et l'arret a 400 USD ne represente pas celui d'un compte de 1 000 USD. Recherche sur l'export PU Prime BTCUSD de Jeremy : spread 17,03 USD, swap -20 %/an sur les achats. Compilation sur le PC de Jeremy : 0 erreur, 0 avertissement. Presets en `InpTradeEnabled=false`, arret a 400, `InpCloseAllOnStop=true`.
 
 | Mode | Preset | Magic | 2024 | 2025 | 2026 | Min flottant | Stress x1,5 | Recolte 500 vers 750 |
 |---|---|---:|---|---|---|---|---|---|
@@ -169,7 +169,12 @@ Trois modes ajoutes a `QueuReplayEdge.mq5`, non deployes. Recherche sur l'export
 
 Mode 7 : 648 trades, 45,8 % gagnants. Mode 8 : 27 trades, 44,4 %, et +2 788 $ sur 2020-2023. Mode 9 : 266 trades, 33,8 %.
 
-Les trois ensemble sur un compte de 1 000 USD : +16 392 $ sur 2024-2026, plus bas flottant 768 $. Variante prudente 4 % / 8 % / 4 % : +10 024 $, minimum 840 $. Les grilles a stop de panier ont toutes casse le plancher de 400 $.
+Les trois ensemble sur un seul compte de 1 000 USD, calcules sur l'equite partagee comme le fait l'EA (verifie le 1er janvier 2027) :
+- Avec un depart a 1 000 USD au debut de chaque mois, de janvier 2024 a octobre 2026 (34 departs), les presets d'origine 6 % / 10 % / 6 % atteignent le plancher de 400 USD dans 6 departs sur 34. Avec 6 % / 10 % / 5 %, c'est 4 departs sur 34.
+- Avec les presets prudents 4 % / 8 % / 4 %, le compte reste au-dessus de 557 USD sur les 34 departs, et juste au-dessus de 500 USD avec un spread 1,5 fois plus large.
+- En continu de 2024 a 2026, les presets prudents font +37 252 USD en 940 trades (398 gagnants, 542 perdants), avec un minimum flottant de 913,50 USD, un sommet de 52 594 USD et un drawdown maximal de 60,5 % depuis un sommet.
+- Pour les trois modes ensemble, utiliser `MQL5/Presets/QRE_BTCUSD_asia_brk_shared_prudent.set`, `MQL5/Presets/QRE_BTCUSD_supertrend_d1_shared_prudent.set` et `MQL5/Presets/QRE_BTCUSD_nr4_trail_h4_shared_prudent.set`. Ils partagent les magic numbers des presets d'origine : ne charger qu'une variante par mode.
+- Ces simulations ne comprennent que les trois modes BTC, pas les autres EA du meme compte. Les grilles a stop de panier ont toutes casse le plancher de 400 USD.
 
 Le risque en % atteint le plafond de lot si le solde demo est grand. Tester sur une demo de 1 000 USD, ou baisser `InpMaxLots`. Ces trois presets ne remplacent pas le set demo de 9.
 

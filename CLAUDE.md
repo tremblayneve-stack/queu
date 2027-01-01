@@ -143,7 +143,9 @@ Les 5 dernieres bougies quotidiennes disponibles, hors le jour en cours. Achat s
 
 #### Modes 7, 8 et 9 — BTC agressif, v1.20
 
-Ces trois modes lisent l'heure serveur `TimeCurrent()`, pas l'horloge New York. `InpRiskPct > 0` calcule le lot a partir de l'equite, de la distance du stop et du spread, puis le plafonne a `InpMaxLots`. `InpRiskPct = 0` garde `InpLots`. Les presets livrent `InpTradeEnabled=false`. Jeremy a compile cette version sur son PC : 0 erreur, 0 avertissement, fichier local `QueuDev/QueuReplayEdge_v120.mq5`, non deploye.
+Ces trois modes lisent l'heure serveur `TimeCurrent()`, pas l'horloge New York. `InpRiskPct > 0` calcule le lot a partir de l'equite, de la distance du stop et du spread, puis le plafonne a `InpMaxLots`. `InpRiskPct = 0` garde `InpLots`. Les presets livrent `InpTradeEnabled=false`. Jeremy a compile cette version sur son PC : 0 erreur, 0 avertissement, fichier local `QueuDev/QueuReplayEdge_v120.mq5`.
+
+Depuis le 31 decembre 2026, les modes 7, 8 et 9 tournent sur BTCUSD avec les presets prudents, dans `Experts\QueuDev\QueuReplayEdge_v120.ex5`, sur le compte demo PU Prime 700140399 (profil QRE). Ils ont remplace `CANAL_SCALP_GRID_V2`. Jeremy a choisi de garder le calcul sur l'equite reelle : sur ce demo d'environ 110 000 USD, ils prennent leurs lots maximums (1,5, 2 et 1,5), et l'arret a 400 USD ne represente pas celui d'un compte de 1 000 USD.
 
 Mode 7, `RunAsiaBreak`. Range M15 de `InpAsiaStartH` a `InpAsiaEndH`, heures serveur. Preset : 00:00 a 06:00. Pas de trade le samedi et le dimanche serveur. Range de largeur <= 50 : pas d'ordre. Entree stop au haut et au bas, stop a l'autre bout, jusqu'a `InpAsiaEntryEndH` (15). A plat a partir de `InpAsiaExitH` (22). Si le range a deja ete casse sur une bougie M1 close avant le demarrage, la journee est sautee.
 
@@ -285,7 +287,14 @@ Recherche sur l'export PU Prime BTCUSD de Jeremy : spread 17,03 USD, swap -20 %/
 | 8 | `QRE_BTCUSD_supertrend_d1.set` | 20261332 | ATR 10 x 3,0, risque 10 %, plafond 2,00 | 27, 44,4 % | +1 096 $ | +138 $ | +2 089 $ | 913 $, pire annee 777 $ | +3 315 $, min 913 $ | 75,8 % |
 | 9 | `QRE_BTCUSD_nr4_trail_h4.set` | 20261333 | H4 NR4, risque 6 %, plafond 1,50 | 266, 33,8 % | +1 355 $ | +1 732 $ | +520 $ | 934 $, pire annee 678 $ | +3 480 $ | 75,2 % |
 
-Le mode 8 fait aussi +2 788 $ sur 2020-2023. Les trois ensemble, un compte de 1 000 USD : +16 392 $ sur 2024-2026, plus bas flottant 768 $. Variante prudente 4 % / 8 % / 4 % : +10 024 $, minimum 840 $. Les grilles a stop de panier ont toutes casse le plancher de 400 $.
+Le mode 8 fait aussi +2 788 $ sur 2020-2023.
+
+Les trois ensemble sur un seul compte de 1 000 USD, calcules sur l'equite partagee comme le fait l'EA (verifie le 1er janvier 2027) :
+- Avec un depart a 1 000 USD au debut de chaque mois, de janvier 2024 a octobre 2026 (34 departs), les presets d'origine 6 % / 10 % / 6 % atteignent le plancher de 400 USD dans 6 departs sur 34. Avec 6 % / 10 % / 5 %, c'est 4 departs sur 34.
+- Avec les presets prudents 4 % / 8 % / 4 %, le compte reste au-dessus de 557 USD sur les 34 departs, et juste au-dessus de 500 USD avec un spread 1,5 fois plus large.
+- En continu de 2024 a 2026, les presets prudents font +37 252 USD en 940 trades (398 gagnants, 542 perdants), avec un minimum flottant de 913,50 USD, un sommet de 52 594 USD et un drawdown maximal de 60,5 % depuis un sommet.
+- Pour les trois modes ensemble, utiliser `MQL5/Presets/QRE_BTCUSD_asia_brk_shared_prudent.set`, `MQL5/Presets/QRE_BTCUSD_supertrend_d1_shared_prudent.set` et `MQL5/Presets/QRE_BTCUSD_nr4_trail_h4_shared_prudent.set`. Ils partagent les magic numbers des presets d'origine : ne charger qu'une variante par mode.
+- Ces simulations ne comprennent que les trois modes BTC, pas les autres EA du meme compte. Les grilles a stop de panier ont toutes casse le plancher de 400 USD.
 
 Le risque en % atteint le plafond de lot si le solde demo est grand. Tester sur une demo de 1 000 USD, ou baisser `InpMaxLots`. `InpTradeEnabled=false` par defaut.
 
