@@ -1,0 +1,6 @@
+InpTradeEnabled=false
+InpMagic=20261304
+InpRiskPct=0.40
+InpEmaLen=50
+InpStopAtr=2.2
+InpMaxSpreadPts=400

@@ -1,0 +1,18 @@
+; NON RETENU. Le meilleur canal 2025 perd et ruine en 2026.
+; Livre pour rejeu demo seulement. Une couche, pas de martingale.
+InpTradeEnabled=false
+InpMagic=20261330
+InpCanalTF=60
+InpCanalPeriode=50
+InpCanalType=0
+InpEntree=1
+InpSortie=1
+InpLotBase=0.01
+InpLotMult=1.0
+InpMaxLayers=1
+InpSpacingAtr=1.0
+InpMaxSpreadPts=2200
+InpDepotRef=1000.0
+InpObjectifPct=0.0
+InpRuinePct=50.0
+InpRegimeGate=false

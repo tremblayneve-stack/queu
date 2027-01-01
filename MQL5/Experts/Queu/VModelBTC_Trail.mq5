@@ -74,7 +74,7 @@ const ENUM_VM_MODE InpMode        = VM_MODE_REVERT;
 
 input group "=== General ==="
 input bool   InpTradeEnabled      = false;     // Trading reel (false = SIGNAUX SEULEMENT)
-input ulong  InpMagic             = 20261160;  // Magic number (different de la version NAS100)
+input ulong  InpMagic             = 20261161;  // Magic distinct de VModelBTC (20261160)
 input string InpComment           = "VMBTC";   // Commentaire des ordres
 input ulong  InpDeviationPts      = 50;        // Deviation max a l'execution (en _Point broker)
 const double InpIndexPoint        = 1.0;       // (BTC : journaux en dollars)

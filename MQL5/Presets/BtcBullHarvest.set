@@ -1,0 +1,8 @@
+InpTradeEnabled=false
+InpMagic=20261311
+InpMode=2
+InpRiskPct=2.50
+InpTrailAtr=2.4
+InpMaxSpreadPts=2500
+InpObjectifPct=100.0
+InpDepotRef=0.0

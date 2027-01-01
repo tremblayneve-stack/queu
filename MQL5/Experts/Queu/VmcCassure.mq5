@@ -37,6 +37,7 @@
 #property description "VMC cassure : points MTF LRC + VMC (5/15/30, canal 200), sens inverse, SL meche, TP 200 $"
 
 #include <Trade/Trade.mqh>
+#include <Queu/QuantGuards.mqh>
 
 input group "=== General ==="
 input bool   InpTradeEnabled   = false;      // Trading (false = SIGNAUX SEULEMENT, position virtuelle)
@@ -74,6 +75,12 @@ input double InpDepotRef       = 0.0;        // Depot de reference ($) ; 0 = sol
 input bool   InpRepartir       = false;      // true = repartir apres un objectif atteint
 input bool   InpAchats         = true;       // Autoriser les achats
 input bool   InpVentes         = true;       // Autoriser les ventes
+input double InpRuinePct       = 0.0;        // Arret si l'equite tombe de X % sous le depot de reference
+input double InpMaxDailyLossPct= 0.0;        // Arret si la perte du jour atteint X %
+input double InpMaxTotalDDPct  = 0.0;        // Arret si le drawdown depuis le sommet atteint X %
+input double InpMaxSpreadPts   = 0.0;        // Refus d'entree si spread > X points
+input bool   InpAllowOvernight = true;       // false = fermer a partir de InpFlattenHour
+input int    InpFlattenHour    = 22;         // Heure serveur
 
 input group "=== Journaux ==="
 input bool   InpJournalCsv     = true;       // Ecrire les trades (Common\Files)
@@ -330,7 +337,18 @@ void OnTick()
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
    if(ask <= 0.0 || bid <= 0.0) return;
    if(g_arrete) return;
+   if(QgCompteStop(InpTradeEnabled, g_ref, InpObjectifPct, InpRuinePct, InpMaxDailyLossPct, InpMaxTotalDDPct,
+                   InpMagic, g_arrete, Gv(""))) return;
    if(ObjectifAtteint()) return;
+   if(QgOvernightBlocked(InpAllowOvernight, InpFlattenHour))
+     {
+      if(InpTradeEnabled)
+        {
+         ulong tflat = NotrePosition();
+         if(tflat != 0) g_trade.PositionClose(tflat);
+        }
+      return;
+     }
    ENUM_TIMEFRAMES tf = Tf(InpTf3);
    datetime barre = iTime(_Symbol, tf, 0);
    if(barre == 0) return;
@@ -373,6 +391,7 @@ void OnTick()
    g_nbPoints++;
    int sens = s * InpSens;
    if((sens > 0 && !InpAchats) || (sens < 0 && !InpVentes)) return;
+   if(!QgSpreadOK(InpMaxSpreadPts)) return;
    // la bougie du point = la derniere bougie de decision fermee ; SL a sa meche, cote oppose au trade
    double hautP = iHigh(_Symbol, tf, 1), basP = iLow(_Symbol, tf, 1), fermP = iClose(_Symbol, tf, 1);
    double ext = (sens > 0) ? basP : hautP;

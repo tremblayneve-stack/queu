@@ -1,0 +1,1177 @@
+{
+  "lot_note": "BTC et NAS : 0,01 lot minimum, pas 0,01. BTC 1 lot = 1 BTC suppose. NAS 1 lot = 1 $/point.",
+  "books": {
+    "ElanBTC": {
+      "0.25": {
+        "end": 992.7226714285526,
+        "ret_pct": -0.7277328571447361,
+        "max_dd_pct": 1.541580308472928,
+        "worst_day_pct": -0.6284782295609364,
+        "trades": 33,
+        "skipped_minlot": 516,
+        "minlot_risk_pct_p50": 0.708806428571479,
+        "minlot_risk_pct_p90": 1.2812238391537643,
+        "months_pos": 4,
+        "months": 12
+      },
+      "0.5": {
+        "end": 1060.6730245713406,
+        "ret_pct": 6.067302457134072,
+        "max_dd_pct": 6.076780980218389,
+        "worst_day_pct": -1.3289475913976891,
+        "trades": 150,
+        "skipped_minlot": 399,
+        "minlot_risk_pct_p50": 0.6931934948917807,
+        "minlot_risk_pct_p90": 1.2475475707673902,
+        "months_pos": 12,
+        "months": 23
+      },
+      "0.75": {
+        "end": 1237.004505714158,
+        "ret_pct": 23.70045057141581,
+        "max_dd_pct": 7.73943332935462,
+        "worst_day_pct": -2.0762461313567617,
+        "trades": 336,
+        "skipped_minlot": 213,
+        "minlot_risk_pct_p50": 0.6473469430208642,
+        "minlot_risk_pct_p90": 1.2052003644066598,
+        "months_pos": 14,
+        "months": 24
+      },
+      "1.0": {
+        "end": 1270.48592314261,
+        "ret_pct": 27.048592314261,
+        "max_dd_pct": 14.98118254548261,
+        "worst_day_pct": -2.7104824441657653,
+        "trades": 469,
+        "skipped_minlot": 80,
+        "minlot_risk_pct_p50": 0.6150412459905029,
+        "minlot_risk_pct_p90": 1.139576596048486,
+        "months_pos": 13,
+        "months": 24
+      }
+    },
+    "ElanNAS": {
+      "0.25": {
+        "end": 1086.0801391428815,
+        "ret_pct": 8.60801391428816,
+        "max_dd_pct": 4.915440327308401,
+        "worst_day_pct": -0.9201261034971077,
+        "trades": 485,
+        "skipped_minlot": 2,
+        "minlot_risk_pct_p50": 0.07351293119417172,
+        "minlot_risk_pct_p90": 0.1464877088028629,
+        "months_pos": 13,
+        "months": 24
+      },
+      "0.5": {
+        "end": 1157.1252178571945,
+        "ret_pct": 15.712521785719446,
+        "max_dd_pct": 11.209790927152998,
+        "worst_day_pct": -1.909717360699164,
+        "trades": 487,
+        "skipped_minlot": 0,
+        "minlot_risk_pct_p50": 0.0737152628790768,
+        "minlot_risk_pct_p90": 0.14516557891750453,
+        "months_pos": 13,
+        "months": 24
+      },
+      "0.75": {
+        "end": 1244.9671962857956,
+        "ret_pct": 24.496719628579555,
+        "max_dd_pct": 16.794981751207754,
+        "worst_day_pct": -2.8431932463645144,
+        "trades": 487,
+        "skipped_minlot": 0,
+        "minlot_risk_pct_p50": 0.07327230364775088,
+        "minlot_risk_pct_p90": 0.1420341847919844,
+        "months_pos": 13,
+        "months": 24
+      },
+      "1.0": {
+        "end": 1319.718751142969,
+        "ret_pct": 31.97187511429691,
+        "max_dd_pct": 23.095307252266547,
+        "worst_day_pct": -3.7816044457688047,
+        "trades": 487,
+        "skipped_minlot": 0,
+        "minlot_risk_pct_p50": 0.07319264291853338,
+        "minlot_risk_pct_p90": 0.1414709866051909,
+        "months_pos": 13,
+        "months": 24
+      }
+    },
+    "ReplisNAS": {
+      "0.25": {
+        "end": 1011.9447504285732,
+        "ret_pct": 1.1944750428573236,
+        "max_dd_pct": 1.6662117867046324,
+        "worst_day_pct": -0.4578587174208334,
+        "trades": 127,
+        "skipped_minlot": 35,
+        "minlot_risk_pct_p50": 0.18313357531191968,
+        "minlot_risk_pct_p90": 0.3203579863975424,
+        "months_pos": 6,
+        "months": 22
+      },
+      "0.5": {
+        "end": 1046.5928430000054,
+        "ret_pct": 4.659284300000532,
+        "max_dd_pct": 3.6169364603889127,
+        "worst_day_pct": -0.9538651480882908,
+        "trades": 162,
+        "skipped_minlot": 0,
+        "minlot_risk_pct_p50": 0.18125225905784048,
+        "minlot_risk_pct_p90": 0.3099142372912705,
+        "months_pos": 10,
+        "months": 24
+      },
+      "0.75": {
+        "end": 1090.0096870000075,
+        "ret_pct": 9.000968700000755,
+        "max_dd_pct": 5.271661949481292,
+        "worst_day_pct": -1.3776660838996542,
+        "trades": 162,
+        "skipped_minlot": 0,
+        "minlot_risk_pct_p50": 0.17803579813560877,
+        "minlot_risk_pct_p90": 0.2986122094658869,
+        "months_pos": 11,
+        "months": 24
+      },
+      "1.0": {
+        "end": 1132.9686050000098,
+        "ret_pct": 13.296860500000985,
+        "max_dd_pct": 7.044649378579708,
+        "worst_day_pct": -1.957117608264502,
+        "trades": 162,
+        "skipped_minlot": 0,
+        "minlot_risk_pct_p50": 0.17468552017946118,
+        "minlot_risk_pct_p90": 0.2880045606231865,
+        "months_pos": 12,
+        "months": 24
+      }
+    },
+    "VmcCassure": {
+      "0.25": {
+        "end": 1003.5464000000001,
+        "ret_pct": 0.35464000000000606,
+        "max_dd_pct": 0.8084541948337831,
+        "worst_day_pct": -0.4070765563738856,
+        "trades": 25,
+        "skipped_minlot": 141,
+        "minlot_risk_pct_p50": 0.5813688284150322,
+        "minlot_risk_pct_p90": 1.5126316597643208,
+        "months_pos": 1,
+        "months": 1
+      },
+      "0.5": {
+        "end": 1042.3805000000004,
+        "ret_pct": 4.238050000000038,
+        "max_dd_pct": 2.4807310888980503,
+        "worst_day_pct": -0.9433930886577997,
+        "trades": 70,
+        "skipped_minlot": 96,
+        "minlot_risk_pct_p50": 0.567293066440707,
+        "minlot_risk_pct_p90": 1.509755436697178,
+        "months_pos": 1,
+        "months": 1
+      },
+      "0.75": {
+        "end": 1076.7193,
+        "ret_pct": 7.6719299999999935,
+        "max_dd_pct": 4.656708270860699,
+        "worst_day_pct": -1.4029637140730506,
+        "trades": 101,
+        "skipped_minlot": 65,
+        "minlot_risk_pct_p50": 0.5634226586865172,
+        "minlot_risk_pct_p90": 1.4992801504833557,
+        "months_pos": 1,
+        "months": 1
+      },
+      "1.0": {
+        "end": 1134.9907000000003,
+        "ret_pct": 13.499070000000035,
+        "max_dd_pct": 5.369126270198803,
+        "worst_day_pct": -1.9245124043308488,
+        "trades": 128,
+        "skipped_minlot": 38,
+        "minlot_risk_pct_p50": 0.548889701397415,
+        "minlot_risk_pct_p90": 1.4526588560998626,
+        "months_pos": 1,
+        "months": 1
+      }
+    }
+  },
+  "harvest": {
+    "elan_all": {
+      "n_trades": 549,
+      "grid": [
+        {
+          "n": 5000,
+          "risk_pct": 1.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.0538,
+          "p_ruin": 0.0,
+          "p_neither": 0.9462,
+          "ev_per_cycle": 14.03377990496908,
+          "median_days_if_hit": 114.59375,
+          "median_trades_if_hit": 115.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.0538,
+          "p_ruin": 0.0,
+          "p_neither": 0.9462,
+          "ev_per_cycle": 14.03377990496908,
+          "median_days_if_hit": 114.59375,
+          "median_trades_if_hit": 115.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.5,
+          "ruin_frac": 0.5,
+          "p_hit": 0.4596,
+          "p_ruin": 0.0,
+          "p_neither": 0.5404,
+          "ev_per_cycle": 122.52364772471222,
+          "median_days_if_hit": 67.11979166666666,
+          "median_trades_if_hit": 173.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.5,
+          "ruin_frac": 0.0,
+          "p_hit": 0.4596,
+          "p_ruin": 0.0,
+          "p_neither": 0.5404,
+          "ev_per_cycle": 122.52364772471222,
+          "median_days_if_hit": 67.11979166666666,
+          "median_trades_if_hit": 173.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.581,
+          "p_ruin": 0.0,
+          "p_neither": 0.41900000000000004,
+          "ev_per_cycle": 158.30747661954788,
+          "median_days_if_hit": 57.125,
+          "median_trades_if_hit": 178.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.581,
+          "p_ruin": 0.0,
+          "p_neither": 0.41900000000000004,
+          "ev_per_cycle": 158.30747661954788,
+          "median_days_if_hit": 57.125,
+          "median_trades_if_hit": 178.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.5,
+          "ruin_frac": 0.5,
+          "p_hit": 0.6746,
+          "p_ruin": 0.004,
+          "p_neither": 0.3214,
+          "ev_per_cycle": 185.8548241066224,
+          "median_days_if_hit": 51.697916666666664,
+          "median_trades_if_hit": 152.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.5,
+          "ruin_frac": 0.0,
+          "p_hit": 0.6736,
+          "p_ruin": 0.0,
+          "p_neither": 0.3264,
+          "ev_per_cycle": 186.65111798685143,
+          "median_days_if_hit": 51.15104166666667,
+          "median_trades_if_hit": 152.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 3.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.7558,
+          "p_ruin": 0.024,
+          "p_neither": 0.22019999999999998,
+          "ev_per_cycle": 208.8148348009511,
+          "median_days_if_hit": 49.104166666666664,
+          "median_trades_if_hit": 132.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 3.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.7572,
+          "p_ruin": 0.0,
+          "p_neither": 0.24280000000000002,
+          "ev_per_cycle": 214.96137566832496,
+          "median_days_if_hit": 47.86979166666667,
+          "median_trades_if_hit": 131.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 4.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.8176,
+          "p_ruin": 0.094,
+          "p_neither": 0.0884,
+          "ev_per_cycle": 215.3307065672154,
+          "median_days_if_hit": 49.307291666666664,
+          "median_trades_if_hit": 96.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 4.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.8278,
+          "p_ruin": 0.0,
+          "p_neither": 0.17220000000000002,
+          "ev_per_cycle": 242.1402406096276,
+          "median_days_if_hit": 49.96875,
+          "median_trades_if_hit": 99.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 5.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.8046,
+          "p_ruin": 0.1626,
+          "p_neither": 0.032800000000000024,
+          "ev_per_cycle": 200.98671124663494,
+          "median_days_if_hit": 40.739583333333336,
+          "median_trades_if_hit": 73.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 5.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.8516,
+          "p_ruin": 0.0,
+          "p_neither": 0.14839999999999998,
+          "ev_per_cycle": 257.55588444756273,
+          "median_days_if_hit": 39.68229166666667,
+          "median_trades_if_hit": 77.0
+        }
+      ]
+    },
+    "elan_sans_haussier": {
+      "n_trades": 427,
+      "grid": [
+        {
+          "n": 5000,
+          "risk_pct": 1.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.0308,
+          "p_ruin": 0.0,
+          "p_neither": 0.9692,
+          "ev_per_cycle": 8.044816373026752,
+          "median_days_if_hit": 128.71875,
+          "median_trades_if_hit": 113.5
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.0308,
+          "p_ruin": 0.0,
+          "p_neither": 0.9692,
+          "ev_per_cycle": 8.044816373026752,
+          "median_days_if_hit": 128.71875,
+          "median_trades_if_hit": 113.5
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.5,
+          "ruin_frac": 0.5,
+          "p_hit": 0.2406,
+          "p_ruin": 0.0,
+          "p_neither": 0.7594,
+          "ev_per_cycle": 64.8875016781524,
+          "median_days_if_hit": 88.61458333333333,
+          "median_trades_if_hit": 173.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.5,
+          "ruin_frac": 0.0,
+          "p_hit": 0.2406,
+          "p_ruin": 0.0,
+          "p_neither": 0.7594,
+          "ev_per_cycle": 64.8875016781524,
+          "median_days_if_hit": 88.61458333333333,
+          "median_trades_if_hit": 173.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.365,
+          "p_ruin": 0.0036,
+          "p_neither": 0.6314,
+          "ev_per_cycle": 100.04558879653264,
+          "median_days_if_hit": 70.08333333333333,
+          "median_trades_if_hit": 174.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.3662,
+          "p_ruin": 0.0,
+          "p_neither": 0.6337999999999999,
+          "ev_per_cycle": 101.27133298367548,
+          "median_days_if_hit": 69.13541666666667,
+          "median_trades_if_hit": 173.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.5,
+          "ruin_frac": 0.5,
+          "p_hit": 0.4724,
+          "p_ruin": 0.0288,
+          "p_neither": 0.4988000000000001,
+          "ev_per_cycle": 126.63740800839967,
+          "median_days_if_hit": 87.671875,
+          "median_trades_if_hit": 155.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.5,
+          "ruin_frac": 0.0,
+          "p_hit": 0.474,
+          "p_ruin": 0.0,
+          "p_neither": 0.526,
+          "ev_per_cycle": 134.51425524720304,
+          "median_days_if_hit": 90.14583333333333,
+          "median_trades_if_hit": 157.5
+        },
+        {
+          "n": 5000,
+          "risk_pct": 3.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.546,
+          "p_ruin": 0.107,
+          "p_neither": 0.347,
+          "ev_per_cycle": 131.03178211243423,
+          "median_days_if_hit": 82.74479166666666,
+          "median_trades_if_hit": 135.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 3.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.5452,
+          "p_ruin": 0.0,
+          "p_neither": 0.4548,
+          "ev_per_cycle": 158.10417586942097,
+          "median_days_if_hit": 74.24479166666666,
+          "median_trades_if_hit": 137.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 4.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.6242,
+          "p_ruin": 0.2494,
+          "p_neither": 0.1264,
+          "ev_per_cycle": 123.03808516450603,
+          "median_days_if_hit": 74.47916666666667,
+          "median_trades_if_hit": 99.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 4.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.631,
+          "p_ruin": 0.0,
+          "p_neither": 0.369,
+          "ev_per_cycle": 188.3919101987211,
+          "median_days_if_hit": 74.09375,
+          "median_trades_if_hit": 101.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 5.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.6312,
+          "p_ruin": 0.3304,
+          "p_neither": 0.03839999999999999,
+          "ev_per_cycle": 111.05736841552192,
+          "median_days_if_hit": 52.61458333333333,
+          "median_trades_if_hit": 71.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 5.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.6778,
+          "p_ruin": 0.0,
+          "p_neither": 0.32220000000000004,
+          "ev_per_cycle": 209.4560113201392,
+          "median_days_if_hit": 61.510416666666664,
+          "median_trades_if_hit": 81.0
+        }
+      ]
+    },
+    "elan_range": {
+      "n_trades": 250,
+      "grid": [
+        {
+          "n": 5000,
+          "risk_pct": 1.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.251,
+          "p_ruin": 0.0,
+          "p_neither": 0.749,
+          "ev_per_cycle": 66.24619924735391,
+          "median_days_if_hit": 135.13541666666666,
+          "median_trades_if_hit": 111.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.251,
+          "p_ruin": 0.0,
+          "p_neither": 0.749,
+          "ev_per_cycle": 66.24619924735391,
+          "median_days_if_hit": 135.13541666666666,
+          "median_trades_if_hit": 111.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.5,
+          "ruin_frac": 0.5,
+          "p_hit": 0.5274,
+          "p_ruin": 0.0,
+          "p_neither": 0.4726,
+          "ev_per_cycle": 143.8757882534401,
+          "median_days_if_hit": 138.53125,
+          "median_trades_if_hit": 157.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.5,
+          "ruin_frac": 0.0,
+          "p_hit": 0.5274,
+          "p_ruin": 0.0,
+          "p_neither": 0.4726,
+          "ev_per_cycle": 143.8757882534401,
+          "median_days_if_hit": 138.53125,
+          "median_trades_if_hit": 157.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.6192,
+          "p_ruin": 0.0002,
+          "p_neither": 0.38060000000000005,
+          "ev_per_cycle": 175.0413762194774,
+          "median_days_if_hit": 127.53645833333334,
+          "median_trades_if_hit": 157.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.6192,
+          "p_ruin": 0.0,
+          "p_neither": 0.3808,
+          "ev_per_cycle": 175.09268134599174,
+          "median_days_if_hit": 127.41666666666667,
+          "median_trades_if_hit": 157.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.5,
+          "ruin_frac": 0.5,
+          "p_hit": 0.6922,
+          "p_ruin": 0.0082,
+          "p_neither": 0.2996,
+          "ev_per_cycle": 198.20865671014943,
+          "median_days_if_hit": 129.58333333333334,
+          "median_trades_if_hit": 138.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.5,
+          "ruin_frac": 0.0,
+          "p_hit": 0.6928,
+          "p_ruin": 0.0,
+          "p_neither": 0.30720000000000003,
+          "ev_per_cycle": 200.35998089300747,
+          "median_days_if_hit": 128.07291666666666,
+          "median_trades_if_hit": 138.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 3.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.7376,
+          "p_ruin": 0.0422,
+          "p_neither": 0.22019999999999995,
+          "ev_per_cycle": 209.97985126441958,
+          "median_days_if_hit": 116.14583333333333,
+          "median_trades_if_hit": 122.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 3.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.7368,
+          "p_ruin": 0.0,
+          "p_neither": 0.2632,
+          "ev_per_cycle": 220.1008596417983,
+          "median_days_if_hit": 118.640625,
+          "median_trades_if_hit": 122.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 4.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.7544,
+          "p_ruin": 0.1526,
+          "p_neither": 0.09300000000000003,
+          "ev_per_cycle": 197.66711928817017,
+          "median_days_if_hit": 115.33854166666667,
+          "median_trades_if_hit": 87.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 4.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.7788,
+          "p_ruin": 0.0,
+          "p_neither": 0.22119999999999995,
+          "ev_per_cycle": 242.50075247298935,
+          "median_days_if_hit": 115.859375,
+          "median_trades_if_hit": 93.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 5.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.7398,
+          "p_ruin": 0.239,
+          "p_neither": 0.021199999999999997,
+          "ev_per_cycle": 181.55797073393464,
+          "median_days_if_hit": 117.1875,
+          "median_trades_if_hit": 65.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 5.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.8048,
+          "p_ruin": 0.0,
+          "p_neither": 0.19520000000000004,
+          "ev_per_cycle": 263.064593961325,
+          "median_days_if_hit": 117.1875,
+          "median_trades_if_hit": 74.0
+        }
+      ]
+    },
+    "elan_baissier": {
+      "n_trades": 177,
+      "grid": [
+        {
+          "n": 5000,
+          "risk_pct": 1.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.0,
+          "p_ruin": 0.0,
+          "p_neither": 1.0,
+          "ev_per_cycle": 0.0,
+          "median_days_if_hit": null,
+          "median_trades_if_hit": null
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.0,
+          "p_ruin": 0.0,
+          "p_neither": 1.0,
+          "ev_per_cycle": 0.0,
+          "median_days_if_hit": null,
+          "median_trades_if_hit": null
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.5,
+          "ruin_frac": 0.5,
+          "p_hit": 0.0038,
+          "p_ruin": 0.0,
+          "p_neither": 0.9962,
+          "ev_per_cycle": 0.9781104221712376,
+          "median_days_if_hit": 0.0,
+          "median_trades_if_hit": 194.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.5,
+          "ruin_frac": 0.0,
+          "p_hit": 0.0038,
+          "p_ruin": 0.0,
+          "p_neither": 0.9962,
+          "ev_per_cycle": 0.9781104221712376,
+          "median_days_if_hit": 0.0,
+          "median_trades_if_hit": 194.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.0552,
+          "p_ruin": 0.0498,
+          "p_neither": 0.895,
+          "ev_per_cycle": 1.7264519957636502,
+          "median_days_if_hit": 0.0,
+          "median_trades_if_hit": 189.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.0528,
+          "p_ruin": 0.0,
+          "p_neither": 0.9472,
+          "ev_per_cycle": 13.616785933365891,
+          "median_days_if_hit": 2.932291666666667,
+          "median_trades_if_hit": 199.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.5,
+          "ruin_frac": 0.5,
+          "p_hit": 0.124,
+          "p_ruin": 0.1566,
+          "p_neither": 0.7194,
+          "ev_per_cycle": -7.218543476886774,
+          "median_days_if_hit": 0.0,
+          "median_trades_if_hit": 187.5
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.5,
+          "ruin_frac": 0.0,
+          "p_hit": 0.122,
+          "p_ruin": 0.0,
+          "p_neither": 0.878,
+          "ev_per_cycle": 31.649373836614732,
+          "median_days_if_hit": 0.0,
+          "median_trades_if_hit": 183.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 3.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.2022,
+          "p_ruin": 0.331,
+          "p_neither": 0.46680000000000005,
+          "ev_per_cycle": -30.240145607439942,
+          "median_days_if_hit": 0.0,
+          "median_trades_if_hit": 162.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 3.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.1994,
+          "p_ruin": 0.0,
+          "p_neither": 0.8006,
+          "ev_per_cycle": 52.648518718832534,
+          "median_days_if_hit": 0.0,
+          "median_trades_if_hit": 157.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 4.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.3374,
+          "p_ruin": 0.4714,
+          "p_neither": 0.1912000000000001,
+          "ev_per_cycle": -29.1928431609285,
+          "median_days_if_hit": 0.0,
+          "median_trades_if_hit": 111.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 4.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.3386,
+          "p_ruin": 0.0,
+          "p_neither": 0.6614,
+          "ev_per_cycle": 90.72740999201072,
+          "median_days_if_hit": 0.0,
+          "median_trades_if_hit": 111.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 5.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.4048,
+          "p_ruin": 0.5322,
+          "p_neither": 0.06299999999999994,
+          "ev_per_cycle": -24.979759822721174,
+          "median_days_if_hit": 0.0,
+          "median_trades_if_hit": 82.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 5.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.4182,
+          "p_ruin": 0.0,
+          "p_neither": 0.5818,
+          "ev_per_cycle": 114.09402188068282,
+          "median_days_if_hit": 0.0,
+          "median_trades_if_hit": 83.0
+        }
+      ]
+    },
+    "vmc": {
+      "n_trades": 166,
+      "grid": [
+        {
+          "n": 5000,
+          "risk_pct": 1.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.0452,
+          "p_ruin": 0.0,
+          "p_neither": 0.9548,
+          "ev_per_cycle": 11.494901100000018,
+          "median_days_if_hit": 39.916666666666664,
+          "median_trades_if_hit": 184.5
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.0452,
+          "p_ruin": 0.0,
+          "p_neither": 0.9548,
+          "ev_per_cycle": 11.494901100000018,
+          "median_days_if_hit": 39.916666666666664,
+          "median_trades_if_hit": 184.5
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.5,
+          "ruin_frac": 0.5,
+          "p_hit": 0.5384,
+          "p_ruin": 0.0,
+          "p_neither": 0.4616,
+          "ev_per_cycle": 137.70273634000054,
+          "median_days_if_hit": 44.375,
+          "median_trades_if_hit": 199.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 1.5,
+          "ruin_frac": 0.0,
+          "p_hit": 0.5384,
+          "p_ruin": 0.0,
+          "p_neither": 0.4616,
+          "ev_per_cycle": 137.70273634000054,
+          "median_days_if_hit": 44.375,
+          "median_trades_if_hit": 199.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.844,
+          "p_ruin": 0.0,
+          "p_neither": 0.15600000000000003,
+          "ev_per_cycle": 217.2613612200005,
+          "median_days_if_hit": 51.395833333333336,
+          "median_trades_if_hit": 181.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.844,
+          "p_ruin": 0.0,
+          "p_neither": 0.15600000000000003,
+          "ev_per_cycle": 217.2613612200005,
+          "median_days_if_hit": 51.395833333333336,
+          "median_trades_if_hit": 181.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.5,
+          "ruin_frac": 0.5,
+          "p_hit": 0.9106,
+          "p_ruin": 0.0,
+          "p_neither": 0.08940000000000003,
+          "ev_per_cycle": 236.26281952000056,
+          "median_days_if_hit": 56.3125,
+          "median_trades_if_hit": 163.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 2.5,
+          "ruin_frac": 0.0,
+          "p_hit": 0.9106,
+          "p_ruin": 0.0,
+          "p_neither": 0.08940000000000003,
+          "ev_per_cycle": 236.26281952000056,
+          "median_days_if_hit": 56.3125,
+          "median_trades_if_hit": 163.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 3.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.9406,
+          "p_ruin": 0.0002,
+          "p_neither": 0.05920000000000001,
+          "ev_per_cycle": 245.22399486000057,
+          "median_days_if_hit": 41.729166666666664,
+          "median_trades_if_hit": 143.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 3.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.9406,
+          "p_ruin": 0.0,
+          "p_neither": 0.05940000000000001,
+          "ev_per_cycle": 245.27148626000056,
+          "median_days_if_hit": 41.8125,
+          "median_trades_if_hit": 143.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 4.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.9732,
+          "p_ruin": 0.0018,
+          "p_neither": 0.025000000000000046,
+          "ev_per_cycle": 256.4599934400007,
+          "median_days_if_hit": 53.895833333333336,
+          "median_trades_if_hit": 105.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 4.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.9736,
+          "p_ruin": 0.0,
+          "p_neither": 0.02639999999999998,
+          "ev_per_cycle": 257.0084312000007,
+          "median_days_if_hit": 54.01041666666667,
+          "median_trades_if_hit": 105.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 5.0,
+          "ruin_frac": 0.5,
+          "p_hit": 0.9782,
+          "p_ruin": 0.009,
+          "p_neither": 0.012800000000000042,
+          "ev_per_cycle": 259.6795409200006,
+          "median_days_if_hit": 53.166666666666664,
+          "median_trades_if_hit": 83.0
+        },
+        {
+          "n": 5000,
+          "risk_pct": 5.0,
+          "ruin_frac": 0.0,
+          "p_hit": 0.9814,
+          "p_ruin": 0.0,
+          "p_neither": 0.01859999999999995,
+          "ev_per_cycle": 262.80324500000063,
+          "median_days_if_hit": 50.916666666666664,
+          "median_trades_if_hit": 83.0
+        }
+      ]
+    }
+  },
+  "prop": {
+    "ElanNAS": {
+      "0.25": {
+        "path": {
+          "end": 1086.0801391428815,
+          "ret_pct": 8.60801391428816,
+          "max_dd_pct": 4.915440327308401,
+          "worst_day_pct": -0.9201261034971077,
+          "trades": 485,
+          "skipped_minlot": 2,
+          "minlot_risk_pct_p50": 0.07351293119417172,
+          "minlot_risk_pct_p90": 0.1464877088028629,
+          "months_pos": 13,
+          "months": 24
+        },
+        "challenge_8": {
+          "n": 3000,
+          "p_pass": 0.0,
+          "p_fail_dd": 0.0,
+          "target": 1.08,
+          "risk_pct": 0.25
+        },
+        "challenge_10": {
+          "n": 3000,
+          "p_pass": 0.0,
+          "p_fail_dd": 0.0,
+          "target": 1.1,
+          "risk_pct": 0.25
+        }
+      },
+      "0.4": {
+        "path": {
+          "end": 988.8852315714549,
+          "ret_pct": -1.1114768428545085,
+          "max_dd_pct": 8.009691928278013,
+          "worst_day_pct": -1.4978105502565517,
+          "trades": 334,
+          "skipped_minlot": 0,
+          "minlot_risk_pct_p50": 0.06665021103199273,
+          "minlot_risk_pct_p90": 0.11972195806506002,
+          "months_pos": 8,
+          "months": 16
+        },
+        "challenge_8": {
+          "n": 3000,
+          "p_pass": 0.19966666666666666,
+          "p_fail_dd": 0.030333333333333334,
+          "target": 1.08,
+          "risk_pct": 0.4
+        },
+        "challenge_10": {
+          "n": 3000,
+          "p_pass": 0.016,
+          "p_fail_dd": 0.058,
+          "target": 1.1,
+          "risk_pct": 0.4
+        }
+      },
+      "0.5": {
+        "path": {
+          "end": 974.9147588571627,
+          "ret_pct": -2.508524114283728,
+          "max_dd_pct": 8.112079514106355,
+          "worst_day_pct": -1.7682521231371156,
+          "trades": 181,
+          "skipped_minlot": 0,
+          "minlot_risk_pct_p50": 0.06274488872525533,
+          "minlot_risk_pct_p90": 0.11848443726264903,
+          "months_pos": 4,
+          "months": 9
+        },
+        "challenge_8": {
+          "n": 3000,
+          "p_pass": 0.32566666666666666,
+          "p_fail_dd": 0.29233333333333333,
+          "target": 1.08,
+          "risk_pct": 0.5
+        },
+        "challenge_10": {
+          "n": 3000,
+          "p_pass": 0.07266666666666667,
+          "p_fail_dd": 0.42966666666666664,
+          "target": 1.1,
+          "risk_pct": 0.5
+        }
+      }
+    },
+    "ReplisNAS": {
+      "0.25": {
+        "path": {
+          "end": 1011.9447504285732,
+          "ret_pct": 1.1944750428573236,
+          "max_dd_pct": 1.6662117867046324,
+          "worst_day_pct": -0.4578587174208334,
+          "trades": 127,
+          "skipped_minlot": 35,
+          "minlot_risk_pct_p50": 0.18313357531191968,
+          "minlot_risk_pct_p90": 0.3203579863975424,
+          "months_pos": 6,
+          "months": 22
+        },
+        "challenge_8": {
+          "n": 3000,
+          "p_pass": 0.0,
+          "p_fail_dd": 0.0,
+          "target": 1.08,
+          "risk_pct": 0.25
+        },
+        "challenge_10": {
+          "n": 3000,
+          "p_pass": 0.0,
+          "p_fail_dd": 0.0,
+          "target": 1.1,
+          "risk_pct": 0.25
+        }
+      },
+      "0.4": {
+        "path": {
+          "end": 1034.729230428575,
+          "ret_pct": 3.4729230428574898,
+          "max_dd_pct": 2.4356233016507534,
+          "worst_day_pct": -0.746430620128419,
+          "trades": 160,
+          "skipped_minlot": 2,
+          "minlot_risk_pct_p50": 0.18325622197533686,
+          "minlot_risk_pct_p90": 0.31406269172914875,
+          "months_pos": 11,
+          "months": 24
+        },
+        "challenge_8": {
+          "n": 3000,
+          "p_pass": 0.0,
+          "p_fail_dd": 0.0,
+          "target": 1.08,
+          "risk_pct": 0.4
+        },
+        "challenge_10": {
+          "n": 3000,
+          "p_pass": 0.0,
+          "p_fail_dd": 0.0,
+          "target": 1.1,
+          "risk_pct": 0.4
+        }
+      },
+      "0.5": {
+        "path": {
+          "end": 1046.5928430000054,
+          "ret_pct": 4.659284300000532,
+          "max_dd_pct": 3.6169364603889127,
+          "worst_day_pct": -0.9538651480882908,
+          "trades": 162,
+          "skipped_minlot": 0,
+          "minlot_risk_pct_p50": 0.18125225905784048,
+          "minlot_risk_pct_p90": 0.3099142372912705,
+          "months_pos": 10,
+          "months": 24
+        },
+        "challenge_8": {
+          "n": 3000,
+          "p_pass": 0.0,
+          "p_fail_dd": 0.0,
+          "target": 1.08,
+          "risk_pct": 0.5
+        },
+        "challenge_10": {
+          "n": 3000,
+          "p_pass": 0.0,
+          "p_fail_dd": 0.0,
+          "target": 1.1,
+          "risk_pct": 0.5
+        }
+      }
+    }
+  },
+  "filters": {}
+}

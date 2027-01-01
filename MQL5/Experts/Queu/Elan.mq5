@@ -34,6 +34,7 @@
 #property description "Elan : suit un mouvement fort (grosse bougie ou exces), une position, sortie au temps"
 
 #include <Trade/Trade.mqh>
+#include <Queu/QuantGuards.mqh>
 
 input group "=== General ==="
 input bool   InpTradeEnabled   = false;      // Trading (false = SIGNAUX SEULEMENT, position virtuelle)
@@ -62,6 +63,12 @@ input double InpDepotRef       = 0.0;        // Depot de reference ($) ; 0 = sol
 input bool   InpRepartir       = false;      // true = repartir apres un objectif atteint
 input bool   InpAchats         = true;       // Autoriser les achats
 input bool   InpVentes         = true;       // Autoriser les ventes
+input double InpRuinePct       = 0.0;        // Arret si l'equite tombe de X % sous le depot de reference (0 = jamais)
+input double InpMaxDailyLossPct= 0.0;        // Arret si la perte du jour atteint X % (0 = jamais)
+input double InpMaxTotalDDPct  = 0.0;        // Arret si le drawdown depuis le sommet atteint X % (0 = jamais)
+input double InpMaxSpreadPts   = 0.0;        // Refus d'entree si le spread depasse X points (0 = pas de plafond)
+input bool   InpAllowOvernight = true;       // false = pas d'entree et fermeture a partir de InpFlattenHour
+input int    InpFlattenHour    = 22;         // Heure serveur de fermeture si overnight interdit
 
 input group "=== Journaux ==="
 input bool   InpJournalCsv     = true;       // Ecrire les trades (Common\Files)
@@ -262,7 +269,18 @@ void OnTick()
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
    if(ask <= 0.0 || bid <= 0.0) return;
    if(g_arrete) return;
+   if(QgCompteStop(InpTradeEnabled, g_ref, InpObjectifPct, InpRuinePct, InpMaxDailyLossPct, InpMaxTotalDDPct,
+                   InpMagic, g_arrete, Gv(""))) return;
    if(ObjectifAtteint()) return;
+   if(QgOvernightBlocked(InpAllowOvernight, InpFlattenHour))
+     {
+      if(InpTradeEnabled)
+        {
+         ulong tflat = NotrePosition();
+         if(tflat != 0) g_trade.PositionClose(tflat);
+        }
+      return;
+     }
    ENUM_TIMEFRAMES tf = Tf(InpTF);
    datetime barre = iTime(_Symbol, tf, 0);
    if(barre == 0) return;
@@ -310,6 +328,7 @@ void OnTick()
    if(sens == 0) return;
    g_nbSignaux++;
    if((sens > 0 && !InpAchats) || (sens < 0 && !InpVentes)) return;
+   if(!QgSpreadOK(InpMaxSpreadPts)) return;
 
    double entree = (sens > 0) ? ask : bid;
    double sl = NormalizeDouble(entree - sens * InpSlAtr * atr, _Digits);
